@@ -428,7 +428,7 @@ inherits that hole.
 **Done, in [plan.md](./plan.md).** Every row holds; three got stricter in the building, and
 one gate failed and is recorded rather than hidden — `planes` could not be brought inside
 the boundary.
-- [ ] T073 [P] Mark feature 012 on the roadmap in `docs/ROADMAP.md` once the PR merges
+- [X] T073 [P] Mark feature 012 on the roadmap in `docs/ROADMAP.md` once the PR merges
 
 ---
 
