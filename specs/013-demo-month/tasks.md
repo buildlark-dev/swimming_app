@@ -1,0 +1,300 @@
+---
+description: Task list for feature 013 — The demo month
+---
+
+# Tasks: The demo month
+
+**Input**: Design documents from `/specs/013-demo-month/`
+
+**Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/la-demostracion.md](./contracts/la-demostracion.md), [quickstart.md](./quickstart.md)
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel — different files, no dependency on an unfinished task
+- **[US1]**…**[US4]**: the user story in [spec.md](./spec.md) the task serves
+
+## Tests are not optional, and two of them are the feature
+
+Principle III is non-negotiable in this project: the lock goes in before the thing it
+guards, and every lock gets its negative control run.
+
+Three rules apply to every test written here, all three paid for already:
+
+1. **The two requirements that live in the rules cannot be proven in Dart.** "One demo
+   month per account" (R4) and the date guard (R8) are Firestore rules. A Dart test that
+   asserts them is asserting its own double.
+2. **A test that asserts a refusal passes for free when nothing is enforced.** Feature 012
+   measured it: with the `registros` rule deleted, 5 of 10 tests still passed and every
+   failure was an `assertSucceeds`. So every refusal in this feature's rules suite needs a
+   success beside it, in the same file.
+3. **A correct function nobody calls is this project's most expensive defect.**
+   `alVolverLaRed`, `sinContestar`, `molestias_firestore`, the pending list — four times.
+   `queTocaHoy` (D8) is the fifth candidate and T057 is the lock that watches it.
+
+## Path Conventions
+
+Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data in
+`lib/datos/`, interface in `lib/ui/`, rules and functions in `firebase/`.
+
+---
+
+## Phase 1: Setup
+
+- [ ] T001 Record the baseline in this file, beside this line: run the four gates on `013-demo-month` before any change — `flutter analyze`, `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test` — and write down each count. The rules count is the one to watch: a feature whose whole counting rule is a Firestore rule and whose rules suite barely grows is not being tested
+- [ ] T002 [P] Create the domain folder `lib/dominio/demostracion/` with a `library` doc comment stating the two things research D1 and D2 settled: generation happens on the device, and a demo month does not live in `planes`. It is the first thing a reader of this folder needs to know
+- [ ] T003 [P] Create the test folders `test/dominio/demostracion/` and `test/reglas/demostracion/`
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: the types every story reads, and the two guarantees that have to exist before anything writes to Firestore.
+
+**⚠️ CRITICAL**: no user story work can begin until this phase is complete.
+
+- [ ] T004 [P] Write `test/dominio/demostracion/estructura_test.dart` first: a structure requires a non-empty `componenteAcentuado`, `titulo` and `paraQueSirve`; `faseAtr` **MUST be null when `categoria.usaAtr` is false**; and the negative control — a structure with an ATR phase on `Categoria.iniciacion` is refused by the constructor, and one with a phase on `Categoria.competitivo` is accepted (invariant I3, both directions)
+- [ ] T005 Create `EstructuraDeDemostracion` in `lib/dominio/demostracion/estructura_de_demostracion.dart` with exactly the fields of [data-model.md](./data-model.md): `id`, `categoria`, `componenteAcentuado` (required, non-empty), `faseAtr` (`FaseAtr?`, null when `categoria.usaAtr` is false), `titulo` (required, non-empty), `paraQueSirve` (required, non-empty), `diasPorSemana`, `duracionSesionMinutos`, `confirmadaPor` (the coach's **name**, not an identifier), `confirmadaEn`, `version` (starts at 1), `vigente`, `versionAnterior` (`String?`, null for version 1), `versionMetodologia`. Add a doc comment saying what must never be here: `modeloDeLaPrueba` and `modeloDelNadador`, because a structure confirmed before she existed cannot hold a model of her (FR-013)
+- [ ] T006 [P] Write `test/dominio/demostracion/catalogo_test.dart` first: three `vigente` structures give `HayTres`; two give `NoHaySuficientes` carrying the count `2`; a read failure gives `NoSePudoLeer`. **The control**: `NoSePudoLeer` and `NoHaySuficientes` must not be interchangeable, and a test that renders one as the other must not compile
+- [ ] T007 Create the sealed `CatalogoDeDemostracion` in `lib/dominio/demostracion/catalogo_de_demostracion.dart` with the three states `HayTres`, `NoHaySuficientes` (carrying the real count) and `NoSePudoLeer` (carrying the failure). More than three `vigente` for a category reports `NoHaySuficientes` with the real count rather than taking the first three — picking three of four would be the software choosing what he offers
+- [ ] T008 [P] Write `test/dominio/demostracion/mes_test.dart` first: `termina` equals `empieza` plus 28 days; `haTerminado(hoy)` is true only after `termina`; and the control — there is **no** settable `terminado` field, so no test can set one
+- [ ] T009 Create `MesDeDemostracion` in `lib/dominio/demostracion/mes_de_demostracion.dart` with the fields of [data-model.md](./data-model.md): `nadadorId`, `estructuraId`, `estructuraVersion`, `confirmadaPor`, `componenteAcentuado`, `empieza`, `termina` (= `empieza + 28 días`), `plan`, `longitudPiscina`, `versionMetodologia`, `auditoria`. Derived and never stored: `haTerminado(DateTime hoy)` and `diasQueQuedan(DateTime hoy)`. Doc-comment the absences and why: no `comunidadId` (FR-031), no `terminado` flag (FR-029 is the absence of an update rule), no counter (FR-034 is the document id), no `modeloDelNadador` (FR-013)
+- [ ] T010 Declare `RepositorioDemostracion` in `lib/dominio/repositorios/repositorios.dart` with the three methods of [contracts/la-demostracion.md](./contracts/la-demostracion.md) — `catalogoDe`, `elMioDe`, `guardarElMes` — and the doc comments that carry D1, D4 and D5: it never returns an empty list to mean unreadable; `elMioDe` **throws** on failure and `null` means only "she has none"; `guardarElMes` throws `YaTieneSuMes` and writes nothing
+- [ ] T011 [P] Add `YaTieneSuMes` to the feature's errors, carrying enough to explain the refusal to her (FR-033, D5). A refusal that cannot be explained becomes a greyed-out button
+- [ ] T012 [P] Create `RepositorioDemostracionMemoria` in `lib/datos/memoria/repositorios_memoria.dart` with the failure switches the other memory doubles have (`falla`), so the three catalogue states and the read failure are reachable in widget tests
+- [ ] T013 Extend the emulator seed `firebase/functions/tools/sembrar-emulador.js` with what [quickstart.md](./quickstart.md) requires: a category with **three** confirmed structures, a second category with **two** (without it, "not available for your category" passes for the wrong reason), a swimmer of the three-structure category who belongs to nobody, and a minor of that category whose guardian has not authorised
+
+**Checkpoint**: the types exist, the doubles exist, the seed can produce every state. Stories can begin.
+
+---
+
+## Phase 3: User Story 1 — The coach confirms what may be offered (Priority: P1) 🎯 MVP
+
+**Goal**: he decides, once per category, which three structures a stranger may receive. Nothing is offered that he has not confirmed.
+
+**Independent Test**: confirm structures for one category and verify the catalogue reports three for it and none for the others; verify an unconfirmed structure is never offered.
+
+### Tests for User Story 1 ⚠️ write these first and watch them fail
+
+- [ ] T014 [P] [US1] **The first test of the feature**, in `test/dominio/demostracion/la_edicion_no_alcanza_atras_test.dart`: generate a demo month from version 1 of a structure, confirm an edit that creates version 2, and assert the demo month is identical **field by field** afterwards (invariant I4, FR-006). The plan says to write this one first, because this feature's whole defensibility rests on his signature being on something that cannot move
+- [ ] T015 [P] [US1] Write `firebase/functions/test/demostracion.test.ts`: the five refusals of S1–S5 — not a coach, a fourth structure in a full category, a repeated `componenteAcentuado` in the same category, an ATR phase where `categoria.usaAtr` is false, and a client-supplied `confirmadaEn` or `confirmadaPor` being ignored rather than trusted. **The control**: a valid confirmation by the coach succeeds, in the same file
+- [ ] T016 [P] [US1] Write `firebase/functions/test/demostracion_transaccion.test.ts`: confirming an edit flips `vigente` on the old version and creates the new one **in one transaction** (S6). Assert the two states that must be impossible: two `vigente` versions at once, and none
+- [ ] T017 [P] [US1] Write the rules test `firebase/test/reglas/estructuras.test.ts`: no client writes `estructurasDeDemostracion` — **not the swimmer and not the coach** (R2). **The control**: both can read it (R1), asserted as successes in the same file, because a suite of pure refusals passes with no rules loaded
+- [ ] T018 [P] [US1] Write `test/ui/generacion/catalogo_del_entrenador_test.dart`: with nothing confirmed, every category says it has nothing to offer yet (US1 scenario 1); with two confirmed, the category is reported as not offerable; with three, it is. **The negative control**: with the catalogue unreadable, the screen is **not** the same screen as "nothing confirmed yet" (FR-005, SC-008)
+
+### Implementation for User Story 1
+
+- [ ] T019 [US1] Add the `estructurasDeDemostracion` rules to `firebase/firestore.rules`: `allow read: if autenticado()` (R1 — deliberate, and comment the reason: the swimmer being served belongs to no community, so no membership predicate can admit her), and `create`, `update`, `delete` all `false` (R2), with the comment pointing at `consentimientos` for the precedent
+- [ ] T020 [US1] Create `firebase/functions/src/demostracion.ts` with `confirmarEstructura`, honouring S1–S7: coach only; `confirmadaEn` from the server clock and `confirmadaPor` from his profile, never from the request; refuse a fourth, refuse a repeated accent, refuse a phase where the engine forbids one; the edit is one transaction; and **it generates nothing** — no methodology, no composition, no audit
+- [ ] T021 [US1] Export `confirmarEstructura` from `firebase/functions/src/index.ts` as the eighth operation, with the short discussion that file asks for before a new one is written: the catalogue is a signature, a signature the client can write is not one, and the rules cannot check a signature. Point at [research.md](./research.md) D9
+- [ ] T022 [P] [US1] Create `RepositorioDemostracionFirestore` in `lib/datos/firestore/demostracion_firestore.dart`: `catalogoDe` reads `estructurasDeDemostracion` filtered by `categoria` and `vigente`, and **maps a thrown read to `NoSePudoLeer` rather than to an empty list** (D2). This single line is the feature's instalment of the defect the project has paid for four times
+- [ ] T023 [P] [US1] Add the `confirmarEstructura` call to `lib/datos/servidor/`, beside the existing callables, with the same failure handling they use
+- [ ] T024 [US1] Create `lib/ui/generacion/catalogo_de_demostracion.dart`: the five categories, how many each has confirmed, and for each structure its title, its accented component and the text she will read. He can propose, change and confirm. **It renders the three catalogue states as three different screens** (FR-005)
+- [ ] T025 [US1] Wire the catalogue into the existing **`Generar`** destination in `lib/ui/hub/contenidos.dart` — **no sixth destination**. Add the comment and the reason, as `quieren_entrar_test.dart` did: confirming what may be generated is generation, and `Destino` has five values whose Spanish labels are measured to fit at 320 px
+- [ ] T026 [US1] Add `demostracion: _repos.demostracion` to `lib/ui/hub/hub.dart` and construct `RepositorioDemostracionFirestore(db)` in `lib/ui/hub/repositorios_del_hub.dart`
+
+**Checkpoint**: he can fill a catalogue, the server owns the signature, and no client can forge one. Nothing is offered to anybody yet — and that is correct.
+
+---
+
+## Phase 4: User Story 2 — A swimmer with no coach receives her demo month (Priority: P1)
+
+**Goal**: she installs the app, belongs to nobody, is offered three structures for her category, chooses one, and has a month of sessions she can do.
+
+**Independent Test**: with a catalogue confirmed for one category, create an account in that category, choose one structure, and verify a month of sessions is available and doable with no payment detail requested.
+
+**Depends on**: Phase 3 (there is nothing to offer until the catalogue exists).
+
+### Tests for User Story 2 ⚠️ write these first and watch them fail
+
+- [ ] T027 [P] [US2] Write `test/dominio/demostracion/armar_el_mes_test.dart`: `armarElMes` is pure and total — no clock, no random, no network — and takes `empieza` as an argument so the test can hold the day still (D7). Assert four microcycles and 28 days (FR-017)
+- [ ] T028 [P] [US2] Write `test/dominio/demostracion/determinista_test.dart`: the same structure, the same pool length and the same start date compose an **identical** plan twice (D6, FR-015, SC-004). **The control**: changing only `longitudPiscina` changes the plan, so the test is not passing because nothing varies anything
+- [ ] T029 [P] [US2] Write `test/dominio/demostracion/respeta_la_metodologia_test.dart`: for **all five** categories, the composed month respects the published session frequency and the per-session volume range (FR-016, SC-010, invariant I9). `altoRendimiento` is forty sessions, and the test asserts forty rather than accepting a quietly reduced free tier
+- [ ] T030 [P] [US2] Write `test/dominio/demostracion/no_la_modela_test.dart`: `MesDeDemostracion` has no field for a model of the swimmer and `armarElMes` takes no argument that could become one (D9, FR-013). **The control**: `EstructuraConfirmada` and `EstructuraDeDemostracion` are different types and neither is assignable to the other
+- [ ] T031 [P] [US2] Write the rules test `firebase/test/reglas/mes_de_demostracion.test.ts`: she creates `mesesDeDemostracion/{suId}` once (**the success — this is the control the whole file depends on**); a second create fails (R4, FR-033); a create at another swimmer's id fails; an update by her fails (R5); a delete by her fails (R6); a coach who is not hers cannot read it (R3)
+- [ ] T032 [P] [US2] Write `test/ui/nadador/le_ofrecen_el_mes_test.dart`: with no community and three structures for her category, she is offered the demo month; she can tell the three apart **from the list, without opening any** (FR-019); the offer states the duration and what happens at the end **before** she chooses (FR-020). **The control**: a swimmer who already belongs to a community is **not** offered one (FR-025)
+- [ ] T033 [P] [US2] Write `test/ui/nadador/elige_uno_solo_test.dart`: she chooses one, returns, and cannot choose a second — and the refusal **says why** rather than disabling a button in silence (FR-021, FR-033)
+- [ ] T034 [P] [US2] Write `test/ui/nadador/sin_pedir_pago_test.dart`: walk every screen of the demo flow and assert zero payment fields (FR-022, SC-005). It can be written now and must still pass when feature 015 exists
+- [ ] T035 [P] [US2] Write `test/ui/nadador/eligiendo_sin_red_test.dart`: a choice that depends on the network has a deadline, and one that did not reach the server **does not look as though it had** (FR-024). The same defect features 003 and 011 already closed
+
+### Implementation for User Story 2
+
+- [ ] T036 [US2] Create `armarElMes` in `lib/dominio/demostracion/armar_el_mes.dart`: structure plus her profile plus a start date gives a `MesDeDemostracion`, composed by the existing `Generador` from a `PeticionGeneracion` built out of the structure's `componenteAcentuado`, its `faseAtr` (null where forbidden), `diasPorSemana`, `duracionSesionMinutos`, and **her** `longitudPiscina`. No Flutter import, no Firebase import
+- [ ] T037 [US2] The composed `Plan` keeps `OrigenPlan.automatico` and is born `publicado` and immutable (research D6). Doc-comment why the enum is not extended: `origen` records **how it was composed**, and the demo-ness is a fact about the wrapper
+- [ ] T038 [US2] Add the `mesesDeDemostracion/{nadadorId}` rules to `firebase/firestore.rules`: read by `soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId)` composed with the consent gate exactly as `registros` is (R3); `allow create: if soyEseNadador(nadadorId)` (R4); `allow update: if false` (R5 — comment that this is how FR-029 is kept, from the first second rather than the last); `allow delete: if false` (R6)
+- [ ] T039 [US2] Add the `mesesDeDemostracion/{nadadorId}/sesiones/{sesionId}` rules: create requires the parent to be hers, update and delete `false` (R7). Each session carries `fecha`, because R8 reads it
+- [ ] T040 [US2] Implement `elMioDe` and `guardarElMes` in `lib/datos/firestore/demostracion_firestore.dart`: `elMioDe` **throws** on a read failure and returns `null` only for a genuine absence (D4); `guardarElMes` writes the month and its sessions and throws `YaTieneSuMes` on collision (D5)
+- [ ] T041 [US2] Create `lib/ui/nadador/elegir_el_mes.dart`: the three structures with title, accented component and her text, readable without opening any of them; the duration and the end stated before she chooses; one choice, and a refusal that explains itself
+- [ ] T042 [US2] Modify `lib/ui/nadador/sin_plan_todavia.dart` so that `NoHaPedido()` with an offerable catalogue shows the offer instead of the refusal — and the three catalogue states stay three different screens (FR-004, FR-005)
+- [ ] T043 [P] [US2] Add the line that says it is for her category, in `lib/ui/nadador/elegir_el_mes.dart` and wherever the month is shown afterwards: her demo plan states it is a plan **for her category**, was not designed for her in particular, and carries his name (FR-013, FR-009a, SC-006)
+- [ ] T044 [US2] Wire the offer into `lib/ui/nadador/pantalla_mi_progreso.dart`, `lib/ui/nadador/pantalla_sesion_del_dia.dart` and `lib/ui/hub/home_del_nadador.dart` — the three screens that show `SinPlanTodavia` today. Feature 012 found there were four, not two, and that the fourth was the first screen she sees
+- [ ] T045 [US2] Verify she can act on it exactly as a swimmer with a coach does — today's session, marked done, RPE, observations, discomfort recorded apart — by reading her records through the existing path with `planId` set to her demo month's id (FR-023)
+
+**Checkpoint**: a stranger can install the app and train. This is the feature.
+
+---
+
+## Phase 5: User Story 3 — The month ends and nothing of hers is lost (Priority: P2)
+
+**Goal**: the plan and everything she recorded stay readable and exportable. What stops is new training, not reaching her own past.
+
+**Independent Test**: generate a demo month, record against it, advance past its end, and verify the plan and every record are still readable and exportable, and that her membership is untouched.
+
+### Tests for User Story 3 ⚠️ write these first and watch them fail
+
+- [ ] T046 [P] [US3] Write `test/dominio/demostracion/vencer_no_borra_test.dart`: past `termina`, `haTerminado` is true, the plan is unchanged, and **nothing was written** — the document is identical to what it was at birth (FR-029, R5)
+- [ ] T047 [P] [US3] Write `test/ui/nadador/mes_vencido_test.dart`: she is warned before it ends and told clearly once it has, with what she can do next (FR-032). **The control**: a month that has **not** ended shows neither message
+- [ ] T048 [P] [US3] Write `test/dominio/demostracion/exportar_test.dart`: the export contains the plan and 100% of the sessions, RPE values and observations she recorded (FR-030, SC-003)
+- [ ] T049 [P] [US3] Write `test/dominio/demostracion/la_pertenencia_no_se_toca_test.dart`: read her `Nadador` before and after expiry and compare **field by field** (FR-031, SC-009, invariant I10). The project's own warning applies: the swimmer who was removed from a group was being told she had never joined one
+- [ ] T050 [P] [US3] Write the rules test for R8 in `firebase/test/reglas/registros_de_demostracion.test.ts` — **the walk that closes a defect rather than adding a feature**: a record for **today's** demo session succeeds (the control, without which the file proves nothing); a record for a demo session dated **tomorrow** fails; a record naming a `sesionId` that does not exist in her demo month fails. The third one would have passed before this feature, in both collections
+
+### Implementation for User Story 3
+
+- [ ] T051 [US3] Correct `elDiaDeLaSesionYaLlego` in `firebase/firestore.rules` so it resolves the session under `mesesDeDemostracion/{planId}/sesiones/{sesionId}` as well as under `planes/{planId}/sesiones/{sesionId}`, and **for the demo path a missing session document is a refusal, not a pass** (R8). Keep the existing leniency **only** on the `planes` path, with its comment and its pointer to feature 009's gap
+- [ ] T052 [US3] Record in this file, beside this line, whether the `planes` leniency is still there and why. Feature 009's gap is not closed by this feature, and claiming otherwise would be worse than leaving it written down
+- [ ] T053 [US3] Add the end-of-month messages to `lib/ui/nadador/` — the warning before, and the plain statement after with what she can do next (FR-032) — reading `haTerminado(hoy)` and never a stored flag
+- [ ] T054 [US3] Extend the export path so a demo month exports like a plan does (FR-030), reusing `RepositorioPlanes.exportar`'s format rather than inventing a second one
+
+**Checkpoint**: the half of principle VI that is expensive to get wrong is covered.
+
+---
+
+## Phase 6: User Story 4 — She joins a coach while the demo is running (Priority: P3)
+
+**Goal**: joining does not destroy her demo month, and when both cover today the coach's plan wins, identically on every reading.
+
+**Independent Test**: with a running demo month, join a community, have the coach publish a plan covering today, and verify all four screens that can show a session give the same answer.
+
+### Tests for User Story 4 ⚠️ write these first and watch them fail
+
+- [ ] T055 [P] [US4] Write `test/dominio/demostracion/que_toca_hoy_test.dart`: `queTocaHoy` returns `ElDelEntrenador` when a published plan of his covers today, `ElDeDemostracion` when only the demo does, `ElDeDemostracionVencido` when the demo covers today but `hoy` is past `termina`, and `Nada` otherwise (D8, FR-036). **The control**: with both present, the coach's plan wins — asserted, not assumed
+- [ ] T056 [P] [US4] Write `test/dominio/demostracion/unirse_no_lo_destruye_test.dart`: joining a community does not delete, hide or stop a running demo month (FR-035); leaving does not grant a new one (FR-037)
+- [ ] T057 [P] [US4] Write `test/ui/hub/la_demostracion_esta_cableada_test.dart` — **the fifth watched time.** A source-reading test asserting that the catalogue is constructed in `repositorios_del_hub.dart`, passed through `hub.dart` and `contenidos.dart`, reaches the three swimmer screens, and that **each screen that can show a session calls `queTocaHoy`**. Carry the anti-vacuity assertion of `la_comunidad_esta_cableada_test.dart`, so renaming a file cannot leave the locks passing over text that no longer exists
+
+### Implementation for User Story 4
+
+- [ ] T058 [US4] Create `queTocaHoy` in `lib/dominio/demostracion/que_toca_hoy.dart`, returning the sealed `QueToca`. Pure, takes `hoy`. One function, one place, every screen calls it (D8)
+- [ ] T059 [US4] Replace every screen's own "which plan is current" decision with a call to `queTocaHoy`: `pantalla_sesion_del_dia.dart`, `pantalla_mi_progreso.dart`, `home_del_nadador.dart` and `mi_macrociclo` (which reaches it through the session of the day)
+- [ ] T060 [US4] Verify nothing in this feature writes to `nadadores` or touches `comunidadId`, so FR-031 and FR-037 hold by construction rather than by a rule somebody has to remember
+
+**Checkpoint**: all four stories work independently.
+
+---
+
+## Phase 7: Minors, erasure and the local path
+
+**Purpose**: the requirements that run across every story, and the one that decided the whole architecture.
+
+- [ ] T061 [P] Write `test/dominio/demostracion/puerta_cerrada_test.dart` first: with `PuertaDeConsentimiento.puedeSalir` false, the month is composed and stored locally and **zero fields reach the server** (FR-026, SC-007). **The control**: with the gate open, it does reach the server — otherwise the test passes because nothing is ever sent
+- [ ] T062 Create `RepositorioDemostracionLocal` in `lib/datos/local/demostracion_local.dart` over `AlmacenLocal`, one JSON document, the same shape `RegistrosLocales` uses. With the gate shut this is where her month lives
+- [ ] T063 Record in this file, beside this line, the cost research D7 states: with the gate shut there is no server document, so FR-033 is enforced by the device and a reinstall defeats it. The alternative is sending a minor's category to the server before her guardian authorised. **Written down, not fixed**, because the fix is the worse thing
+- [ ] T064 [P] Write `firebase/functions/test/suprimir_el_mes.test.ts` first: after `suprimirMisDatos`, `mesesDeDemostracion/{suId}` and its `sesiones` are gone and nothing anywhere counts a demo month against her (S8, FR-034a)
+- [ ] T065 Extend `suprimirMisDatos` in `firebase/functions/src/datos_personales.ts` to delete `mesesDeDemostracion/{nadadorId}` and its `sesiones` subcollection
+- [ ] T066 [P] Write `test/dominio/demostracion/sin_rastro_en_registros_test.dart`: no name, mark, identifier or category of a swimmer appears in logs or analytics as a result of this feature (FR-028)
+- [ ] T067 Verify FR-027 by diffing `lib/dominio/consentimiento/consentimiento.dart`: `enum Alcance` has no new value and no existing one changed meaning, so no family who has already consented is asked again. Feature 004 left that warning in a comment; this is the check that it was heeded
+
+---
+
+## Phase 8: Polish & Cross-Cutting Concerns
+
+- [ ] T068 Run `flutter analyze` and `flutter test` and record the counts beside T001's baseline
+- [ ] T069 Run the rules and functions suites and record the counts beside T001's baseline
+- [ ] T070 **Run the negative control** (quickstart V11): delete the `mesesDeDemostracion` block from `firebase/firestore.rules`, run the rules suite, and **write the number of tests that still pass** in this file. Feature 012's number was 5 of 10. If this one is not close to zero, the suite measures less than it claims and that is a finding
+- [ ] T071 Add `firebase/firestore.indexes.json` entries only if the catalogue query actually needs one. Research says a single equality filter is served by the single-field index; if the chooser ends up ordering by something, it needs an entry
+- [ ] T072 [P] Update `docs/ROADMAP.md`: mark 013 as merged and 014 as next, in the commit of its own that the file's own closing rule requires
+- [ ] T073 Walk [quickstart.md](./quickstart.md) end to end — V0 through V11 — in the app, against the emulators. Fill in the real SC-001 timing, the real control numbers, and the section **"What the walk found that the tests did not"**. In feature 012 that section found four screens where there were thought to be two
+- [ ] T074 Re-read the Constitution Check in [plan.md](./plan.md) against what was actually built and add the dated "Re-read against what was built" section, as features 009 and 012 did. A gate that is only true at planning time is not a gate
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Phase 1 (Setup)**: no dependencies
+- **Phase 2 (Foundational)**: after Setup. **Blocks every story**
+- **Phase 3 (US1)**: after Phase 2
+- **Phase 4 (US2)**: after Phase 3 — **a real dependency, not a courtesy**: there is nothing to offer her until he has confirmed a catalogue
+- **Phase 5 (US3)**: after Phase 4 (a month has to exist before it can end)
+- **Phase 6 (US4)**: after Phase 4 (she has to hold a month before a coach's plan can compete with it)
+- **Phase 7**: T061–T063 after Phase 4; T064–T065 can start after Phase 2
+- **Phase 8**: after everything intended for this feature
+
+### User Story Dependencies
+
+- **US1 (P1)**: independent. Deliverable on its own — he can fill a catalogue and nothing is offered yet
+- **US2 (P1)**: depends on US1. This is the one real inter-story dependency in the feature
+- **US3 (P2)**: depends on US2
+- **US4 (P3)**: depends on US2. Independent of US3
+
+### Within Each Story
+
+Tests first, and watched failing. Then domain, then rules, then data, then interface, then wiring. The wiring is last and it is **not** optional: this project has four features' worth of correct code nobody called.
+
+### Parallel Opportunities
+
+- T002, T003 together
+- T004, T006, T008, T011, T012 together (different files, no dependency)
+- T014–T018 together — all five US1 tests, all different files
+- T027–T035 together — all nine US2 tests
+- T046–T050 together — all five US3 tests
+- T055–T057 together
+- T061, T064, T066 together
+
+---
+
+## Parallel Example: User Story 2
+
+```bash
+# All nine tests of US2 at once — different files, no shared state:
+Task: "armar_el_mes_test.dart — pure, total, four microcycles, 28 days"
+Task: "determinista_test.dart — same input twice, identical; pool length varies it"
+Task: "respeta_la_metodologia_test.dart — all five categories, frequency and volume"
+Task: "no_la_modela_test.dart — no model of her, and the two types are not assignable"
+Task: "reglas/mes_de_demostracion.test.ts — one per account, no update, no delete"
+Task: "le_ofrecen_el_mes_test.dart — the offer, and a swimmer with a coach is not offered"
+Task: "elige_uno_solo_test.dart — one choice, and the refusal says why"
+Task: "sin_pedir_pago_test.dart — zero payment fields"
+Task: "eligiendo_sin_red_test.dart — a deadline, and no false success"
+```
+
+---
+
+## Implementation Strategy
+
+### MVP
+
+**US1 alone is a shippable increment**, and an honest one: he fills the catalogue, the
+server owns his signature, no client can forge one, and nothing is offered to anybody yet.
+Stop there and validate before building the door.
+
+But **US1 + US2 is the feature**. US1 without US2 is a catalogue nobody reads; principle VI
+would still be unsatisfied, because the waiting room would still be a waiting room.
+
+### Incremental Delivery
+
+1. Phases 1–2 → the types, the doubles, the seed
+2. Phase 3 (US1) → **stop and validate**: V0, V1, V2
+3. Phase 4 (US2) → **stop and validate**: V3, V4, V5. The app now has a door
+4. Phase 5 (US3) → V6, V7. The end of the month is honest
+5. Phase 6 (US4) → V9. Meeting a coach does not cost her anything
+6. Phase 7 → V8, V10. Minors and erasure
+7. Phase 8 → V11 and the walk
+
+### The two tasks to not leave for last
+
+- **T014**, because his signature has to be on something that cannot move, and everything
+  else assumes it.
+- **T051**, the date guard, because until it is fixed every record against a demo month is
+  passing a check that failed to read. It sits in US3 by dependency, not by importance.
+
+---
+
+## Notes
+
+- `[P]` = different files, no dependency on an unfinished task
+- Tests first is not a style here; principle III makes it non-negotiable, and each lock gets
+  its negative control **run**, not just written
+- Commit after each task or logical group
+- Stop at any checkpoint and validate the story on its own
+- Three things this feature must not do, and they are easy to do by accident: write to
+  `planes`, write to `nadadores`, or put a fourth value in `OrigenPlan`
