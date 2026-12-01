@@ -1,0 +1,273 @@
+# Quickstart — The demo month
+
+How to see this feature work, and how to see it **refuse**, which is the half that matters.
+
+Nothing here is a payment. If any step below asks for one, the feature is wrong.
+
+---
+
+## Prerequisites
+
+```bash
+flutter pub get
+```
+
+```bash
+firebase emulators:start --project demo-natacion --export-on-exit
+```
+
+```bash
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node firebase/functions/tools/sembrar-emulador.js
+```
+
+**What the seed needs for this feature**, beyond what feature 012 already asks of it:
+
+- a coach with a community, as before;
+- **a category with three confirmed structures**, and **a second category with only two** —
+  without the second one, "the demo is not offered for your category" passes for the wrong
+  reason;
+- **a swimmer of the three-structure category who belongs to nobody**;
+- **a minor of that same category whose guardian has not authorised**, because SC-007 cannot
+  be walked without her.
+
+---
+
+## The gates
+
+Each walk below names the guarantees it is checking. `D#` are the domain guarantees, `S#` the
+server's, `R#` the rules' — all in
+[contracts/la-demostracion.md](./contracts/la-demostracion.md).
+
+```bash
+flutter test
+```
+
+```bash
+flutter analyze
+```
+
+```bash
+npm --prefix firebase/functions test
+```
+
+The rules suite is the one that matters most here, because R4, R5 and R8 are not code:
+
+```bash
+npm --prefix firebase/functions run test:reglas
+```
+
+---
+
+## V0 — Nothing is offered that he has not confirmed
+
+**Checks**: D1, D3, FR-001, FR-003, FR-004, US1 scenario 1.
+
+Sign in as the coach, open **Generar**, open the demo catalogue. Every category reports it
+has nothing to offer yet, except the two the seed filled.
+
+Then sign in as the swimmer of the **two-structure** category. Where her plan would be she
+is told the demo is not available for her category yet — **in words**. She is not shown a
+chooser with two options, and not shown an empty one.
+
+---
+
+## V1 — He confirms three, and they differ in something she can read
+
+**Checks**: S1–S5, D1, FR-007, FR-008, FR-008a, FR-008b, US1 scenario 2.
+
+As the coach, confirm three structures for a third category. Each one gets a title, text
+written for her, and an **accented component** — technique, aerobic base, speed.
+
+Then try the four refusals:
+
+- a fourth structure for a category that already has three → refused (S3);
+- a structure whose accented component repeats one already live in that category → refused
+  (S4);
+- an ATR phase on `iniciacion` or `tecnificacion` → refused (S5), because the engine forbids
+  it there;
+- confirming as a swimmer → refused (S1).
+
+**And change one before confirming it.** What ends up offered must be what he confirmed, not
+what was proposed to him.
+
+---
+
+## V2 — The signature is the server's, not his phone's
+
+**Checks**: R2, S2.
+
+From the swimmer's session *and* from the coach's, attempt a direct write to
+`estructurasDeDemostracion`. Both are refused. **The coach's too** — that is the point of R2,
+and a suite that only tries the swimmer's proves half of it.
+
+Then confirm one properly and read the document: `confirmadaEn` is the server's timestamp and
+`confirmadaPor` is his name taken from his profile, whatever the request said.
+
+---
+
+## V3 — She installs the app, knows no coach, and trains
+
+**Checks**: D6, D7, FR-018 to FR-023, SC-001, SC-005, US2.
+
+Create an account in the three-structure category. Where every screen tells her today she
+has not joined a coach, she is offered the demo month instead.
+
+Read the three options **without opening any of them** — the difference has to be legible
+from the list (FR-019). Confirm the offer says how long the month lasts and what happens when
+it ends, **before** she chooses (FR-020).
+
+Choose one. Then do it: today's session, mark it done, an RPE, an observation, and a
+discomfort recorded apart — exactly as a swimmer with a coach does (FR-023).
+
+**Time it.** SC-001 says she can be looking at a session she can do within five minutes of
+first opening the app. Write down the real number.
+
+**And walk every screen of the flow looking for a payment field.** SC-005 is zero, and zero is
+checkable.
+
+---
+
+## V4 — It is a plan for her category, and it says so
+
+**Checks**: D9, FR-013, SC-006, US2 scenario 6.
+
+Read what her demo plan says it is. It states that it is a plan **for her category** and was
+not designed for her in particular, and his name is on it (FR-009a).
+
+Then confirm the inverse: no screen presents it as designed for her personally. A demo that
+signed his name would be worse than no demo.
+
+---
+
+## V5 — One, and the refusal says why
+
+**Checks**: D5, R4, FR-021, FR-033.
+
+Return to the offer. She cannot choose a second structure, and **the refusal explains
+itself** rather than greying something out.
+
+Then go under the app: from her session, attempt to create `mesesDeDemostracion/{suId}` a
+second time → refused by R4. Attempt to create one at **another swimmer's** id → refused.
+
+---
+
+## V6 — The month ends, and nothing of hers is lost
+
+**Checks**: R5, R6, FR-029 to FR-032, SC-003, SC-009, US3.
+
+Advance the clock past `termina` (the domain takes `hoy`, so the test holds the day still;
+in the app, seed a month that started 29 days ago).
+
+- the plan is still readable, and every session, RPE and observation she recorded is still
+  there (SC-003);
+- the export contains all of them (FR-030);
+- she is told it has ended, and what she can do next (FR-032);
+- attempt an update to her demo month from her own session → refused by R5. **Nothing was
+  written when the month ended**, so check that too: the document is byte-for-byte what it
+  was at birth;
+- read her `nadadores` document before and after and diff it **field by field**. SC-009 says
+  identical, and identical is checkable.
+
+---
+
+## V7 — The guard that used to pass by not reading
+
+**Checks**: R8, R9. **This is the walk that closes a defect rather than adding a feature.**
+
+With her demo month in place, from her session:
+
+1. create a `registro` for **today's** demo session → **succeeds**. Without this one, the
+   rest of the walk proves nothing: a rules file that failed to load refuses everything.
+2. create a `registro` for a demo session dated **tomorrow** → **refused**.
+3. create a `registro` naming a `sesionId` that does not exist in her demo month →
+   **refused**.
+
+Step 3 is the one that would have passed before this feature, in both collections, because
+the guard returned `true` when it could not find the session. Note in `tasks.md` whether the
+`planes` path still carries that leniency and why — feature 009's gap is not closed here, and
+pretending otherwise would be worse than leaving it recorded.
+
+---
+
+## V8 — A minor whose guardian has not authorised still gets her month
+
+**Checks**: FR-026, FR-027, SC-007, research D7.
+
+Sign in as the minor the seed created without authorisation. Offer, chooser, choice, a month
+of sessions she can do — **all of it works**.
+
+Then check the server: **zero fields of her demo month reached it.** No
+`mesesDeDemostracion` document, no sessions, no `registros`. Everything is in the device
+store, exactly where her records already go.
+
+Then confirm the other half: the consent scope is unchanged, and no family who has already
+consented is asked again (FR-027).
+
+**And note the honest cost** (research D7): with the gate shut there is no server document, so
+"one demo month" is enforced by the device. A reinstall would give her another. That is the
+same trade her records already make, and the alternative is sending a minor's category to a
+server before her guardian said yes.
+
+---
+
+## V9 — She meets a coach while her month is running
+
+**Checks**: D8, FR-035, FR-036, FR-037, US4.
+
+Ask to join the coach's community and have him accept. Then:
+
+- her demo month is **still there** — not deleted, not hidden, not stopped (FR-035);
+- he publishes a plan for her that covers today. Open **every** screen that can show a
+  session — `pantalla_sesion_del_dia`, `pantalla_mi_progreso`, `home_del_nadador`,
+  `mi_macrociclo` — and confirm **all four give the same answer**: his plan. Four screens
+  disagreeing is the defect FR-036 exists to prevent, and feature 012 found exactly that
+  shape of bug in exactly these screens;
+- leave the community. She does **not** get a new demo month (FR-037).
+
+---
+
+## V10 — Erasure leaves no residue
+
+**Checks**: S8, FR-034a.
+
+As the swimmer, exercise erasure from Ajustes. Afterwards:
+
+- `mesesDeDemostracion/{suId}` is gone, sessions included;
+- nothing anywhere still counts a demo month against her;
+- create a new account with the same person's details → **she is offered a demo month
+  again**. That is not a leak, it is FR-034a: deleting stays deleting, and the cost is
+  accepted in writing.
+
+---
+
+## V11 — The negative control, on the suite that carries the feature
+
+**Checks**: principle III.
+
+Feature 012 measured its rules suite against a collection with **no rule at all** and found
+5 of 10 tests passing anyway, every failure an `assertSucceeds`. Do the same here: delete the
+`mesesDeDemostracion` block from the rules, run the suite, and **write down how many tests
+still pass**.
+
+If the number is not close to zero, the suite is measuring less than it claims and that is a
+finding, not a footnote.
+
+---
+
+## The walk
+
+> Fill this in when the feature is built, as features 009 and 012 did. A quickstart that was
+> never walked is a list of hopes. Record the date, the real SC-001 timing, the real control
+> numbers from V11, and **what the walk found that the tests did not** — in 012 that section
+> found four screens where there were thought to be two.
+
+---
+
+## What is NOT closed here
+
+- **The `planes` leniency in `elDiaDeLaSesionYaLlego`.** Feature 009's gap stays open, with
+  its comment. This feature makes the demo path strict and says so; it does not pretend to
+  have fixed the other one.
+- **Payment, prices, tiers, quotas, caps** — feature 015. This whole quickstart runs with no
+  payment system in existence, which is the test that FR-022 really holds.
+- **Video** — 014. **The virtual meeting** — 016. **The in-person session** — 017.
