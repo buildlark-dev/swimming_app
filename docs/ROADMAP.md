@@ -23,7 +23,11 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **010** Análisis | The detailed journey, and asking the coach for feedback | Merged |
 | **011** Repairs to the swimmer's journey | The send that retries by itself, and the four defects the walks recorded | Merged |
 | **012** The coach → swimmer relation | Each coach reads only his own swimmers, which is the door into the community area | Merged |
-| **013** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Next |
+| **013** The demo month | A stranger gets one month of planning free: three structures offered for her category, she picks one, and it turns read-only when the month ends | Next |
+| **014** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
+| **015** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
+| **016** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
+| **017** The in-person session | A single paid booking, quoted by travel rather than listed | Planned |
 
 ## What each of the later ones is waiting on
 
@@ -65,7 +69,7 @@ video, the rule refuses a create that carries the key, and the interface never
 mentions it — a test over every file in `lib/ui` keeps it that way. The reason is
 the comment feature 004 left beside the consent scopes: discovering later that
 video needs a scope of its own would mean asking every family again. That later
-feature is 013: it removes two refusals and nothing else has to change.
+feature is 014: it removes two refusals and nothing else has to change.
 
 **010 delivered the coach's side of the reading.** `Análisis` had carried a
 `TodaviaNo(feature: '010')` since feature 007 — a bounded promise with the number
@@ -141,10 +145,10 @@ tested, and **nothing in `lib/` listens to it**; and the probe behind it could
 not have fired anyway. Wiring it is a change with a decision inside it, so it
 was recorded rather than bolted on, and **it is now feature 011**. The checks
 themselves — T071 here, T088 and T089 of feature 004 — stay open until after
-feature 013, by the coach's decision: they are walked together, on a real device,
+feature 014, by the coach's decision: they are walked together, on a real device,
 once there is more to walk in one trip.
 
-## What 011, 012 and 013 carry
+## What 011 onward carry
 
 **They are three and not one, and that is principle VII, not taste.** Video and
 community are two of the four product areas, and the principle forbids opening
@@ -198,7 +202,7 @@ documentation three lines above it in the production file. Another asserted that
 principle V is stronger for it.
 
 **It removes the causes; it closes no scenario.** C1 and C2 of feature 003 and C7 and C8
-of feature 004 — T071, T088 and T089 — are walked together after feature 013, by the
+of feature 004 — T071, T088 and T089 — are walked together after feature 014, by the
 coach's decision. What a phone adds to C2 is the part no test reaches: a real radio, a
 real airplane mode, and a real walk out of a building.
 
@@ -260,7 +264,43 @@ training design, not a fact about a swimmer: who was given which plan lives in
 `asignaciones`, and that is closed. Her boundary is complete; his is half, and
 the limitation is asserted in a test rather than left unsaid.
 
-### 013 — Video
+### 013 — The demo month
+
+**Why it goes first: the app has no door.** A swimmer who installs it today
+belongs to no community, so `DondeEsta` answers `NoHaPedido` and every screen
+that would hold a plan tells her she has not joined a coach. That is correct,
+and it is also the entire product, withheld. This app is deliberately
+independent of any one club — anyone who likes to swim should be able to use it
+— and that sentence is not true while the only way in is knowing a coach
+personally.
+
+It is also not a new front, which is why principle VII permits it here: plans
+is an area open since feature 001 and this completes it. Video opens an area;
+this does not.
+
+**What it is.** One month of planning, free, chosen from three structures
+offered for her category. She picks one, and only one. Generation has been
+deterministic since feature 002, so the three are not mock-ups — they are the
+engine's real output for three structures **the coach confirmed in advance**,
+once, per category.
+
+That advance confirmation is the whole of principle IV here. Steps 2 and 3 of
+section 4 — modelling the test and modelling the swimmer — stay his; he gives
+them on the structure before anyone arrives, which is exactly what the v2.0.0
+amendment permits for a deterministic engine. A demo month that picked its own
+structure would be the software taking his decision.
+
+**When the month ends it becomes read-only**, and that is not this feature's
+decision to make: principle VI already made it. Her month, her records and her
+own log stay hers.
+
+What it still has to decide: whether the free month is counted per account or
+per person — deleting an account and making another is the obvious way around
+it; what happens if she joins a coach halfway through; and whether the three
+structures are the same three for everyone in a category or drawn from a wider
+set.
+
+### 014 — Video
 
 **What 012 hands it.** "Who may watch a swimmer's video" was a question with no
 place to get an answer; now it has one. A video belongs to a swimmer, a swimmer
@@ -289,9 +329,67 @@ discovering later that video needs a scope of its own would mean asking every
 family again. This feature removes two refusals and activates a scope that is
 already consented; it does not go back to the families.
 
+**It now also carries a price.** Basic includes one feedback video a month and
+Premium three, so what this feature builds is not a file upload — it is the
+unit the subscription sells. The count that does not roll over at the end of a
+month is a rule about a month, and it belongs with 015.
+
 What it still has to decide, and has not: where the files live, who pays for
 them, how long a minor's video is kept and what deleting it means — which is
 principle V's territory and the reason this is a feature and not a flag.
+
+### 015 — Subscription and payment
+
+**What it is not: a gateway integration.** A gateway tokenises a card and
+charges it, and that is the last and smallest part of this. Everything
+principle VI requires is this feature's own work: the free limit and the prices
+in **one** place in code, the price shown whole before any payment detail is
+asked, a warning before every renewal, and cancelling in no more taps than
+subscribing. None of that arrives with an SDK.
+
+**Who pays, and the shape that follows.** The families pay, directly, by the
+coach's decision. Most swimmers are minors, so the payer is a guardian — and a
+guardian has no account, which feature 004 settled once already: `canjear` is
+public precisely because the person consenting is not a user. The subscription
+takes that same shape. It is a reuse, not an invention.
+
+**What must not happen when a subscription lapses: `comunidadId` must not
+change.** Ejecting her would stop the coach reading her and would make her own
+screen say she is no longer in the community, with a date — and nobody removed
+her. Lapsing stops the delivery of new plans and nothing else. It is the least
+destructive reading of principle VI and the only honest one, and it keeps 012's
+boundary untouched.
+
+What it still has to decide: what a lapsed account may still see of a plan it
+paid for, whether a tier change takes effect at once or at renewal, and what
+happens to an unused video at the end of a month in which the swimmer was
+charged.
+
+### 016 — The virtual meeting
+
+Premium's live half, and the only thing on either tier that consumes a fixed
+hour of the coach's week. One a month, so this is a calendar with a single slot
+and a hold on it, not a scheduling product.
+
+**What the meeting is for**, in the coach's words: to talk the plan through, to
+answer what the training raised, and to spend some time with the athlete. That
+last part is why it cannot be replaced by a longer video — the tier sells the
+interaction, not the minutes.
+
+It is sized by the concern principle VIII states for reads: the binding limit
+here is not operations per day, it is one person's week. A tier that can be
+sold without bound and delivered only in person has to be capped, and the cap
+belongs in the same single source of truth as the prices.
+
+### 017 — The in-person session
+
+A single paid booking, not a subscription, priced from $80.000 COP upward by
+travel.
+
+**It needs less code than anything else on this list**, and it can run outside
+the app entirely until there is demand for it: the coach quotes the trip and a
+payment link settles it. It is recorded here so it is not forgotten, not
+because it is next.
 
 ## Changing this file
 
