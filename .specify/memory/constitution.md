@@ -2,7 +2,10 @@
 
 Producto: comunidad de natación en línea dirigida por un entrenador, con planes de
 entrenamiento, seguimiento de progreso, retroalimentación en video y contenido educativo,
-bajo un modelo freemium por suscripción.
+bajo un modelo freemium con dos niveles pagos por suscripción y servicios sueltos aparte.
+
+La app es **independiente de cualquier club**: no se ofrece a un club que el entrenador
+posea o en el que trabaje, y cualquier persona a la que le guste nadar puede usarla.
 
 El plan entregado es **interactivo**: vive dentro de la aplicación, el nadador actúa sobre
 él y su respuesta vuelve al entrenador. No es un documento que se lee y se cierra.
@@ -179,15 +182,50 @@ ante la ley, y ninguna funcionalidad vale una filtración.
 
 ### VI. Freemium Honesto
 
-El nivel gratuito DEBE ser útil por sí solo: biblioteca de ejercicios, contenido educativo
-y registro del progreso propio. El nivel pago cubre planes personalizados,
-retroalimentación en video y comunidad privada.
+**Quién paga.** La app es independiente de cualquier club, así que no hay una institución
+que pague por sus deportistas: paga la familia, directamente. Y como la mayoría de las
+deportistas son menores, quien paga es normalmente un acudiente **sin cuenta en la app**.
+El cobro DEBE admitir esa forma, que es la misma que la feature 004 ya resolvió al hacer
+público `canjear`.
+
+**El nivel gratuito DEBE ser útil por sí solo**: biblioteca de ejercicios, contenido
+educativo, registro del progreso propio y **un mes de planificación de demostración**. Sin
+ese mes no tiene entrada al núcleo del producto —pedir un plan vive del otro lado del muro—
+y un nivel gratuito del que no se puede pedir nada no es un nivel: es una sala de espera.
+
+- El mes de demostración ofrece **tres estructuras** según la categoría de la deportista, y
+  ella elige **una y solo una**.
+- Las tres las confirma el entrenador **por adelantado**, una vez por categoría. Una
+  demostración que eligiera su propia estructura sería el software tomando la decisión que
+  el principio IV le reserva a él.
+- Al terminar el mes, lo generado pasa a **solo lectura**, igual que al vencer una
+  suscripción.
+
+**Los niveles pagos son dos.** El **básico** cubre la planificación, el seguimiento y **un
+video de retroalimentación al mes**. El **premium** cubre lo del básico más **tres videos de
+análisis y retroalimentación al mes** y **un encuentro virtual** para socializar planes,
+resolver dudas sobre los entrenamientos e interactuar con la deportista.
+
+- Las cuotas mensuales **NO se acumulan**: un video o un encuentro no usados no pasan al mes
+  siguiente. Se dice antes de cobrar, no después.
+- Un nivel cuya entrega consume horas del entrenador DEBE tener **cupo limitado**, y el cupo
+  DEBE ser real. Un cupo inventado es escasez inventada, prohibida más abajo.
+- Hay **servicios sueltos que no son suscripción** —la sesión presencial, cotizada según el
+  desplazamiento—. No entran en ningún nivel ni se venden como cuota.
+
+Y lo que ya regía, con una regla nueva entre medias:
 
 - El muro de pago NUNCA bloquea el acceso del usuario a los datos que él mismo generó, a su
   historial, ni a su exportación. Al vencer una suscripción el contenido pasa a solo
   lectura; no se borra ni se secuestra.
-- Los límites del plan gratuito y los precios (en COP) se definen en **una sola fuente de
-  verdad** en el código y se muestran completos antes de pedir datos de pago.
+- **Vencer una suscripción NO termina una pertenencia.** El vencimiento detiene la entrega
+  de planes nuevos y nada más; NUNCA cambia la comunidad a la que pertenece la deportista.
+  Sacarla cortaría la lectura del entrenador, y su propia pantalla le diría que ya no está
+  en la comunidad, con fecha, cuando nadie la sacó.
+- Los límites del nivel gratuito, los precios (en COP), **las cuotas mensuales de cada nivel
+  y los cupos** se definen en **una sola fuente de verdad** en el código y se muestran
+  completos antes de pedir datos de pago. Esta constitución NO lleva cifras en pesos:
+  escribirlas aquí crearía la segunda fuente de verdad que esta misma regla prohíbe.
 - Cancelar DEBE ser tan simple como suscribirse. Se avisa antes de cada renovación.
 - Prohibidos los patrones oscuros: cuentas regresivas falsas, escasez inventada, botones de
   cancelación escondidos o casillas premarcadas.
@@ -333,4 +371,4 @@ Revisión de cumplimiento: en cada `/speckit-plan` y antes de cerrar cada featur
 verifica el cumplimiento de los ocho principios. La complejidad no justificada se elimina
 o se documenta.
 
-**Version**: 2.0.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-11-04
+**Version**: 2.1.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-12-01
