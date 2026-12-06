@@ -258,10 +258,10 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 ### Tests for User Story 3 ⚠️ write these first and watch them fail
 
-- [ ] T046 [P] [US3] Write `test/dominio/demostracion/vencer_no_borra_test.dart`: past `termina`, `haTerminado` is true, the plan is unchanged, and **nothing was written** — the document is identical to what it was at birth (FR-029, R5)
+- [X] T046 [P] [US3] Write `test/dominio/demostracion/vencer_no_borra_test.dart`: past `termina`, `haTerminado` is true, the plan is unchanged, and **nothing was written** — the document is identical to what it was at birth (FR-029, R5)
 - [ ] T047 [P] [US3] Write `test/ui/nadador/mes_vencido_test.dart`: she is warned before it ends and told clearly once it has, with what she can do next (FR-032). **The control**: a month that has **not** ended shows neither message
 - [ ] T048 [P] [US3] Write `test/dominio/demostracion/exportar_test.dart`: the export contains the plan and 100% of the sessions, RPE values and observations she recorded (FR-030, SC-003)
-- [ ] T049 [P] [US3] Write `test/dominio/demostracion/la_pertenencia_no_se_toca_test.dart`: read her `Nadador` before and after expiry and compare **field by field** (FR-031, SC-009, invariant I10). The project's own warning applies: the swimmer who was removed from a group was being told she had never joined one
+- [X] T049 [P] [US3] Write `test/dominio/demostracion/la_pertenencia_no_se_toca_test.dart`: read her `Nadador` before and after expiry and compare **field by field** (FR-031, SC-009, invariant I10). The project's own warning applies: the swimmer who was removed from a group was being told she had never joined one
 - [ ] T050 [P] [US3] Write the rules test for R8 in `firebase/test/reglas_registros_de_demostracion.test.js` — **the walk that closes a defect rather than adding a feature**: a record for **today's** demo session succeeds (the control, without which the file proves nothing); a record for a demo session dated **tomorrow** fails; a record naming a `sesionId` that does not exist in her demo month fails. The third one would have passed before this feature, in both collections
 
 ### Implementation for User Story 3
