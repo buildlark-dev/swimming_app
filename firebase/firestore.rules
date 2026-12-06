@@ -694,6 +694,43 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- El mes de demostracion: el catalogo ----------------------------
+    //
+    // **Lo que el entrenador firma es la estructura**, por adelantado y una vez
+    // por categoria. Es lo que mantiene intacto el principio IV: fijada esa
+    // estructura, la constitucion dice que «mesociclos, microciclos y sesiones
+    // se derivan por construccion: ahi no queda criterio que delegar».
+
+    match /estructurasDeDemostracion/{estructuraId} {
+      // **Cualquiera que haya entrado puede leerlo, y es deliberado.**
+      //
+      // La nadadora a la que esto sirve no pertenece a ninguna comunidad —es
+      // justo su estado—, asi que ningun predicado de pertenencia la puede
+      // admitir. Es el escaparate del producto: su diseno se regala a
+      // proposito, con el nombre de el encima (FR-009, FR-009a).
+      //
+      // Restringirlo a «nadadoras sin comunidad» seria consuelo falso:
+      // cualquiera puede salirse de una comunidad, asi que el predicado no
+      // protegeria nada y costaria una lectura.
+      allow read: if autenticado();
+
+      // **Ningun cliente escribe aqui. Tampoco el del entrenador.**
+      //
+      // Una estructura confirmada lleva una afirmacion de este tipo: *el
+      // entrenador firmo esto, en este momento, en esta version*. Si su
+      // telefono escribiera la confirmacion, la confirmacion seria la palabra
+      // de su telefono. Es el mismo motivo por el que `consentimientos` es de
+      // solo escritura del servidor desde la feature 004, dicho en el
+      // comentario de esa coleccion: «si el cliente pudiera escribir aqui, las
+      // dos garantias serian declaraciones suyas».
+      //
+      // El unico que escribe es `confirmarEstructura`, con el SDK de
+      // administracion, que no pasa por estas reglas (garantia R2).
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
     // --- Propuestas de ejercicio y glosario -----------------------------
 
     match /propuestasEjercicio/{propuestaId} {

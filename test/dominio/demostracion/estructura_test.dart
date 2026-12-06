@@ -132,10 +132,7 @@ void main() {
     test('el texto para ella es obligatorio', () {
       // FR-007: tiene que poder saber para qué sirve y en qué se diferencia
       // antes de elegir. Sin texto, las tres son tres botones iguales.
-      expect(
-        () => construir(paraQueSirve: ''),
-        throwsA(isA<AssertionError>()),
-      );
+      expect(() => construir(paraQueSirve: ''), throwsA(isA<AssertionError>()));
     });
 
     test('la prueba objetivo es obligatoria, y la trae la estructura', () {

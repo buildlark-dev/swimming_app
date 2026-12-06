@@ -496,6 +496,39 @@ class RepositorioDemostracionMemoria implements RepositorioDemostracion {
 
   Future<T> _nuncaContesta<T>() => Completer<T>().future;
 
+  /// Añade una estructura ya confirmada, como la habría dejado el servidor.
+  ///
+  /// Lo usan las pruebas que recorren la pantalla del entrenador: confirmar de
+  /// verdad pasa por una función del servidor, y el doble no la tiene.
+  void agregar(EstructuraDeDemostracion estructura) {
+    _estructuras.add(estructura);
+  }
+
+  /// Retira una versión, como lo hace una edición en el servidor.
+  void retirar(String id) {
+    final cual = _estructuras.indexWhere((e) => e.id == id);
+    if (cual < 0) return;
+    final vieja = _estructuras[cual];
+    _estructuras[cual] = EstructuraDeDemostracion(
+      id: vieja.id,
+      categoria: vieja.categoria,
+      componenteAcentuado: vieja.componenteAcentuado,
+      faseAtr: vieja.faseAtr,
+      titulo: vieja.titulo,
+      paraQueSirve: vieja.paraQueSirve,
+      estiloObjetivo: vieja.estiloObjetivo,
+      pruebaObjetivo: vieja.pruebaObjetivo,
+      diasPorSemana: vieja.diasPorSemana,
+      duracionSesionMinutos: vieja.duracionSesionMinutos,
+      confirmadaPor: vieja.confirmadaPor,
+      confirmadaEn: vieja.confirmadaEn,
+      version: vieja.version,
+      vigente: false,
+      versionAnterior: vieja.versionAnterior,
+      versionMetodologia: vieja.versionMetodologia,
+    );
+  }
+
   @override
   Future<CatalogoDeDemostracion> catalogoDe(Categoria categoria) async {
     if (cuelga) return _nuncaContesta<CatalogoDeDemostracion>();

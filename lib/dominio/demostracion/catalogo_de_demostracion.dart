@@ -36,7 +36,7 @@ sealed class CatalogoDeDemostracion {
     // rechaza la cuarta; si alguna vez se viola, esto lo dice con el número
     // real en lugar de disimularlo.
     if (vigentes.length != estructurasQueHacenFalta) {
-      return NoHaySuficientes(vigentes.length);
+      return NoHaySuficientes(vigentes);
     }
 
     return HayTres(vigentes);
@@ -61,9 +61,18 @@ class HayTres extends CatalogoDeDemostracion {
 /// Lleva **cuántas hay** porque un aviso que no puede decir si faltan dos o
 /// ninguna no le sirve a él para saber qué le falta por confirmar (FR-004).
 class NoHaySuficientes extends CatalogoDeDemostracion {
-  const NoHaySuficientes(this.cuantasHay);
+  const NoHaySuficientes(this.vigentes);
 
-  final int cuantasHay;
+  /// Las que sí hay.
+  ///
+  /// **Lleva las estructuras y no solo el número**, y la razón salió al montar
+  /// su pantalla: con dos confirmadas y solo un «faltan 1», él no puede ver
+  /// cuáles son las dos ni editarlas, que es justo lo que tiene que hacer para
+  /// llegar a tres. El número sigue estando, derivado de la lista, para que no
+  /// haya dos fuentes de verdad sobre lo mismo.
+  final List<EstructuraDeDemostracion> vigentes;
+
+  int get cuantasHay => vigentes.length;
 
   int get cuantasFaltan {
     final faltan = estructurasQueHacenFalta - cuantasHay;

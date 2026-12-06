@@ -115,8 +115,13 @@ and — when editing — the id of the version being replaced.
   refuses rather than creating a fourth or silently retiring one (invariant I1).
 - **S4 — No two accents the same.** It refuses a structure whose `componenteAcentuado`
   matches a `vigente` one in the same category (FR-008a, invariant I2).
-- **S5 — No phase where the engine forbids one.** It refuses a non-null `faseAtr` when the
-  category has `usaAtr: false` (FR-008b, invariant I3).
+- **S5 — The phase goes exactly where the engine admits one.** It refuses a non-null
+  `faseAtr` when the category has `usaAtr: false`, **and a null one when it is true**
+  (FR-008b, invariant I3). *Corrected 2026-12-06 while implementing: the second direction was
+  missing here, and `ValidacionPeticion` refuses a request with no phase in those categories,
+  so a structure without one would be ungenerable.* Both checks need a methodology fact the
+  server did not have; see the Phase 3 checkpoint in [tasks.md](../tasks.md) for the mirror
+  this cost and the lock that measures it.
 - **S6 — Editing never touches the old version.** Confirming an edit writes the new document
   and flips `vigente` on the old one **in one transaction**. Half an edit — a new version
   live while the old one is still live, or neither live — must be impossible. This is the same

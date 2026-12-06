@@ -25,6 +25,7 @@ import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 import 'package:natacion_app/ui/editor/estado_editor.dart';
 import 'package:natacion_app/ui/editor/pantalla_editor.dart';
+import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/ui/generacion/pantalla_peticion.dart';
 import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
@@ -34,7 +35,9 @@ import 'package:natacion_app/ui/hub/home_del_entrenador.dart';
 import 'package:natacion_app/ui/hub/home_del_nadador.dart';
 import 'package:natacion_app/ui/hub/planes_del_entrenador.dart';
 import 'package:natacion_app/ui/analisis/pantalla_analisis.dart';
+import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
+import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/hub/todavia_no.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
 import 'package:natacion_app/ui/nadador/pantalla_mi_progreso.dart';
@@ -62,6 +65,8 @@ class ContextoDelHub {
     this.molestias,
     this.alCerrarPeticion,
     this.solicitudes,
+    this.demostracion,
+    this.alConfirmarEstructura,
     this.miComunidad,
     this.alResolverIngreso,
     this.alSacarDeLaComunidad,
@@ -137,6 +142,12 @@ class ContextoDelHub {
 
   /// Quien ha pedido entrar en su comunidad (feature 012, FR-009).
   final RepositorioSolicitudes? solicitudes;
+
+  /// El catálogo del mes de demostración (feature 013). Nulo sin servidor.
+  final RepositorioDemostracion? demostracion;
+
+  /// Confirma una estructura **a través del servidor**. Nulo sin servidor.
+  final AlConfirmarEstructura? alConfirmarEstructura;
 
   /// Su comunidad: su propio identificador de cuenta. Nulo si quien abre no es
   /// un entrenador, y entonces la seccion no existe.
@@ -435,26 +446,47 @@ class _GenerarDelEntrenadorState extends State<_GenerarDelEntrenador> {
             horizontal: Espaciado.amplio,
             vertical: Espaciado.corto,
           ),
-          child: SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(
-                value: 0,
-                label: Text('Generador'),
-                icon: Icon(Icons.auto_awesome_outlined),
-              ),
-              ButtonSegment(
-                value: 1,
-                label: Text('Editor'),
-                icon: Icon(Icons.edit_note_outlined),
-              ),
-              ButtonSegment(
-                value: 2,
-                label: Text('Solicitudes'),
-                icon: Icon(Icons.inbox_outlined),
-              ),
-            ],
-            selected: {_cual},
-            onSelectionChanged: (cual) => setState(() => _cual = cual.first),
+          // **Se desplaza en horizontal, y es la misma decisión que tomó la
+          // barra de destinos a 320 px**: lo que cede es la fila, no la
+          // palabra. Cuatro segmentos con etiqueta e icono piden 169 px solo
+          // para «Demostración», y sin esto el texto se comprime a 18 px en un
+          // teléfono de 320 —medido en `el_cuarto_segmento_cabe_test.dart`—.
+          // Los tres que ya estaban también se comprimían; esto lo arregla
+          // para los cuatro.
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(
+                  value: 0,
+                  label: Text('Generador'),
+                  icon: Icon(Icons.auto_awesome_outlined),
+                ),
+                ButtonSegment(
+                  value: 1,
+                  label: Text('Editor'),
+                  icon: Icon(Icons.edit_note_outlined),
+                ),
+                ButtonSegment(
+                  value: 2,
+                  label: Text('Solicitudes'),
+                  icon: Icon(Icons.inbox_outlined),
+                ),
+                // El catálogo del mes de demostración (feature 013). **Aquí y no
+                // en un sexto destino**, por la misma razón que la cola de la
+                // 008 y las solicitudes de la 012: confirmar qué se puede
+                // generar es generación, y los cinco destinos del HUB —con el
+                // cerrojo de la 007 que mide si sus cinco etiquetas caben a 320
+                // px— no se mueven.
+                ButtonSegment(
+                  value: 3,
+                  label: Text('Demostración'),
+                  icon: Icon(Icons.card_giftcard_outlined),
+                ),
+              ],
+              selected: {_cual},
+              onSelectionChanged: (cual) => setState(() => _cual = cual.first),
+            ),
           ),
         ),
         Expanded(
@@ -490,6 +522,28 @@ class _GenerarDelEntrenadorState extends State<_GenerarDelEntrenador> {
                 miComunidad: ctx.miComunidad,
                 alResolverIngreso: ctx.alResolverIngreso,
               ),
+              if (ctx.demostracion case final demostracion?)
+                CatalogoDelEntrenador(
+                  demostracion: demostracion,
+                  versionMetodologia: ctx.versionMetodologia,
+                  alConfirmar: ctx.alConfirmarEstructura,
+                )
+              else
+                // Sin servidor no hay catálogo: lo que se guardaría es su
+                // firma, y eso no lo escribe ningún cliente. Decirlo es más
+                // honesto que enseñarle una lista vacía que no podría llenar.
+                const Padding(
+                  key: Key('sin-catalogo-en-local'),
+                  padding: EdgeInsets.all(Espaciado.amplio),
+                  child: Aviso(
+                    tono: TonoDeAviso.informativo,
+                    titulo: 'El mes de demostración necesita servidor',
+                    mensaje:
+                        'Las tres estructuras que se ofrecen llevan tu firma, '
+                        'y eso lo guarda el servidor. En modo local no hay '
+                        'catálogo que confirmar.',
+                  ),
+                ),
             ],
           ),
         ),

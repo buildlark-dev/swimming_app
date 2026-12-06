@@ -122,7 +122,10 @@ void main() {
     test('no hay contador de meses', () {
       // FR-034: «uno y solo uno, por cuenta» es el identificador del
       // documento, no un número que se pueda incrementar o tocar.
-      expect(MesDeDemostracion.camposDeclarados, isNot(contains('cuantosMeses')));
+      expect(
+        MesDeDemostracion.camposDeclarados,
+        isNot(contains('cuantosMeses')),
+      );
       expect(MesDeDemostracion.camposDeclarados, isNot(contains('contador')));
     });
 

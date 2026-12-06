@@ -108,24 +108,57 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 ### Tests for User Story 1 ⚠️ write these first and watch them fail
 
-- [ ] T014 [P] [US1] **The first test of the feature**, in `test/dominio/demostracion/la_edicion_no_alcanza_atras_test.dart`: generate a demo month from version 1 of a structure, confirm an edit that creates version 2, and assert the demo month is identical **field by field** afterwards (invariant I4, FR-006). The plan says to write this one first, because this feature's whole defensibility rests on his signature being on something that cannot move
-- [ ] T015 [P] [US1] Write `firebase/functions/test/demostracion.test.js`: the five refusals of S1–S5 — not a coach, a fourth structure in a full category, a repeated `componenteAcentuado` in the same category, an ATR phase where `categoria.usaAtr` is false, and a client-supplied `confirmadaEn` or `confirmadaPor` being ignored rather than trusted. **The control**: a valid confirmation by the coach succeeds, in the same file
-- [ ] T016 [P] [US1] Write `firebase/functions/test/demostracion_transaccion.test.js`: confirming an edit flips `vigente` on the old version and creates the new one **in one transaction** (S6). Assert the two states that must be impossible: two `vigente` versions at once, and none
-- [ ] T017 [P] [US1] Write the rules test `firebase/test/reglas_estructuras_demostracion.test.js`: no client writes `estructurasDeDemostracion` — **not the swimmer and not the coach** (R2). **The control**: both can read it (R1), asserted as successes in the same file, because a suite of pure refusals passes with no rules loaded
-- [ ] T018 [P] [US1] Write `test/ui/generacion/catalogo_del_entrenador_test.dart`: with nothing confirmed, every category says it has nothing to offer yet (US1 scenario 1); with two confirmed, the category is reported as not offerable; with three, it is. **The negative control**: with the catalogue unreadable, the screen is **not** the same screen as "nothing confirmed yet" (FR-005, SC-008)
+- [X] T014 [P] [US1] **The first test of the feature**, in `test/dominio/demostracion/la_edicion_no_alcanza_atras_test.dart`: generate a demo month from version 1 of a structure, confirm an edit that creates version 2, and assert the demo month is identical **field by field** afterwards (invariant I4, FR-006). The plan says to write this one first, because this feature's whole defensibility rests on his signature being on something that cannot move
+- [X] T015 [P] [US1] Write `firebase/functions/test/demostracion.test.js`: the five refusals of S1–S5 — not a coach, a fourth structure in a full category, a repeated `componenteAcentuado` in the same category, an ATR phase where `categoria.usaAtr` is false, and a client-supplied `confirmadaEn` or `confirmadaPor` being ignored rather than trusted. **The control**: a valid confirmation by the coach succeeds, in the same file
+- [X] T016 [P] [US1] Write `firebase/functions/test/demostracion_transaccion.test.js`: confirming an edit flips `vigente` on the old version and creates the new one **in one transaction** (S6). Assert the two states that must be impossible: two `vigente` versions at once, and none
+- [X] T017 [P] [US1] Write the rules test `firebase/test/reglas_estructuras_demostracion.test.js`: no client writes `estructurasDeDemostracion` — **not the swimmer and not the coach** (R2). **The control**: both can read it (R1), asserted as successes in the same file, because a suite of pure refusals passes with no rules loaded
+- [X] T018 [P] [US1] Write `test/ui/generacion/catalogo_del_entrenador_test.dart`: with nothing confirmed, every category says it has nothing to offer yet (US1 scenario 1); with two confirmed, the category is reported as not offerable; with three, it is. **The negative control**: with the catalogue unreadable, the screen is **not** the same screen as "nothing confirmed yet" (FR-005, SC-008)
 
 ### Implementation for User Story 1
 
-- [ ] T019 [US1] Add the `estructurasDeDemostracion` rules to `firebase/firestore.rules`: `allow read: if autenticado()` (R1 — deliberate, and comment the reason: the swimmer being served belongs to no community, so no membership predicate can admit her), and `create`, `update`, `delete` all `false` (R2), with the comment pointing at `consentimientos` for the precedent
-- [ ] T020 [US1] Create `firebase/functions/src/demostracion.ts` with `confirmarEstructura`, honouring S1–S7: coach only; `confirmadaEn` from the server clock and `confirmadaPor` from his profile, never from the request; refuse a fourth, refuse a repeated accent, refuse a phase where the engine forbids one; the edit is one transaction; and **it generates nothing** — no methodology, no composition, no audit
-- [ ] T021 [US1] Export `confirmarEstructura` from `firebase/functions/src/index.ts` as the eighth operation, with the short discussion that file asks for before a new one is written: the catalogue is a signature, a signature the client can write is not one, and the rules cannot check a signature. Point at [research.md](./research.md) D9
-- [ ] T022 [P] [US1] Create `RepositorioDemostracionFirestore` in `lib/datos/firestore/demostracion_firestore.dart`: `catalogoDe` reads `estructurasDeDemostracion` filtered by `categoria` and `vigente`, and **maps a thrown read to `NoSePudoLeer` rather than to an empty list** (D2). This single line is the feature's instalment of the defect the project has paid for four times
-- [ ] T023 [P] [US1] Add the `confirmarEstructura` call to `lib/datos/servidor/`, beside the existing callables, with the same failure handling they use
-- [ ] T024 [US1] Create `lib/ui/generacion/catalogo_de_demostracion.dart`: the five categories, how many each has confirmed, and for each structure its title, its accented component and the text she will read. He can propose, change and confirm. **It renders the three catalogue states as three different screens** (FR-005)
-- [ ] T025 [US1] Wire the catalogue into the existing **`Generar`** destination in `lib/ui/hub/contenidos.dart` — **no sixth destination**. Add the comment and the reason, as `quieren_entrar_test.dart` did: confirming what may be generated is generation, and `Destino` has five values whose Spanish labels are measured to fit at 320 px
-- [ ] T026 [US1] Add `demostracion: _repos.demostracion` to `lib/ui/hub/hub.dart` and construct `RepositorioDemostracionFirestore(db)` in `lib/ui/hub/repositorios_del_hub.dart`
+- [X] T019 [US1] Add the `estructurasDeDemostracion` rules to `firebase/firestore.rules`: `allow read: if autenticado()` (R1 — deliberate, and comment the reason: the swimmer being served belongs to no community, so no membership predicate can admit her), and `create`, `update`, `delete` all `false` (R2), with the comment pointing at `consentimientos` for the precedent
+- [X] T020 [US1] Create `firebase/functions/src/demostracion.ts` with `confirmarEstructura`, honouring S1–S7: coach only; `confirmadaEn` from the server clock and `confirmadaPor` from his profile, never from the request; refuse a fourth, refuse a repeated accent, refuse a phase where the engine forbids one; the edit is one transaction; and **it generates nothing** — no methodology, no composition, no audit
+- [X] T021 [US1] Export `confirmarEstructura` from `firebase/functions/src/index.ts` as the eighth operation, with the short discussion that file asks for before a new one is written: the catalogue is a signature, a signature the client can write is not one, and the rules cannot check a signature. Point at [research.md](./research.md) D9
+- [X] T021a [US1] **Added during implementation, not planned.** Create the drift lock `test/datos/servidor/el_servidor_conoce_las_categorias_test.dart`: it reads `firebase/functions/src/demostracion.ts` and fails if the five mirrored category rows (`usaAtr`, `sesionesPorSemana`), the ATR phases, the strokes or the quota of three stop matching the Dart enums. See the Phase 3 checkpoint below for why the mirror exists
+- [X] T022 [P] [US1] Create `RepositorioDemostracionFirestore` in `lib/datos/firestore/demostracion_firestore.dart`: `catalogoDe` reads `estructurasDeDemostracion` filtered by `categoria` and `vigente`, and **maps a thrown read to `NoSePudoLeer` rather than to an empty list** (D2). This single line is the feature's instalment of the defect the project has paid for four times
+- [X] T023 [P] [US1] Add the `confirmarEstructura` call to `lib/datos/servidor/`, beside the existing callables, with the same failure handling they use
+- [X] T024 [US1] Create `lib/ui/generacion/catalogo_de_demostracion.dart`: the five categories, how many each has confirmed, and for each structure its title, its accented component and the text she will read. He can propose, change and confirm. **It renders the three catalogue states as three different screens** (FR-005)
+- [X] T025 [US1] Wire the catalogue into the existing **`Generar`** destination in `lib/ui/hub/contenidos.dart` — **no sixth destination**. Add the comment and the reason, as `quieren_entrar_test.dart` did: confirming what may be generated is generation, and `Destino` has five values whose Spanish labels are measured to fit at 320 px
+- [X] T026 [US1] Add `demostracion: _repos.demostracion` to `lib/ui/hub/hub.dart` and construct `RepositorioDemostracionFirestore(db)` in `lib/ui/hub/repositorios_del_hub.dart`
+
+- [X] T022a [US1] **Added during implementation.** Create `test/datos/firestore/el_catalogo_no_se_confunde_con_vacio_test.dart`, the source lock on `RepositorioDemostracionFirestore`: both query filters are present, a thrown read maps to `NoSePudoLeer` and never to an empty list, and `elMioDe` does not return a provisional `null`. Same device as `la_peticion_filtra_por_los_dos_test.dart`: a Firestore query is proven by its filters
+- [X] T025a [US1] **Added during implementation.** Create `test/ui/hub/el_cuarto_segmento_cabe_test.dart`: the four segments of `Generar` are there and «Demostración» reads whole at 320 px. It failed first — the label was compressed to 18 px — so the segment row now scrolls horizontally, which also fixes the three segments that were already being squeezed
 
 **Checkpoint**: he can fill a catalogue, the server owns the signature, and no client can forge one. Nothing is offered to anybody yet — and that is correct.
+
+> **Found while implementing the server, 2026-12-06. The design did not say how
+> the server could check S5, and the answer is a duplicate.**
+>
+> `confirmarEstructura` has to refuse a phase where the engine forbids one. That
+> is a methodology fact, and `index.ts` says methodology never enters the
+> server. Three ways out were weighed:
+>
+> 1. Trust the client to send `usaAtr`. Then the check is the caller's word about
+>    itself, which is what this whole function exists to stop.
+> 2. Leave the check to the coach's client and the domain constructor. Then a
+>    hand-rolled call can store a structure the engine refuses to compose, and
+>    the failure reaches **her** when she chooses it, not **him** when he signs it.
+> 3. Mirror the five rows in the server, verbatim, and measure the drift.
+>
+> The third was taken. `LAS_CATEGORIAS` in `demostracion.ts` copies two facts per
+> category — `usaAtr` and `sesionesPorSemana` — and T021a reads that file and
+> fails if they stop matching `Categoria`. Nothing is computed there. The mirror
+> also closes FR-016, which nothing on the server could check before.
+>
+> **What is deliberately not mirrored**: the session length against the
+> category's minimum volume. That needs `EstimacionDuracion`, which is real
+> computation, so it stays in the domain constructor. The honest cost is that a
+> hand-rolled call could still store a structure whose sessions are too short,
+> and the domain would refuse to build it.
+>
+> One more correction, in the same direction as FR-008b's: the server refuses a
+> **missing** phase in a category that uses ATR, not only a surplus one. The
+> contract's S5 names one direction; the engine refuses both.
 
 ---
 

@@ -87,16 +87,16 @@ class MesDeDemostracion {
   final Map<String, dynamic> auditoria;
 
   /// 28 días después de [empieza].
-  DateTime get termina => empieza.add(
-    const Duration(days: diasDeUnMesDeDemostracion),
-  );
+  DateTime get termina =>
+      empieza.add(const Duration(days: diasDeUnMesDeDemostracion));
 
   int get semanas => diasDeUnMesDeDemostracion ~/ 7;
 
   /// Si ya se acabó. **Derivado, nunca guardado.**
   ///
   /// El último día todavía cuenta: se acaba *después* de `termina`.
-  bool haTerminado(DateTime hoy) => _soloElDia(hoy).isAfter(_soloElDia(termina));
+  bool haTerminado(DateTime hoy) =>
+      _soloElDia(hoy).isAfter(_soloElDia(termina));
 
   /// Cuántos días le quedan. Nunca negativo: un «quedan -9 días» en una
   /// pantalla es un defecto que se ve.

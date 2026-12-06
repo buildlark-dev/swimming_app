@@ -39,6 +39,10 @@ import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/hub/destino.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
+import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 import 'package:natacion_app/dominio/sincronizacion/bandeja_salida.dart';
@@ -206,6 +210,46 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       } else {
         await operaciones.rechazarIngreso(nadadorId: nadadorId);
       }
+    };
+  }
+
+  /// Confirmar una estructura del mes de demostración (feature 013).
+  ///
+  /// **Pasa por el servidor**, como aceptar a alguien en la comunidad y por una
+  /// razón de la misma familia: lo que se guarda es su firma, y las reglas
+  /// niegan a todo cliente —también al suyo— escribir en esa colección. Nulo
+  /// sin servidor, y entonces la pantalla lo dice en lugar de ofrecer un botón
+  /// que no puede terminar lo que empieza.
+  ///
+  /// `diasPorSemana` no se le pregunta: es el de la categoría (FR-016).
+  AlConfirmarEstructura? get _confirmarEstructura {
+    final operaciones = widget.recursos.operaciones;
+    if (operaciones == null) return null;
+
+    return ({
+      required Categoria categoria,
+      required String componenteAcentuado,
+      required FaseAtr? faseAtr,
+      required String titulo,
+      required String paraQueSirve,
+      required Estilo estiloObjetivo,
+      required String pruebaObjetivo,
+      required int duracionSesionMinutos,
+      String? reemplazaA,
+    }) async {
+      await operaciones.confirmarEstructura(
+        categoria: categoria.name,
+        componenteAcentuado: componenteAcentuado,
+        faseAtr: faseAtr?.name,
+        titulo: titulo,
+        paraQueSirve: paraQueSirve,
+        estiloObjetivo: estiloObjetivo.name,
+        pruebaObjetivo: pruebaObjetivo,
+        diasPorSemana: categoria.sesionesPorSemana,
+        duracionSesionMinutos: duracionSesionMinutos,
+        versionMetodologia: widget.recursos.versionMetodologia,
+        reemplazaA: reemplazaA,
+      );
     };
   }
 
@@ -895,6 +939,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // comunidad no es un adorno: sin ella la consulta no se puede demostrar
       // por sus filtros y el servidor la rechaza entera.
       solicitudes: _repos.solicitudes,
+      // El catálogo del mes de demostración (feature 013), dentro de `Generar`
+      // y no en un sexto destino.
+      demostracion: _repos.demostracion,
+      alConfirmarEstructura: _confirmarEstructura,
       miComunidad: _miComunidad,
       alResolverIngreso: _resolverIngreso,
       alSacarDeLaComunidad: _sacarDeLaComunidad,

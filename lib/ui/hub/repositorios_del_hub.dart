@@ -11,6 +11,7 @@
 library;
 
 import 'package:natacion_app/datos/firestore/comunidades_firestore.dart';
+import 'package:natacion_app/datos/firestore/demostracion_firestore.dart';
 import 'package:natacion_app/datos/firestore/solicitudes_firestore.dart';
 import 'package:natacion_app/datos/firestore/consentimientos.dart';
 import 'package:natacion_app/datos/registros_de_las_dos_partes.dart';
@@ -42,6 +43,7 @@ class RepositoriosDelHub {
     this.peticionesDeFeedback,
     this.comunidades,
     this.solicitudes,
+    this.demostracion,
   });
 
   /// Los de verdad: con servidor persisten; sin él, no.
@@ -92,7 +94,9 @@ class RepositoriosDelHub {
       // Para saber quién ha respondido algo hace falta leer la colección del
       // servidor, no el almacén de este dispositivo. Sin servidor no hay a
       // quién preguntar y el resumen cuenta con lo local.
-      registrosDelServidor: db == null ? null : RegistrosFirestore(db, mios: mios),
+      registrosDelServidor: db == null
+          ? null
+          : RegistrosFirestore(db, mios: mios),
       // Sin servidor no hay peticiones: no hay a quien pedirle nada ni donde
       // guardarlo. La pantalla lo dice en lugar de ofrecer una lista que no
       // lleva a ninguna parte.
@@ -107,6 +111,11 @@ class RepositoriosDelHub {
               servidor: PeticionesFeedbackFirestore(db),
             ),
       comunidades: db == null ? null : RepositorioComunidadesFirestore(db),
+      // El catálogo del mes de demostración (feature 013). Nulo sin servidor:
+      // lo que se guarda ahí es la firma del entrenador, y confirmarla pasa
+      // por una función del servidor. En modo local se dice eso en lugar de
+      // ofrecerle un catálogo que no podría llenar.
+      demostracion: db == null ? null : RepositorioDemostracionFirestore(db),
       solicitudes: db == null ? null : RepositorioSolicitudesFirestore(db),
       peticiones: db == null
           ? null
@@ -151,6 +160,16 @@ class RepositoriosDelHub {
   /// Donde el entrenador nombra lo suyo, y de donde sale el letrero que una
   /// nadadora ve al darse de alta (feature 012). Nulo sin servidor.
   final RepositorioComunidades? comunidades;
+
+  /// Las tres estructuras que él confirma por categoría, y el mes que ella
+  /// recibe (feature 013). Nulo sin servidor.
+  ///
+  /// **Leer vive aquí; confirmar no.** Lo que se guarda es su firma, y una
+  /// firma que escribe el cliente no es una firma: las reglas tienen esta
+  /// colección en `allow create: if false` para todo cliente, también el suyo
+  /// (garantía R2), así que confirmar es un acto del servidor y va por
+  /// `OperacionesDelServidor`.
+  final RepositorioDemostracion? demostracion;
 
   /// Quién ha pedido entrar (feature 012). Nulo sin servidor.
   ///

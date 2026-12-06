@@ -114,10 +114,7 @@ class EstructuraDeDemostracion {
          'la duración tiene que alcanzar para el mínimo de la categoría, o el '
          'motor rechazará cada sesión',
        ),
-       assert(
-         version >= 1,
-         'las versiones empiezan en 1',
-       ),
+       assert(version >= 1, 'las versiones empiezan en 1'),
        assert(
          (version == 1) == (versionAnterior == null),
          'la versión 1 no tiene anterior, y cualquier otra la necesita para '
