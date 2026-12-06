@@ -460,6 +460,21 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
   > does not cross the line.
 - [ ] T072 [P] Update `docs/ROADMAP.md`: mark 013 as merged and 014 as next, in the commit of its own that the file's own closing rule requires
 - [ ] T073 Walk [quickstart.md](./quickstart.md) end to end — V0 through V11 — in the app, against the emulators. Fill in the real SC-001 timing, the real control numbers, and the section **"What the walk found that the tests did not"**. In feature 012 that section found four screens where there were thought to be two
+
+  > **Blocked on the coach, 2026-12-06 — and neither is blocked on code.**
+  >
+  > **T072** marks 013 **merged**, and it is not: the PR is open by his own instruction —
+  > one PR per feature, kept open until the feature is complete, merged when he says. Writing
+  > "Merged" before it is would be exactly the kind of claim this project keeps writing locks
+  > against. It goes in its own commit after the merge, as the file's own closing rule
+  > requires.
+  >
+  > **T073** is the walk on a device, against the emulators. Every feature of this project
+  > that walked its own quickstart found something the tests did not — feature 012 found four
+  > screens where two were thought to exist, and the Pixel 7 walk of 011 found four defects
+  > that all looked like app bugs. It cannot be substituted by a test run, and the
+  > "What the walk found that the tests did not" section of `quickstart.md` is still empty
+  > for that reason.
 - [X] T074 Re-read the Constitution Check in [plan.md](./plan.md) against what was actually built and add the dated "Re-read against what was built" section, as features 009 and 012 did. A gate that is only true at planning time is not a gate
 
 ---
