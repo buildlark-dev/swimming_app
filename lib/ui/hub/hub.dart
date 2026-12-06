@@ -412,6 +412,21 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // despierta cuando esto llegue, igual que las peticiones.
       unawaited(_averiguarDondeEsta(nadador));
 
+      // **Y su mes de prueba (feature 013), desde aquí y no desde un widget.**
+      //
+      // La primera versión lo leía en el `initState` de `ElegirElMes`, y la
+      // revisión encontró las dos cosas que eso rompía: esa pantalla solo se
+      // monta cuando ella **no** tiene plan, así que a quien su entrenador ya
+      // le publicó uno su mes no se leía nunca —y FR-035 dice que unirse no lo
+      // esconde—; y el `IndexedStack` del HUB mantiene los destinos vivos, así
+      // que ese `initState` corría una vez por sesión y una lectura fallida no
+      // se repetía jamás.
+      //
+      // Aquí se lee para toda nadadora, en cada apertura y en cada cambio de
+      // perfil, sin bloquear la pintura. Quien no tiene mes cuesta **una**
+      // lectura: `elMioDe` sale en cuanto el documento no está.
+      unawaited(_mirarSuMesDePrueba(nadadorId));
+
       await _nadador.sincronizar();
     } on FalloDeDatos catch (e) {
       // Sin red y sin caché, entra igual: su plan aparecerá cuando se pueda
@@ -843,6 +858,17 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       if (!mounted) return;
       setState(() => _noSePudoContar = problema.mensaje);
     }
+  }
+
+  /// Lo retenido sube, y después se mira qué tiene (feature 013).
+  ///
+  /// **En ese orden.** Si el acudiente autorizó entre dos aperturas, su mes
+  /// sube primero y la lectura de después lo encuentra ya en el servidor, sin
+  /// una copia local que pueda quedarse vieja.
+  Future<void> _mirarSuMesDePrueba(String nadadorId) async {
+    await _repos.subirElMesRetenido(nadadorId);
+    if (!mounted) return;
+    await _nadador.mirarElMesDeDemostracion();
   }
 
   @override

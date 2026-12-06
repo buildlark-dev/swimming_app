@@ -403,6 +403,49 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 > though it had, so the failure propagates to her — while the local copy stays, so nothing is
 > lost and "volver a mirar" resolves it.
 
+> **The code review, 2026-12-06. Seven findings, all fixed, and four of them were one bug.**
+> 
+> The four that mattered had a single root cause nobody had looked at: **`hub.dart` keeps all
+> five destinations alive in an `IndexedStack`**. So the three screens that offer the month are
+> mounted at the same time, and none of them is ever remounted.
+> 
+> 1. **The catalogue was read from `ElegirElMes.initState`.** That screen only mounts when she
+>    has no plan, so **a swimmer whose coach published one never loaded her demo month at all**:
+>    `quePlanToca` always got `demostracion: null`, making `ElDelEntrenador.demostracion` —
+>    written for FR-035 — permanently null, hiding her running month and swallowing FR-032's
+>    end-of-month notice. The read moved to `hub.dart`, after `abrirComo`, for every swimmer.
+>    One document read for anyone who has no month.
+> 2. **The retry did not exist.** The button was removed for feature 003's lock and the screen
+>    told her «vuelve a entrar … y lo miramos otra vez» — but re-entering never remounted the
+>    widget, so a failed read left her stuck until she killed the app. The sentence was a lie.
+>    The retry now lives in `EstadoNadador.sincronizar`, **and only retries what failed**: a
+>    catalogue that answered is not asked again. The lock test passed only because its helper
+>    pumped an empty tree to force a remount — the signal was there and went unread.
+> 3. **Three copies of the pool length.** `_piscina` was widget state, so marking «50 metros»
+>    on Home and choosing on Ver Plan composed her month at 25 **in silence** — and pool length
+>    is the one profile field FR-015 lets vary the plan, on a month that is immutable and one
+>    per account. It lives in `EstadoNadador` now, and `ElegirElMes` is a `StatelessWidget`.
+> 4. **`subirLoRetenido` was written, tested and never called.** A minor whose guardian
+>    authorised later never got her month uploaded. That is the defect `alVolverLaRed` cost
+>    seven features; `RepositoriosDelHub.subirElMesRetenido` is called from `hub.dart` beside
+>    the read, the same moment `peticion_del_nadador` retries its own.
+> 
+> And three smaller ones: the `ya-habias-elegido` refusal was unreachable (it lived on the
+> list of three, which is no longer on screen once a month exists — it moved to `_YaEsTuyo`);
+> `ver-mi-mes` was a permanently disabled button, which this project's own standard calls a
+> defect, replaced by a line saying where her session is; and the start date was built from
+> **three separate clock reads**, which at 23:59:59.9 on 30 November yields `2026-11-01` — a
+> month in the past, every session already due, and both date guards accepting all of them at
+> once. One read now, with a regression test that flips the clock between calls.
+> 
+> **Fixing (1) exposed a text that was false and had never been reachable**: «puedes pedir
+> entrar en la comunidad de un entrenador», shown to a swimmer who is already in one. It now
+> branches on `queLeTocaHoy is ElDelEntrenador`.
+> 
+> `la_demostracion_esta_cableada_test.dart` grew four assertions so none of this comes back:
+> the hub reads and uploads, `elegir_el_mes.dart` has no `initState` and no
+> `addPostFrameCallback`, the retry is inside `sincronizar`, and the pool lives in the state.
+
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [X] T068 Run `flutter analyze` and `flutter test` and record the counts beside T001's baseline
@@ -410,9 +453,9 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 - [X] T070 **Run the negative control** (quickstart V11): delete the `mesesDeDemostracion` block from `firebase/firestore.rules`, run the rules suite, and **write the number of tests that still pass** in this file. Feature 012's number was 5 of 10. If this one is not close to zero, the suite measures less than it claims and that is a finding
 - [X] T071 Add `firebase/firestore.indexes.json` entries only if the catalogue query actually needs one. Research says a single equality filter is served by the single-field index; if the chooser ends up ordering by something, it needs an entry
 
-  > **T068 and T069 — the four gates, 2026-12-06, with Phase 7 landed:**
+  > **T068 and T069 — the four gates, 2026-12-06, after the code review's fixes:**
   > `flutter analyze` — **no issues found**.
-  > `flutter test` — **2571 passing**, 0 failing (baseline 2288: **+283**).
+  > `flutter test` — **2587 passing**, 0 failing (baseline 2288: **+299**).
   > `npm --prefix firebase test` (the rules) — **269 tests, 269 pass**, 0 fail (baseline 224: **+45**).
   > `npm --prefix firebase/functions test` — **118 tests, 118 pass**, 0 fail (baseline 66: **+52**).
   >

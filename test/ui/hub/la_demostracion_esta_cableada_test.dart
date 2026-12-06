@@ -67,6 +67,67 @@ void main() {
       );
     });
 
+    test('y el HUB es quien lo mira, al abrir su perfil', () {
+      // **La corrección que trajo la revisión.** Esto vivía en el `initState`
+      // de `ElegirElMes`, y esa pantalla solo se monta cuando ella no tiene
+      // plan: a quien su entrenador ya le publicó uno, su mes no se leía nunca
+      // —y FR-035 dice que unirse no lo esconde—. Además el `IndexedStack` del
+      // HUB mantiene los destinos vivos, así que ese `initState` corría una vez
+      // por sesión y una lectura fallida no se repetía jamás.
+      final fuente = leer('lib/ui/hub/hub.dart');
+
+      expect(fuente, contains('_mirarSuMesDePrueba(nadadorId)'));
+      expect(
+        fuente,
+        contains('_repos.subirElMesRetenido(nadadorId)'),
+        reason:
+            'con la puerta cerrada su mes vive en el dispositivo; si nadie '
+            'llama a esto, no sube nunca (FR-026)',
+      );
+      expect(fuente, contains('_nadador.mirarElMesDeDemostracion()'));
+    });
+
+    test('y la pantalla no lo mira por su cuenta', () {
+      // El cerrojo del defecto: tres instancias montadas a la vez, tres
+      // lecturas, y un reintento que depende de un remontaje que no ocurre.
+      final fuente = soloCodigo(leer('lib/ui/nadador/elegir_el_mes.dart'));
+
+      expect(fuente, isNot(contains('initState')));
+      expect(fuente, isNot(contains('addPostFrameCallback')));
+      expect(
+        fuente,
+        contains('class ElegirElMes extends StatelessWidget'),
+        reason: 'sin estado propio no hay copias que puedan discrepar',
+      );
+    });
+
+    test('y el reintento vive donde algo lo llama de verdad', () {
+      final fuente = leer('lib/ui/nadador/estado_nadador.dart');
+
+      expect(fuente, contains('_volverAMirarElMesSiHizoFalta()'));
+      // Dentro de `sincronizar`, que corre al cargar y al anotar.
+      final sincronizar = fuente.substring(
+        fuente.indexOf('Future<void> sincronizar()'),
+      );
+      expect(
+        sincronizar.substring(0, sincronizar.indexOf('Future<void> _subirLo')),
+        contains('_volverAMirarElMesSiHizoFalta'),
+      );
+    });
+
+    test('la piscina vive en el estado, no en la pantalla', () {
+      // FR-015: es el único campo de su perfil que puede variar el plan, y con
+      // tres pantallas montadas a la vez tres copias eran tres respuestas.
+      expect(
+        leer('lib/ui/nadador/estado_nadador.dart'),
+        contains('int get laPiscina'),
+      );
+      expect(
+        soloCodigo(leer('lib/ui/nadador/elegir_el_mes.dart')),
+        contains('estado.elegirLaPiscina(metros)'),
+      );
+    });
+
     test('el HUB se lo pasa al estado de la nadadora', () {
       final fuente = leer('lib/ui/hub/hub.dart');
 

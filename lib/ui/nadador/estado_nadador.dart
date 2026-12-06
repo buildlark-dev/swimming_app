@@ -330,6 +330,9 @@ class EstadoNadador extends ChangeNotifier {
     // le borraría el `vistaEn`, porque la copia del teléfono no lo lleva.
     await _subirLoQuePreguntoSinSenal();
 
+    // Y el mes de prueba, si la última vez no se pudo mirar.
+    await _volverAMirarElMesSiHizoFalta();
+
     notifyListeners();
   }
 
@@ -455,6 +458,7 @@ class EstadoNadador extends ChangeNotifier {
 
   MesDeDemostracion? _miMes;
   CatalogoDeDemostracion? _catalogo;
+  int _laPiscina = piscinaPorOmision;
   String? _noSeSupoDelMes;
   ResultadoDeElegir? _ultimoIntento;
   bool _eligiendo = false;
@@ -481,6 +485,23 @@ class EstadoNadador extends ChangeNotifier {
 
   /// Si hay una elección en vuelo. El doble toque no manda dos.
   bool get eligiendo => _eligiendo;
+
+  /// La piscina en la que entrena, para el mes de prueba.
+  ///
+  /// **Vive aquí y no en la pantalla**, y la razón la encontró la revisión: el
+  /// HUB mantiene los cinco destinos vivos en un `IndexedStack`, así que las
+  /// tres pantallas que ofrecen el mes están montadas a la vez. Con la
+  /// longitud en el estado del widget había **tres**, y marcar «50 metros» en
+  /// una y elegir en otra componía su mes a 25 sin decir nada. Es el único
+  /// campo de su perfil que puede variar el plan (FR-015), y el mes es
+  /// inmutable y uno por cuenta: no hay segunda oportunidad.
+  int get laPiscina => _laPiscina;
+
+  void elegirLaPiscina(int metros) {
+    if (metros == _laPiscina) return;
+    _laPiscina = metros;
+    notifyListeners();
+  }
 
   /// Si se le puede ofrecer un mes de demostración, por lo que hay montado.
   ///
@@ -543,9 +564,12 @@ class EstadoNadador extends ChangeNotifier {
 
     /// La piscina en la que entrena. **El único dato suyo que entra** y el
     /// único que puede hacer que dos meses de la misma estructura no sean
-    /// iguales (FR-015). Veinticinco es lo que su pantalla trae marcado, igual
-    /// que la de pedir un plan: nunca se adivina, se le pregunta.
-    int longitudPiscina = 25,
+    /// iguales (FR-015).
+    ///
+    /// Nulo toma [laPiscina], que es lo que ella marcó. Se puede pasar a mano
+    /// para las pruebas, y nada más: la pantalla no tiene una copia que pueda
+    /// discrepar de la del estado.
+    int? longitudPiscina,
   }) async {
     final repo = demostracion;
     final biblio = biblioteca;
@@ -559,15 +583,23 @@ class EstadoNadador extends ChangeNotifier {
     _ultimoIntento = null;
     notifyListeners();
 
+    // **Un solo golpe de reloj.** Leerlo tres veces para armar una fecha deja
+    // que los componentes vengan de instantes distintos: a las 23:59:59.9 del
+    // 30 de noviembre el año y el mes salen de antes de medianoche y el día de
+    // después, y la fecha resultante cae un mes atrás. Las veintiocho sesiones
+    // quedarían fechadas en el pasado y los dos cerrojos del día las
+    // aceptarían todas de golpe. Lo encontró la revisión.
+    final ahora = _ahora();
+
     try {
       final armado = armarElMes(
         estructura: estructura,
         nadadorId: ella.id ?? '',
-        longitudPiscina: longitudPiscina,
+        longitudPiscina: longitudPiscina ?? _laPiscina,
         // Hoy, a día entero: la fecha de una sesión se compara por día en todo
         // el proyecto, y una hora aquí pondría su primera sesión «todavía por
         // llegar» para quien elige por la mañana.
-        empieza: DateTime(_ahora().year, _ahora().month, _ahora().day),
+        empieza: DateTime(ahora.year, ahora.month, ahora.day),
         biblioteca: biblio,
         versionMetodologia: versionMetodologia ?? estructura.versionMetodologia,
       );
@@ -603,6 +635,33 @@ class EstadoNadador extends ChangeNotifier {
       _eligiendo = false;
       notifyListeners();
     }
+  }
+
+  /// Vuelve a mirar el mes **solo si la vez anterior no se pudo**.
+  ///
+  /// **Aquí vive el reintento que el contrato de la feature 003 exige que sea
+  /// de la app y no de ella**, y lo puso la revisión. El primer intento quedó
+  /// en el `initState` de la pantalla, y el HUB mantiene los destinos vivos en
+  /// un `IndexedStack`: ese `initState` corre una vez por sesión y nunca más,
+  /// así que una lectura fallida la dejaba encerrada en «no pudimos mirar»
+  /// hasta que matara la app.
+  ///
+  /// Ahora el primer intento lo hace `hub.dart` al abrir su perfil y este es
+  /// el reintento. **Y solo reintenta lo que falló**: con un mes ya leído, o
+  /// con un catálogo que contestó —aunque contestara que no hay tres—, no se
+  /// vuelve a preguntar. Un catálogo incompleto que se complete se ve al
+  /// siguiente abrir, que es cuando `hub.dart` lo mira de nuevo.
+  Future<void> _volverAMirarElMesSiHizoFalta() async {
+    if (demostracion == null || _nadador == null) return;
+    if (_miMes != null) return;
+
+    final fallo =
+        _noSeSupoDelMes != null ||
+        _catalogo == null ||
+        _catalogo is NoSePudoLeer;
+    if (!fallo) return;
+
+    await mirarElMesDeDemostracion();
   }
 
   ResultadoDeElegir _anotar(ResultadoDeElegir cual) {

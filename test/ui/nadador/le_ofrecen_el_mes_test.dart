@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
+import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
@@ -183,31 +184,173 @@ void main() {
     expect(find.byKey(const Key('sin-mes-para-tu-categoria')), findsNothing);
   });
 
-  testWidgets('y el reintento es de la app, no de ella', (tester) async {
+  group('la piscina es una sola, y el HUB monta tres pantallas', () {
+    // **FR-015, y el defecto que la revisión encontró.** El HUB mantiene los
+    // cinco destinos vivos en un `IndexedStack`, así que las tres pantallas que
+    // ofrecen el mes están montadas a la vez. Con la longitud de la piscina en
+    // el estado del widget había tres copias: marcar «50 metros» en una y
+    // elegir en otra componía su mes a 25 **sin decir nada**.
+    //
+    // Y no hay segunda oportunidad: el mes es inmutable y uno por cuenta. La
+    // piscina es el único campo de su perfil que puede variar el plan.
+
+    testWidgets('marcarla en una instancia la marca en las tres', (
+      tester,
+    ) async {
+      final estado = estadoDeElla(demostracion: conLasTres());
+      await montar(tester, estado, const ElegirElMes());
+      await estado.mirarElMesDeDemostracion();
+      await tester.pumpAndSettle();
+
+      await pulsar(tester, find.byKey(const Key('piscina-del-mes-50')));
+
+      expect(estado.laPiscina, 50);
+
+      // Otra instancia, como la de otra pestaña del HUB: la ve marcada.
+      await volverAEntrar(tester, estado, const ElegirElMes());
+      final chip = tester.widget<ChoiceChip>(
+        find.byKey(const Key('piscina-del-mes-50')),
+      );
+      expect(chip.selected, isTrue);
+    });
+
+    testWidgets('y el mes se compone con la que marcó', (tester) async {
+      final repo = conLasTres();
+      final estado = estadoDeElla(demostracion: repo);
+      await montar(tester, estado, const ElegirElMes());
+      await estado.mirarElMesDeDemostracion();
+      await tester.pumpAndSettle();
+
+      await pulsar(tester, find.byKey(const Key('piscina-del-mes-50')));
+      await pulsar(tester, find.byKey(const Key('elegir-e-1')));
+
+      expect(repo.guardados['n-ana']!.longitudPiscina, 50);
+      expect(repo.guardados['n-ana']!.plan.longitudPiscina, 50);
+    });
+
+    testWidgets('CONTROL: sin tocar nada, son 25', (tester) async {
+      // Lo que su pantalla trae marcado, igual que la de pedir un plan. Sin
+      // este control, la prueba de arriba pasaría contra un 50 por omisión.
+      final repo = conLasTres();
+      final estado = estadoDeElla(demostracion: repo);
+      await montar(tester, estado, const ElegirElMes());
+      await estado.mirarElMesDeDemostracion();
+      await tester.pumpAndSettle();
+
+      await pulsar(tester, find.byKey(const Key('elegir-e-1')));
+
+      expect(repo.guardados['n-ana']!.longitudPiscina, 25);
+    });
+  });
+
+  group('el reintento es de la app, no de ella', () {
     // El contrato de la feature 003: nunca un botón de reintentar en lo que una
-    // nadadora lee, porque el reintento es trabajo de la app. Lo que esta
-    // prueba fija es que entonces **la app lo haga de verdad**: quitar el
-    // botón sin poner el reintento la dejaría encerrada en «no pudimos mirar».
-    final repo = RepositorioDemostracionMemoria(
-      estructuras: lasTres(),
-      falla: true,
-    );
-    final estado = estadoDeElla(demostracion: repo);
-    await montar(tester, estado, const ElegirElMes());
-    await tester.pumpAndSettle();
+    // nadadora lee, porque el reintento es trabajo de la app.
+    //
+    // **La primera versión quitó el botón y no puso el reintento**, y la
+    // revisión lo encontró: el primer intento vivía en el `initState` de la
+    // pantalla, el HUB mantiene los destinos vivos en un `IndexedStack`, y por
+    // tanto ese `initState` corría una vez por sesión y nunca más. Una lectura
+    // fallida la dejaba encerrada en «no pudimos mirar» —con un texto que le
+    // prometía que la app lo miraría otra vez— hasta que matara la app.
+    //
+    // Ahora el primer intento lo hace `hub.dart` al abrir su perfil y el
+    // reintento vive en `sincronizar`, que corre al cargar y cada vez que ella
+    // anota algo.
 
-    expect(find.byKey(const Key('no-se-pudo-leer-el-mes')), findsOneWidget);
-    for (final clave in ['reintentar-el-mes', 'reintentar-catalogo']) {
-      expect(find.byKey(Key(clave)), findsNothing);
-    }
+    testWidgets('sin botón de reintentar, en ningún estado', (tester) async {
+      final repo = RepositorioDemostracionMemoria(
+        estructuras: lasTres(),
+        falla: true,
+      );
+      final estado = estadoDeElla(demostracion: repo);
+      await montar(tester, estado, const ElegirElMes());
+      await estado.mirarElMesDeDemostracion();
+      await tester.pumpAndSettle();
 
-    // Vuelve a entrar —y ahora el servidor sí contesta—: la pantalla mira otra
-    // vez por su cuenta, sin que ella toque nada.
-    repo.falla = false;
-    await volverAEntrar(tester, estado, const ElegirElMes());
-    await tester.pumpAndSettle();
+      expect(find.byKey(const Key('no-se-pudo-leer-el-mes')), findsOneWidget);
+      for (final clave in ['reintentar-el-mes', 'reintentar-catalogo']) {
+        expect(find.byKey(Key(clave)), findsNothing);
+      }
+    });
 
-    expect(find.byKey(const Key('elige-tu-mes')), findsOneWidget);
+    testWidgets('y la pantalla no lee nada por su cuenta', (tester) async {
+      // **El cerrojo del defecto.** Montarla no dispara ninguna lectura: si
+      // volviera a hacerlo, volvería a haber tres instancias leyendo y un
+      // reintento que depende de un remontaje que el `IndexedStack` no hace.
+      final repo = RepositorioDemostracionMemoria(estructuras: lasTres());
+      final estado = estadoDeElla(demostracion: repo);
+
+      await montar(tester, estado, const ElegirElMes());
+      await tester.pumpAndSettle();
+
+      expect(estado.catalogoDelMes, isNull);
+      expect(find.byKey(const Key('buscando-el-mes')), findsOneWidget);
+    });
+
+    testWidgets('lo que falló se vuelve a mirar al sincronizar', (
+      tester,
+    ) async {
+      final repo = RepositorioDemostracionMemoria(
+        estructuras: lasTres(),
+        falla: true,
+      );
+      final estado = estadoDeElla(demostracion: repo);
+      await montar(tester, estado, const ElegirElMes());
+      await estado.mirarElMesDeDemostracion();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('no-se-pudo-leer-el-mes')), findsOneWidget);
+
+      // Y ahora el servidor sí contesta. Ella no toca nada.
+      repo.falla = false;
+      await estado.sincronizar();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('elige-tu-mes')), findsOneWidget);
+    });
+
+    testWidgets('pero lo que ya contestó no se vuelve a preguntar', (
+      tester,
+    ) async {
+      // Sin esto, el reintento sería una consulta en cada sincronización, que
+      // es el bucle apretado que el contrato de la 003 prohíbe por su nombre.
+      final repo = RepositorioDemostracionMemoria(estructuras: lasTres());
+      final estado = estadoDeElla(demostracion: repo);
+      await montar(tester, estado, const ElegirElMes());
+      await estado.mirarElMesDeDemostracion();
+      await tester.pumpAndSettle();
+
+      expect(estado.catalogoDelMes, isA<HayTres>());
+
+      // Se retira una estructura: si volviera a mirar, el catálogo cambiaría.
+      repo.retirar('e-1');
+      await estado.sincronizar();
+      await tester.pumpAndSettle();
+
+      expect(
+        estado.catalogoDelMes,
+        isA<HayTres>(),
+        reason: 'ya había respuesta buena: no hay nada que reintentar',
+      );
+    });
+
+    testWidgets('y con mes ya leído, tampoco', (tester) async {
+      final repo = RepositorioDemostracionMemoria(estructuras: lasTres());
+      final estado = estadoDeElla(demostracion: repo);
+      await montar(tester, estado, const ElegirElMes());
+      await estado.mirarElMesDeDemostracion();
+      await tester.pumpAndSettle();
+      await estado.elegirElMes(lasTres()[0]);
+
+      // Si el servidor se cayera después, su mes no se pierde de la pantalla.
+      repo.falla = true;
+      await estado.sincronizar();
+      await tester.pumpAndSettle();
+
+      expect(estado.miMes, isNotNull);
+      expect(find.byKey(const Key('ya-es-tuyo')), findsOneWidget);
+    });
   });
 
   group('EL CONTROL: quien ya tiene entrenador no ve nada de esto', () {

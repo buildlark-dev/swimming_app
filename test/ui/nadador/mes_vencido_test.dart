@@ -27,6 +27,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/demostracion/con_plazo.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
 import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/que_toca_hoy.dart';
+import 'package:natacion_app/dominio/entidades/plan.dart';
+import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/elegir_el_mes.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
@@ -185,6 +190,118 @@ void main() {
 
       expect(find.byKey(const Key('se-acaba-tu-mes')), findsNothing);
       expect(find.byKey(const Key('tu-mes-se-acabo')), findsNothing);
+    });
+  });
+
+  group('y a quien ya tiene entrenador también se le dice', () {
+    // **El defecto que encontró la revisión, por su lado visible.** El mes solo
+    // se leía desde el `initState` de `ElegirElMes`, y esa pantalla únicamente
+    // se monta cuando ella **no** tiene plan. A quien su entrenador le publicó
+    // uno, su mes no se leía nunca: FR-035 dice que unirse no lo esconde, y
+    // esto es lo que lo hace cierto desde la pantalla.
+    //
+    // Ahora lo lee `hub.dart` al abrir su perfil, para toda nadadora.
+
+    Plan elDeEl({required DateTime desde}) => Plan(
+      id: 'p-del-entrenador',
+      nombre: 'Mesociclo 1',
+      categoria: Categoria.precompetitivo,
+      estiloObjetivo: Estilo.libre,
+      estado: EstadoPlan.publicado,
+      origen: OrigenPlan.manual,
+      sesiones: [
+        for (var i = 0; i < 12; i++)
+          Sesion(
+            id: 's$i',
+            microcicloId: 'm1',
+            fecha: desde.add(Duration(days: i * 2)),
+          ),
+      ],
+    );
+
+    /// Su mes elegido, y después la aceptan y él le publica un plan.
+    Future<EstadoNadador> conLasDosCosas(
+      WidgetTester tester,
+      DateTime hoy,
+    ) async {
+      var ahora = empieza;
+      final estado = EstadoNadador(
+        sincronizador: sincronizadorQuieto(),
+        reloj: () => ahora,
+        demostracion: DemostracionConPlazo(
+          RepositorioDemostracionMemoria(estructuras: lasTres()),
+        ),
+        biblioteca: bibliotecaDePruebas,
+        versionMetodologia: '3.6.0',
+      );
+      estado.abrirComo(ella);
+      expect(await estado.elegirElMes(lasTres()[0]), isA<YaEsTuyo>());
+
+      ahora = hoy;
+      // Como la abre `hub.dart` tras aceptarla: con el plan de él, y mirando su
+      // mes igual que a cualquiera.
+      estado.abrirComo(ella, plan: elDeEl(desde: hoy));
+      await estado.mirarElMesDeDemostracion();
+
+      return estado;
+    }
+
+    testWidgets('su mes sigue ahí, debajo del plan de él', (tester) async {
+      final estado = await conLasDosCosas(
+        tester,
+        empieza.add(const Duration(days: 14)),
+      );
+
+      final toca = estado.queLeTocaHoy;
+      expect(toca, isA<ElDelEntrenador>());
+      expect(
+        toca.demostracion,
+        isNotNull,
+        reason: 'FR-035: unirse no lo borra, no lo esconde y no lo para',
+      );
+    });
+
+    testWidgets('y cuando se acaba, se le dice algo que es verdad', (
+      tester,
+    ) async {
+      // El texto por omisión la manda a pedir entrar en la comunidad de un
+      // entrenador, y ella ya está en una. Antes de arreglar la lectura no se
+      // podía ver, porque su mes no se leía.
+      final estado = await conLasDosCosas(
+        tester,
+        termina.add(const Duration(days: 2)),
+      );
+      await montarElAviso(tester, estado);
+
+      expect(find.byKey(const Key('tu-mes-se-acabo')), findsOneWidget);
+
+      final texto = tester
+          .widget<Text>(find.byKey(const Key('que-puedes-hacer-ahora')))
+          .data!
+          .toLowerCase();
+
+      expect(texto, contains('sigue siendo tuyo'));
+      expect(texto, contains('plan de tu entrenador'));
+      expect(
+        texto,
+        isNot(contains('puedes pedir entrar')),
+        reason: 'ya está en una comunidad: eso sería falso',
+      );
+    });
+
+    testWidgets('CONTROL: sin entrenador, el texto es el otro', (tester) async {
+      final estado = await suMesVistoDesde(
+        tester,
+        termina.add(const Duration(days: 2)),
+      );
+      await montarElAviso(tester, estado);
+
+      final texto = tester
+          .widget<Text>(find.byKey(const Key('que-puedes-hacer-ahora')))
+          .data!
+          .toLowerCase();
+
+      expect(texto, contains('puedes pedir entrar'));
     });
   });
 

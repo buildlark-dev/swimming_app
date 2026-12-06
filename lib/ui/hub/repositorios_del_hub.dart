@@ -213,6 +213,27 @@ class RepositoriosDelHub {
     if (repo is PeticionesConPuerta) await repo.reintentarLoRetenido(nadadorId);
   }
 
+  /// Sube el mes de prueba que quedó retenido, por si ya se puede.
+  ///
+  /// Con la puerta del acudiente cerrada el mes vive en su dispositivo y no
+  /// sube (FR-026). Cuando el acudiente autoriza, alguien tiene que llamar a
+  /// esto: **la revisión encontró que `subirLoRetenido` estaba escrito, probado
+  /// y sin un solo llamador**, que es el defecto que `alVolverLaRed` ya costó
+  /// siete features. Lo llama `hub.dart` al abrir su perfil, que es el mismo
+  /// momento en que `peticion_del_nadador` reintenta lo suyo.
+  ///
+  /// No propaga: si no se puede subir, el mes sigue en el dispositivo y ella
+  /// sigue entrenando. Lo que no puede es romper la apertura de su perfil.
+  Future<void> subirElMesRetenido(String nadadorId) async {
+    final repo = demostracion;
+    if (repo is! DemostracionConPuerta) return;
+    try {
+      await repo.subirLoRetenido(nadadorId);
+    } on Object {
+      return;
+    }
+  }
+
   /// Lo que el resumen del entrenador consulta para contar «en uso».
   RepositorioRegistros get registrosParaContar =>
       registrosDelServidor ?? registrosLocales;

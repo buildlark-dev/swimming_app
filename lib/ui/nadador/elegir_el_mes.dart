@@ -43,40 +43,26 @@ import 'package:provider/provider.dart';
 
 export 'package:natacion_app/ui/nadador/resultado_de_elegir.dart';
 
-/// Las piscinas entre las que puede elegir. Las mismas dos que la pantalla de
-/// pedir un plan: no hay una tercera medida estándar.
-const List<int> piscinasQueHay = [25, 50];
-
-class ElegirElMes extends StatefulWidget {
+/// **Sin estado propio, y lo decidió la revisión.**
+///
+/// Era un `StatefulWidget` con la longitud de la piscina dentro y la primera
+/// lectura en su `initState`. Las dos cosas estaban mal por la misma causa: el
+/// HUB mantiene los cinco destinos vivos en un `IndexedStack`, así que de esta
+/// pantalla hay **tres instancias montadas a la vez** y ninguna se vuelve a
+/// montar al cambiar de pestaña.
+///
+/// - Tres copias de la piscina: marcar «50 metros» en una y elegir en otra
+///   componía su mes a 25 sin decir nada, y es el único campo de su perfil que
+///   puede variar el plan (FR-015).
+/// - Tres `initState` que corren una vez por sesión y nunca más: una lectura
+///   fallida la dejaba encerrada en «no pudimos mirar» hasta matar la app, con
+///   un texto que le prometía que la app lo miraría otra vez.
+///
+/// Las dos viven ahora en `EstadoNadador`, que es lo que las tres leen: la
+/// piscina en [EstadoNadador.laPiscina] y la lectura en `hub.dart`, al abrir su
+/// perfil, con el reintento en `sincronizar`.
+class ElegirElMes extends StatelessWidget {
   const ElegirElMes({super.key});
-
-  @override
-  State<ElegirElMes> createState() => _ElegirElMesState();
-}
-
-class _ElegirElMesState extends State<ElegirElMes> {
-  /// La suya. Veinticinco viene marcado, como en la pantalla de pedir un plan.
-  int _piscina = piscinasQueHay.first;
-
-  @override
-  void initState() {
-    super.initState();
-    // Se mira al entrar y desde aquí, no desde las tres pantallas que la
-    // enseñan: así ninguna se puede olvidar de pedirlo, que es cómo la feature
-    // 012 descubrió que había una cuarta pantalla.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final estado = context.read<EstadoNadador>();
-      // **Mientras no haya un catálogo completo se vuelve a mirar**, y no
-      // solo la primera vez. Aquí vive el reintento que el contrato de la
-      // feature 003 exige que sea de la app y no de ella: una lectura que
-      // falló se repite al entrar, y un catálogo que estaba incompleto se
-      // vuelve a contar —puede que él haya confirmado la tercera—.
-      if (estado.miMes == null && estado.catalogoDelMes is! HayTres) {
-        estado.mirarElMesDeDemostracion();
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +91,19 @@ class _ElegirElMesState extends State<ElegirElMes> {
         if (!leToca) return const SizedBox.shrink();
 
         final mes = estado.miMes;
-        if (mes != null) return _YaEsTuyo(mes: mes);
+        if (mes != null) {
+          return _YaEsTuyo(
+            mes: mes,
+            // La negativa de FR-021 se cuenta **aquí** y no en la lista de
+            // tres: cuando el servidor dice que ya tenía uno, se vuelve a
+            // mirar y entonces hay mes, así que la lista ya no se pinta. La
+            // revisión encontró ese aviso inalcanzable.
+            laNegativa: switch (estado.ultimoIntentoDeElegir) {
+              final YaHabiasElegido cual => cual,
+              _ => null,
+            },
+          );
+        }
 
         // No se pudo averiguar si tiene mes: no se le ofrece elegir sobre una
         // duda (garantía D4). Y se dice como lo que es.
@@ -119,8 +117,6 @@ class _ElegirElMesState extends State<ElegirElMes> {
           NoHaySuficientes() => const _SinMesParaTuCategoria(),
           HayTres(estructuras: final tres) => _LasTres(
             estructuras: tres,
-            piscina: _piscina,
-            alCambiarPiscina: (metros) => setState(() => _piscina = metros),
             estado: estado,
           ),
         };
@@ -189,16 +185,9 @@ class _NoSePudoLeer extends StatelessWidget {
 
 /// Las tres, legibles sin abrir ninguna (FR-019).
 class _LasTres extends StatelessWidget {
-  const _LasTres({
-    required this.estructuras,
-    required this.piscina,
-    required this.alCambiarPiscina,
-    required this.estado,
-  });
+  const _LasTres({required this.estructuras, required this.estado});
 
   final List<EstructuraDeDemostracion> estructuras;
-  final int piscina;
-  final ValueChanged<int> alCambiarPiscina;
   final EstadoNadador estado;
 
   @override
@@ -245,8 +234,8 @@ class _LasTres extends StatelessWidget {
               ChoiceChip(
                 key: Key('piscina-del-mes-$metros'),
                 label: Text('$metros metros'),
-                selected: piscina == metros,
-                onSelected: (_) => alCambiarPiscina(metros),
+                selected: estado.laPiscina == metros,
+                onSelected: (_) => estado.elegirLaPiscina(metros),
               ),
           ],
         ),
@@ -262,8 +251,7 @@ class _LasTres extends StatelessWidget {
             // la regla y ella leería una negativa que no le toca.
             alElegir: estado.eligiendo
                 ? null
-                : () =>
-                      estado.elegirElMes(estructura, longitudPiscina: piscina),
+                : () => estado.elegirElMes(estructura),
           ),
           const SizedBox(height: Espaciado.corto),
         ],
@@ -333,13 +321,11 @@ class _ComoAcabo extends StatelessWidget {
     // Ya es suyo: lo cuenta la otra pantalla, no un aviso.
     YaEsTuyo() => const SizedBox.shrink(),
 
-    YaHabiasElegido(cuando: final cuando) => Aviso(
-      tono: TonoDeAviso.cuidado,
-      claveDelMensaje: const Key('ya-habias-elegido'),
-      mensaje:
-          'Ya habías elegido tu mes de prueba el '
-          '${cuando.day}/${cuando.month}/${cuando.year}. Es uno por cuenta.',
-    ),
+    // **Esta la cuenta `_YaEsTuyo`**, que es lo que se pinta en cuanto hay
+    // mes: `elegirElMes` vuelve a mirar antes de devolver esta respuesta, así
+    // que la lista de tres ya no está en pantalla cuando llega aquí. Estaba
+    // escrita en este sitio y era inalcanzable.
+    YaHabiasElegido() => const SizedBox.shrink(),
 
     // **La duda, dicha como duda.** No se le ofrece reintentar a ciegas:
     // reintentar podría ser el segundo mes que la regla niega. Se le ofrece
@@ -376,9 +362,17 @@ class _ComoAcabo extends StatelessWidget {
 
 /// Ya es suyo (FR-021): no se le ofrece elegir otro, y se le dice cuál tiene.
 class _YaEsTuyo extends StatelessWidget {
-  const _YaEsTuyo({required this.mes});
+  const _YaEsTuyo({required this.mes, this.laNegativa});
 
   final MesDeDemostracion mes;
+
+  /// Si acaba de intentar elegir otro y se le negó (FR-021).
+  ///
+  /// **Se cuenta aquí y no en la lista de tres**, y lo decidió la revisión:
+  /// cuando el servidor contesta que ya tenía uno, `elegirElMes` vuelve a
+  /// mirar antes de devolver, así que a partir de ese momento hay mes y la
+  /// lista ya no se pinta. El aviso que estaba allí era inalcanzable.
+  final YaHabiasElegido? laNegativa;
 
   @override
   Widget build(BuildContext context) {
@@ -424,18 +418,35 @@ class _YaEsTuyo extends StatelessWidget {
                   color: esquema.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: Espaciado.amplio),
-              FilledButton.icon(
-                key: const Key('ver-mi-mes'),
-                // El camino a su sesión lo pone quien enseña esta pantalla; sin
-                // él, el botón no promete nada que no pueda cumplir.
-                onPressed: null,
-                icon: const Icon(Icons.pool_outlined),
-                label: const Text('Ver mi plan'),
+              const SizedBox(height: Espaciado.corto),
+
+              // **Una frase y no un botón.** Había aquí un «Ver mi plan» con
+              // `onPressed: null` —un botón gris permanente, que es lo que el
+              // estándar de este proyecto llama defecto por escrito— porque
+              // esta pantalla no tiene por dónde navegar. Y el botón no hacía
+              // falta: en cuanto el mes es suyo, `plan` deja de ser nulo y las
+              // tres pantallas pasan a enseñar su sesión por su cuenta. Lo que
+              // sí hacía falta era decirle dónde está.
+              Text(
+                key: const Key('donde-esta-tu-plan'),
+                'Tu sesión de hoy ya está en Ver Plan.',
+                style: textos.bodyMedium,
               ),
             ],
           ),
         ),
+
+        if (laNegativa case final negativa?) ...[
+          const SizedBox(height: Espaciado.corto),
+          Aviso(
+            tono: TonoDeAviso.cuidado,
+            claveDelMensaje: const Key('ya-habias-elegido'),
+            mensaje:
+                'Ya habías elegido tu mes de prueba el '
+                '${negativa.cuando.day}/${negativa.cuando.month}/'
+                '${negativa.cuando.year}. Es uno por cuenta, y este es el que tienes.',
+          ),
+        ],
       ],
     );
   }

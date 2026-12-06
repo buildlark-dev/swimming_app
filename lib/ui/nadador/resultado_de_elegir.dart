@@ -22,6 +22,13 @@ import 'package:natacion_app/dominio/generacion/resultado.dart';
 export 'package:natacion_app/datos/demostracion/con_plazo.dart'
     show loQueSeEsperaAlElegir;
 
+/// Las piscinas entre las que puede elegir. Las mismas dos que la pantalla de
+/// pedir un plan: no hay una tercera medida estándar.
+const List<int> piscinasQueHay = [25, 50];
+
+/// La que viene marcada, igual que en la pantalla de pedir un plan.
+const int piscinaPorOmision = 25;
+
 sealed class ResultadoDeElegir {
   const ResultadoDeElegir();
 }

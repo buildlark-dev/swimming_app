@@ -30,6 +30,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/que_toca_hoy.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
@@ -49,7 +50,19 @@ class AvisoDelMesDePrueba extends StatelessWidget {
 
         final hoy = estado.ahora;
 
-        if (mes.haTerminado(hoy)) return _SeAcabo(mes: mes);
+        if (mes.haTerminado(hoy)) {
+          return _SeAcabo(
+            mes: mes,
+            // **Si ya tiene entrenador, el siguiente paso es otro.**
+            //
+            // Decirle «puedes pedir entrar en la comunidad de un entrenador» a
+            // quien ya está en una es falso, y hasta que la revisión arregló
+            // la lectura del mes no se podía ver: a ella su mes no se le leía
+            // nunca. Al arreglarlo, este texto pasó a ser alcanzable y a estar
+            // mal.
+            yaTieneEntrenador: estado.queLeTocaHoy is ElDelEntrenador,
+          );
+        }
         if (mes.convieneAvisar(hoy)) return _SeVaAAcabar(mes: mes, hoy: hoy);
 
         // A mitad del mes no estorba. Un aviso pegado para siempre deja de
@@ -93,9 +106,12 @@ class _SeVaAAcabar extends StatelessWidget {
 }
 
 class _SeAcabo extends StatelessWidget {
-  const _SeAcabo({required this.mes});
+  const _SeAcabo({required this.mes, required this.yaTieneEntrenador});
 
   final MesDeDemostracion mes;
+
+  /// Si el plan que sigue ahora es el de su entrenador.
+  final bool yaTieneEntrenador;
 
   @override
   Widget build(BuildContext context) {
@@ -114,9 +130,15 @@ class _SeAcabo extends StatelessWidget {
         // verdad.
         Text(
           key: const Key('que-puedes-hacer-ahora'),
-          'Tu plan y todo lo que anotaste sigue siendo tuyo y lo sigues '
-          'viendo aquí. Para seguir entrenando con un plan hecho para ti, '
-          'puedes pedir entrar en la comunidad de un entrenador.',
+          yaTieneEntrenador
+              // Lo primero sigue siendo verdad; lo segundo, no: ya tiene uno.
+              ? 'Tu mes de prueba y todo lo que anotaste sigue siendo tuyo y '
+                    'lo sigues viendo aquí. Lo que entrenas ahora es el plan '
+                    'de tu entrenador.'
+              : 'Tu plan y todo lo que anotaste sigue siendo tuyo y lo sigues '
+                    'viendo aquí. Para seguir entrenando con un plan hecho '
+                    'para ti, puedes pedir entrar en la comunidad de un '
+                    'entrenador.',
           style: textos.bodySmall,
         ),
       ],

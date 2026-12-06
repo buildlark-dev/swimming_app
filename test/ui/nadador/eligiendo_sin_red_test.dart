@@ -86,6 +86,10 @@ void main() {
     );
     final estado = estadoDeElla(demostracion: repo);
     await montar(tester, estado, const ElegirElMes());
+    // El catálogo lo pide `hub.dart` al abrir su perfil, no la pantalla: desde
+    // la revisión esta no lee nada por su cuenta.
+    await estado.mirarElMesDeDemostracion();
+    await tester.pumpAndSettle();
 
     final resultado = estado.elegirElMes(lasTres()[0]);
     await tester.pump(loQueSeEsperaAlElegir + const Duration(seconds: 1));
@@ -110,6 +114,8 @@ void main() {
     );
     final estado = estadoDeElla(demostracion: repo);
     await montar(tester, estado, const ElegirElMes());
+    await estado.mirarElMesDeDemostracion();
+    await tester.pumpAndSettle();
 
     final resultado = await estado.elegirElMes(lasTres()[0]);
     await tester.pumpAndSettle();
