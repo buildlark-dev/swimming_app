@@ -19,6 +19,7 @@ import 'package:natacion_app/dominio/calculo/progreso_nadador.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/macrociclo/puede_marcarse.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
+import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
@@ -77,6 +78,9 @@ class PantallaMiProgreso extends StatelessWidget {
         Hay(valor: final progreso) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            // Lo que se le dice de su mes de prueba: se va a acabar, o ya se
+            // acabó y esto puede hacer (FR-032). Calla el resto del mes.
+            const AvisoDelMesDePrueba(),
             AvisoSincronizacion(estado: estado),
             const SizedBox(height: 8),
             _Adherencia(progreso: progreso),

@@ -259,17 +259,45 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 ### Tests for User Story 3 ⚠️ write these first and watch them fail
 
 - [X] T046 [P] [US3] Write `test/dominio/demostracion/vencer_no_borra_test.dart`: past `termina`, `haTerminado` is true, the plan is unchanged, and **nothing was written** — the document is identical to what it was at birth (FR-029, R5)
-- [ ] T047 [P] [US3] Write `test/ui/nadador/mes_vencido_test.dart`: she is warned before it ends and told clearly once it has, with what she can do next (FR-032). **The control**: a month that has **not** ended shows neither message
-- [ ] T048 [P] [US3] Write `test/dominio/demostracion/exportar_test.dart`: the export contains the plan and 100% of the sessions, RPE values and observations she recorded (FR-030, SC-003)
+- [X] T047 [P] [US3] Write `test/ui/nadador/mes_vencido_test.dart`: she is warned before it ends and told clearly once it has, with what she can do next (FR-032). **The control**: a month that has **not** ended shows neither message
+- [X] T048 [P] [US3] Write `test/dominio/demostracion/exportar_test.dart`: the export contains the plan and 100% of the sessions, RPE values and observations she recorded (FR-030, SC-003)
 - [X] T049 [P] [US3] Write `test/dominio/demostracion/la_pertenencia_no_se_toca_test.dart`: read her `Nadador` before and after expiry and compare **field by field** (FR-031, SC-009, invariant I10). The project's own warning applies: the swimmer who was removed from a group was being told she had never joined one
-- [ ] T050 [P] [US3] Write the rules test for R8 in `firebase/test/reglas_registros_de_demostracion.test.js` — **the walk that closes a defect rather than adding a feature**: a record for **today's** demo session succeeds (the control, without which the file proves nothing); a record for a demo session dated **tomorrow** fails; a record naming a `sesionId` that does not exist in her demo month fails. The third one would have passed before this feature, in both collections
+- [X] T050 [P] [US3] Write the rules test for R8 in `firebase/test/reglas_registros_de_demostracion.test.js` — **the walk that closes a defect rather than adding a feature**: a record for **today's** demo session succeeds (the control, without which the file proves nothing); a record for a demo session dated **tomorrow** fails; a record naming a `sesionId` that does not exist in her demo month fails. The third one would have passed before this feature, in both collections
 
 ### Implementation for User Story 3
 
-- [ ] T051 [US3] Correct `elDiaDeLaSesionYaLlego` in `firebase/firestore.rules` so it resolves the session under `mesesDeDemostracion/{planId}/sesiones/{sesionId}` as well as under `planes/{planId}/sesiones/{sesionId}`, and **for the demo path a missing session document is a refusal, not a pass** (R8). Keep the existing leniency **only** on the `planes` path, with its comment and its pointer to feature 009's gap
-- [ ] T052 [US3] Record in this file, beside this line, whether the `planes` leniency is still there and why. Feature 009's gap is not closed by this feature, and claiming otherwise would be worse than leaving it written down
-- [ ] T053 [US3] Add the end-of-month messages to `lib/ui/nadador/` — the warning before, and the plain statement after with what she can do next (FR-032) — reading `haTerminado(hoy)` and never a stored flag
-- [ ] T054 [US3] Extend the export path so a demo month exports like a plan does (FR-030), reusing `RepositorioPlanes.exportar`'s format rather than inventing a second one
+- [X] T051 [US3] Correct `elDiaDeLaSesionYaLlego` in `firebase/firestore.rules` so it resolves the session under `mesesDeDemostracion/{planId}/sesiones/{sesionId}` as well as under `planes/{planId}/sesiones/{sesionId}`, and **for the demo path a missing session document is a refusal, not a pass** (R8). Keep the existing leniency **only** on the `planes` path, with its comment and its pointer to feature 009's gap
+- [X] T052 [US3] Record in this file, beside this line, whether the `planes` leniency is still there and why. Feature 009's gap is not closed by this feature, and claiming otherwise would be worse than leaving it written down
+- [X] T053 [US3] Add the end-of-month messages to `lib/ui/nadador/` — the warning before, and the plain statement after with what she can do next (FR-032) — reading `haTerminado(hoy)` and never a stored flag
+- [X] T054 [US3] Extend the export path so a demo month exports like a plan does (FR-030), reusing `RepositorioPlanes.exportar`'s format rather than inventing a second one
+
+> **T052, answered on 2026-12-06: the `planes` leniency is still there, and here is why.**
+> 
+> `elDiaDeLaSesionYaLlego` now splits in two, and the two halves are deliberately not
+> symmetrical:
+> 
+> - **`mesesDeDemostracion` is strict.** A session document that is not there is a refusal.
+>   It can be strict because `guardarElMes` writes the month and all its sessions in one
+>   atomic batch, so a month saved without sessions cannot exist; if one is ever seen, what
+>   there is is broken data, not a swimmer training.
+> - **`planes` stays lenient**, with its original comment and its pointer to feature 009's
+>   gap. Generated plans still reach Firestore without their sessions — only the editor
+>   writes them, one at a time — so requiring them would leave feature 003's swimmers unable
+>   to record anything. **This feature does not close that gap**, and saying it did would be
+>   worse than leaving it written down.
+> 
+> `reglas_registros_de_demostracion.test.js` pins both halves, and one of its tests exists
+> only to go red the day feature 009's gap is closed, so somebody comes here and deletes it
+> by hand.
+> 
+> **What the demo path costs**: one extra `exists` on every record create, including for
+> swimmers who have no demo month. The same price the consent gate has accepted since
+> feature 004, and for the reason written there.
+> 
+> **And what it closed.** Before this, the guard only knew how to look under
+> `planes/{planId}/sesiones`, a demo month has no document there, and the leniency then let
+> **any** record of a demo month through with any date at all. The domain lock was still
+> on, so the app could not do it; a request written by hand could.
 
 **Checkpoint**: the half of principle VI that is expensive to get wrong is covered.
 

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/demostracion/con_plazo.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
+import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
@@ -33,6 +34,12 @@ const Nadador ella = Nadador(
   // de instalar la app no los tiene, y FR-009b existe por eso. Si el mes se
   // compone igual, es porque los toma de la estructura.
 );
+
+/// La biblioteca de verdad, cargada una vez.
+///
+/// Cargarla por prueba cuesta: son archivos de disco, y una prueba de widget
+/// que la cargue cuatro veces se nota.
+final Biblioteca bibliotecaDePruebas = cargarBibliotecaReal();
 
 /// Las tres que él confirmó para precompetitivo, distintas por su acento.
 List<EstructuraDeDemostracion> lasTres({
@@ -101,7 +108,7 @@ EstadoNadador estadoDeElla({
     // **Envuelto igual que en producción**: el plazo es del repositorio, y
     // un doble sin envolver dejaría las pruebas del caso que cuelga colgadas.
     demostracion: DemostracionConPlazo(demostracion),
-    biblioteca: cargarBibliotecaReal(),
+    biblioteca: bibliotecaDePruebas,
     versionMetodologia: '3.6.0',
   );
   estado.abrirComo(quien);

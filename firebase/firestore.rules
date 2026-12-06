@@ -391,21 +391,67 @@ service cloud.firestore {
     // compara contra el dia del servidor. Por fecha entera y no por instante,
     // igual que en el dominio: con instantes, la sesion de esta tarde estaria
     // «todavia por llegar» para quien abre la app por la manana.
-    function elDiaDeLaSesionYaLlego(planId, sesionId) {
+    // Si una fecha 'AAAA-MM-DD' ya llego. **Estricta**: lo que no se puede
+    // leer no ha llegado. Quien quiera ser indulgente lo dice por su cuenta.
+    function laFechaYaLlego(fecha) {
+      let partes = fecha.split('-');
+      return partes.size() == 3
+          && timestamp.date(int(partes[0]), int(partes[1]), int(partes[2]))
+             <= timestamp.date(request.time.year(), request.time.month(), request.time.day());
+    }
+
+    // Si el `planId` de un registro apunta a un mes de demostracion.
+    //
+    // **El identificador de un mes de demostracion ES el de la nadadora**, asi
+    // que un registro suyo nombra su propio identificador como `planId`. Se
+    // decide por la existencia del documento y no por esa igualdad: la
+    // igualdad es una convencion del codigo —`armarElMes` la pone— y el
+    // documento es un hecho.
+    //
+    // Cuesta una lectura en cada registro, tambien a los nadadores que no
+    // tienen mes de demostracion. Es el mismo precio que la puerta de
+    // consentimiento acepta desde la feature 004 y por la razon escrita alli.
+    function esUnMesDeDemostracion(planId) {
+      return exists(/databases/$(database)/documents/mesesDeDemostracion/$(planId));
+    }
+
+    // **Estricto, y aqui si se puede** (garantia R8). Una sesion que no esta
+    // es una negativa, no un pase: el mes y sus sesiones se escriben en un
+    // solo lote, asi que un mes guardado sin sesiones no puede existir. Si se
+    // ve uno, lo que hay es un dato roto y no una nadadora entrenando.
+    function elDiaDeLaSesionDeDemostracionYaLlego(planId, sesionId) {
+      let ruta = /databases/$(database)/documents/mesesDeDemostracion/$(planId)/sesiones/$(sesionId);
+      return exists(ruta) && laFechaYaLlego(get(ruta).data.get('fecha', ''));
+    }
+
+    // **Sin fecha legible, esta regla no opina.** Y no por comodidad: hoy
+    // los planes generados llegan a Firestore sin sus sesiones —solo el
+    // editor las escribe, una a una—, asi que exigir que el documento exista
+    // bloquearia los registros de la feature 003. Ese hueco es un defecto
+    // aparte, anotado en tasks.md de la 009; mientras exista, el respaldo
+    // cubre lo que puede ver y el cerrojo del dominio cubre el resto.
+    //
+    // **La indulgencia vive aqui y solo aqui** (feature 013, T051, T052). La
+    // ruta de la demostracion es estricta, y la asimetria es deliberada: alli
+    // las sesiones se escriben siempre y aqui todavia no.
+    // `reglas_registros_de_demostracion.test.js` fija las dos mitades, y tiene
+    // una prueba cuyo unico trabajo es ponerse roja el dia que el hueco de la
+    // 009 se cierre.
+    function elDiaDeLaSesionDelPlanYaLlego(planId, sesionId) {
       let ruta = /databases/$(database)/documents/planes/$(planId)/sesiones/$(sesionId);
       let fecha = exists(ruta) ? get(ruta).data.get('fecha', '') : '';
-      let partes = fecha.split('-');
-
-      // **Sin fecha legible, esta regla no opina.** Y no por comodidad: hoy
-      // los planes generados llegan a Firestore sin sus sesiones —solo el
-      // editor las escribe, una a una—, asi que exigir que el documento exista
-      // bloquearia los registros de la feature 003. Ese hueco es un defecto
-      // aparte, anotado en tasks.md de la 009; mientras exista, el respaldo
-      // cubre lo que puede ver y el cerrojo del dominio cubre el resto.
       return fecha == ''
-          || partes.size() != 3
-          || timestamp.date(int(partes[0]), int(partes[1]), int(partes[2]))
-             <= timestamp.date(request.time.year(), request.time.month(), request.time.day());
+          || fecha.split('-').size() != 3
+          || laFechaYaLlego(fecha);
+    }
+
+    // El respaldo de M24, en las dos clases de plan que una nadadora puede
+    // tener. Una sola funcion, porque `registros` es una sola coleccion: lo
+    // que cambia es donde vive la sesion que nombra.
+    function elDiaDeLaSesionYaLlego(planId, sesionId) {
+      return esUnMesDeDemostracion(planId)
+          ? elDiaDeLaSesionDeDemostracionYaLlego(planId, sesionId)
+          : elDiaDeLaSesionDelPlanYaLlego(planId, sesionId);
     }
 
     match /registros/{registroId} {
