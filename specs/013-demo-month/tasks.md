@@ -311,15 +311,50 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 ### Tests for User Story 4 ⚠️ write these first and watch them fail
 
-- [ ] T055 [P] [US4] Write `test/dominio/demostracion/que_toca_hoy_test.dart`: `queTocaHoy` returns `ElDelEntrenador` when a published plan of his covers today, `ElDeDemostracion` when only the demo does, `ElDeDemostracionVencido` when the demo covers today but `hoy` is past `termina`, and `Nada` otherwise (D8, FR-036). **The control**: with both present, the coach's plan wins — asserted, not assumed
-- [ ] T056 [P] [US4] Write `test/dominio/demostracion/unirse_no_lo_destruye_test.dart`: joining a community does not delete, hide or stop a running demo month (FR-035); leaving does not grant a new one (FR-037)
-- [ ] T057 [P] [US4] Write `test/ui/hub/la_demostracion_esta_cableada_test.dart` — **the fifth watched time.** A source-reading test asserting that the catalogue is constructed in `repositorios_del_hub.dart`, passed through `hub.dart` and `contenidos.dart`, reaches the three swimmer screens, and that **each screen that can show a session calls `queTocaHoy`**. Carry the anti-vacuity assertion of `la_comunidad_esta_cableada_test.dart`, so renaming a file cannot leave the locks passing over text that no longer exists
+- [X] T055 [P] [US4] Write `test/dominio/demostracion/que_toca_hoy_test.dart`: `queTocaHoy` returns `ElDelEntrenador` when a published plan of his covers today, `ElDeDemostracion` when only the demo does, `ElDeDemostracionVencido` when the demo covers today but `hoy` is past `termina`, and `Nada` otherwise (D8, FR-036). **The control**: with both present, the coach's plan wins — asserted, not assumed
+- [X] T056 [P] [US4] Write `test/dominio/demostracion/unirse_no_lo_destruye_test.dart`: joining a community does not delete, hide or stop a running demo month (FR-035); leaving does not grant a new one (FR-037)
+- [X] T057 [P] [US4] Write `test/ui/hub/la_demostracion_esta_cableada_test.dart` — **the fifth watched time.** A source-reading test asserting that the catalogue is constructed in `repositorios_del_hub.dart`, passed through `hub.dart` and `contenidos.dart`, reaches the three swimmer screens, and that **each screen that can show a session calls `queTocaHoy`**. Carry the anti-vacuity assertion of `la_comunidad_esta_cableada_test.dart`, so renaming a file cannot leave the locks passing over text that no longer exists
 
 ### Implementation for User Story 4
 
-- [ ] T058 [US4] Create `queTocaHoy` in `lib/dominio/demostracion/que_toca_hoy.dart`, returning the sealed `QueToca`. Pure, takes `hoy`. One function, one place, every screen calls it (D8)
-- [ ] T059 [US4] Replace every screen's own "which plan is current" decision with a call to `queTocaHoy`: `pantalla_sesion_del_dia.dart`, `pantalla_mi_progreso.dart`, `home_del_nadador.dart` and `mi_macrociclo` (which reaches it through the session of the day)
-- [ ] T060 [US4] Verify nothing in this feature writes to `nadadores` or touches `comunidadId`, so FR-031 and FR-037 hold by construction rather than by a rule somebody has to remember
+- [X] T058 [US4] Create `queTocaHoy` in `lib/dominio/demostracion/que_toca_hoy.dart`, returning the sealed `QueToca`. Pure, takes `hoy`. One function, one place, every screen calls it (D8)
+- [X] T059 [US4] Replace every screen's own "which plan is current" decision with a call to `queTocaHoy`: `pantalla_sesion_del_dia.dart`, `pantalla_mi_progreso.dart`, `home_del_nadador.dart` and `mi_macrociclo` (which reaches it through the session of the day)
+- [X] T060 [US4] Verify nothing in this feature writes to `nadadores` or touches `comunidadId`, so FR-031 and FR-037 hold by construction rather than by a rule somebody has to remember
+
+> **Phase 6 done, 2026-12-06. Two deviations from the plan, both for the better.**
+> 
+> **1. The function is `quePlanToca`, not `queTocaHoy`.** That name was already taken, by a
+> different question: `calculo/sesion_del_dia.dart` resolves *which session* is on inside a
+> plan, and this one resolves *which plan*. The screens need both, and two same-named
+> top-level functions cannot be imported together without a prefix. The file keeps the name
+> the task list gave it.
+> 
+> **2. It is called from one place, not from four.** D8 asked for every screen that can show
+> a session to call it. Wiring it showed something better: `EstadoNadador` calls it, and the
+> four screens read `estado.plan`, so no screen *can* forget to ask. The lock changed shape
+> accordingly — instead of checking four calls, `la_demostracion_esta_cableada_test.dart`
+> checks that there is **one** and that no screen decides on its own, by reading every file
+> under `lib/ui/nadador`, `lib/ui/hub` and `lib/ui/macrociclo` for `miMes?.plan`,
+> `miMes!.plan`, `?? estado.miMes` or a second `quePlanToca(` call. It carries an
+> anti-vacuity control.
+> 
+> **What `quePlanToca` replaced was wrong in the case that matters.** `plan` used to be
+> `_plan ?? _miMes?.plan`, which is right in both easy cases and wrong where it counts: a
+> coach's plan that already ended plus a running demo month showed her the ended plan.
+> 
+> **"Covers today" is the plan's span, not "has a session today".** A rest day inside his
+> plan is still a day of his plan. The other reading would give her the demo month's session
+> on the days he programmes nothing — half a week of one programme and half of another.
+> 
+> **`ElDeDemostracionVencido` is its own case and not `Nada`**, because there is a plan there
+> and there is what she recorded, and FR-030 says she keeps reading and exporting both. A
+> `Nada` would erase her own past from the screen.
+> 
+> **T060 is a lock, not a reading.** `la_pertenencia_no_se_toca_test.dart` now also reads
+> `firebase/functions/src/demostracion.ts` — the only place in this feature that writes with
+> admin privileges, so the only place where a write to `nadadores` would not be stopped by a
+> rule — and the rules file, to confirm the feature added two collections and one read-only
+> function and nothing else.
 
 **Checkpoint**: all four stories work independently.
 

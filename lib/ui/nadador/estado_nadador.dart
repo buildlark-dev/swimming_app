@@ -15,6 +15,7 @@ import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/que_toca_hoy.dart';
 import 'package:natacion_app/ui/nadador/resultado_de_elegir.dart';
 import 'package:natacion_app/dominio/calculo/progreso_nadador.dart';
 import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
@@ -62,17 +63,34 @@ class EstadoNadador extends ChangeNotifier {
 
   Nadador? get nadador => _nadador;
 
-  /// Su plan: el que le asignó su entrenador, o **el de su mes de prueba**.
+  /// Cuál de sus planes manda hoy. **La única decisión, y vive en un sitio.**
   ///
-  /// Aquí es donde la feature 013 se vuelve verdad para ella. Sin esta línea,
-  /// elegir su mes no cambiaría ni una pantalla: las tres que le dicen que no
-  /// tiene plan miran esto, y su mes estaría guardado y no se vería.
+  /// Decisión D8 y FR-036. Ella puede tener las dos cosas —su mes de prueba y
+  /// el plan que su entrenador publicó al aceptarla— y la respuesta tiene que
+  /// ser idéntica en cada lectura. Lo es porque `quePlanToca` es una función
+  /// pura **y porque se llama desde aquí y de ningún otro sitio**: las cuatro
+  /// pantallas que pueden mostrar una sesión leen este estado, así que ninguna
+  /// puede olvidarse de preguntar.
   ///
-  /// **Uno o el otro, nunca los dos**: quien pertenece a una comunidad no
-  /// recibe mes de demostración (FR-025), y quien tiene mes no pertenece a
-  /// ninguna. Si alguna vez coincidieran, manda el de su entrenador: está
-  /// hecho para ella y el otro no.
-  Plan? get plan => _plan ?? _miMes?.plan;
+  /// Esto reemplazó un `_plan ?? _miMes?.plan`, que daba la respuesta correcta
+  /// en los dos casos fáciles y la equivocada en el que importa: con un plan
+  /// suyo que ya terminó y un mes de prueba corriendo, le enseñaba el plan
+  /// terminado.
+  QueToca get queLeTocaHoy =>
+      quePlanToca(delEntrenador: _plan, demostracion: _miMes, hoy: _ahora());
+
+  /// El plan que hay que mirar: el que [queLeTocaHoy] decida.
+  ///
+  /// Aquí es donde la feature 013 se vuelve verdad para ella. Sin esto, elegir
+  /// su mes no cambiaría ni una pantalla: las cuatro que le dicen que no tiene
+  /// plan miran esto, y su mes estaría guardado y no se vería.
+  Plan? get plan => queLeTocaHoy.plan;
+
+  /// Si lo que está mirando es un mes de prueba ya vencido.
+  ///
+  /// Su propio caso y no «no hay plan»: aquí hay un plan y hay lo que ella
+  /// anotó, y FR-030 dice que lo siga viendo.
+  bool get suMesYaVencio => queLeTocaHoy is ElDeDemostracionVencido;
   List<RegistroDeSesion> get registros => List.unmodifiable(_registros);
 
   /// Si queda algo por enviar, para pintar el aviso.

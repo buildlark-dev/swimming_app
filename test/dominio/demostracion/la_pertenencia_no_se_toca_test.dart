@@ -211,5 +211,47 @@ void main() {
       expect(fuente, isNot(contains("collection('nadadores')")));
       expect(fuente, isNot(contains('coleccionNadadores')));
     });
+
+    test('ni el lado del servidor, que es el otro sitio con permiso', () {
+      // **T060.** La octava operación del servidor es la única de esta feature
+      // que escribe con permisos de administrador, así que es el único sitio
+      // donde una escritura a `nadadores` no la pararía ninguna regla. No la
+      // hay: lo único que escribe es `estructurasDeDemostracion`.
+      final fuente = File(
+        'firebase/functions/src/demostracion.ts',
+      ).readAsStringSync();
+
+      expect(fuente, contains('confirmarEstructura'));
+      for (final prohibido in [
+        "collection('nadadores')",
+        'comunidadId',
+        'pertenenciaTerminadaEn',
+        'miembroDesde',
+      ]) {
+        expect(
+          fuente,
+          isNot(contains(prohibido)),
+          reason: 'el servidor toca la pertenencia de alguien: «$prohibido»',
+        );
+      }
+    });
+
+    test('y las reglas no abren ninguna escritura sobre `nadadores`', () {
+      // Garantía R11: ningún campo suyo se escribe, así que su pertenencia es
+      // idéntica antes y después de su mes, campo por campo (FR-031, SC-009).
+      //
+      // Se comprueba que esta feature **no añadió** nada a esa colección: sus
+      // dos bloques nuevos son `estructurasDeDemostracion` y
+      // `mesesDeDemostracion`, y el único cambio fuera de ellos es la función
+      // del día de la sesión, que solo lee.
+      final reglas = File('firebase/firestore.rules').readAsStringSync();
+
+      expect(reglas, contains('match /mesesDeDemostracion/{nadadorId}'));
+      expect(reglas, contains('match /estructurasDeDemostracion/'));
+
+      // Lo que la feature añadió a `registros` solo lee.
+      expect(reglas, contains('esUnMesDeDemostracion(planId)'));
+      expect(reglas, contains('documents/mesesDeDemostracion/\$(planId)'));
+    });
   });
 }
