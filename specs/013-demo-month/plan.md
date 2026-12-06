@@ -143,6 +143,71 @@ about the assessment, and both are worth having in writing before `/speckit-task
   it is the same trade FR-034a already accepted for erasure. **Recorded rather than fixed**,
   because the fix would be the worse thing.
 
+### Re-read against what was built — 2026-12-06
+
+A gate that is only true at planning time is not a gate. Features 009 and 012 added this
+section after building; here it is for 013, with the four suites green (2571 Dart, 269
+rules, 118 functions, `analyze` clean).
+
+**Every row still passes.** What changed is that five of them now rest on something
+specific that did not exist when the table was written.
+
+| Principle | What it rests on now |
+|---|---|
+| **I** | `respeta_la_metodologia_test.dart` asserts all five categories against what `Categoria` publishes, plus the two numbers written by hand on purpose: `altoRendimiento` is **40** sessions and `iniciacion` is **8**. A quietly reduced free tier turns that file red |
+| **II** | Held, and the wiring lock proves it: `armar_el_mes.dart` and `que_toca_hoy.dart` import neither Flutter nor Firebase, asserted by `la_demostracion_esta_cableada_test.dart`. The one place methodology nearly crossed into TypeScript is named below |
+| **III** | Every file has its control, and T070 measured two of them. The second measurement — mutating the demo date guard to `return true` — turns exactly the seven negatives red and leaves every control green |
+| **IV** | Unchanged in substance, and one thing got stricter in code than the plan said: see below |
+| **V** | Load-bearing, and it is what `DemostracionConPuerta` is for. T063's cost is written in `tasks.md`, not quietly accepted |
+| **VI** | `mes_vencido_test.dart` moves the clock and asserts the saved document is identical afterwards. Nothing is written at expiry because there is no field to write it in |
+| **VII** | No new dependency. 014 to 017 appear nowhere in the code, and `sin_pedir_pago_test.dart` reads the chooser's own source to keep it that way |
+| **VIII** | Held by reuse: she records through `EstadoNadador.responder`, discomfort apart, verified by `entrena_como_cualquiera_test.dart` |
+
+#### What building it changed about the assessment
+
+**1. Principle II nearly broke, in the one place the plan did not look at.** The server has
+to refuse an ATR phase where the engine forbids one (FR-016, S5), and it cannot ask the
+client — a caller's word about itself is not a check. So `demostracion.ts` carries a
+**verbatim five-row mirror** of the categories. Methodology did enter TypeScript, in the
+smallest shape that works, and `el_servidor_conoce_las_categorias_test.dart` reads the
+TypeScript source and compares all five rows, the three phases, the six strokes and the
+quota of three against the Dart definitions. Principle II still holds — the engine is in
+Dart and the server composes nothing — but the plan's "the server's only new act is
+accepting the confirmation" was not the whole story, and the drift lock is the price.
+
+**2. Principle III caught four real defects, which is the only evidence that matters.**
+The segment-width lock measured «Demostración» at 18.5 px where 169.2 were needed, and the
+fix also unsqueezed the three segments that were already being compressed. The
+determinism control tripped the structure's own coherence assert. T045 found that a freshly
+composed month had sessions with no id, so her first record would have carried
+`sesionId: ''` — pointing at nothing, invisible in her progress, with no way for her to
+know. And feature 003's own lock refused the first draft of FR-024 twice in one run: a
+`timeout` in `lib/ui/nadador` and a retry button on a screen a swimmer reads.
+
+**3. Principle IV's R8 was weaker than the plan assumed, in the other direction.** The plan
+said the guard "must not widen" feature 009's gap. It turned out the guard did not cover
+the demo path **at all**: it only looked under `planes/{planId}/sesiones`, a demo month has
+no document there, and the leniency then let any record of a demo month through with any
+date. The domain lock was on, so the app could not do it; a hand-written request could.
+T051 closed it, strict on the demo path and lenient on `planes`, and T052 wrote down that
+the 009 gap is still open.
+
+**4. One decision came out better than the plan.** D8 asked each screen that can show a
+session to call `quePlanToca`. It is called from `EstadoNadador` instead, which the four
+screens read, so **no screen can forget to ask** — and the lock changed shape to assert
+there is one call and that nobody decides on their own. What it replaced,
+`_plan ?? _miMes?.plan`, was right in both easy cases and wrong where it counted.
+
+**5. Principles V and VI still collide once, and VI still yields.** Unchanged, now with the
+code to point at: `DemostracionConPuerta` retains her month on the device with the gate
+shut and `subirLoRetenido` sends it when the guardian authorises. The reinstall hole is
+real and recorded.
+
+**What is not re-read here**: quickstart V0–V11 on a device. That walk is T073 and it has
+not been done. Every feature of this project that walked its own quickstart found something
+the tests did not — four screens where two were thought to exist, in 012 — so nothing in
+this section should be read as a substitute for it.
+
 ## Project Structure
 
 ### Documentation (this feature)

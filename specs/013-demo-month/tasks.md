@@ -405,13 +405,62 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T068 Run `flutter analyze` and `flutter test` and record the counts beside T001's baseline
-- [ ] T069 Run the rules and functions suites and record the counts beside T001's baseline
-- [ ] T070 **Run the negative control** (quickstart V11): delete the `mesesDeDemostracion` block from `firebase/firestore.rules`, run the rules suite, and **write the number of tests that still pass** in this file. Feature 012's number was 5 of 10. If this one is not close to zero, the suite measures less than it claims and that is a finding
-- [ ] T071 Add `firebase/firestore.indexes.json` entries only if the catalogue query actually needs one. Research says a single equality filter is served by the single-field index; if the chooser ends up ordering by something, it needs an entry
+- [X] T068 Run `flutter analyze` and `flutter test` and record the counts beside T001's baseline
+- [X] T069 Run the rules and functions suites and record the counts beside T001's baseline
+- [X] T070 **Run the negative control** (quickstart V11): delete the `mesesDeDemostracion` block from `firebase/firestore.rules`, run the rules suite, and **write the number of tests that still pass** in this file. Feature 012's number was 5 of 10. If this one is not close to zero, the suite measures less than it claims and that is a finding
+- [X] T071 Add `firebase/firestore.indexes.json` entries only if the catalogue query actually needs one. Research says a single equality filter is served by the single-field index; if the chooser ends up ordering by something, it needs an entry
+
+  > **T068 and T069 — the four gates, 2026-12-06, with Phase 7 landed:**
+  > `flutter analyze` — **no issues found**.
+  > `flutter test` — **2571 passing**, 0 failing (baseline 2288: **+283**).
+  > `npm --prefix firebase test` (the rules) — **269 tests, 269 pass**, 0 fail (baseline 224: **+45**).
+  > `npm --prefix firebase/functions test` — **118 tests, 118 pass**, 0 fail (baseline 66: **+52**).
+  >
+  > The rules number was the one to watch, and it grew by 45 on a feature whose whole
+  > counting rule is a Firestore rule. T070 measures whether the growth is real.
+
+  > **T070 — the negative control, run twice, and the second one is the useful one.**
+  >
+  > **Control 1, as the task specifies**: delete the whole `mesesDeDemostracion` block from
+  > `firebase/firestore.rules` and run the suite. Result: **263 of 269 still pass**. Inside
+  > `reglas_mes_de_demostracion.test.js` itself, **14 of its 20 tests still pass**.
+  >
+  > **That is a finding, and it is the same one feature 012 wrote down** (its number was 5 of
+  > 10). The cause is structural, not a defect of the suite: with no rule at all,
+  > deny-by-default refuses everything, so **every `assertFails` passes**. A file of pure
+  > negatives cannot tell a working rule from an absent one.
+  >
+  > What the control does confirm is that the mitigation is in the right place: the six that
+  > went red are exactly the six `assertSucceeds` cases — *«ella crea su mes»*, *«y sus
+  > sesiones, con su fecha»*, *«CONTROL: con el consentimiento vigente, si»*, *«ni se tocan
+  > sus sesiones una vez escritas»*, *«ella lee el suyo»* and *«su entrenador lo lee, si es
+  > suya»*. The file's own header says the first one is what holds it up, and the control
+  > proves that is true: while those six are green the rules are loaded, and only then do the
+  > fourteen refusals mean anything.
+  >
+  > **Control 2, a mutation, for this feature's own new logic**: replace the body of
+  > `elDiaDeLaSesionDeDemostracionYaLlego` with `return true;`. Result: **exactly the seven**
+  > negatives of `reglas_registros_de_demostracion.test.js` go red — the session tomorrow,
+  > the one three weeks out, the edit, the invented `sesionId`, the month with no sessions,
+  > the unreadable date and the missing `fecha` field — and every control stays green,
+  > including the two that prove the `planes` leniency survives. That is the shape feature
+  > 009 used for the same guard, and here it measures what it claims to.
+
+  > **T071 — no index entry is needed, and here is the check.**
+  >
+  > The catalogue query is two equality filters and no ordering:
+  > `.where('categoria', ==).where('vigente', ==)`. Firestore serves multiple equality
+  > filters from single-field indexes, so `firestore.indexes.json` stays as it is
+  > (`"indexes": []`). The sessions read is `.orderBy(FieldPath.documentId)` with no filter,
+  > served by the built-in `__name__` index.
+  >
+  > **What would change this**: ordering the chooser by anything — a date, a title, the
+  > accented component — on top of those two filters. Research said as much; the only
+  > difference is that the query ended up with two equality filters instead of one, and that
+  > does not cross the line.
 - [ ] T072 [P] Update `docs/ROADMAP.md`: mark 013 as merged and 014 as next, in the commit of its own that the file's own closing rule requires
 - [ ] T073 Walk [quickstart.md](./quickstart.md) end to end — V0 through V11 — in the app, against the emulators. Fill in the real SC-001 timing, the real control numbers, and the section **"What the walk found that the tests did not"**. In feature 012 that section found four screens where there were thought to be two
-- [ ] T074 Re-read the Constitution Check in [plan.md](./plan.md) against what was actually built and add the dated "Re-read against what was built" section, as features 009 and 012 did. A gate that is only true at planning time is not a gate
+- [X] T074 Re-read the Constitution Check in [plan.md](./plan.md) against what was actually built and add the dated "Re-read against what was built" section, as features 009 and 012 did. A gate that is only true at planning time is not a gate
 
 ---
 
