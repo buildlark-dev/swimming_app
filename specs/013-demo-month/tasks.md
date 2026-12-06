@@ -364,15 +364,44 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 **Purpose**: the requirements that run across every story, and the one that decided the whole architecture.
 
-- [ ] T061 [P] Write `test/dominio/demostracion/puerta_cerrada_test.dart` first: with `PuertaDeConsentimiento.puedeSalir` false, the month is composed and stored locally and **zero fields reach the server** (FR-026, SC-007). **The control**: with the gate open, it does reach the server — otherwise the test passes because nothing is ever sent
-- [ ] T062 Create `RepositorioDemostracionLocal` in `lib/datos/local/demostracion_local.dart` over `AlmacenLocal`, one JSON document, the same shape `RegistrosLocales` uses. With the gate shut this is where her month lives
-- [ ] T063 Record in this file, beside this line, the cost research D7 states: with the gate shut there is no server document, so FR-033 is enforced by the device and a reinstall defeats it. The alternative is sending a minor's category to the server before her guardian authorised. **Written down, not fixed**, because the fix is the worse thing
-- [ ] T064 [P] Write `firebase/functions/test/suprimir_el_mes.test.js` first: after `suprimirMisDatos`, `mesesDeDemostracion/{suId}` and its `sesiones` are gone and nothing anywhere counts a demo month against her (S8, FR-034a)
-- [ ] T065 Extend `suprimirMisDatos` in `firebase/functions/src/datos_personales.ts` to delete `mesesDeDemostracion/{nadadorId}` and its `sesiones` subcollection
-- [ ] T066 [P] Write `test/dominio/demostracion/sin_rastro_en_registros_test.dart`: no name, mark, identifier or category of a swimmer appears in logs or analytics as a result of this feature (FR-028)
-- [ ] T067 Verify FR-027 by diffing `lib/dominio/consentimiento/consentimiento.dart`: `enum Alcance` has no new value and no existing one changed meaning, so no family who has already consented is asked again. Feature 004 left that warning in a comment; this is the check that it was heeded
+- [X] T061 [P] Write `test/dominio/demostracion/puerta_cerrada_test.dart` first: with `PuertaDeConsentimiento.puedeSalir` false, the month is composed and stored locally and **zero fields reach the server** (FR-026, SC-007). **The control**: with the gate open, it does reach the server — otherwise the test passes because nothing is ever sent
+- [X] T062 Create `RepositorioDemostracionLocal` in `lib/datos/local/demostracion_local.dart` over `AlmacenLocal`, one JSON document, the same shape `RegistrosLocales` uses. With the gate shut this is where her month lives
+- [X] T063 Record in this file, beside this line, the cost research D7 states: with the gate shut there is no server document, so FR-033 is enforced by the device and a reinstall defeats it. The alternative is sending a minor's category to the server before her guardian authorised. **Written down, not fixed**, because the fix is the worse thing
+- [X] T064 [P] Write `firebase/functions/test/suprimir_el_mes.test.js` first: after `suprimirMisDatos`, `mesesDeDemostracion/{suId}` and its `sesiones` are gone and nothing anywhere counts a demo month against her (S8, FR-034a)
+- [X] T065 Extend `suprimirMisDatos` in `firebase/functions/src/datos_personales.ts` to delete `mesesDeDemostracion/{nadadorId}` and its `sesiones` subcollection
+- [X] T066 [P] Write `test/dominio/demostracion/sin_rastro_en_registros_test.dart`: no name, mark, identifier or category of a swimmer appears in logs or analytics as a result of this feature (FR-028)
+- [X] T067 Verify FR-027 by diffing `lib/dominio/consentimiento/consentimiento.dart`: `enum Alcance` has no new value and no existing one changed meaning, so no family who has already consented is asked again. Feature 004 left that warning in a comment; this is the check that it was heeded
 
 ---
+
+> **T063, answered on 2026-12-06: the cost of the closed gate, written down and not fixed.**
+> 
+> With the consent gate shut, her demo month is composed on her device, stored on her device,
+> and **no field of hers reaches the server** (`DemostracionConPuerta`, FR-026, SC-007). That
+> is the whole reason `armarElMes` is a pure domain function and not a server one: composing
+> it on the server would mean sending a minor's category before her guardian authorised
+> anything.
+> 
+> **The price**: with no server document, "one and only one per account" is enforced by the
+> device, and reinstalling the app defeats it. A minor whose guardian has not authorised can
+> wipe the app and get a second demo month.
+> 
+> **It stays.** The alternative is sending a minor's data to the server before her guardian
+> authorised it, in order to count her months — using data the law says we may not hold yet
+> to enforce a commercial limit. The fix is the worse thing, which is research D7's own
+> conclusion, and it is written here rather than quietly accepted.
+> 
+> **What was added beyond the task, and why.** T062 asked only for the local repository.
+> `DemostracionConPuerta` also carries `subirLoRetenido`, so that when the guardian does
+> authorise, her month goes up **as it is** rather than being recomposed — recomposing would
+> give the same plan (it is deterministic) with a different start date, and then what she had
+> already swum would not line up. That is not a new mechanism: it is feature 003's retention
+> and feature 008's `reintentarLoRetenido`, reused (principle VII).
+> 
+> **And one thing it deliberately does not do**: swallow a network failure the way the outbox
+> does for a record. FR-024 says a choice that did not reach the server must not look as
+> though it had, so the failure propagates to her — while the local copy stays, so nothing is
+> lost and "volver a mirar" resolves it.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 

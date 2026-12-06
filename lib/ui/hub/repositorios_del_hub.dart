@@ -11,6 +11,8 @@
 library;
 
 import 'package:natacion_app/datos/demostracion/con_plazo.dart';
+import 'package:natacion_app/datos/demostracion/con_puerta.dart';
+import 'package:natacion_app/datos/local/demostracion_local.dart';
 import 'package:natacion_app/datos/firestore/comunidades_firestore.dart';
 import 'package:natacion_app/datos/firestore/demostracion_firestore.dart';
 import 'package:natacion_app/datos/firestore/solicitudes_firestore.dart';
@@ -116,13 +118,26 @@ class RepositoriosDelHub {
       // lo que se guarda ahí es la firma del entrenador, y confirmarla pasa
       // por una función del servidor. En modo local se dice eso en lugar de
       // ofrecerle un catálogo que no podría llenar.
-      // **Con plazo**, y por eso el envoltorio: sin red el SDK de Firestore
-      // no lanza, deja el Future abierto, y su pantalla se queda buscando
-      // para siempre (FR-024).
+      // **Con plazo y con puerta**, y los dos envoltorios tienen su razón:
+      //
+      // - el plazo, porque sin red el SDK de Firestore no lanza —deja el
+      //   Future abierto— y su pantalla se quedaría buscando para siempre
+      //   (FR-024);
+      // - la puerta, porque una menor cuyo acudiente no ha autorizado nada
+      //   entrena su mes completo **sin que un campo suyo salga del teléfono**
+      //   (FR-026, SC-007). Con la puerta cerrada su mes vive en el
+      //   dispositivo, y sube cuando el acudiente autoriza.
+      //
+      // La puerta va fuera: lo que decide si algo sale tiene que ver la
+      // operación entera, plazo incluido.
       demostracion: db == null
           ? null
-          : DemostracionConPlazo(
-              RepositorioDemostracionFirestore(db, recursos.biblioteca),
+          : DemostracionConPuerta(
+              servidor: DemostracionConPlazo(
+                RepositorioDemostracionFirestore(db, recursos.biblioteca),
+              ),
+              local: RepositorioDemostracionLocal(almacen, recursos.biblioteca),
+              puerta: PuertaFirestore(db),
             ),
       solicitudes: db == null ? null : RepositorioSolicitudesFirestore(db),
       peticiones: db == null
