@@ -40,9 +40,17 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the baseline in this file, beside this line: run the four gates on `013-demo-month` before any change — `flutter analyze`, `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test` — and write down each count. The rules count is the one to watch: a feature whose whole counting rule is a Firestore rule and whose rules suite barely grows is not being tested
-- [ ] T002 [P] Create the domain folder `lib/dominio/demostracion/` with a `library` doc comment stating the two things research D1 and D2 settled: generation happens on the device, and a demo month does not live in `planes`. It is the first thing a reader of this folder needs to know
-- [ ] T003 [P] Create the test folders `test/dominio/demostracion/` and `test/reglas/demostracion/`
+- [X] T001 Record the baseline in this file, beside this line: run the four gates on `013-demo-month` before any change — `flutter analyze`, `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test` — and write down each count. The rules count is the one to watch: a feature whose whole counting rule is a Firestore rule and whose rules suite barely grows is not being tested
+
+  > **Baseline, 2026-12-06, on `013-demo-month` before any change:**
+  > `flutter analyze` — **no issues found**.
+  > `flutter test` — **2288 passing**, 0 failing.
+  > `npm --prefix firebase test` (the rules) — **224 tests, 224 pass**, 0 fail.
+  > `npm --prefix firebase/functions test` — **66 tests, 66 pass**, 0 fail.
+  >
+  > The rules number is the one to watch. 224 is what this feature has to grow, and T070 measures whether the growth is real.
+- [X] T002 [P] Create the domain folder `lib/dominio/demostracion/` with a `library` doc comment stating the two things research D1 and D2 settled: generation happens on the device, and a demo month does not live in `planes`. It is the first thing a reader of this folder needs to know
+- [X] T003 [P] Create the test folder `test/dominio/demostracion/`. The rules suites do **not** get a folder: they live flat in `firebase/test/` as `reglas_*.test.js`, which is where the existing eleven are and where `npm --prefix firebase test` looks (`test/*.test.js`)
 
 ---
 
@@ -52,18 +60,43 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 **⚠️ CRITICAL**: no user story work can begin until this phase is complete.
 
-- [ ] T004 [P] Write `test/dominio/demostracion/estructura_test.dart` first: a structure requires a non-empty `componenteAcentuado`, `titulo` and `paraQueSirve`; `faseAtr` **MUST be null when `categoria.usaAtr` is false**; and the negative control — a structure with an ATR phase on `Categoria.iniciacion` is refused by the constructor, and one with a phase on `Categoria.competitivo` is accepted (invariant I3, both directions)
-- [ ] T005 Create `EstructuraDeDemostracion` in `lib/dominio/demostracion/estructura_de_demostracion.dart` with exactly the fields of [data-model.md](./data-model.md): `id`, `categoria`, `componenteAcentuado` (required, non-empty), `faseAtr` (`FaseAtr?`, null when `categoria.usaAtr` is false), `titulo` (required, non-empty), `paraQueSirve` (required, non-empty), `diasPorSemana`, `duracionSesionMinutos`, `confirmadaPor` (the coach's **name**, not an identifier), `confirmadaEn`, `version` (starts at 1), `vigente`, `versionAnterior` (`String?`, null for version 1), `versionMetodologia`. Add a doc comment saying what must never be here: `modeloDeLaPrueba` and `modeloDelNadador`, because a structure confirmed before she existed cannot hold a model of her (FR-013)
-- [ ] T006 [P] Write `test/dominio/demostracion/catalogo_test.dart` first: three `vigente` structures give `HayTres`; two give `NoHaySuficientes` carrying the count `2`; a read failure gives `NoSePudoLeer`. **The control**: `NoSePudoLeer` and `NoHaySuficientes` must not be interchangeable, and a test that renders one as the other must not compile
-- [ ] T007 Create the sealed `CatalogoDeDemostracion` in `lib/dominio/demostracion/catalogo_de_demostracion.dart` with the three states `HayTres`, `NoHaySuficientes` (carrying the real count) and `NoSePudoLeer` (carrying the failure). More than three `vigente` for a category reports `NoHaySuficientes` with the real count rather than taking the first three — picking three of four would be the software choosing what he offers
-- [ ] T008 [P] Write `test/dominio/demostracion/mes_test.dart` first: `termina` equals `empieza` plus 28 days; `haTerminado(hoy)` is true only after `termina`; and the control — there is **no** settable `terminado` field, so no test can set one
-- [ ] T009 Create `MesDeDemostracion` in `lib/dominio/demostracion/mes_de_demostracion.dart` with the fields of [data-model.md](./data-model.md): `nadadorId`, `estructuraId`, `estructuraVersion`, `confirmadaPor`, `componenteAcentuado`, `empieza`, `termina` (= `empieza + 28 días`), `plan`, `longitudPiscina`, `versionMetodologia`, `auditoria`. Derived and never stored: `haTerminado(DateTime hoy)` and `diasQueQuedan(DateTime hoy)`. Doc-comment the absences and why: no `comunidadId` (FR-031), no `terminado` flag (FR-029 is the absence of an update rule), no counter (FR-034 is the document id), no `modeloDelNadador` (FR-013)
-- [ ] T010 Declare `RepositorioDemostracion` in `lib/dominio/repositorios/repositorios.dart` with the three methods of [contracts/la-demostracion.md](./contracts/la-demostracion.md) — `catalogoDe`, `elMioDe`, `guardarElMes` — and the doc comments that carry D1, D4 and D5: it never returns an empty list to mean unreadable; `elMioDe` **throws** on failure and `null` means only "she has none"; `guardarElMes` throws `YaTieneSuMes` and writes nothing
-- [ ] T011 [P] Add `YaTieneSuMes` to the feature's errors, carrying enough to explain the refusal to her (FR-033, D5). A refusal that cannot be explained becomes a greyed-out button
-- [ ] T012 [P] Create `RepositorioDemostracionMemoria` in `lib/datos/memoria/repositorios_memoria.dart` with the failure switches the other memory doubles have (`falla`), so the three catalogue states and the read failure are reachable in widget tests
-- [ ] T013 Extend the emulator seed `firebase/functions/tools/sembrar-emulador.js` with what [quickstart.md](./quickstart.md) requires: a category with **three** confirmed structures, a second category with **two** (without it, "not available for your category" passes for the wrong reason), a swimmer of the three-structure category who belongs to nobody, and a minor of that category whose guardian has not authorised
+- [X] T004 [P] Write `test/dominio/demostracion/estructura_test.dart` first: a structure requires a non-empty `componenteAcentuado`, `titulo` and `paraQueSirve`; `faseAtr` **MUST be null when `categoria.usaAtr` is false**; and the negative control — a structure with an ATR phase on `Categoria.iniciacion` is refused by the constructor, and one with a phase on `Categoria.competitivo` is accepted (invariant I3, both directions)
+- [X] T005 Create `EstructuraDeDemostracion` in `lib/dominio/demostracion/estructura_de_demostracion.dart` with exactly the fields of [data-model.md](./data-model.md): `id`, `categoria`, `componenteAcentuado` (required, non-empty), `faseAtr` (`FaseAtr?`, null when `categoria.usaAtr` is false), `titulo` (required, non-empty), `paraQueSirve` (required, non-empty), `diasPorSemana`, `duracionSesionMinutos`, `confirmadaPor` (the coach's **name**, not an identifier), `confirmadaEn`, `version` (starts at 1), `vigente`, `versionAnterior` (`String?`, null for version 1), `versionMetodologia`. Add a doc comment saying what must never be here: `modeloDeLaPrueba` and `modeloDelNadador`, because a structure confirmed before she existed cannot hold a model of her (FR-013)
+- [X] T006 [P] Write `test/dominio/demostracion/catalogo_test.dart` first: three `vigente` structures give `HayTres`; two give `NoHaySuficientes` carrying the count `2`; a read failure gives `NoSePudoLeer`. **The control**: `NoSePudoLeer` and `NoHaySuficientes` must not be interchangeable, and a test that renders one as the other must not compile
+- [X] T007 Create the sealed `CatalogoDeDemostracion` in `lib/dominio/demostracion/catalogo_de_demostracion.dart` with the three states `HayTres`, `NoHaySuficientes` (carrying the real count) and `NoSePudoLeer` (carrying the failure). More than three `vigente` for a category reports `NoHaySuficientes` with the real count rather than taking the first three — picking three of four would be the software choosing what he offers
+- [X] T008 [P] Write `test/dominio/demostracion/mes_test.dart` first: `termina` equals `empieza` plus 28 days; `haTerminado(hoy)` is true only after `termina`; and the control — there is **no** settable `terminado` field, so no test can set one
+- [X] T009 Create `MesDeDemostracion` in `lib/dominio/demostracion/mes_de_demostracion.dart` with the fields of [data-model.md](./data-model.md): `nadadorId`, `estructuraId`, `estructuraVersion`, `confirmadaPor`, `componenteAcentuado`, `empieza`, `termina` (= `empieza + 28 días`), `plan`, `longitudPiscina`, `versionMetodologia`, `auditoria`. Derived and never stored: `haTerminado(DateTime hoy)` and `diasQueQuedan(DateTime hoy)`. Doc-comment the absences and why: no `comunidadId` (FR-031), no `terminado` flag (FR-029 is the absence of an update rule), no counter (FR-034 is the document id), no `modeloDelNadador` (FR-013)
+- [X] T010 Declare `RepositorioDemostracion` in `lib/dominio/repositorios/repositorios.dart` with the three methods of [contracts/la-demostracion.md](./contracts/la-demostracion.md) — `catalogoDe`, `elMioDe`, `guardarElMes` — and the doc comments that carry D1, D4 and D5: it never returns an empty list to mean unreadable; `elMioDe` **throws** on failure and `null` means only "she has none"; `guardarElMes` throws `YaTieneSuMes` and writes nothing
+- [X] T011 [P] Add `YaTieneSuMes` to the feature's errors, carrying enough to explain the refusal to her (FR-033, D5). A refusal that cannot be explained becomes a greyed-out button
+- [X] T012 [P] Create `RepositorioDemostracionMemoria` in `lib/datos/memoria/repositorios_memoria.dart` with the failure switches the other memory doubles have (`falla`), so the three catalogue states and the read failure are reachable in widget tests
+- [X] T013 Extend the emulator seed `firebase/functions/tools/sembrar-emulador.js` with what [quickstart.md](./quickstart.md) requires: a category with **three** confirmed structures, a second category with **two** (without it, "not available for your category" passes for the wrong reason), a swimmer of the three-structure category who belongs to nobody, and a minor of that category whose guardian has not authorised
 
 **Checkpoint**: the types exist, the doubles exist, the seed can produce every state. Stories can begin.
+
+> **Done 2026-12-06. `flutter analyze` clean, 2331 tests passing (baseline was 2288: +43).**
+> The seed runs against the emulators and its two assertions — three structures in
+> `precompetitivo`, two in `tecnificacion` — pass.
+>
+> **Two findings came out of reading `validacion_peticion.dart` instead of assuming**, and
+> both corrected the design rather than the code:
+>
+> 1. **The ATR phase is mandatory, not optional.** `ValidacionPeticion` adds an impediment
+>    in *both* directions: a phase where `usaAtr` is false, and a **missing** phase where it
+>    is true. FR-008b said a structure "MAY also carry a phase" in the ATR categories; the
+>    engine does not permit that "may". FR-008b is corrected in `spec.md`, and the
+>    constructor asserts `(faseAtr == null) != categoria.usaAtr`.
+> 2. **`estiloObjetivo` and `pruebaObjetivo` come from the structure, not from her
+>    profile.** A stranger who just installed the app has `estiloObjetivo` null and
+>    `pruebaObjetivo` empty, and the engine refuses a request with no target event. Putting
+>    them on her profile would also mean two swimmers choosing the same structure receive
+>    different plans, which FR-015 confines to pool length. Two fields added to
+>    `EstructuraDeDemostracion`, recorded in `data-model.md`.
+>
+> Two more constraints the engine already imposed are now enforced at confirmation time,
+> where he can still fix them, rather than at generation time where she would meet them:
+> `duracionSesionMinutos` has to reach the category's minimum volume, and accenting speed in
+> a phase that assigns it no volume is refused (`_componente`). Both have a control that
+> asserts the accepted case, so neither passes by refusing everything.
 
 ---
 
@@ -76,9 +109,9 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 ### Tests for User Story 1 ⚠️ write these first and watch them fail
 
 - [ ] T014 [P] [US1] **The first test of the feature**, in `test/dominio/demostracion/la_edicion_no_alcanza_atras_test.dart`: generate a demo month from version 1 of a structure, confirm an edit that creates version 2, and assert the demo month is identical **field by field** afterwards (invariant I4, FR-006). The plan says to write this one first, because this feature's whole defensibility rests on his signature being on something that cannot move
-- [ ] T015 [P] [US1] Write `firebase/functions/test/demostracion.test.ts`: the five refusals of S1–S5 — not a coach, a fourth structure in a full category, a repeated `componenteAcentuado` in the same category, an ATR phase where `categoria.usaAtr` is false, and a client-supplied `confirmadaEn` or `confirmadaPor` being ignored rather than trusted. **The control**: a valid confirmation by the coach succeeds, in the same file
-- [ ] T016 [P] [US1] Write `firebase/functions/test/demostracion_transaccion.test.ts`: confirming an edit flips `vigente` on the old version and creates the new one **in one transaction** (S6). Assert the two states that must be impossible: two `vigente` versions at once, and none
-- [ ] T017 [P] [US1] Write the rules test `firebase/test/reglas/estructuras.test.ts`: no client writes `estructurasDeDemostracion` — **not the swimmer and not the coach** (R2). **The control**: both can read it (R1), asserted as successes in the same file, because a suite of pure refusals passes with no rules loaded
+- [ ] T015 [P] [US1] Write `firebase/functions/test/demostracion.test.js`: the five refusals of S1–S5 — not a coach, a fourth structure in a full category, a repeated `componenteAcentuado` in the same category, an ATR phase where `categoria.usaAtr` is false, and a client-supplied `confirmadaEn` or `confirmadaPor` being ignored rather than trusted. **The control**: a valid confirmation by the coach succeeds, in the same file
+- [ ] T016 [P] [US1] Write `firebase/functions/test/demostracion_transaccion.test.js`: confirming an edit flips `vigente` on the old version and creates the new one **in one transaction** (S6). Assert the two states that must be impossible: two `vigente` versions at once, and none
+- [ ] T017 [P] [US1] Write the rules test `firebase/test/reglas_estructuras_demostracion.test.js`: no client writes `estructurasDeDemostracion` — **not the swimmer and not the coach** (R2). **The control**: both can read it (R1), asserted as successes in the same file, because a suite of pure refusals passes with no rules loaded
 - [ ] T018 [P] [US1] Write `test/ui/generacion/catalogo_del_entrenador_test.dart`: with nothing confirmed, every category says it has nothing to offer yet (US1 scenario 1); with two confirmed, the category is reported as not offerable; with three, it is. **The negative control**: with the catalogue unreadable, the screen is **not** the same screen as "nothing confirmed yet" (FR-005, SC-008)
 
 ### Implementation for User Story 1
@@ -110,7 +143,7 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 - [ ] T028 [P] [US2] Write `test/dominio/demostracion/determinista_test.dart`: the same structure, the same pool length and the same start date compose an **identical** plan twice (D6, FR-015, SC-004). **The control**: changing only `longitudPiscina` changes the plan, so the test is not passing because nothing varies anything
 - [ ] T029 [P] [US2] Write `test/dominio/demostracion/respeta_la_metodologia_test.dart`: for **all five** categories, the composed month respects the published session frequency and the per-session volume range (FR-016, SC-010, invariant I9). `altoRendimiento` is forty sessions, and the test asserts forty rather than accepting a quietly reduced free tier
 - [ ] T030 [P] [US2] Write `test/dominio/demostracion/no_la_modela_test.dart`: `MesDeDemostracion` has no field for a model of the swimmer and `armarElMes` takes no argument that could become one (D9, FR-013). **The control**: `EstructuraConfirmada` and `EstructuraDeDemostracion` are different types and neither is assignable to the other
-- [ ] T031 [P] [US2] Write the rules test `firebase/test/reglas/mes_de_demostracion.test.ts`: she creates `mesesDeDemostracion/{suId}` once (**the success — this is the control the whole file depends on**); a second create fails (R4, FR-033); a create at another swimmer's id fails; an update by her fails (R5); a delete by her fails (R6); a coach who is not hers cannot read it (R3)
+- [ ] T031 [P] [US2] Write the rules test `firebase/test/reglas_mes_de_demostracion.test.js`: she creates `mesesDeDemostracion/{suId}` once (**the success — this is the control the whole file depends on**); a second create fails (R4, FR-033); a create at another swimmer's id fails; an update by her fails (R5); a delete by her fails (R6); a coach who is not hers cannot read it (R3)
 - [ ] T032 [P] [US2] Write `test/ui/nadador/le_ofrecen_el_mes_test.dart`: with no community and three structures for her category, she is offered the demo month; she can tell the three apart **from the list, without opening any** (FR-019); the offer states the duration and what happens at the end **before** she chooses (FR-020). **The control**: a swimmer who already belongs to a community is **not** offered one (FR-025)
 - [ ] T033 [P] [US2] Write `test/ui/nadador/elige_uno_solo_test.dart`: she chooses one, returns, and cannot choose a second — and the refusal **says why** rather than disabling a button in silence (FR-021, FR-033)
 - [ ] T034 [P] [US2] Write `test/ui/nadador/sin_pedir_pago_test.dart`: walk every screen of the demo flow and assert zero payment fields (FR-022, SC-005). It can be written now and must still pass when feature 015 exists
@@ -145,7 +178,7 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 - [ ] T047 [P] [US3] Write `test/ui/nadador/mes_vencido_test.dart`: she is warned before it ends and told clearly once it has, with what she can do next (FR-032). **The control**: a month that has **not** ended shows neither message
 - [ ] T048 [P] [US3] Write `test/dominio/demostracion/exportar_test.dart`: the export contains the plan and 100% of the sessions, RPE values and observations she recorded (FR-030, SC-003)
 - [ ] T049 [P] [US3] Write `test/dominio/demostracion/la_pertenencia_no_se_toca_test.dart`: read her `Nadador` before and after expiry and compare **field by field** (FR-031, SC-009, invariant I10). The project's own warning applies: the swimmer who was removed from a group was being told she had never joined one
-- [ ] T050 [P] [US3] Write the rules test for R8 in `firebase/test/reglas/registros_de_demostracion.test.ts` — **the walk that closes a defect rather than adding a feature**: a record for **today's** demo session succeeds (the control, without which the file proves nothing); a record for a demo session dated **tomorrow** fails; a record naming a `sesionId` that does not exist in her demo month fails. The third one would have passed before this feature, in both collections
+- [ ] T050 [P] [US3] Write the rules test for R8 in `firebase/test/reglas_registros_de_demostracion.test.js` — **the walk that closes a defect rather than adding a feature**: a record for **today's** demo session succeeds (the control, without which the file proves nothing); a record for a demo session dated **tomorrow** fails; a record naming a `sesionId` that does not exist in her demo month fails. The third one would have passed before this feature, in both collections
 
 ### Implementation for User Story 3
 
@@ -187,7 +220,7 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 - [ ] T061 [P] Write `test/dominio/demostracion/puerta_cerrada_test.dart` first: with `PuertaDeConsentimiento.puedeSalir` false, the month is composed and stored locally and **zero fields reach the server** (FR-026, SC-007). **The control**: with the gate open, it does reach the server — otherwise the test passes because nothing is ever sent
 - [ ] T062 Create `RepositorioDemostracionLocal` in `lib/datos/local/demostracion_local.dart` over `AlmacenLocal`, one JSON document, the same shape `RegistrosLocales` uses. With the gate shut this is where her month lives
 - [ ] T063 Record in this file, beside this line, the cost research D7 states: with the gate shut there is no server document, so FR-033 is enforced by the device and a reinstall defeats it. The alternative is sending a minor's category to the server before her guardian authorised. **Written down, not fixed**, because the fix is the worse thing
-- [ ] T064 [P] Write `firebase/functions/test/suprimir_el_mes.test.ts` first: after `suprimirMisDatos`, `mesesDeDemostracion/{suId}` and its `sesiones` are gone and nothing anywhere counts a demo month against her (S8, FR-034a)
+- [ ] T064 [P] Write `firebase/functions/test/suprimir_el_mes.test.js` first: after `suprimirMisDatos`, `mesesDeDemostracion/{suId}` and its `sesiones` are gone and nothing anywhere counts a demo month against her (S8, FR-034a)
 - [ ] T065 Extend `suprimirMisDatos` in `firebase/functions/src/datos_personales.ts` to delete `mesesDeDemostracion/{nadadorId}` and its `sesiones` subcollection
 - [ ] T066 [P] Write `test/dominio/demostracion/sin_rastro_en_registros_test.dart`: no name, mark, identifier or category of a swimmer appears in logs or analytics as a result of this feature (FR-028)
 - [ ] T067 Verify FR-027 by diffing `lib/dominio/consentimiento/consentimiento.dart`: `enum Alcance` has no new value and no existing one changed meaning, so no family who has already consented is asked again. Feature 004 left that warning in a comment; this is the check that it was heeded
@@ -250,7 +283,7 @@ Task: "armar_el_mes_test.dart — pure, total, four microcycles, 28 days"
 Task: "determinista_test.dart — same input twice, identical; pool length varies it"
 Task: "respeta_la_metodologia_test.dart — all five categories, frequency and volume"
 Task: "no_la_modela_test.dart — no model of her, and the two types are not assignable"
-Task: "reglas/mes_de_demostracion.test.ts — one per account, no update, no delete"
+Task: "reglas_mes_de_demostracion.test.js — one per account, no update, no delete"
 Task: "le_ofrecen_el_mes_test.dart — the offer, and a swimmer with a coach is not offered"
 Task: "elige_uno_solo_test.dart — one choice, and the refusal says why"
 Task: "sin_pedir_pago_test.dart — zero payment fields"

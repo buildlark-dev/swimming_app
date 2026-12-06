@@ -262,6 +262,10 @@ async function main() {
   // en los días frontera de la derivación.
   await sembrarParaPeticiones(usuario.uid);
 
+  // 7. Lo que la feature 013 necesita, y los dos estados que no se pueden
+  //    montar a mano.
+  await sembrarLaDemostracion(usuario.uid);
+
   // **El rol se vuelve a poner al final, y no es redundante.** El disparador
   // `alCrearseUnaCuenta` corre cuando la cuenta se crea y escribe el rol por
   // omisión, así que pisa el que se asignó arriba: el entrenador entraba como
@@ -286,6 +290,9 @@ async function main() {
   );
   console.log('Planes: 4 (2 publicados, 1 aprobado, 1 borrador)');
   console.log('En uso esperado: 1 — solo Ana ha respondido algo');
+  console.log(
+    'Demostración: precompetitivo con TRES estructuras, tecnificación con DOS',
+  );
 }
 
 main().then(() => process.exit(0));
@@ -539,4 +546,191 @@ async function sembrarLaComunidad(entrenadorUid, nadadores) {
     `Otro club:  ${CORREO_OTRO} / ${CLAVE}  (uid ${otro.uid}, nadadora n-ajena)`,
   );
   console.log('Sin dueña:  n-sin-comunidad, para el estado de «no eres de nadie»');
+}
+
+/// Lo que la feature 013 necesita, y los dos estados que no se pueden montar a
+/// mano con la app delante.
+///
+/// Hacen falta **cuatro** cosas, y si falta cualquiera de ellas una
+/// comprobación del quickstart pasa por la razón equivocada:
+///
+///   - una categoría con **tres** estructuras confirmadas, que es el único
+///     estado en que el mes se ofrece;
+///   - una categoría con **dos**, porque sin ella «el mes no está disponible
+///     para tu categoría» se cumple por accidente en cualquier categoría
+///     vacía, y lo que hay que ver es que con dos tampoco se ofrece (FR-003);
+///   - una nadadora de la categoría de tres que **no es de nadie** —ya existe,
+///     `n-sin-comunidad`, precompetitivo—;
+///   - una **menor sin autorización del acudiente** de esa misma categoría,
+///     porque SC-007 no se puede recorrer sin ella: es quien demuestra que el
+///     mes funciona entero sin que salga un solo campo al servidor.
+///
+/// Las estructuras se escriben aquí con el SDK de administración, que es lo
+/// único que puede: la colección es **de solo escritura del servidor** y la
+/// regla se la niega a todo cliente, también al del entrenador (garantía R2).
+async function sembrarLaDemostracion(entrenadorUid) {
+  const CONFIRMADA_POR = 'Sebastián Gallón';
+
+  /// Una estructura confirmada.
+  ///
+  /// La fase ATR va **obligatoriamente** donde la categoría usa ATR y está
+  /// prohibida donde no: `ValidacionPeticion` añade un impedimento en los dos
+  /// sentidos, así que una estructura con la fase al revés no podría generar
+  /// nada.
+  async function confirmar(id, datos) {
+    await db.collection('estructurasDeDemostracion').doc(id).set({
+      ...datos,
+      confirmadaPor: CONFIRMADA_POR,
+      confirmadaEn: FieldValue.serverTimestamp(),
+      version: 1,
+      vigente: true,
+      versionAnterior: null,
+      versionMetodologia: '3.6.0',
+    });
+  }
+
+  // --- Precompetitivo: las tres, y se diferencian por el acento ------------
+  //
+  // Tres meses del mismo volumen que acentúan técnica, base aerobia y ritmo
+  // son tres meses distintos, y el texto es lo que lo hace legible para ella
+  // (FR-007, FR-008a: ninguna comparte acento).
+  await confirmar('demo-pre-tecnica', {
+    categoria: 'precompetitivo',
+    componenteAcentuado: 'Técnica',
+    faseAtr: 'acumulacion',
+    titulo: 'Un mes de técnica',
+    paraQueSirve:
+      'Para nadar mejor antes de nadar más: casi la mitad del mes es trabajo ' +
+'técnico, con series cortas y descanso suficiente para hacerlas bien.',
+    estiloObjetivo: 'libre',
+    pruebaObjetivo: '200 Libre',
+    diasPorSemana: 3,
+    duracionSesionMinutos: 90,
+  });
+
+  await confirmar('demo-pre-base', {
+    categoria: 'precompetitivo',
+    componenteAcentuado: 'Base aerobia',
+    faseAtr: 'acumulacion',
+    titulo: 'Un mes de fondo',
+    paraQueSirve:
+      'Para aguantar más: volumen continuo y suave, que es lo que sostiene ' +
+'todo lo demás. El que conviene si llevas tiempo sin entrenar.',
+    estiloObjetivo: 'libre',
+    pruebaObjetivo: '200 Libre',
+    diasPorSemana: 3,
+    duracionSesionMinutos: 90,
+  });
+
+  await confirmar('demo-pre-ritmo', {
+    categoria: 'precompetitivo',
+    componenteAcentuado: 'Ritmo',
+    faseAtr: 'transformacion',
+    titulo: 'Un mes de ritmo',
+    paraQueSirve:
+      'Para sostener el paso de tu prueba: series al ritmo al que quieres ' +
+'competir. El más exigente de los tres.',
+    estiloObjetivo: 'libre',
+    pruebaObjetivo: '200 Libre',
+    diasPorSemana: 3,
+    duracionSesionMinutos: 90,
+  });
+
+  // --- Tecnificación: solo DOS, y eso es el dato --------------------------
+  //
+  // **Sin fase ATR**, porque la categoría no la usa y el motor la prohíbe.
+  // Con dos, el mes NO se ofrece y ella tiene que leer que todavía no está
+  // disponible para su categoría — no un selector con dos opciones, ni uno
+  // vacío (FR-003, FR-004).
+  await confirmar('demo-tec-tecnica', {
+    categoria: 'tecnificacion',
+    componenteAcentuado: 'Técnica',
+    faseAtr: null,
+    titulo: 'Un mes de técnica',
+    paraQueSirve: 'Para pulir el estilo con series cortas y bien hechas.',
+    estiloObjetivo: 'libre',
+    pruebaObjetivo: '100 Libre',
+    diasPorSemana: 2,
+    duracionSesionMinutos: 50,
+  });
+
+  await confirmar('demo-tec-base', {
+    categoria: 'tecnificacion',
+    componenteAcentuado: 'Base aerobia',
+    faseAtr: null,
+    titulo: 'Un mes de fondo',
+    paraQueSirve: 'Para aguantar más, sin apretar.',
+    estiloObjetivo: 'libre',
+    pruebaObjetivo: '100 Libre',
+    diasPorSemana: 2,
+    duracionSesionMinutos: 50,
+  });
+
+  // --- La menor sin autorización, de la categoría de tres -----------------
+  //
+  // **No está en ninguna comunidad**, y eso importa: es a la vez el sujeto de
+  // SC-007 y una desconocida a la que el mes se le tiene que ofrecer. La que
+  // ya existe sin consentimiento —`n-sin-permiso`— es del entrenador, así que
+  // no sirve: a ella el mes no se le ofrece (FR-025).
+  await db.collection('nadadores').doc('n-demo-menor').set({
+    nombre: 'Mariana Trujillo',
+    fechaNacimiento: '2014-05-19',
+    categoria: 'precompetitivo',
+    estiloObjetivo: 'libre',
+  });
+
+  // **A propósito no se le siembra consentimiento.** La ausencia es el dato.
+  await db.collection('consentimientos').doc('n-demo-menor').delete();
+
+  const menor = await auth
+    .createUser({
+      email: 'nadadora.demo@ejemplo.test',
+      password: CLAVE,
+      displayName: 'Mariana Trujillo',
+    })
+    .catch(async (error) => {
+      if (error.code !== 'auth/email-already-exists') throw error;
+      return auth.getUserByEmail('nadadora.demo@ejemplo.test');
+    });
+
+  await db.collection('usuarios').doc(menor.uid).set({
+    nadadorId: 'n-demo-menor',
+    nombre: 'Mariana Trujillo',
+    fechaNacimiento: '2014-05-19',
+    pais: 'CO',
+    terminos: { version: 'v1', aceptadaEn: FieldValue.serverTimestamp() },
+    perfilCompletadoEn: FieldValue.serverTimestamp(),
+  });
+
+  await fijarElRol(menor.uid, 'nadador');
+
+  // --- Y se comprueba, en lugar de suponerse -----------------------------
+  //
+  // La semilla de la 012 aprendió que decir «lo dejé listo» no es dejarlo
+  // listo. Si los conteos no son 3 y 2, el quickstart entero mediría otra
+  // cosa, así que se para aquí y se dice.
+  const cuenta = async (categoria) =>
+    (
+      await db
+        .collection('estructurasDeDemostracion')
+        .where('categoria', '==', categoria)
+        .where('vigente', '==', true)
+        .get()
+    ).size;
+
+  assert.equal(
+    await cuenta('precompetitivo'),
+    3,
+    'precompetitivo tiene que quedar con TRES estructuras vigentes',
+  );
+  assert.equal(
+    await cuenta('tecnificacion'),
+    2,
+    'tecnificación tiene que quedar con DOS: con tres, el estado «no hay '
+      + 'suficientes» deja de ser recorrible',
+  );
+
+  console.log(
+    `Menor s/permiso: nadadora.demo@ejemplo.test / ${CLAVE} (n-demo-menor, de nadie)`,
+  );
 }

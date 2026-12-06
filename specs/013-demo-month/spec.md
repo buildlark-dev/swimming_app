@@ -228,14 +228,30 @@ and verify which plan the app treats as current and that the demo is still reada
   where the engine forbids ATR phases, so the rule has no exception by category.
 - **FR-008a**: Each confirmed structure MUST state its accented component, and the three
   of a category MUST NOT share one. Two structures with the same accent are not a choice.
-- **FR-008b**: In the categories that use ATR phases, a structure MAY also carry a phase,
-  but the accented component remains what distinguishes the three.
+- **FR-008b**: In the categories that use ATR phases, a structure MUST carry a phase, and
+  in the two that do not it MUST NOT carry one. The accented component remains what
+  distinguishes the three.
+
+  > **Corrected 2026-12-06, during implementation.** This requirement said "MAY also carry
+  > a phase". The engine does not allow that choice: `ValidacionPeticion` adds an
+  > impediment both for a phase where `usaAtr` is false **and for a missing phase where it
+  > is true**. A structure without a phase in `precompetitivo`, `competitivo` or
+  > `altoRendimiento` could never generate anything.
 - **FR-009**: The structures a swimmer with no coach is offered MUST come from the
   catalogue of the coach who runs the app's own community, and MUST be attributed to him
   by name on the screens where she reads and chooses them. A demo month is his design,
   given away on purpose as the product's shop window.
 - **FR-009a**: Attribution MUST name the coach, never an identifier, and MUST survive into
   the demo month she ends up holding, so she can see later whose plan she is following.
+- **FR-009b**: A confirmed structure MUST carry its own target stroke and target event, and
+  the demo month MUST take them from the structure and never from the swimmer's profile.
+
+  > **Added 2026-12-06, during implementation.** A stranger who has just installed the app
+  > has no target stroke and no target event, and the engine refuses a request whose target
+  > event is empty — so the demo month could not be generated at all. Taking them from her
+  > profile would also make two swimmers who choose the same structure receive different
+  > plans, which FR-015 confines to pool length. A declared focus is part of what the coach
+  > confirmed; it is not a model of her, so FR-013 is untouched.
 
 ### What the demo month is
 

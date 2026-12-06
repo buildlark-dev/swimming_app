@@ -21,11 +21,13 @@ in** — deliberately, see research D3.
 | `id` | String | Document id. Assigned by the server |
 | `categoria` | `Categoria` | One of the five. Required |
 | `componenteAcentuado` | String | Required, non-empty. **The axis that distinguishes the three** (FR-008). No two confirmed structures of the same category may share it (FR-008a) |
-| `faseAtr` | `FaseAtr?` | Optional, and **MUST be null when `categoria.usaAtr` is false** — the engine forbids a phase there. Present only as an additional label where phases exist (FR-008b) |
+| `faseAtr` | `FaseAtr?` | **Null exactly when `categoria.usaAtr` is false, and non-null exactly when it is true.** Not optional: `ValidacionPeticion` refuses a phase where ATR is unused *and* a missing phase where it is used (FR-008b, corrected 2026-12-06) |
 | `titulo` | String | Required, non-empty. What she reads in the chooser |
+| `estiloObjetivo` | `Estilo` | Required. **Comes from the structure, never from her profile** (FR-009b) |
+| `pruebaObjetivo` | String | Required, non-empty. See `estiloObjetivo`: a stranger has neither, and the engine refuses an empty target event |
 | `paraQueSirve` | String | Required, non-empty. Written for the swimmer, saying what it is for and how it differs from the other two (FR-007) |
 | `diasPorSemana` | int | Required. MUST equal the frequency the methodology publishes for `categoria` (FR-016) |
-| `duracionSesionMinutos` | int | Required, positive |
+| `duracionSesionMinutos` | int | Required, positive, **and large enough for the category's minimum per-session volume** — `ValidacionPeticion._duracion` would otherwise refuse every session |
 | `confirmadaPor` | String | The coach's **name**, not an identifier (FR-009a, principle V) |
 | `confirmadaEn` | DateTime | Server timestamp. The moment of his signature |
 | `version` | int | Starts at 1. A new version is a **new document** (see below) |
