@@ -83,10 +83,13 @@ class _Hoy extends StatelessWidget {
         // La misma decisión que en `Mi progreso`, tomada en el mismo sitio
         // (feature 012). Aquí hay menos espacio, así que el apoyo va corto;
         // el titular es el mismo en las tres pantallas.
-        return SinPlanTodavia(
-          dondeEsta: estado.dondeEsta,
-          terminadaEn: estado.pertenenciaTerminadaEn,
-          corta: true,
+        return SingleChildScrollView(
+          child: SinPlanTodavia(
+            dondeEsta: estado.dondeEsta,
+            terminadaEn: estado.pertenenciaTerminadaEn,
+            corta: true,
+            ofrecerElMes: estado.sePuedeOfrecerElMes,
+          ),
         );
       case Hay():
         break;

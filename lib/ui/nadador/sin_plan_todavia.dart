@@ -24,6 +24,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
+import 'package:natacion_app/ui/nadador/elegir_el_mes.dart';
 
 /// El vacío que le corresponde, según dónde esté.
 ///
@@ -36,6 +37,7 @@ class SinPlanTodavia extends StatelessWidget {
     required this.dondeEsta,
     this.corta = false,
     this.terminadaEn,
+    this.ofrecerElMes = false,
   });
 
   final DondeEsta? dondeEsta;
@@ -51,6 +53,15 @@ class SinPlanTodavia extends StatelessWidget {
   /// La sesión del día tiene menos sitio que `Mi progreso`. Cambia el texto de
   /// apoyo, nunca el titular: lo que se le dice es lo mismo en las tres.
   final bool corta;
+
+  /// Si hay un mes de demostración que ofrecerle (feature 013, FR-018).
+  ///
+  /// **Esto dice solo que haya qué ofrecer**, no a quién: lo decide quien
+  /// monta esto, con `estado.sePuedeOfrecerElMes`, que es falso sin servidor.
+  /// A quién le toca lo decide [ElegirElMes], que lee su pertenencia y su mes.
+  /// Partirlo así evita que estas cuatro respuestas tengan que saber de
+  /// catálogos, que es justo lo que las dejó copiadas en tres pantallas.
+  final bool ofrecerElMes;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +95,22 @@ class SinPlanTodavia extends StatelessWidget {
             '${terminadaEn!.year}. Lo que anotaste sigue siendo tuyo y lo '
             'sigues viendo. Puedes pedir entrar en otra cuando quieras.',
       ),
+
+      // **Aquí entra la feature 013, y es la casilla que existe para ella.**
+      //
+      // La frase de abajo era cierta y no llevaba a ninguna parte: una
+      // desconocida instalaba la app, leía que no se había unido a ningún
+      // entrenador, y ahí se acababa el producto. Ahora, cuando hay catálogo,
+      // el sitio es de la oferta.
+      //
+      // **`LeDijeronQueNo` también.** No pertenece a ninguna comunidad —FR-018
+      // dice exactamente eso—, y dejarla fuera la devolvería al callejón sin
+      // salida con el agravante de que a ella ya le dijeron que no una vez.
+      // Lo que no entra es el caso de arriba, el de a quien sacaron: ella ya
+      // tuvo un plan hecho para ella, y lo que le toca leer es desde cuándo
+      // no está (FR-026), no una oferta de prueba.
+      (NoHaPedido() || LeDijeronQueNo()) when ofrecerElMes =>
+        const ElegirElMes(),
 
       // FR-021. No está esperando nada, y decirle que espera sería mentirle.
       NoHaPedido() => const EstadoVacio(

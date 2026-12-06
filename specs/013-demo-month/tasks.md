@@ -172,30 +172,81 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 
 ### Tests for User Story 2 ⚠️ write these first and watch them fail
 
-- [ ] T027 [P] [US2] Write `test/dominio/demostracion/armar_el_mes_test.dart`: `armarElMes` is pure and total — no clock, no random, no network — and takes `empieza` as an argument so the test can hold the day still (D7). Assert four microcycles and 28 days (FR-017)
-- [ ] T028 [P] [US2] Write `test/dominio/demostracion/determinista_test.dart`: the same structure, the same pool length and the same start date compose an **identical** plan twice (D6, FR-015, SC-004). **The control**: changing only `longitudPiscina` changes the plan, so the test is not passing because nothing varies anything
-- [ ] T029 [P] [US2] Write `test/dominio/demostracion/respeta_la_metodologia_test.dart`: for **all five** categories, the composed month respects the published session frequency and the per-session volume range (FR-016, SC-010, invariant I9). `altoRendimiento` is forty sessions, and the test asserts forty rather than accepting a quietly reduced free tier
-- [ ] T030 [P] [US2] Write `test/dominio/demostracion/no_la_modela_test.dart`: `MesDeDemostracion` has no field for a model of the swimmer and `armarElMes` takes no argument that could become one (D9, FR-013). **The control**: `EstructuraConfirmada` and `EstructuraDeDemostracion` are different types and neither is assignable to the other
-- [ ] T031 [P] [US2] Write the rules test `firebase/test/reglas_mes_de_demostracion.test.js`: she creates `mesesDeDemostracion/{suId}` once (**the success — this is the control the whole file depends on**); a second create fails (R4, FR-033); a create at another swimmer's id fails; an update by her fails (R5); a delete by her fails (R6); a coach who is not hers cannot read it (R3)
-- [ ] T032 [P] [US2] Write `test/ui/nadador/le_ofrecen_el_mes_test.dart`: with no community and three structures for her category, she is offered the demo month; she can tell the three apart **from the list, without opening any** (FR-019); the offer states the duration and what happens at the end **before** she chooses (FR-020). **The control**: a swimmer who already belongs to a community is **not** offered one (FR-025)
-- [ ] T033 [P] [US2] Write `test/ui/nadador/elige_uno_solo_test.dart`: she chooses one, returns, and cannot choose a second — and the refusal **says why** rather than disabling a button in silence (FR-021, FR-033)
-- [ ] T034 [P] [US2] Write `test/ui/nadador/sin_pedir_pago_test.dart`: walk every screen of the demo flow and assert zero payment fields (FR-022, SC-005). It can be written now and must still pass when feature 015 exists
-- [ ] T035 [P] [US2] Write `test/ui/nadador/eligiendo_sin_red_test.dart`: a choice that depends on the network has a deadline, and one that did not reach the server **does not look as though it had** (FR-024). The same defect features 003 and 011 already closed
+- [X] T027 [P] [US2] Write `test/dominio/demostracion/armar_el_mes_test.dart`: `armarElMes` is pure and total — no clock, no random, no network — and takes `empieza` as an argument so the test can hold the day still (D7). Assert four microcycles and 28 days (FR-017)
+- [X] T028 [P] [US2] Write `test/dominio/demostracion/determinista_test.dart`: the same structure, the same pool length and the same start date compose an **identical** plan twice (D6, FR-015, SC-004). **The control**: changing only `longitudPiscina` changes the plan, so the test is not passing because nothing varies anything
+- [X] T029 [P] [US2] Write `test/dominio/demostracion/respeta_la_metodologia_test.dart`: for **all five** categories, the composed month respects the published session frequency and the per-session volume range (FR-016, SC-010, invariant I9). `altoRendimiento` is forty sessions, and the test asserts forty rather than accepting a quietly reduced free tier
+- [X] T030 [P] [US2] Write `test/dominio/demostracion/no_la_modela_test.dart`: `MesDeDemostracion` has no field for a model of the swimmer and `armarElMes` takes no argument that could become one (D9, FR-013). **The control**: `EstructuraConfirmada` and `EstructuraDeDemostracion` are different types and neither is assignable to the other
+- [X] T031 [P] [US2] Write the rules test `firebase/test/reglas_mes_de_demostracion.test.js`: she creates `mesesDeDemostracion/{suId}` once (**the success — this is the control the whole file depends on**); a second create fails (R4, FR-033); a create at another swimmer's id fails; an update by her fails (R5); a delete by her fails (R6); a coach who is not hers cannot read it (R3)
+- [X] T032 [P] [US2] Write `test/ui/nadador/le_ofrecen_el_mes_test.dart`: with no community and three structures for her category, she is offered the demo month; she can tell the three apart **from the list, without opening any** (FR-019); the offer states the duration and what happens at the end **before** she chooses (FR-020). **The control**: a swimmer who already belongs to a community is **not** offered one (FR-025)
+- [X] T033 [P] [US2] Write `test/ui/nadador/elige_uno_solo_test.dart`: she chooses one, returns, and cannot choose a second — and the refusal **says why** rather than disabling a button in silence (FR-021, FR-033)
+- [X] T034 [P] [US2] Write `test/ui/nadador/sin_pedir_pago_test.dart`: walk every screen of the demo flow and assert zero payment fields (FR-022, SC-005). It can be written now and must still pass when feature 015 exists
+- [X] T035 [P] [US2] Write `test/ui/nadador/eligiendo_sin_red_test.dart`: a choice that depends on the network has a deadline, and one that did not reach the server **does not look as though it had** (FR-024). The same defect features 003 and 011 already closed
 
 ### Implementation for User Story 2
 
-- [ ] T036 [US2] Create `armarElMes` in `lib/dominio/demostracion/armar_el_mes.dart`: structure plus her profile plus a start date gives a `MesDeDemostracion`, composed by the existing `Generador` from a `PeticionGeneracion` built out of the structure's `componenteAcentuado`, its `faseAtr` (null where forbidden), `diasPorSemana`, `duracionSesionMinutos`, and **her** `longitudPiscina`. No Flutter import, no Firebase import
-- [ ] T037 [US2] The composed `Plan` keeps `OrigenPlan.automatico` and is born `publicado` and immutable (research D6). Doc-comment why the enum is not extended: `origen` records **how it was composed**, and the demo-ness is a fact about the wrapper
-- [ ] T038 [US2] Add the `mesesDeDemostracion/{nadadorId}` rules to `firebase/firestore.rules`: read by `soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId)` composed with the consent gate exactly as `registros` is (R3); `allow create: if soyEseNadador(nadadorId)` (R4); `allow update: if false` (R5 — comment that this is how FR-029 is kept, from the first second rather than the last); `allow delete: if false` (R6)
-- [ ] T039 [US2] Add the `mesesDeDemostracion/{nadadorId}/sesiones/{sesionId}` rules: create requires the parent to be hers, update and delete `false` (R7). Each session carries `fecha`, because R8 reads it
-- [ ] T040 [US2] Implement `elMioDe` and `guardarElMes` in `lib/datos/firestore/demostracion_firestore.dart`: `elMioDe` **throws** on a read failure and returns `null` only for a genuine absence (D4); `guardarElMes` writes the month and its sessions and throws `YaTieneSuMes` on collision (D5)
-- [ ] T041 [US2] Create `lib/ui/nadador/elegir_el_mes.dart`: the three structures with title, accented component and her text, readable without opening any of them; the duration and the end stated before she chooses; one choice, and a refusal that explains itself
-- [ ] T042 [US2] Modify `lib/ui/nadador/sin_plan_todavia.dart` so that `NoHaPedido()` with an offerable catalogue shows the offer instead of the refusal — and the three catalogue states stay three different screens (FR-004, FR-005)
-- [ ] T043 [P] [US2] Add the line that says it is for her category, in `lib/ui/nadador/elegir_el_mes.dart` and wherever the month is shown afterwards: her demo plan states it is a plan **for her category**, was not designed for her in particular, and carries his name (FR-013, FR-009a, SC-006)
-- [ ] T044 [US2] Wire the offer into `lib/ui/nadador/pantalla_mi_progreso.dart`, `lib/ui/nadador/pantalla_sesion_del_dia.dart` and `lib/ui/hub/home_del_nadador.dart` — the three screens that show `SinPlanTodavia` today. Feature 012 found there were four, not two, and that the fourth was the first screen she sees
-- [ ] T045 [US2] Verify she can act on it exactly as a swimmer with a coach does — today's session, marked done, RPE, observations, discomfort recorded apart — by reading her records through the existing path with `planId` set to her demo month's id (FR-023)
+- [X] T036 [US2] Create `armarElMes` in `lib/dominio/demostracion/armar_el_mes.dart`: structure plus her profile plus a start date gives a `MesDeDemostracion`, composed by the existing `Generador` from a `PeticionGeneracion` built out of the structure's `componenteAcentuado`, its `faseAtr` (null where forbidden), `diasPorSemana`, `duracionSesionMinutos`, and **her** `longitudPiscina`. No Flutter import, no Firebase import
+- [X] T037 [US2] The composed `Plan` keeps `OrigenPlan.automatico` and is born `publicado` and immutable (research D6). Doc-comment why the enum is not extended: `origen` records **how it was composed**, and the demo-ness is a fact about the wrapper
+- [X] T038 [US2] Add the `mesesDeDemostracion/{nadadorId}` rules to `firebase/firestore.rules`: read by `soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId)` composed with the consent gate exactly as `registros` is (R3); `allow create: if soyEseNadador(nadadorId)` (R4); `allow update: if false` (R5 — comment that this is how FR-029 is kept, from the first second rather than the last); `allow delete: if false` (R6)
+- [X] T039 [US2] Add the `mesesDeDemostracion/{nadadorId}/sesiones/{sesionId}` rules: create requires the parent to be hers, update and delete `false` (R7). Each session carries `fecha`, because R8 reads it
+- [X] T040 [US2] Implement `elMioDe` and `guardarElMes` in `lib/datos/firestore/demostracion_firestore.dart`: `elMioDe` **throws** on a read failure and returns `null` only for a genuine absence (D4); `guardarElMes` writes the month and its sessions and throws `YaTieneSuMes` on collision (D5)
+- [X] T041 [US2] Create `lib/ui/nadador/elegir_el_mes.dart`: the three structures with title, accented component and her text, readable without opening any of them; the duration and the end stated before she chooses; one choice, and a refusal that explains itself
+- [X] T042 [US2] Modify `lib/ui/nadador/sin_plan_todavia.dart` so that `NoHaPedido()` with an offerable catalogue shows the offer instead of the refusal — and the three catalogue states stay three different screens (FR-004, FR-005)
+- [X] T043 [P] [US2] Add the line that says it is for her category, in `lib/ui/nadador/elegir_el_mes.dart` and wherever the month is shown afterwards: her demo plan states it is a plan **for her category**, was not designed for her in particular, and carries his name (FR-013, FR-009a, SC-006)
+- [X] T044 [US2] Wire the offer into `lib/ui/nadador/pantalla_mi_progreso.dart`, `lib/ui/nadador/pantalla_sesion_del_dia.dart` and `lib/ui/hub/home_del_nadador.dart` — the three screens that show `SinPlanTodavia` today. Feature 012 found there were four, not two, and that the fourth was the first screen she sees
+- [X] T045 [US2] Verify she can act on it exactly as a swimmer with a coach does — today's session, marked done, RPE, observations, discomfort recorded apart — by reading her records through the existing path with `planId` set to her demo month's id (FR-023)
 
 **Checkpoint**: a stranger can install the app and train. This is the feature.
+
+> **Phase 4 done, 2026-12-06. Four things the code decided, and two defects the tests caught.**
+> 
+> **1. Four microcycles out of a generator that composes one.** `Generador.generar`
+> composes a single microcycle, so `armarElMes` calls it four times, one per week's dates,
+> and re-ids the result `mc-1..mc-4`. The four differ only in their dates, and that is
+> deliberate: a confirmed structure contains nothing that varies week to week, so
+> inventing a weekly progression would be writing methodology the engine does not have.
+> 
+> **2. The demo plan's id is her own id.** There is no document in `planes/` for a demo
+> month — the plan lives inside `mesesDeDemostracion/{nadadorId}` — and her records must
+> carry a `planId` that something can find. The month's id is hers, so the plan's is too.
+> T051 depends on this: it is how the date guard knows where to look.
+> 
+> **3. Session ids are the domain's, not Firestore's.** `entrena_como_cualquiera_test.dart`
+> (T045) caught this: the freshly composed month had sessions with no id — Firestore
+> assigned them on write — so between choosing her month and reading it back, marking
+> today's session wrote a record with `sesionId: ''`: pointing at nothing, invisible in her
+> progress, with no way for her to know. `idDeSesionDeDemostracion` now lives in
+> `mes_de_demostracion.dart` and `armarElMes` numbers them. Determinism (FR-015) is what
+> makes that decidable in the domain at all.
+> 
+> **4. `EstadoNadador.plan` returns her demo month's plan.** Without that one line, choosing
+> her month changed no screen: the four that tell her she has no plan read `plan`, and hers
+> would have been saved in Firestore and invisible.
+> 
+> **The deadline moved to the data layer, and feature 003's lock is why.**
+> `nada_de_la_red_le_llega_test.dart` forbids the word `timeout` anywhere under
+> `lib/ui/nadador` and forbids a retry button in anything a swimmer reads. The first
+> attempt put FR-024's deadlines in `EstadoNadador` and a **Volver a intentarlo** button on
+> the unreadable-catalogue screen, and the lock caught both in one run. It was right both
+> times:
+> 
+> - the deadline is plumbing, and this project's other three live in the data layer, so
+>   `DemostracionConPlazo` wraps the repository — in production and in the test helper —
+>   and a timeout comes back as `NoSePudoLeer` (read) or `SinRespuestaDelServidor` (write);
+> - the retry is the app's work, so the screen re-reads on every entry while there is no
+>   complete catalogue, and `le_ofrecen_el_mes_test.dart` proves the app does it rather
+>   than just proving the button is gone.
+> 
+> **`LeDijeronQueNo` is offered the month, and T042 only named `NoHaPedido`.** FR-018 says
+> "a swimmer who belongs to no community", and she belongs to none: she asked and was
+> refused. Leaving her out would return her to the dead end this feature exists to remove,
+> with the aggravation that she was already told no once. The case that stays out is the
+> swimmer who was **removed** from a community (`pertenenciaTerminadaEn`): she had a real
+> plan made for her, and what she needs to read is since when she is not there (FR-026),
+> not a trial offer.
+> 
+> **She is asked for her pool length**, with the same two chips as the request screen and
+> the same default of 25. It is the one profile field FR-015 lets vary the plan, and
+> guessing it would silently give a 50 m swimmer the wrong plan.
 
 ---
 

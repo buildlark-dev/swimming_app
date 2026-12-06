@@ -59,30 +59,35 @@ class PantallaMiProgreso extends StatelessWidget {
         // La respuesta depende de si pertenece a alguna comunidad, y decidirlo
         // aquí dentro habría dejado la misma frase copiada en las tres
         // pantallas que la cargan.
-        NoHay() => Padding(
+        // **Y desde la feature 013, aquí también se le ofrece un mes.** La
+        // decisión sigue siendo una y en el mismo sitio; lo que cambia es que
+        // una de las cuatro respuestas ya no es un cartel, es la oferta.
+        //
+        // Desplazable, y no un `Padding`: el selector de las tres estructuras
+        // no cabe en una pantalla de teléfono, y un `Column` que no cabe es un
+        // desbordamiento con contenido que ella no puede ver.
+        NoHay() => SingleChildScrollView(
           padding: const EdgeInsets.all(Espaciado.amplio),
           child: SinPlanTodavia(
             dondeEsta: estado.dondeEsta,
             terminadaEn: estado.pertenenciaTerminadaEn,
+            ofrecerElMes: estado.sePuedeOfrecerElMes,
           ),
         ),
         Hay(valor: final progreso) => ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                AvisoSincronizacion(estado: estado),
-                const SizedBox(height: 8),
-                _Adherencia(progreso: progreso),
-                const SizedBox(height: 16),
-                Text(
-                  'Historial',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                for (final entrada in progreso.historial)
-                  _Entrada(entrada: entrada),
-                const SizedBox(height: 60),
-              ],
-            ),
+          padding: const EdgeInsets.all(16),
+          children: [
+            AvisoSincronizacion(estado: estado),
+            const SizedBox(height: 8),
+            _Adherencia(progreso: progreso),
+            const SizedBox(height: 16),
+            Text('Historial', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (final entrada in progreso.historial)
+              _Entrada(entrada: entrada),
+            const SizedBox(height: 60),
+          ],
+        ),
       },
     );
   }

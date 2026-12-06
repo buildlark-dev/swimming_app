@@ -26,6 +26,27 @@ const int diasDeUnMesDeDemostracion = 28;
 /// Con cuántos días de antelación se le avisa de que se va a acabar.
 const int diasDeAvisoAntesDeVencer = 7;
 
+/// El identificador de la sesión número [indice] del mes, contando desde cero.
+///
+/// **Vive en el dominio y no en el repositorio, y lo decidió una prueba.** El
+/// mes recién compuesto tenía sus sesiones sin identificador —los ponía
+/// Firestore al guardarlas—, así que entre elegir el mes y volver a leerlo
+/// ella podía marcar su sesión de hoy y el registro salía con `sesionId: ''`:
+/// apuntando a nada, invisible en su progreso y sin forma de que ella lo
+/// supiera. Lo cazó `entrena_como_cualquiera_test.dart`.
+///
+/// Que el mes sea determinista (FR-015) es lo que hace que esto se pueda
+/// decidir aquí: la sesión número siete de esta estructura es siempre la misma
+/// sesión.
+///
+/// Con relleno de ceros **a propósito**: es lo que hace que ordenar por
+/// identificador sea ordenar por posición. Sin él, `s-10` iría antes de `s-2`
+/// y su segunda semana le llegaría desordenada. Tres dígitos y no dos, porque
+/// dos alcanzan justo para las cuarenta de Alto Rendimiento —y cambiar el
+/// relleno después cambiaría identificadores ya guardados—.
+String idDeSesionDeDemostracion(int indice) =>
+    's-${(indice + 1).toString().padLeft(3, '0')}';
+
 class MesDeDemostracion {
   MesDeDemostracion({
     required this.nadadorId,

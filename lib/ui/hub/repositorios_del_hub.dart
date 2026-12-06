@@ -10,6 +10,7 @@
 ///    registros, así que el recorrido del nadador no se podía comprobar.
 library;
 
+import 'package:natacion_app/datos/demostracion/con_plazo.dart';
 import 'package:natacion_app/datos/firestore/comunidades_firestore.dart';
 import 'package:natacion_app/datos/firestore/demostracion_firestore.dart';
 import 'package:natacion_app/datos/firestore/solicitudes_firestore.dart';
@@ -115,7 +116,14 @@ class RepositoriosDelHub {
       // lo que se guarda ahí es la firma del entrenador, y confirmarla pasa
       // por una función del servidor. En modo local se dice eso en lugar de
       // ofrecerle un catálogo que no podría llenar.
-      demostracion: db == null ? null : RepositorioDemostracionFirestore(db),
+      // **Con plazo**, y por eso el envoltorio: sin red el SDK de Firestore
+      // no lanza, deja el Future abierto, y su pantalla se queda buscando
+      // para siempre (FR-024).
+      demostracion: db == null
+          ? null
+          : DemostracionConPlazo(
+              RepositorioDemostracionFirestore(db, recursos.biblioteca),
+            ),
       solicitudes: db == null ? null : RepositorioSolicitudesFirestore(db),
       peticiones: db == null
           ? null

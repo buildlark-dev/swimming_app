@@ -1,0 +1,442 @@
+/// Lo que se le ofrece a quien no es de nadie: un mes, y lo elige ella.
+///
+/// **Esta es la pantalla por la que existe la feature.** Hasta hoy, a una
+/// desconocida que instalaba la app se le decía «todavía no te has unido a
+/// ningún entrenador» y ahí se acababa el producto: la frase era cierta y el
+/// camino no llevaba a ninguna parte. El nivel gratuito era útil para quien ya
+/// nadaba y no tenía entrada al núcleo de lo que la app hace.
+///
+/// ## Cuatro estados, y cada uno es una pantalla distinta
+///
+/// | | qué ve | por qué |
+/// |---|---|---|
+/// | nadie ha mirado | «buscando» | «todavía no sé» no es «no hay» (feature 011) |
+/// | hay tres | las tres, y elige | FR-019 |
+/// | no hay tres | se le dice en palabras | FR-004: ni selector corto ni vacío |
+/// | no se pudo leer | otra cosa, y se puede reintentar | FR-005 |
+///
+/// Los dos últimos son **dos tipos** y no un número, y por eso el compilador no
+/// deja pintar uno como el otro. Es el defecto que este proyecto ya pagó cuatro
+/// veces: *lo que no se pudo leer no es lo que no hay*.
+///
+/// ## Lo que se dice antes de elegir, y no después
+///
+/// Cuánto dura, qué pasa al acabar, de quién es el diseño, y que el plan es
+/// **para su categoría y no para ella** (FR-013, FR-020, FR-009a). Las cuatro
+/// cosas son promesas que se pueden romper sin que nada falle, así que las
+/// cuatro tienen prueba propia.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:natacion_app/dominio/comunidad/membresia.dart';
+import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
+import 'package:natacion_app/ui/componentes/aviso.dart';
+import 'package:natacion_app/ui/componentes/estado_vacio.dart';
+import 'package:natacion_app/ui/componentes/tarjeta.dart';
+import 'package:natacion_app/ui/nadador/estado_nadador.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_elegir.dart';
+import 'package:natacion_app/ui/tema/avisos.dart';
+import 'package:natacion_app/ui/tema/espaciado.dart';
+import 'package:provider/provider.dart';
+
+export 'package:natacion_app/ui/nadador/resultado_de_elegir.dart';
+
+/// Las piscinas entre las que puede elegir. Las mismas dos que la pantalla de
+/// pedir un plan: no hay una tercera medida estándar.
+const List<int> piscinasQueHay = [25, 50];
+
+class ElegirElMes extends StatefulWidget {
+  const ElegirElMes({super.key});
+
+  @override
+  State<ElegirElMes> createState() => _ElegirElMesState();
+}
+
+class _ElegirElMesState extends State<ElegirElMes> {
+  /// La suya. Veinticinco viene marcado, como en la pantalla de pedir un plan.
+  int _piscina = piscinasQueHay.first;
+
+  @override
+  void initState() {
+    super.initState();
+    // Se mira al entrar y desde aquí, no desde las tres pantallas que la
+    // enseñan: así ninguna se puede olvidar de pedirlo, que es cómo la feature
+    // 012 descubrió que había una cuarta pantalla.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final estado = context.read<EstadoNadador>();
+      // **Mientras no haya un catálogo completo se vuelve a mirar**, y no
+      // solo la primera vez. Aquí vive el reintento que el contrato de la
+      // feature 003 exige que sea de la app y no de ella: una lectura que
+      // falló se repite al entrar, y un catálogo que estaba incompleto se
+      // vuelve a contar —puede que él haya confirmado la tercera—.
+      if (estado.miMes == null && estado.catalogoDelMes is! HayTres) {
+        estado.mirarElMesDeDemostracion();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<EstadoNadador>(
+      builder: (context, estado, _) {
+        if (!estado.sePuedeOfrecerElMes) return const SizedBox.shrink();
+
+        // **FR-025: a quien ya tiene entrenador no se le ofrece.** Su
+        // entrenador le va a dar un plan hecho para ella, y una demostración
+        // ahora sería ofrecerle menos. Y mientras espera, tampoco: ya pidió.
+        //
+        // `null` —modo local, o nadie lo averiguó— también se queda fuera:
+        // inventarse una no-pertenencia que nadie comprobó es justo lo que
+        // `SinPlanTodavia` se niega a hacer.
+        //
+        // **`LeDijeronQueNo` sí entra**, y no estaba en la lista de tareas. No
+        // pertenece a ninguna comunidad —FR-018 dice exactamente eso—, y
+        // dejarla fuera la devolvería al callejón sin salida que esta feature
+        // existe para quitar, con el agravante de que a ella ya le dijeron que
+        // no una vez.
+        final leToca = switch (estado.dondeEsta) {
+          NoHaPedido() => estado.pertenenciaTerminadaEn == null,
+          LeDijeronQueNo() => true,
+          _ => false,
+        };
+        if (!leToca) return const SizedBox.shrink();
+
+        final mes = estado.miMes;
+        if (mes != null) return _YaEsTuyo(mes: mes);
+
+        // No se pudo averiguar si tiene mes: no se le ofrece elegir sobre una
+        // duda (garantía D4). Y se dice como lo que es.
+        if (estado.noSeSupoDelMes != null) {
+          return const _NoSePudoLeer();
+        }
+
+        return switch (estado.catalogoDelMes) {
+          null => const _Buscando(),
+          NoSePudoLeer() => const _NoSePudoLeer(),
+          NoHaySuficientes() => const _SinMesParaTuCategoria(),
+          HayTres(estructuras: final tres) => _LasTres(
+            estructuras: tres,
+            piscina: _piscina,
+            alCambiarPiscina: (metros) => setState(() => _piscina = metros),
+            estado: estado,
+          ),
+        };
+      },
+    );
+  }
+}
+
+/// Nadie ha mirado todavía. **No se afirma nada.**
+///
+/// Sin reloj girando a propósito: lo que hace falta es una frase, no una
+/// animación, y una animación en una pantalla que puede tardar cinco segundos
+/// se convierte en la pantalla de la feature 003 dando vueltas.
+class _Buscando extends StatelessWidget {
+  const _Buscando();
+
+  @override
+  Widget build(BuildContext context) => const EstadoVacio(
+    key: Key('buscando-el-mes'),
+    icono: Icons.hourglass_empty_outlined,
+    titulo: 'Buscando qué te podemos ofrecer',
+    queHacer: 'Un momento.',
+  );
+}
+
+/// FR-004. **En palabras**, y sin un selector a medias.
+class _SinMesParaTuCategoria extends StatelessWidget {
+  const _SinMesParaTuCategoria();
+
+  @override
+  Widget build(BuildContext context) => const EstadoVacio(
+    key: Key('sin-mes-para-tu-categoria'),
+    icono: Icons.event_busy_outlined,
+    titulo: 'Todavía no hay un mes de prueba para tu categoría',
+    queHacer:
+        'Para recibir un plan puedes pedir entrar en la comunidad de tu '
+        'entrenador.',
+  );
+}
+
+/// FR-005. **Lo que no se pudo leer no es lo que no hay.**
+///
+/// Y **sin botón de reintentar**, que es lo que tenía al principio: el
+/// contrato de la feature 003 lo prohíbe en todo lo que una nadadora lee
+/// —«el reintento es trabajo de la app»— y su cerrojo lo cazó en el acto.
+/// Tenía razón: alguien mojado al borde de una piscina no está ahí para
+/// insistirle a la red.
+///
+/// Así que el reintento es de la app, y ocurre donde toca: la pantalla vuelve
+/// a mirar cada vez que ella entra, mientras no haya un catálogo completo. Lo
+/// que se le dice aquí es lo que sí es asunto suyo —que vuelva en un momento—.
+class _NoSePudoLeer extends StatelessWidget {
+  const _NoSePudoLeer();
+
+  @override
+  Widget build(BuildContext context) => const EstadoVacio(
+    key: Key('no-se-pudo-leer-el-mes'),
+    icono: Icons.cloud_off_outlined,
+    titulo: 'No pudimos mirar qué te podemos ofrecer',
+    // Ni el código ni el motivo técnico: eso es para quien lee el registro.
+    queHacer:
+        'Puede ser la conexión. Vuelve a entrar en un momento y lo miramos '
+        'otra vez.',
+  );
+}
+
+/// Las tres, legibles sin abrir ninguna (FR-019).
+class _LasTres extends StatelessWidget {
+  const _LasTres({
+    required this.estructuras,
+    required this.piscina,
+    required this.alCambiarPiscina,
+    required this.estado,
+  });
+
+  final List<EstructuraDeDemostracion> estructuras;
+  final int piscina;
+  final ValueChanged<int> alCambiarPiscina;
+  final EstadoNadador estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final esquema = Theme.of(context).colorScheme;
+    final categoria = estructuras.first.categoria;
+    final quien = estructuras.first.confirmadaPor;
+
+    return Column(
+      key: const Key('elige-tu-mes'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Empieza con un mes de prueba', style: textos.titleLarge),
+        const SizedBox(height: Espaciado.corto),
+
+        // FR-020. Cuánto dura y qué pasa al acabar, **antes de elegir**.
+        Text(
+          key: const Key('lo-que-dura-y-como-acaba'),
+          'Son $diasDeUnMesDeDemostracion días de entrenamiento, cuatro '
+          'semanas. Cuando se acaben, podrás seguir viendo todo lo que hiciste '
+          'y lo que anotaste: no se borra nada.',
+          style: textos.bodyMedium,
+        ),
+        const SizedBox(height: Espaciado.corto),
+
+        // FR-013 y SC-006. La frase que hace honesto todo lo demás.
+        Text(
+          key: const Key('es-para-tu-categoria'),
+          'Es un plan para ${categoria.nombre}, diseñado por $quien. '
+          'No está hecho para ti en particular: nadie te ha visto nadar '
+          'todavía.',
+          style: textos.bodySmall?.copyWith(color: esquema.onSurfaceVariant),
+        ),
+        const SizedBox(height: Espaciado.amplio),
+
+        // Lo único suyo que entra, y se le pregunta en lugar de adivinarlo.
+        Text('¿En qué piscina entrenas?', style: textos.titleSmall),
+        const SizedBox(height: Espaciado.corto),
+        Wrap(
+          spacing: Espaciado.corto,
+          children: [
+            for (final metros in piscinasQueHay)
+              ChoiceChip(
+                key: Key('piscina-del-mes-$metros'),
+                label: Text('$metros metros'),
+                selected: piscina == metros,
+                onSelected: (_) => alCambiarPiscina(metros),
+              ),
+          ],
+        ),
+        const SizedBox(height: Espaciado.amplio),
+
+        Text('Elige uno de los tres', style: textos.titleSmall),
+        const SizedBox(height: Espaciado.corto),
+
+        for (final estructura in estructuras) ...[
+          _UnaDeLasTres(
+            estructura: estructura,
+            // El doble toque no manda dos elecciones: la segunda chocaría con
+            // la regla y ella leería una negativa que no le toca.
+            alElegir: estado.eligiendo
+                ? null
+                : () =>
+                      estado.elegirElMes(estructura, longitudPiscina: piscina),
+          ),
+          const SizedBox(height: Espaciado.corto),
+        ],
+
+        if (estado.ultimoIntentoDeElegir case final intento?)
+          _ComoAcabo(intento: intento, estado: estado),
+      ],
+    );
+  }
+}
+
+class _UnaDeLasTres extends StatelessWidget {
+  const _UnaDeLasTres({required this.estructura, required this.alElegir});
+
+  final EstructuraDeDemostracion estructura;
+  final VoidCallback? alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final esquema = Theme.of(context).colorScheme;
+
+    return Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(estructura.titulo, style: textos.titleMedium),
+          const SizedBox(height: Espaciado.corto),
+
+          // **El acento es lo que distingue a las tres** (FR-008), así que va
+          // en la tarjeta y no escondido dentro.
+          Text(
+            'Acentúa: ${estructura.componenteAcentuado}',
+            style: textos.labelLarge?.copyWith(color: esquema.primary),
+          ),
+          const SizedBox(height: Espaciado.corto),
+
+          // Lo que él escribió para ella (FR-007).
+          Text(estructura.paraQueSirve, style: textos.bodyMedium),
+          const SizedBox(height: Espaciado.corto),
+          Text(
+            '${estructura.diasPorSemana} veces por semana, '
+            '${estructura.duracionSesionMinutos} minutos cada sesión.',
+            style: textos.bodySmall?.copyWith(color: esquema.onSurfaceVariant),
+          ),
+          const SizedBox(height: Espaciado.amplio),
+          FilledButton(
+            key: Key('elegir-${estructura.id}'),
+            onPressed: alElegir,
+            child: const Text('Elegir este'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cómo acabó su elección. **Tres respuestas y no dos** (FR-024).
+class _ComoAcabo extends StatelessWidget {
+  const _ComoAcabo({required this.intento, required this.estado});
+
+  final ResultadoDeElegir intento;
+  final EstadoNadador estado;
+
+  @override
+  Widget build(BuildContext context) => switch (intento) {
+    // Ya es suyo: lo cuenta la otra pantalla, no un aviso.
+    YaEsTuyo() => const SizedBox.shrink(),
+
+    YaHabiasElegido(cuando: final cuando) => Aviso(
+      tono: TonoDeAviso.cuidado,
+      claveDelMensaje: const Key('ya-habias-elegido'),
+      mensaje:
+          'Ya habías elegido tu mes de prueba el '
+          '${cuando.day}/${cuando.month}/${cuando.year}. Es uno por cuenta.',
+    ),
+
+    // **La duda, dicha como duda.** No se le ofrece reintentar a ciegas:
+    // reintentar podría ser el segundo mes que la regla niega. Se le ofrece
+    // volver a mirar, que es lo que resuelve el caso.
+    NoSeSupoSiLlego() => Aviso(
+      tono: TonoDeAviso.cuidado,
+      claveDelMensaje: const Key('no-se-supo-si-llego'),
+      mensaje:
+          'No sabemos si tu elección llegó: el servidor no contestó a tiempo. '
+          'Vuelve a mirar en un momento y te decimos si quedó guardada.',
+      acciones: [
+        OutlinedButton(
+          key: const Key('volver-a-mirar'),
+          onPressed: estado.mirarElMesDeDemostracion,
+          child: const Text('Volver a mirar'),
+        ),
+      ],
+    ),
+
+    // Esto sí es un fallo: el servidor contestó que no.
+    NoLlego() => Aviso(
+      tono: TonoDeAviso.cuidado,
+      claveDelMensaje: const Key('no-se-pudo-elegir'),
+      mensaje: 'No se pudo guardar tu elección. Puedes intentarlo otra vez.',
+    ),
+
+    NoSePudoComponer() => Aviso(
+      tono: TonoDeAviso.cuidado,
+      claveDelMensaje: const Key('no-se-pudo-componer'),
+      mensaje: 'No pudimos armar ese mes. Prueba con otro de los tres.',
+    ),
+  };
+}
+
+/// Ya es suyo (FR-021): no se le ofrece elegir otro, y se le dice cuál tiene.
+class _YaEsTuyo extends StatelessWidget {
+  const _YaEsTuyo({required this.mes});
+
+  final MesDeDemostracion mes;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final esquema = Theme.of(context).colorScheme;
+
+    return Column(
+      key: const Key('ya-es-tuyo'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Tarjeta(
+          holgada: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tu mes de prueba', style: textos.titleMedium),
+              const SizedBox(height: Espaciado.corto),
+              Text(
+                '${mes.plan.nombre}. Empezó el '
+                '${mes.empieza.day}/${mes.empieza.month}/${mes.empieza.year}.',
+                style: textos.bodyMedium,
+              ),
+              const SizedBox(height: Espaciado.corto),
+
+              // FR-009a, y aquí es donde más vale: el plan que sigue tiene
+              // nombre y apellido.
+              Text(
+                'Acentúa ${mes.componenteAcentuado}. Diseñado por '
+                '${mes.confirmadaPor}.',
+                style: textos.bodySmall?.copyWith(
+                  color: esquema.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: Espaciado.corto),
+
+              // FR-013, otra vez y donde ya es suyo: un plan para su categoría
+              // sigue sin ser un plan hecho para ella.
+              Text(
+                key: const Key('tu-mes-es-para-tu-categoria'),
+                'Es un plan para ${mes.plan.categoria.nombre}. No está hecho '
+                'para ti en particular.',
+                style: textos.bodySmall?.copyWith(
+                  color: esquema.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: Espaciado.amplio),
+              FilledButton.icon(
+                key: const Key('ver-mi-mes'),
+                // El camino a su sesión lo pone quien enseña esta pantalla; sin
+                // él, el botón no promete nada que no pueda cumplir.
+                onPressed: null,
+                icon: const Icon(Icons.pool_outlined),
+                label: const Text('Ver mi plan'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

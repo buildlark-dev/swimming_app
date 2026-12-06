@@ -57,6 +57,10 @@ class HomeDelNadador extends StatelessWidget {
                 dondeEsta: estado.dondeEsta,
                 terminadaEn: estado.pertenenciaTerminadaEn,
                 corta: true,
+                // **Y es la primera pantalla que ella ve al abrir la app**,
+                // así que es donde más vale que la oferta esté. Ya va dentro
+                // de un `ListView`: no hace falta envolverla.
+                ofrecerElMes: estado.sePuedeOfrecerElMes,
               )
             else ...[
               _Hoy(resumen: resumen, irAVerPlan: irAVerPlan),

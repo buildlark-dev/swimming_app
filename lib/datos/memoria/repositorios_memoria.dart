@@ -479,16 +479,33 @@ class RepositorioDemostracionMemoria implements RepositorioDemostracion {
     List<EstructuraDeDemostracion> estructuras = const [],
     this.falla = false,
     this.cuelga = false,
+    this.fallaAlGuardar = false,
+    this.cuelgaAlGuardar = false,
   }) : _estructuras = [...estructuras];
 
   final List<EstructuraDeDemostracion> _estructuras;
   final Map<String, MesDeDemostracion> _meses = {};
 
   /// El servidor contesta, y contesta que no se pudo.
-  final bool falla;
+  ///
+  /// **Se puede cambiar después de construido**, y hace falta: hay pruebas en
+  /// las que el servidor falla la primera vez y contesta la segunda —el
+  /// reintento que la app hace sola—, y con un campo final habría que montar
+  /// dos dobles y entonces no serían el mismo servidor.
+  bool falla;
 
   /// El servidor no contesta. **No lanza**: deja el futuro abierto.
-  final bool cuelga;
+  bool cuelga;
+
+  /// **Lee bien y no puede escribir**, que es un fallo de verdad y no una
+  /// combinación inventada: el catálogo lo lee cualquiera que haya entrado, y
+  /// escribir su mes pasa por la puerta del consentimiento y por la regla que
+  /// niega el segundo. `falla` a secas rompe las tres operaciones a la vez y
+  /// no sirve para probar esto.
+  final bool fallaAlGuardar;
+
+  /// Lo mismo, pero sin contestar: el caso del Pixel 7 con el avión puesto.
+  final bool cuelgaAlGuardar;
 
   /// Los meses guardados, para que una prueba pueda comprobar que **no** se
   /// escribió nada.
@@ -552,8 +569,10 @@ class RepositorioDemostracionMemoria implements RepositorioDemostracion {
 
   @override
   Future<void> guardarElMes(MesDeDemostracion mes) async {
-    if (cuelga) return _nuncaContesta<void>();
-    if (falla) throw const FalloDeDatos('no se pudo guardar su mes');
+    if (cuelga || cuelgaAlGuardar) return _nuncaContesta<void>();
+    if (falla || fallaAlGuardar) {
+      throw const FalloDeDatos('no se pudo guardar su mes');
+    }
 
     final existente = _meses[mes.nadadorId];
     if (existente != null) {

@@ -126,20 +126,79 @@ void main() {
     });
   });
 
-  group('lo que todavía no está, no miente', () {
-    test('`elMioDe` no devuelve null provisionalmente', () {
-      // `null` significa «ella no tiene mes». Devolverlo sin haber leído nada
-      // sería el mismo defecto por el otro lado, y el más caro: le daría a
-      // elegir un mes nuevo a quien ya tiene uno.
-      final elMioDe = soloCodigo(
-        fuente.substring(
-          fuente.indexOf('Future<MesDeDemostracion?> elMioDe'),
-          fuente.indexOf('Future<void> guardarElMes'),
-        ),
+  group('un mes que no se pudo leer no es un mes que no existe', () {
+    // La contraparte de todo lo de arriba, del lado de **su** mes. Aquí el
+    // defecto costaría más que en el catálogo: un nulo tras un fallo de
+    // lectura le daría a elegir un mes nuevo a quien ya tiene uno, y el
+    // servidor se lo negaría después de haberla hecho elegir otra vez.
+    final elMioDe = soloCodigo(
+      fuente.substring(
+        fuente.indexOf('Future<MesDeDemostracion?> elMioDe'),
+        fuente.indexOf('Future<void> guardarElMes'),
+      ),
+    );
+
+    final guardar = soloCodigo(
+      fuente.substring(
+        fuente.indexOf('Future<void> guardarElMes'),
+        fuente.indexOf('Future<Map<String, dynamic>?> _siAcasoYaTiene'),
+      ),
+    );
+
+    test('CONTROL: los dos métodos se leyeron de verdad', () {
+      // Sin esto, cualquier afirmación de este grupo pasaría sobre dos textos
+      // vacíos si alguien renombrara un método.
+      expect(elMioDe, contains('FirebaseException'));
+      expect(guardar, contains('FirebaseException'));
+    });
+
+    test('`elMioDe` solo devuelve null cuando el documento no está', () {
+      // **Un solo `return null` en todo el método**, y pegado a la única
+      // comprobación que lo justifica.
+      expect(
+        'x$elMioDe'.split('return null').length - 1,
+        1,
+        reason: 'un segundo `return null` sería un camino que no se ha mirado',
       );
-      expect(elMioDe, isNotEmpty);
-      expect(elMioDe, contains('UnimplementedError'));
-      expect(elMioDe, isNot(contains('return null')));
+      expect(elMioDe, contains('if (datos == null) return null;'));
+    });
+
+    test('y ante un fallo de lectura lanza', () {
+      // Garantía D4, en las dos formas en las que una lectura puede fallar.
+      for (final tramo in ['on FirebaseException', 'on TimeoutException']) {
+        final desde = elMioDe.indexOf(tramo);
+        expect(desde, isNot(-1), reason: '$tramo no se atrapa en `elMioDe`');
+        final resto = elMioDe.substring(desde);
+        expect(resto, contains('throw'));
+        expect(resto, isNot(contains('return null')));
+      }
+    });
+
+    test('un mes guardado sin sesiones tampoco se entrega', () {
+      // El mismo defecto una capa más abajo: entregarlo le pondría delante
+      // cuatro semanas en las que no hay nada que nadar.
+      expect(elMioDe, contains('sesiones.isEmpty'));
+      expect(
+        elMioDe.substring(elMioDe.indexOf('sesiones.isEmpty')),
+        contains('throw FalloDeDatos'),
+      );
+    });
+
+    test('`guardarElMes` escribe el mes y sus sesiones de una vez', () {
+      // Garantía D5: si no entra todo, no entra nada. Un mes escrito a medias
+      // es exactamente el mes sin sesiones que la prueba de arriba prohíbe
+      // entregar, y `elMioDe` no tendría forma de distinguirlo de una lectura
+      // corta.
+      expect(guardar, contains('_db.batch()'));
+      expect(guardar, contains('commit()'));
+    });
+
+    test('y el segundo mes se niega con algo que se puede explicar', () {
+      // FR-021: la negativa dice por qué. `YaTieneSuMes` lleva cuál eligió y
+      // qué día justo para eso, así que traducir la negativa de la regla a un
+      // `permission-denied` a secas sería perder la explicación.
+      expect(guardar, contains('throw _yaTieneSuMes('));
+      expect(guardar, contains('permission-denied'));
     });
   });
 }

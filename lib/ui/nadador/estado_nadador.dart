@@ -10,6 +10,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
+import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
+import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
+import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_elegir.dart';
 import 'package:natacion_app/dominio/calculo/progreso_nadador.dart';
 import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/datos/peticiones/peticiones_de_las_dos_partes.dart';
@@ -28,6 +34,9 @@ class EstadoNadador extends ChangeNotifier {
     required this.sincronizador,
     DateTime Function()? reloj,
     this.peticiones,
+    this.demostracion,
+    this.biblioteca,
+    this.versionMetodologia,
   }) : _ahora = reloj ?? DateTime.now;
 
   final Sincronizador sincronizador;
@@ -52,7 +61,18 @@ class EstadoNadador extends ChangeNotifier {
   DateTime? _ultimaSincronizacion;
 
   Nadador? get nadador => _nadador;
-  Plan? get plan => _plan;
+
+  /// Su plan: el que le asignó su entrenador, o **el de su mes de prueba**.
+  ///
+  /// Aquí es donde la feature 013 se vuelve verdad para ella. Sin esta línea,
+  /// elegir su mes no cambiaría ni una pantalla: las tres que le dicen que no
+  /// tiene plan miran esto, y su mes estaría guardado y no se vería.
+  ///
+  /// **Uno o el otro, nunca los dos**: quien pertenece a una comunidad no
+  /// recibe mes de demostración (FR-025), y quien tiene mes no pertenece a
+  /// ninguna. Si alguna vez coincidieran, manda el de su entrenador: está
+  /// hecho para ella y el otro no.
+  Plan? get plan => _plan ?? _miMes?.plan;
   List<RegistroDeSesion> get registros => List.unmodifiable(_registros);
 
   /// Si queda algo por enviar, para pintar el aviso.
@@ -67,7 +87,7 @@ class EstadoNadador extends ChangeNotifier {
 
   /// Lo que le toca hoy. Nunca una pantalla vacía (FR-002).
   QueTocaHoy get hoy {
-    final actual = _plan;
+    final actual = plan;
     if (actual == null) return const SinSesionesPorDelante();
     return queTocaHoy(actual, _ahora());
   }
@@ -85,7 +105,7 @@ class EstadoNadador extends ChangeNotifier {
     if (_noSePudo != null) return NoSePudo(_noSePudo!);
     if (!_yaSePregunto) return const Cargando();
 
-    final actual = _plan;
+    final actual = plan;
     if (actual == null) return const NoHay();
     return Hay(ProgresoDelNadador(plan: actual, registros: _registros));
   }
@@ -210,7 +230,7 @@ class EstadoNadador extends ChangeNotifier {
     Plan? deEstePlan,
   }) async {
     final nadadorActual = _nadador;
-    final planActual = deEstePlan ?? _plan;
+    final planActual = deEstePlan ?? plan;
     if (nadadorActual == null || planActual == null) return const Si();
 
     // **El cerrojo va aquí, donde se construye el registro** (M24, SC-006).
@@ -364,7 +384,7 @@ class EstadoNadador extends ChangeNotifier {
   }) async {
     final repo = peticiones;
     final nadadorActual = _nadador;
-    final planActual = deEstePlan ?? _plan;
+    final planActual = deEstePlan ?? plan;
     if (repo == null || nadadorActual == null || planActual == null) {
       return const NoHayDondeGuardarla();
     }
@@ -392,6 +412,184 @@ class EstadoNadador extends ChangeNotifier {
     notifyListeners();
 
     return const SePidio();
+  }
+
+  // --- El mes de demostración (feature 013, US2) --------------------------
+  //
+  // **Vive aquí y no en un estado aparte**, y la razón es la misma por la que
+  // `SinPlanTodavia` existe: la oferta tiene que aparecer en las tres
+  // pantallas que hoy le dicen que no se ha unido a ningún entrenador, y las
+  // tres leen este estado. Un segundo `ChangeNotifier` habría que proveerlo
+  // en los tres sitios, y el día que se olvidara uno sería la cuarta pantalla
+  // de la feature 012 otra vez.
+
+  /// El catálogo y su mes. **Nulo sin servidor**, y entonces no se le ofrece
+  /// nada: lo que se guarda en el catálogo es la firma del entrenador, y sin
+  /// servidor no hay firma que leer.
+  final RepositorioDemostracion? demostracion;
+
+  /// Hace falta para componer el mes: `armarElMes` es del dominio y pide la
+  /// biblioteca de ejercicios, igual que el generador del entrenador.
+  final Biblioteca? biblioteca;
+
+  /// La versión de la metodología con la que se compone, que el plan guarda.
+  final String? versionMetodologia;
+
+  MesDeDemostracion? _miMes;
+  CatalogoDeDemostracion? _catalogo;
+  String? _noSeSupoDelMes;
+  ResultadoDeElegir? _ultimoIntento;
+  bool _eligiendo = false;
+
+  /// Su mes, si ya eligió.
+  MesDeDemostracion? get miMes => _miMes;
+
+  /// El catálogo de su categoría, o **nulo mientras nadie lo haya mirado**.
+  ///
+  /// Nulo es «todavía no se sabe» y nunca «no hay»: los tres estados del
+  /// catálogo son los tres casos del sellado, «no se pudo leer» incluido. Lo
+  /// que falta aquí no es un cuarto estado, es el antes.
+  CatalogoDeDemostracion? get catalogoDelMes => _catalogo;
+
+  /// Por qué no se pudo averiguar si tiene mes, si no se pudo.
+  ///
+  /// **No es «no tiene»** (garantía D4). Sobre esta duda no se le ofrece
+  /// elegir: ofrecerle un mes nuevo a quien ya tiene uno acabaría en una
+  /// negativa del servidor después de haberla hecho elegir.
+  String? get noSeSupoDelMes => _noSeSupoDelMes;
+
+  /// Cómo acabó su última elección, para que la pantalla lo pueda contar.
+  ResultadoDeElegir? get ultimoIntentoDeElegir => _ultimoIntento;
+
+  /// Si hay una elección en vuelo. El doble toque no manda dos.
+  bool get eligiendo => _eligiendo;
+
+  /// Si se le puede ofrecer un mes de demostración, por lo que hay montado.
+  ///
+  /// Dice solo eso. **Si le toca o no es otra pregunta** —depende de si
+  /// pertenece a algo y de si ya eligió— y la contesta la pantalla.
+  bool get sePuedeOfrecerElMes => demostracion != null && biblioteca != null;
+
+  /// Mira si ya tiene mes y, si no, qué se le puede ofrecer.
+  ///
+  /// **En ese orden, y el orden importa.** Leer el catálogo primero y su mes
+  /// después dejaría una ventana en la que la pantalla le ofrece tres
+  /// estructuras a quien ya eligió una.
+  Future<void> mirarElMesDeDemostracion() async {
+    final repo = demostracion;
+    final ella = _nadador;
+    final categoria = ella?.categoria;
+    if (repo == null || ella == null || categoria == null) return;
+
+    _ultimoIntento = null;
+
+    try {
+      // Con plazo: `elMioDe` lanza ante un fallo, pero sin red el SDK de
+      // Firestore no lanza —deja el Future abierto—, y entonces la pantalla se
+      // queda en «buscando» para siempre. Es la misma pantalla girando con
+      // otro nombre (FR-024).
+      // **El plazo lo pone el repositorio**, que es donde vive la fontanería
+      // en este proyecto (`DemostracionConPlazo`). Aquí solo se distingue
+      // «no se pudo» de «no tiene», que es la decisión de pantalla.
+      _miMes = await repo.elMioDe(ella.id ?? '');
+      _noSeSupoDelMes = null;
+    } on Object catch (e) {
+      // **No se sabe, y no se dice que no tenga.**
+      _noSeSupoDelMes = '$e';
+      notifyListeners();
+      return;
+    }
+
+    if (_miMes == null) {
+      try {
+        _catalogo = await repo.catalogoDe(categoria);
+      } on Object catch (e) {
+        // El repositorio ya devuelve `NoSePudoLeer` en lugar de lanzar, plazo
+        // incluido; esto es el respaldo. Y se traduce al mismo caso del
+        // sellado: no se pudo leer, que no es que no haya (FR-005).
+        _catalogo = NoSePudoLeer('$e');
+      }
+    }
+
+    notifyListeners();
+  }
+
+  /// Ella elige una, y pasa a ser suya.
+  ///
+  /// El mes **se compone en su dispositivo** (decisión D1): `armarElMes` es
+  /// una función pura del dominio, la metodología no va al servidor
+  /// (principio II), y así una menor sin autorización de su acudiente puede
+  /// entrenar sin que un solo campo suyo salga del teléfono (SC-007).
+  Future<ResultadoDeElegir> elegirElMes(
+    EstructuraDeDemostracion estructura, {
+
+    /// La piscina en la que entrena. **El único dato suyo que entra** y el
+    /// único que puede hacer que dos meses de la misma estructura no sean
+    /// iguales (FR-015). Veinticinco es lo que su pantalla trae marcado, igual
+    /// que la de pedir un plan: nunca se adivina, se le pregunta.
+    int longitudPiscina = 25,
+  }) async {
+    final repo = demostracion;
+    final biblio = biblioteca;
+    final ella = _nadador;
+    if (repo == null || biblio == null || ella == null) {
+      return _anotar(const NoLlego('Aquí no hay dónde guardar tu mes.'));
+    }
+    if (_eligiendo) return _anotar(const NoSeSupoSiLlego());
+
+    _eligiendo = true;
+    _ultimoIntento = null;
+    notifyListeners();
+
+    try {
+      final armado = armarElMes(
+        estructura: estructura,
+        nadadorId: ella.id ?? '',
+        longitudPiscina: longitudPiscina,
+        // Hoy, a día entero: la fecha de una sesión se compara por día en todo
+        // el proyecto, y una hora aquí pondría su primera sesión «todavía por
+        // llegar» para quien elige por la mañana.
+        empieza: DateTime(_ahora().year, _ahora().month, _ahora().day),
+        biblioteca: biblio,
+        versionMetodologia: versionMetodologia ?? estructura.versionMetodologia,
+      );
+
+      switch (armado) {
+        case NoSePudoArmar(impedimentos: final cuales):
+          return _anotar(NoSePudoComponer(cuales));
+
+        case MesArmado(mes: final mes):
+          try {
+            await repo.guardarElMes(mes);
+          } on YaTieneSuMes catch (e) {
+            // Se vuelve a mirar, para poder llevarla al que ya tiene en lugar
+            // de solo negarse (FR-021).
+            _eligiendo = false;
+            await mirarElMesDeDemostracion();
+            return _anotar(
+              YaHabiasElegido(cualTiene: e.estructuraId, cuando: e.empezo),
+            );
+          } on SinRespuestaDelServidor catch (_) {
+            // **Ni suyo ni fallido: no se supo.** El SDK puede tener la
+            // escritura en su cola y entregarla más tarde, así que `_miMes` no
+            // se toca y lo que se le ofrece es volver a mirar (FR-024).
+            return _anotar(const NoSeSupoSiLlego());
+          } on Object catch (e) {
+            return _anotar(NoLlego('$e'));
+          }
+
+          _miMes = mes;
+          return _anotar(YaEsTuyo(mes));
+      }
+    } finally {
+      _eligiendo = false;
+      notifyListeners();
+    }
+  }
+
+  ResultadoDeElegir _anotar(ResultadoDeElegir cual) {
+    _ultimoIntento = cual;
+    return cual;
   }
 
   void _recordar(RegistroDeSesion registro) {

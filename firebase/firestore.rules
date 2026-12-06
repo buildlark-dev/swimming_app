@@ -440,6 +440,60 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- El mes de demostracion (feature 013) ----------------------------
+    //
+    // **El identificador del documento es el de la nadadora**, y ese solo
+    // hecho carga tres requisitos: uno y solo uno por cuenta (FR-034), porque
+    // un `create` sobre un documento que existe falla en Firestore por
+    // definicion y no hace falta ningun contador; y borrar la cuenta no deja
+    // residuo que contar (FR-034a).
+    match /mesesDeDemostracion/{nadadorId} {
+      // Ella, y su entrenador si es suya. **Un entrenador que no es el suyo no
+      // lee nada**: la frontera que construyo la feature 012 no se reabre
+      // aqui. Y la mayoria de las veces no hay ningun entrenador, que es el
+      // caso que esta feature existe para servir.
+      allow read: if soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId);
+
+      // Lo crea ella, una vez, y solo el suyo.
+      //
+      // **Con la puerta del consentimiento puesta, igual que `registros`.** Y
+      // eso tiene una consecuencia deliberada: una menor sin autorizacion de su
+      // acudiente **no escribe nada aqui**, y su mes vive solo en el
+      // dispositivo (decision D7). Es el mismo trato que la app ya hace con lo
+      // que ella anota, y el honesto: lo contrario seria mandar la categoria de
+      // una menor al servidor antes de que su familia lo autorice, para evitar
+      // que consiga un segundo mes gratis.
+      allow create: if soyEseNadador(nadadorId)
+                    && tieneConsentimientoVigente(nadadorId);
+
+      // **Ningun cliente lo actualiza, nunca.** Asi se cumple FR-029: «solo
+      // lectura al acabar el mes» es la ausencia de un camino de escritura
+      // desde el primer segundo, no una bandera que alguien tenga que acordarse
+      // de poner el dia 29. No hay trabajo programado que se pueda quedar sin
+      // correr.
+      allow update: if false;
+
+      // Tampoco lo borra. El derecho al borrado del principio V se ejerce por
+      // la via del servidor, que puede dejar constancia de que se ejercio: la
+      // misma regla que `registros` ya sigue.
+      allow delete: if false;
+
+      // Las sesiones nacen con el mes y nunca despues.
+      //
+      // Cada una lleva su `fecha`, porque es el campo que lee la regla que
+      // vigila que no se registre una sesion que todavia no ha llegado
+      // (garantia R8).
+      match /sesiones/{sesionId} {
+        allow read: if soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId);
+
+        allow create: if soyEseNadador(nadadorId)
+                      && tieneConsentimientoVigente(nadadorId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
     // --- Consentimientos y solicitudes -----------------------------------
     //
     // **Ninguna escritura del cliente.** Ni la del entrenador. La fecha la

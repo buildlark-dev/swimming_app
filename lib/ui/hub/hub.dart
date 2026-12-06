@@ -294,6 +294,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     // Para que pueda preguntarle algo de una sesión que ya nadó (feature 010).
     // Nulo sin servidor, y entonces la pantalla no lo ofrece.
     peticiones: _repos.peticionesDeFeedback,
+    // El mes de prueba de quien no es de nadie (feature 013).
+    //
+    // Los tres juntos o ninguno: sin repositorio no hay catálogo que leer, y
+    // sin biblioteca no hay con qué componer el mes. `sePuedeOfrecerElMes` lo
+    // comprueba, y las tres pantallas de la nadadora le ceden el sitio a la
+    // oferta solo cuando es verdad.
+    demostracion: _repos.demostracion,
+    biblioteca: widget.recursos.biblioteca,
+    versionMetodologia: widget.recursos.versionMetodologia,
   );
 
   /// Lo que hay cargado para pintar. **La fuente de verdad son los

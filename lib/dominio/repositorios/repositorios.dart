@@ -408,6 +408,21 @@ abstract class RepositorioSolicitudes {
   Future<void> retirar(String nadadorId, String comunidadId);
 }
 
+/// **El servidor no contestó, y no se sabe qué pasó.**
+///
+/// No es un fallo y no se le puede decir como si lo fuera. Una escritura
+/// puede estar en la cola del SDK y llegar más tarde, así que lo único cierto
+/// es que no se sabe: ni se afirma que se guardó ni que no (FR-024). Es la
+/// tercera respuesta que las features 003 y 011 ya tuvieron que inventar.
+class SinRespuestaDelServidor implements Exception {
+  const SinRespuestaDelServidor(this.mensaje);
+
+  final String mensaje;
+
+  @override
+  String toString() => mensaje;
+}
+
 /// Ya tiene su mes de demostración, y es uno y solo uno (FR-033).
 ///
 /// **Lleva con qué explicárselo.** Una negativa que no se puede explicar acaba
