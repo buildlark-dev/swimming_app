@@ -602,6 +602,34 @@ class EstadoNadador extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Los registros que ya tenía del plan que manda hoy.
+  ///
+  /// **Lo encontró el recorrido de la PWA (hallazgo 11).** El arranque pedía
+  /// los registros del plan del entrenador y nada más, así que una nadadora
+  /// con mes de prueba y sin entrenador abría siempre con la lista vacía: su
+  /// sesión marcada estaba en el servidor —«Al día del 7/12»— y la pantalla
+  /// decía «0 de 12» y «todavía no has anotado nada».
+  ///
+  /// Es la misma forma del defecto que la 013 ya tuvo tres veces: la feature
+  /// añadió un segundo origen de plan y el camino de arranque solo conocía el
+  /// primero. Por eso esto pregunta por `queLeTocaHoy.plan` —la única función
+  /// que decide qué plan manda— y no por `_plan`.
+  ///
+  /// **No borra lo que ya hay.** Llega después de `abrirComo` y de que ella
+  /// haya podido marcar algo, así que se mezcla por `id`: lo de memoria gana,
+  /// porque puede ser más nuevo que lo que el servidor contestó.
+  void anadirRegistrosLeidos(List<RegistroDeSesion> leidos) {
+    if (leidos.isEmpty) return;
+
+    final porId = <String, RegistroDeSesion>{
+      for (final registro in leidos) registro.id: registro,
+      for (final registro in _registros) registro.id: registro,
+    };
+
+    _registros = porId.values.toList();
+    notifyListeners();
+  }
+
   /// Ella elige una, y pasa a ser suya.
   ///
   /// El mes **se compone en su dispositivo** (decisión D1): `armarElMes` es
