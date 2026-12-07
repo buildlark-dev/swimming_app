@@ -446,6 +446,56 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 > the hub reads and uploads, `elegir_el_mes.dart` has no `initState` and no
 > `addPostFrameCallback`, the retry is inside `sincronizar`, and the pool lives in the state.
 
+> **Deployed and walked, 2026-12-07. What the device found that 2 587 tests did not.**
+> 
+> Rules, functions and hosting went to `swimming-app-ab45f` with the branch unmerged, so the
+> coach could confirm a catalogue and walk it. The first thing he did — confirm one structure
+> in Iniciación — broke, and the screen told him «Una de las estructuras guardadas no se pudo
+> reconstruir» with the id of what he had just signed.
+> 
+> **1. The catalogue was unreadable, all of it.** This project stores enums two ways, and both
+> are right where they are: `planAJson` writes the display name (`'Iniciación'`, `'CI'`,
+> `'Acumulación'`) and the eighth server operation writes the key (`'iniciacion'`,
+> `'combinado'`, `'acumulacion'`), because its tables are keyed that way and the drift lock
+> pins them against `Categoria.values.name`. The reader used `porNombre` on what the server
+> writes with `name`. Neither convention was wrong; what was missing was that they agree.
+> Every confirmed structure came back unreadable — Iniciación, Tecnificación and Alto
+> Rendimiento on the accent and the space, the three ATR categories on the phase as well.
+> 
+> **No test saw it, and the reason is worth writing down**: the Firestore repository cannot
+> run under `flutter test` (platform channels), the in-memory double stores objects rather
+> than documents, and the drift lock compares the server's tables to the domain **without
+> passing a single document through the reader**. All three pieces were tested and the seam
+> between them had no owner. It has one now:
+> `estructuraDeDemostracionDesdeJson`, pure, fed the document exactly as
+> `confirmarEstructuraDe` writes it, for five categories, three phases and six strokes.
+> Mutated back to the old reader, 15 of that file's 22 tests go red.
+> 
+> **2. Filling fifteen structures by hand is what kept the catalogue empty.**
+> `tresPropuestasPara` draws the three accents from the methodology rather than a list
+> invented here: where ATR applies, one per phase accenting what that phase names first — so
+> speed appears only in Realización, the one phase that gives it volume, and the invariant
+> forbidding it in Acumulación cannot be violated from the button; where it does not, the
+> three objectives of Acumulación, which is what those categories train.
+> 
+> The button **fills the form and signs nothing**, which is principle IV entire and what
+> FR-002 says in as many words: a proposal that cannot be seen or corrected is not a
+> proposal, it is a decision. It offers the one missing by accent, and never more than fit,
+> because a button that ends in a refusal from the server is worse than no button.
+> `tres_propuestas_test.dart` composes the real month with all fifteen and checks the three
+> of each category are three different months.
+> 
+> **3. One fix outside this feature, kept on this branch.** The HUB showed icons with no
+> labels on every phone. Feature 007 had reasoned it out — "Ver Plan needs 100 px, the five
+> want 500, no phone reaches that" — and **those 100 px were the test font**: under
+> `flutter test` every character is a square of the font size, which is why *Ver Plan* and
+> *Análisis* both measured exactly 100.0. Measured in a browser with a real font the widest
+> of the five is *Ver Plan* at **42.7 px**. They fit on every phone, down to 320. The rule is
+> unchanged and feature 005's 13 px floor is untouched; what changed is that the decision is
+> now **measured**, at the text scale that person has set — which also fixes what a fixed
+> number could not: at 200% they stop fitting on the same phone and the bar yields on its
+> own.
+
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [X] T068 Run `flutter analyze` and `flutter test` and record the counts beside T001's baseline
@@ -453,9 +503,9 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
 - [X] T070 **Run the negative control** (quickstart V11): delete the `mesesDeDemostracion` block from `firebase/firestore.rules`, run the rules suite, and **write the number of tests that still pass** in this file. Feature 012's number was 5 of 10. If this one is not close to zero, the suite measures less than it claims and that is a finding
 - [X] T071 Add `firebase/firestore.indexes.json` entries only if the catalogue query actually needs one. Research says a single equality filter is served by the single-field index; if the chooser ends up ordering by something, it needs an entry
 
-  > **T068 and T069 — the four gates, 2026-12-06, after the code review's fixes:**
+  > **T068 and T069 — the four gates, 2026-12-07, with everything the walk found:**
   > `flutter analyze` — **no issues found**.
-  > `flutter test` — **2587 passing**, 0 failing (baseline 2288: **+299**).
+  > `flutter test` — **2667 passing**, 0 failing (baseline 2288: **+379**).
   > `npm --prefix firebase test` (the rules) — **269 tests, 269 pass**, 0 fail (baseline 224: **+45**).
   > `npm --prefix firebase/functions test` — **118 tests, 118 pass**, 0 fail (baseline 66: **+52**).
   >
