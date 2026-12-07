@@ -190,7 +190,10 @@ class _CatalogoDelEntrenadorState extends State<CatalogoDelEntrenador> {
       _editando = null;
       _titulo.text = propuesta.titulo;
       _acento.text = propuesta.componenteAcentuado;
-      _paraQueSirve.text = propuesta.paraQueSirve;
+      // **Desde el principio.** Asignar `.text` deja el cursor al final y el
+      // campo desplazado con él, así que lo primero que se leía era la última
+      // línea del texto propuesto.
+      _ponerDesdeElPrincipio(_paraQueSirve, propuesta.paraQueSirve);
       _prueba.text = propuesta.pruebaObjetivo;
       _duracion.text = propuesta.duracionSesionMinutos.toString();
       _fase = propuesta.faseAtr;
@@ -201,6 +204,15 @@ class _CatalogoDelEntrenadorState extends State<CatalogoDelEntrenador> {
   }
 
   /// Cuántas de las tres propuestas quedan por firmar en esta categoría.
+  /// Pone el texto **y deja el cursor al principio**, para que lo primero
+  /// que se lea sea la primera línea y no la última.
+  void _ponerDesdeElPrincipio(TextEditingController campo, String texto) {
+    campo.value = TextEditingValue(
+      text: texto,
+      selection: const TextSelection.collapsed(offset: 0),
+    );
+  }
+
   int _cuantasQuedanPorProponer(Categoria categoria) {
     // **Lo menor de dos cosas**, y la segunda importa: las propuestas que
     // faltan por acento, y los huecos que quedan de los tres. Si él ya firmó
@@ -234,7 +246,7 @@ class _CatalogoDelEntrenadorState extends State<CatalogoDelEntrenador> {
       _editando = estructura.id;
       _titulo.text = estructura.titulo;
       _acento.text = estructura.componenteAcentuado;
-      _paraQueSirve.text = estructura.paraQueSirve;
+      _ponerDesdeElPrincipio(_paraQueSirve, estructura.paraQueSirve);
       _prueba.text = estructura.pruebaObjetivo;
       _duracion.text = estructura.duracionSesionMinutos.toString();
       _fase = estructura.faseAtr;
@@ -493,9 +505,12 @@ class _CatalogoDelEntrenadorState extends State<CatalogoDelEntrenador> {
               key: const Key('proponer-la-siguiente'),
               onPressed: () => _proponer(categoria),
               icon: const Icon(Icons.auto_awesome_outlined),
+              // **Dice qué cuenta.** Antes decía «quedan 3 de 3» también
+              // después de rellenar el formulario —cuenta confirmadas, que es
+              // correcto— y se leía como que el botón no había hecho nada.
               label: Text(
-                'Proponer una (quedan '
-                '${_cuantasQuedanPorProponer(categoria)} de 3)',
+                'Proponer una · '
+                '${_cuantasQuedanPorProponer(categoria)} sin confirmar',
               ),
             ),
             const SizedBox(height: Espaciado.corto),
@@ -532,7 +547,17 @@ class _CatalogoDelEntrenadorState extends State<CatalogoDelEntrenador> {
           TextField(
             key: const Key('campo-para-que-sirve'),
             controller: _paraQueSirve,
-            maxLines: 3,
+            // **Crece con lo que tiene dentro**, hasta ocho líneas.
+            //
+            // Con tres fijas, el texto propuesto —cuatro— no cabía, y el
+            // campo aparecía además desplazado al final: lo primero que leía
+            // el entrenador era «final. El mes trabaja el fondo…», a mitad de
+            // frase. FR-002 pide que pueda **verlo y corregirlo** antes de
+            // firmar: «una propuesta que no se puede ver ni corregir no es
+            // una propuesta, es una decisión». Lo encontró el recorrido en el
+            // Pixel 7.
+            minLines: 3,
+            maxLines: 8,
             decoration: const InputDecoration(
               labelText: 'Para qué sirve',
               helperText:

@@ -95,6 +95,18 @@ abstract final class Tema {
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        // **La ayuda de un campo cabe entera.**
+        //
+        // Por omisión es de una línea, y el recorrido en el Pixel 7 encontró
+        // cinco cortadas a mitad de frase en una sola pantalla: «Da nombre al
+        // microciclo. Cambiarlo cambia el plan…», «Al menos 35: con menos, el
+        // volumen mínimo d…». Una ayuda que se corta antes de decir por qué
+        // es peor que no tenerla: ocupa sitio y no explica nada.
+        //
+        // Va en el tema y no campo a campo porque el defecto tampoco era de
+        // un campo: era de todos.
+        helperMaxLines: 4,
+        errorMaxLines: 3,
         fillColor: esquema.surfaceContainerLowest,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Espaciado.radioNormal),

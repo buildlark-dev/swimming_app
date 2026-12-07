@@ -103,6 +103,13 @@ class RepositorioDemostracionFirestore implements RepositorioDemostracion {
         leidas.add(estructura);
       }
 
+      // **En un orden, y siempre el mismo.** La consulta no ordena por
+      // nada, así que el orden en que ella ve sus tres opciones era el que
+      // devolviera Firestore: el recorrido en el Pixel 7 las vio en uno que
+      // no era ni el de confirmación ni ninguno elegido. Para elegir entre
+      // tres, el orden importa, y por la fecha de firma es el del entrenador.
+      leidas.sort((a, b) => a.confirmadaEn.compareTo(b.confirmadaEn));
+
       // Contar es del dominio: él decide si tres son tres, si faltan o si
       // sobran. Aquí solo se entrega lo que se leyó.
       return CatalogoDeDemostracion.desde(leidas);

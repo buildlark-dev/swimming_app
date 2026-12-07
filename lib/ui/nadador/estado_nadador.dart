@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
+import 'package:natacion_app/dominio/consentimiento/puerta.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
@@ -38,6 +39,7 @@ class EstadoNadador extends ChangeNotifier {
     this.demostracion,
     this.biblioteca,
     this.versionMetodologia,
+    this.puerta,
   }) : _ahora = reloj ?? DateTime.now;
 
   final Sincronizador sincronizador;
@@ -95,6 +97,37 @@ class EstadoNadador extends ChangeNotifier {
 
   /// Si queda algo por enviar, para pintar el aviso.
   bool get hayPendientes => _hayPendientes;
+
+  bool? _loSuyoPuedeSalir;
+
+  /// Si lo que ella anota puede salir del teléfono.
+  ///
+  /// **Nulo es «todavía no se sabe»**, y entonces no se afirma nada: ni que
+  /// está esperando a su acudiente ni que no. Es la misma regla que `dondeEsta`
+  /// y por la misma razón.
+  bool? get loSuyoPuedeSalir => _loSuyoPuedeSalir;
+
+  /// Si lo que tiene pendiente está esperando a su acudiente y no a la red.
+  ///
+  /// Lo que decide **qué se le dice**: con la puerta cerrada, «queda algo tuyo
+  /// por enviar» es cierto y es inútil, porque no hay nada que ella pueda
+  /// hacer con esa frase.
+  bool get esperaASuAcudiente => _loSuyoPuedeSalir == false;
+
+  /// Vuelve a preguntarle a la puerta. Barato: responde desde la caché.
+  Future<void> mirarSiLoSuyoPuedeSalir() async {
+    final guardia = puerta;
+    final ella = _nadador;
+    if (guardia == null || ella == null) return;
+
+    try {
+      _loSuyoPuedeSalir = await guardia.puedeSalir(ella.id ?? '');
+    } on Object {
+      // Ante la duda no se afirma nada: nulo es «no se sabe».
+      _loSuyoPuedeSalir = null;
+    }
+    notifyListeners();
+  }
 
   /// Cuándo se sincronizó por última vez.
   ///
@@ -333,6 +366,10 @@ class EstadoNadador extends ChangeNotifier {
     // Y el mes de prueba, si la última vez no se pudo mirar.
     await _volverAMirarElMesSiHizoFalta();
 
+    // Y si la puerta ya se abrió: el acudiente pudo autorizar entre medias, y
+    // entonces lo que le decimos cambia.
+    await mirarSiLoSuyoPuedeSalir();
+
     notifyListeners();
   }
 
@@ -455,6 +492,18 @@ class EstadoNadador extends ChangeNotifier {
 
   /// La versión de la metodología con la que se compone, que el plan guarda.
   final String? versionMetodologia;
+
+  /// Si lo suyo puede salir del dispositivo (feature 004). **Nula sin
+  /// servidor**, y entonces no hay nada que preguntar.
+  ///
+  /// Está aquí por lo que encontró el recorrido en el Pixel 7: a una menor sin
+  /// autorización de su acudiente, la app le decía «queda algo tuyo por
+  /// enviar» **para siempre**, sin decirle nunca que no iba a salir hasta que
+  /// su acudiente autorizara. Lo que ella leía era un problema de conexión que
+  /// podría arreglar sola; lo que pasaba era otra cosa y la arregla otra
+  /// persona. Es el defecto que este proyecto lleva cerrando desde la feature
+  /// 003 —decir una causa por otra— aplicado al caso de la 004.
+  final PuertaDeConsentimiento? puerta;
 
   MesDeDemostracion? _miMes;
   CatalogoDeDemostracion? _catalogo;

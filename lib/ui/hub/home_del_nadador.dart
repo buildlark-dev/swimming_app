@@ -68,7 +68,15 @@ class HomeDelNadador extends StatelessWidget {
                 ofrecerElMes: estado.sePuedeOfrecerElMes,
               )
             else ...[
-              _Hoy(resumen: resumen, irAVerPlan: irAVerPlan),
+              _Hoy(
+                resumen: resumen,
+                irAVerPlan: irAVerPlan,
+                yaLaHizo: switch (estado.hoy) {
+                  SesionDeHoy(sesion: final sesion) =>
+                    estado.registroDe(sesion.id) != null,
+                  _ => false,
+                },
+              ),
               const SizedBox(height: Espaciado.amplio),
               Tarjeta(
                 child: CabeceraSeccion(
@@ -80,7 +88,10 @@ class HomeDelNadador extends StatelessWidget {
               _UltimaRespuesta(resumen: resumen),
             ],
             const SizedBox(height: Espaciado.amplio),
-            _DeCuandoSonLosDatos(resumen: resumen),
+            _DeCuandoSonLosDatos(
+              resumen: resumen,
+              esperaASuAcudiente: estado.esperaASuAcudiente,
+            ),
           ],
         );
       },
@@ -89,18 +100,28 @@ class HomeDelNadador extends StatelessWidget {
 }
 
 class _Hoy extends StatelessWidget {
-  const _Hoy({required this.resumen, required this.irAVerPlan});
+  const _Hoy({
+    required this.resumen,
+    required this.irAVerPlan,
+    required this.yaLaHizo,
+  });
 
   final ResumenDelNadador resumen;
   final VoidCallback irAVerPlan;
+
+  /// Si ya marcó la sesión de hoy.
+  final bool yaLaHizo;
 
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
 
     final (titulo, detalle) = switch (resumen.hoy) {
+      // **Y si ya la marcó, se le dice.** Seguía diciendo «hoy te toca
+      // entrenar» con la sesión hecha: la información correcta estaba abajo,
+      // en «lo último que anotaste», y el titular no se enteraba.
       SesionDeHoy(sesion: final sesion) => (
-        'Hoy te toca entrenar',
+        yaLaHizo ? 'La de hoy, hecha' : 'Hoy te toca entrenar',
         sesion.objetivoTecnico,
       ),
       SinSesionHoy() => (
@@ -127,7 +148,7 @@ class _Hoy extends StatelessWidget {
             key: const Key('home-ir-a-ver-plan'),
             onPressed: irAVerPlan,
             icon: const Icon(Icons.pool_outlined),
-            label: const Text('Ver mi sesión'),
+            label: Text(yaLaHizo ? 'Repasar la sesión' : 'Ver mi sesión'),
           ),
         ],
       ),
@@ -192,9 +213,15 @@ class _UltimaRespuesta extends StatelessWidget {
 /// tiene derecho a saber si lo que lee está al día. Es la misma razón por la
 /// que la feature 003 guardó `ultimaSincronizacion`.
 class _DeCuandoSonLosDatos extends StatelessWidget {
-  const _DeCuandoSonLosDatos({required this.resumen});
+  const _DeCuandoSonLosDatos({
+    required this.resumen,
+    required this.esperaASuAcudiente,
+  });
 
   final ResumenDelNadador resumen;
+
+  /// Si lo pendiente espera a su acudiente y no a la red (feature 004).
+  final bool esperaASuAcudiente;
 
   @override
   Widget build(BuildContext context) {
@@ -202,29 +229,54 @@ class _DeCuandoSonLosDatos extends StatelessWidget {
     final textos = Theme.of(context).textTheme;
     final cuando = resumen.ultimaSincronizacion;
 
-    final mensaje = cuando == null
-        ? 'Sin conexión todavía: esto es lo que hay guardado en el teléfono.'
-        : 'Al día del ${cuando.day}/${cuando.month} a las '
-              '${cuando.hour.toString().padLeft(2, '0')}:'
-              '${cuando.minute.toString().padLeft(2, '0')}.';
+    // **Tres frases, y el recorrido en el Pixel 7 enseñó por qué no bastaba
+    // con dos.**
+    //
+    // Antes decía «Sin conexión todavía» siempre que no se hubiera enviado
+    // nada, y eso no es lo mismo: quien acaba de entrar y no ha anotado nada
+    // **no tiene nada que enviar**, y leía que no tiene red teniéndola. Y a
+    // una menor sin autorización de su acudiente le decía «queda algo tuyo por
+    // enviar» para siempre, sin decirle nunca de qué dependía.
+    //
+    // Lo que cada una tiene que contestar es distinto: nada que enviar, algo
+    // esperando a la red, o algo esperando a una persona.
+    final mensaje = switch ((cuando, resumen.hayPendientes)) {
+      (final DateTime fecha, _) =>
+        'Al día del ${fecha.day}/${fecha.month} a las '
+            '${fecha.hour.toString().padLeft(2, '0')}:'
+            '${fecha.minute.toString().padLeft(2, '0')}.',
+      (null, false) =>
+        'Lo que anotes se guarda en el teléfono y sale solo cuando haya '
+            'conexión.',
+      (null, true) =>
+        esperaASuAcudiente
+            ? 'Lo que anotaste está guardado aquí. Le pedimos permiso a tu '
+                  'acudiente por correo: hasta que lo dé, no sale de este '
+                  'teléfono.'
+            : 'Lo que anotaste está guardado aquí y saldrá cuando haya '
+                  'conexión.',
+    };
 
     return Row(
       key: const Key('home-de-cuando'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(
-          resumen.hayPendientes
-              ? Icons.cloud_upload_outlined
-              : Icons.cloud_done_outlined,
+          switch ((resumen.hayPendientes, esperaASuAcudiente)) {
+            // Esperando a una persona, no a la red: la nube de subida diría
+            // que está a punto de salir.
+            (true, true) => Icons.lock_clock_outlined,
+            (true, false) => Icons.cloud_upload_outlined,
+            (false, _) => Icons.cloud_done_outlined,
+          },
           size: 16,
           color: esquema.outline,
         ),
         const SizedBox(width: Espaciado.corto),
         Expanded(
           child: Text(
-            resumen.hayPendientes
-                ? '$mensaje Queda algo tuyo por enviar.'
-                : mensaje,
+            mensaje,
+            key: const Key('home-de-cuando-texto'),
             style: textos.bodySmall?.copyWith(color: esquema.outline),
           ),
         ),

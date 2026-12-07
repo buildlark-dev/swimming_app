@@ -49,6 +49,7 @@ class PantallaAjustes extends StatefulWidget {
     this.nombreDeMiComunidad,
     this.alRetirarSolicitud,
     this.alPedirEntrar,
+    this.yaTienePlan = false,
   });
 
   /// De quién es esta pantalla. Nunca de otra persona.
@@ -97,6 +98,10 @@ class PantallaAjustes extends StatefulWidget {
 
   /// Abrir donde elige comunidad y pide entrar (FR-005). Nulo sin servidor.
   final VoidCallback? alPedirEntrar;
+
+  /// Si ya tiene un plan que entrenar: cambia lo que la tarjeta de
+  /// pertenencia puede afirmar.
+  final bool yaTienePlan;
 
   @override
   State<PantallaAjustes> createState() => _PantallaAjustesState();
@@ -235,6 +240,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
           alSalir: widget.alSalirDeLaComunidad,
           alRetirarSolicitud: widget.alRetirarSolicitud,
           alPedirEntrar: widget.alPedirEntrar,
+          yaTienePlan: widget.yaTienePlan,
         ),
         if (widget.dondeEsta != null) const SizedBox(height: Espaciado.amplio),
         MisDerechos(derechos: widget.derechos, nadadorId: widget.nadadorId),
