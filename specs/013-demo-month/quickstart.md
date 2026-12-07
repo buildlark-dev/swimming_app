@@ -256,10 +256,96 @@ finding, not a footnote.
 
 ## The walk
 
-> Fill this in when the feature is built, as features 009 and 012 did. A quickstart that was
-> never walked is a list of hopes. Record the date, the real SC-001 timing, the real control
-> numbers from V11, and **what the walk found that the tests did not** — in 012 that section
-> found four screens where there were thought to be two.
+**2026-12-07.** Firebase emulators (auth, firestore, functions) + a **Pixel 7** AVD,
+Android 15 (API 35), 1080×2400, app built with `--dart-define=USAR_EMULADORES=true`
+and seeded with `sembrar-emulador.js`. Everything claimed about what reached the
+server was read from Firestore directly, not from the screen.
+
+| | |
+|---|---|
+| V0 | **Pass**, coach's side. Every category states what it is missing — "Faltan 3 — todavía no se ofrece", "Falta 1", "Se ofrece: tres estructuras". The swimmer's side of the two-structure category was **not walked**: no seeded swimmer of that category belongs to nobody, and after what V3 found, making one was not the useful next step. |
+| V1 | **Pass.** Three structures confirmed for Competitivo, one of them **edited before confirming** — what ends up offered is the edited text, not the proposed one. All four refusals exercised: a fourth structure (S3), a repeated accent (S4), an ATR phase on `iniciacion` (S5), confirming as a swimmer (S1). The last two have no path through the UI and went through the callable. |
+| V2 | **Pass.** Direct writes to `estructurasDeDemostracion` refused from **both** sessions, the coach's included. `confirmadaEn` is `new Date()` **inside the function** and `confirmadaPor` is read from his own `nadadores` document — neither comes from the request. |
+| V3 | **FAIL — see finding 1.** The screen never leaves "Buscando qué te podemos ofrecer". With the category written by hand, the rest passes and SC-001 is **2 min 54 s**. SC-005 holds: no payment field anywhere in the flow. |
+| V4 | **Pass.** "Es un plan para Precompetitivo, diseñado por Sebastián Gallón. No está hecho para ti en particular: nadie te ha visto nadar todavía." It says whose it is, which category it is for, and denies being designed for her. |
+| V5 | **Pass.** Creating her month twice, creating one at another swimmer's id, and updating an expired one are all refused by the rules (R4, R5), and her month stays readable. |
+| V6 | **Pass on what it checks.** The expiry notice is right, and the month plus its twelve sessions plus her `nadadores` document are **byte-for-byte identical** before and after the app read the expired month — nothing is written when a month ends (FR-031, SC-009), checked by diffing two dumps. **SC-003 does not hold in practice**, for the reason in finding 2. |
+| V7 | Not walked. |
+| V8 | **Pass**, on 2026-12-07 in `docs/recorridos/2026-12-07-pixel-7.md`: the unauthorised minor chose her month, trained, recorded RPE and observations, and `mesesDeDemostracion` and `registros` stayed **empty on the server**. |
+| V9, V10 | Not walked. |
+| V11 | **Done**, recorded under T070: deleting the `mesesDeDemostracion` block from the rules leaves **263 of 269** tests passing. That is the same finding feature 012 wrote down, and it is a finding, not a footnote. |
+
+### What the walk found that the tests did not
+
+**1. No account ever gets a category, so the demo month is never offered to anyone real.**
+The five sign-up steps are name, birth date, country, terms, community. None asks for
+a category, and **nothing anywhere in the app writes `nadadores/{id}.categoria`** —
+not sign-up, not the coach accepting a swimmer (that writes `comunidadId` and
+`miembroDesde` only), not Ajustes. The seeded swimmers have one because the seed
+script wrote it with the admin SDK.
+
+Without it, `mirarElMesDeDemostracion` hits `if (… categoria == null) return;` and
+returns **without touching the state**, so the screen stays on "Buscando qué te
+podemos ofrecer. Un momento." for ever. The same file has a comment explaining that
+a hung read "deja la pantalla en «buscando» para siempre" and puts a deadline on it;
+the missing-category path produces exactly that state and nobody looks.
+
+SC-001 is not "five minutes". It is never. Writing the category by hand made the
+whole flow work on the first try, which is what proves the cause.
+
+**2. The consent gate holds adults too, for ever, and the screen blames the network.**
+`PuertaFirestore.puedeSalir` asks one question: is there a `consentimientos/{id}`
+document with `vigente: true` and the right scope. **It never asks how old she is.**
+An adult who signs herself up has no such document and never will, because there is
+no guardian to grant one. So her month and her records stay on the phone forever —
+verified: after choosing a month, training a session, recording RPE, an observation
+and a discomfort, `mesesDeDemostracion` and `registros` were both empty on the
+server. Granting her a consent document made the month upload immediately.
+
+Meanwhile the footer tells her "Lo que anotaste está guardado aquí y saldrá cuando
+haya conexión". There was connection. It is the same defect feature 014 just fixed
+for the minor — saying one cause for another — and worse here, because nothing will
+ever unblock her.
+
+It also makes SC-003 false in practice: reinstalling the app lost the session she
+had recorded, because it had never left the phone. `con_puerta.dart` has that price
+written down ("reinstalar la app lo derrota… queda escrito, no arreglado") — but it
+was written for an unauthorised minor, and it turns out everyone pays it.
+
+**3. The generator's fourth tab is still cut off.** Feature 014 dropped the icons
+from the segmented control and the test went green; on a real Pixel 7 "Demostración"
+is still clipped at the right edge. It can be swiped, but nothing says so. The
+measurement that said it fit was taken under the test font.
+
+**4. With three structures confirmed, the form still invites a fourth.** "Proponer
+una" disappears and the "Faltan N" line goes, but the six fields and an active
+**Confirmar** stay — on re-entry too. Filling them and pressing it costs the work and
+returns S3's refusal. (This also corrects E3 of the 2026-12-07 report, which said the
+form disappears: only the proposal button does.)
+
+**5. `demostracion.ts` lost its accents.** Six messages the coach reads said
+"categoria", "edicion", "version", "aqui". The other eight functions have theirs.
+Fixed in this PR.
+
+**6. Two sign-up texts assume she already belongs to someone.** "Es lo que verá tu
+entrenador" and "Es para que el club sepa de dónde viene cada nadador", shown to
+someone who, by the time she reaches the demo month, has neither.
+
+**7. After expiry, two texts did not notice.** The card says "No hay sesiones por
+delante" but its button still says "Ver mi sesión", and the footer still offers
+"Lo que anotes se guarda en el teléfono" on a month that is read-only.
+
+### What worked, and is worth saying
+
+- After a refusal the form **keeps everything typed**. Nothing is lost.
+- "Proponer una" proposes the accent that is **missing**, never one already live:
+  Técnica → Umbral → Velocidad, with the counter going 3 → 2 → 1.
+- The three are listed **in confirmation order** (feature 014's fix for E2), and the
+  refusals say what to do instead: "Para cambiar una, se edita."
+- Feature 014's corrections hold on a real phone: the help texts are whole (C3), the
+  signed text reads from the beginning in a grown field (C1), the floating button no
+  longer covers the last field (C5), the counter counts (E1), and Home says "La de
+  hoy, hecha / Repasar la sesión" once the session is done (E4).
 
 ---
 
