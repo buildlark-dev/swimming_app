@@ -16,6 +16,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/hub/cola_del_entrenador.dart';
 import 'package:natacion_app/ui/comunidad/elegir_comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
@@ -1053,8 +1054,8 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         // `bottom: false` porque abajo ya se encarga `NavigationBar`, que
         // añade el hueco de la barra de gestos él mismo; duplicarlo dejaría
         // una franja vacía.
-        body: SafeArea(
-          bottom: false,
+        body: MargenSeguro(
+          abajo: false,
           child: Column(
             children: [
               _BarraDeSesion(
@@ -1076,29 +1077,46 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             ],
           ),
         ),
+        // **Y aire bajo la barra.** En un teléfono `NavigationBar` reserva
+        // el hueco de la barra de gestos ella sola; en la PWA ese hueco es
+        // cero y el HUB queda a ras del borde de la ventana (hallazgo 1).
+        //
+        // El relleno va **dentro** del color de la barra, no debajo: un
+        // `Padding` por fuera dejaría una franja del color del `Scaffold`
+        // bajo una barra que se ve flotando.
         bottomNavigationBar: LayoutBuilder(
           builder: (context, medidas) {
             // **Donde no caben, cede la barra y no la palabra**, y eso no
             // cambia. Lo que cambia es cómo se decide si caben: se **mide**.
             final caben = lasEtiquetasCaben(context, medidas.maxWidth);
 
-            return NavigationBar(
-              selectedIndex: _destino.posicion,
-              labelBehavior: caben
-                  ? NavigationDestinationLabelBehavior.alwaysShow
-                  : NavigationDestinationLabelBehavior.alwaysHide,
-              onDestinationSelected: (posicion) =>
-                  setState(() => _destino = Destino.values[posicion]),
-              destinations: [
-                for (final destino in Destino.values)
-                  NavigationDestination(
-                    key: Key('destino-${destino.name}'),
-                    icon: Icon(iconoDe(destino)),
-                    selectedIcon: Icon(iconoDe(destino, activo: true)),
-                    label: destino.etiqueta,
-                    tooltip: destino.etiqueta,
-                  ),
-              ],
+            final abajo = MediaQuery.paddingOf(context).bottom;
+
+            return ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: abajo > 0 ? 0 : Espaciado.corto,
+                ),
+                child: NavigationBar(
+                  selectedIndex: _destino.posicion,
+                  labelBehavior: caben
+                      ? NavigationDestinationLabelBehavior.alwaysShow
+                      : NavigationDestinationLabelBehavior.alwaysHide,
+                  onDestinationSelected: (posicion) =>
+                      setState(() => _destino = Destino.values[posicion]),
+                  destinations: [
+                    for (final destino in Destino.values)
+                      NavigationDestination(
+                        key: Key('destino-${destino.name}'),
+                        icon: Icon(iconoDe(destino)),
+                        selectedIcon: Icon(iconoDe(destino, activo: true)),
+                        label: destino.etiqueta,
+                        tooltip: destino.etiqueta,
+                      ),
+                  ],
+                ),
+              ),
             );
           },
         ),

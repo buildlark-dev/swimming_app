@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/comunidad/comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/solicitud_de_ingreso.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
@@ -122,7 +123,7 @@ class _ElegirComunidadState extends State<ElegirComunidad> {
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
 
-    return SafeArea(
+    return MargenSeguro(
       child: Padding(
         padding: const EdgeInsets.all(Espaciado.amplio),
         child: Column(

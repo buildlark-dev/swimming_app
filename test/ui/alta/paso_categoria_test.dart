@@ -22,8 +22,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
-import 'package:natacion_app/dominio/comunidad/comunidad.dart';
-import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/pantalla_alta.dart';
@@ -171,9 +169,6 @@ void main() {
 }
 
 class _Servidor implements OperacionesDelServidor {
-  @override
-  Future<List<Comunidad>> comunidadesQueSePuedenOfrecer() async => const [];
-
   @override
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,

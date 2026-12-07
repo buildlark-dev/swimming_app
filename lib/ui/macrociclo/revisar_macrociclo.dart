@@ -20,6 +20,7 @@ import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/reajuste.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/boton.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
@@ -205,8 +206,8 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
             ? null
             : BackButton(onPressed: widget.alVolver),
       ),
-      body: SafeArea(
-        bottom: false,
+      body: MargenSeguro(
+        abajo: false,
         child: ListView(
           padding: const EdgeInsets.all(Espaciado.amplio),
           children: [

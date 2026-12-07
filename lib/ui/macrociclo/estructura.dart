@@ -32,6 +32,7 @@ import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/boton.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
@@ -296,8 +297,8 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
             ? null
             : BackButton(onPressed: widget.alVolver),
       ),
-      body: SafeArea(
-        bottom: false,
+      body: MargenSeguro(
+        abajo: false,
         child: ListView(
           padding: const EdgeInsets.all(Espaciado.amplio),
           children: [

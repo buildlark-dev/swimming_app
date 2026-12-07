@@ -9,6 +9,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/paso_acudiente.dart';
 import 'package:natacion_app/ui/alta/paso_categoria.dart';
@@ -65,7 +66,7 @@ class PantallaAlta extends StatelessWidget {
           ),
         ),
       ),
-      body: SafeArea(
+      body: MargenSeguro(
         child: Padding(
           padding: const EdgeInsets.all(Espaciado.amplio),
           child: Column(
