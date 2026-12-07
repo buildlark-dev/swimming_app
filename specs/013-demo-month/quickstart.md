@@ -378,6 +378,25 @@ this wrong four times; this does not measure text.
 
 **5 — The accents are back** in `demostracion.ts`.
 
+**Walked again on the Pixel 7 after the fixes**, because the thing this walk
+taught is that a green test is not the proof — the icons fix was green and
+still clipped:
+
+- A brand-new account reached the chooser **on its own**, with nothing written
+  to Firestore by hand. **SC-001: 2 min 03 s** from first opening the app to
+  having her month chosen. This morning the same flow never arrived at all.
+- Her `nadadores` document came out `{fechaNacimiento, categoria:
+  "precompetitivo", nombre}` — written by sign-up.
+- **No consent document, and her month is on the server** with its twelve
+  sessions. Both the gate and the rules let the adult through.
+- **And the minor is still held.** The seeded twelve-year-old without guardian
+  authorisation chose her month, and `mesesDeDemostracion` and `registros`
+  stayed empty on the server. SC-007 survived the fix, which is the half that
+  mattered: the easy way to make an adult pass is to open the gate for
+  everyone.
+- The generator bar now fades at the right edge instead of cutting a tab in
+  half.
+
 ### What worked, and is worth saying
 
 - After a refusal the form **keeps everything typed**. Nothing is lost.
