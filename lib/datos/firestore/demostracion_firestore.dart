@@ -31,6 +31,7 @@ library;
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:natacion_app/datos/demostracion/estructura_guardada.dart';
 import 'package:natacion_app/datos/firestore/lo_que_haya.dart';
 import 'package:natacion_app/datos/serializacion.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
@@ -39,8 +40,6 @@ import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart'
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
-import 'package:natacion_app/dominio/metodologia/estilos.dart';
-import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 
 const String coleccionEstructurasDemostracion = 'estructurasDeDemostracion';
@@ -82,7 +81,12 @@ class RepositorioDemostracionFirestore implements RepositorioDemostracion {
 
       final leidas = <EstructuraDeDemostracion>[];
       for (final documento in instantanea.docs) {
-        final estructura = _desde(documento.data(), documento.id, categoria);
+        final estructura = estructuraDeDemostracionDesdeJson(
+          documento.data(),
+          documento.id,
+          categoriaPedida: categoria,
+          fecha: _fecha,
+        );
         if (estructura == null) {
           // **Una estructura ilegible no se descarta, se dice.**
           //
@@ -335,58 +339,6 @@ class RepositorioDemostracionFirestore implements RepositorioDemostracion {
         'Su mes de demostración está guardado en una forma que no se pudo '
         'reconstruir ($nadadorId): $e',
       );
-    }
-  }
-
-  /// Reconstruye una estructura, o devuelve null si lo guardado no lo permite.
-  ///
-  /// Null es «esto no se puede reconstruir», no «no hay nada»: quien llama lo
-  /// traduce a [NoSePudoLeer]. Se atrapa cualquier error de construcción porque
-  /// las invariantes de [EstructuraDeDemostracion] son aserciones, y una
-  /// aserción que salta en manos de una nadadora es una pantalla en blanco.
-  EstructuraDeDemostracion? _desde(
-    Map<String, dynamic> datos,
-    String id,
-    Categoria categoriaPedida,
-  ) {
-    try {
-      final categoria = Categoria.porNombre(
-        datos['categoria'] as String? ?? '',
-      );
-      // Si la consulta trajo otra categoría, algo va mal en un sitio en el que
-      // no se puede seguir adelante a ciegas.
-      if (categoria == null || categoria != categoriaPedida) return null;
-
-      final estilo = Estilo.porNombre(datos['estiloObjetivo'] as String? ?? '');
-      if (estilo == null) return null;
-
-      final confirmadaEn = _fecha(datos['confirmadaEn']);
-      if (confirmadaEn == null) return null;
-
-      return EstructuraDeDemostracion(
-        id: id,
-        categoria: categoria,
-        componenteAcentuado: datos['componenteAcentuado'] as String? ?? '',
-        // `porNombre` devuelve null cuando no hay fase, que es justo lo que
-        // significa en las categorías que no usan ATR. La estructura afirma
-        // que las dos cosas cuadran.
-        faseAtr: FaseAtr.porNombre(datos['faseAtr'] as String? ?? ''),
-        titulo: datos['titulo'] as String? ?? '',
-        paraQueSirve: datos['paraQueSirve'] as String? ?? '',
-        estiloObjetivo: estilo,
-        pruebaObjetivo: datos['pruebaObjetivo'] as String? ?? '',
-        diasPorSemana: (datos['diasPorSemana'] as num?)?.toInt() ?? 0,
-        duracionSesionMinutos:
-            (datos['duracionSesionMinutos'] as num?)?.toInt() ?? 0,
-        confirmadaPor: datos['confirmadaPor'] as String? ?? '',
-        confirmadaEn: confirmadaEn,
-        version: (datos['version'] as num?)?.toInt() ?? 1,
-        vigente: datos['vigente'] as bool? ?? false,
-        versionAnterior: datos['versionAnterior'] as String?,
-        versionMetodologia: datos['versionMetodologia'] as String? ?? '',
-      );
-    } catch (_) {
-      return null;
     }
   }
 

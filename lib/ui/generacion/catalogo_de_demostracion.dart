@@ -35,7 +35,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
-import 'package:natacion_app/dominio/generacion/ritmos.dart';
+import 'package:natacion_app/dominio/demostracion/tres_propuestas.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
@@ -70,12 +70,6 @@ typedef AlConfirmarEstructura =
 /// `ValidacionPeticion` hace con [EstimacionDuracion], y si él pusiera menos, el
 /// motor se negaría a componer cada sesión del mes. Se redondea hacia arriba a
 /// cinco minutos para que el número que sale por omisión sea uno de verdad.
-int duracionMinimaDe(Categoria categoria) {
-  final minutos = EstimacionDuracion(
-    categoria,
-  ).minutosPara(categoria.volumenPorSesion.minimo);
-  return ((minutos + 4) ~/ 5) * 5;
-}
 
 class CatalogoDelEntrenador extends StatefulWidget {
   const CatalogoDelEntrenador({
@@ -166,6 +160,66 @@ class _CatalogoDelEntrenadorState extends State<CatalogoDelEntrenador> {
     _estilo = Estilo.libre;
     _faltaAlgo = false;
     _noSePudoConfirmar = null;
+  }
+
+  /// Rellena el formulario con la siguiente propuesta que falte.
+  ///
+  /// **Rellena, no confirma**, y la diferencia es el principio IV entero: lo
+  /// que queda en pantalla es un borrador que él lee, corrige y firma. FR-002
+  /// lo dice con todas las letras —una propuesta que no se puede ver ni
+  /// corregir no es una propuesta, es una decisión— y es la misma forma que
+  /// `esqueletoParaMacrociclo` ya usa.
+  ///
+  /// Propone **la siguiente que falta**, comparando por acento con lo que ya
+  /// está confirmado: si él ya firmó la de técnica, el botón ofrece la
+  /// siguiente y no le repite una que el servidor rechazaría (S4).
+  void _proponer(Categoria categoria) {
+    final yaEstan = _loQueHay(
+      _catalogos[categoria],
+    ).map((e) => e.componenteAcentuado.trim().toLowerCase()).toSet();
+
+    final pendientes = tresPropuestasPara(categoria)
+        .where((p) => !yaEstan.contains(p.componenteAcentuado.toLowerCase()))
+        .toList();
+    if (pendientes.isEmpty || _cuantasQuedanPorProponer(categoria) == 0) {
+      return;
+    }
+
+    setState(() {
+      final propuesta = pendientes.first;
+      _editando = null;
+      _titulo.text = propuesta.titulo;
+      _acento.text = propuesta.componenteAcentuado;
+      _paraQueSirve.text = propuesta.paraQueSirve;
+      _prueba.text = propuesta.pruebaObjetivo;
+      _duracion.text = propuesta.duracionSesionMinutos.toString();
+      _fase = propuesta.faseAtr;
+      _estilo = propuesta.estiloObjetivo;
+      _faltaAlgo = false;
+      _noSePudoConfirmar = null;
+    });
+  }
+
+  /// Cuántas de las tres propuestas quedan por firmar en esta categoría.
+  int _cuantasQuedanPorProponer(Categoria categoria) {
+    // **Lo menor de dos cosas**, y la segunda importa: las propuestas que
+    // faltan por acento, y los huecos que quedan de los tres. Si él ya firmó
+    // una con un acento suyo —uno que no está entre los tres propuestos—,
+    // ofrecerle tres más lo llevaría a confirmar una cuarta, y el servidor la
+    // rechaza sin hacer sitio (S3). Un botón que termina en una negativa es
+    // peor que no tener botón.
+    final loQueHay = _loQueHay(_catalogos[categoria]);
+    final huecos = estructurasQueHacenFalta - loQueHay.length;
+    if (huecos <= 0) return 0;
+
+    final yaEstan = loQueHay
+        .map((e) => e.componenteAcentuado.trim().toLowerCase())
+        .toSet();
+    final pendientes = tresPropuestasPara(categoria)
+        .where((p) => !yaEstan.contains(p.componenteAcentuado.toLowerCase()))
+        .length;
+
+    return pendientes < huecos ? pendientes : huecos;
   }
 
   void _abrir(Categoria categoria) {
@@ -427,6 +481,34 @@ class _CatalogoDelEntrenadorState extends State<CatalogoDelEntrenador> {
             ),
           ],
           const SizedBox(height: Espaciado.amplio),
+
+          // **El atajo**, y solo cuando quede algo que proponer.
+          //
+          // Llenar las quince a mano —cinco categorías por tres— es lo que
+          // hacía que el catálogo se quedara vacío. Esto pone delante lo que
+          // la metodología ya dice para esta categoría, y lo que él hace
+          // después es lo de siempre: leerlo, cambiar lo que quiera y firmar.
+          if (editando == null && _cuantasQuedanPorProponer(categoria) > 0) ...[
+            OutlinedButton.icon(
+              key: const Key('proponer-la-siguiente'),
+              onPressed: () => _proponer(categoria),
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: Text(
+                'Proponer una (quedan '
+                '${_cuantasQuedanPorProponer(categoria)} de 3)',
+              ),
+            ),
+            const SizedBox(height: Espaciado.corto),
+            Text(
+              key: const Key('la-propuesta-es-tuya'),
+              'Rellena el formulario con lo que la metodología dice para '
+              '${categoria.nombre}. Cámbialo todo lo que quieras: no se '
+              'ofrece nada hasta que lo confirmes.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: Espaciado.amplio),
+          ],
+
           TextField(
             key: const Key('campo-titulo'),
             controller: _titulo,

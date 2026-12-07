@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/tres_propuestas.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
@@ -140,8 +141,8 @@ void main() {
       expect(find.byKey(const Key('se-ofrece-precompetitivo')), findsOneWidget);
       expect(find.byKey(const Key('faltan-precompetitivo')), findsNothing);
       // Las otras cuatro siguen sin ofrecerse: el cupo es por categoría.
-      expect(find.byKey(const Key('faltan-competitivo')), findsOneWidget);
-      expect(find.byKey(const Key('faltan-iniciacion')), findsOneWidget);
+      expect(find.byKey(const Key('abrir-competitivo')), findsOneWidget);
+      expect(find.byKey(const Key('abrir-iniciacion')), findsOneWidget);
     });
 
     testWidgets('y al abrirla se ven las tres, con lo que ella lee', (
@@ -488,6 +489,250 @@ void main() {
       await pulsar(tester, find.byKey(const Key('confirmar-estructura')));
 
       expect(reemplaza, 'e-1');
+    });
+  });
+
+  group('proponer las tres: rellena, y no firma nada', () {
+    // **El atajo que pidió el entrenador, y el límite que no cruza.**
+    //
+    // Llenar quince estructuras a mano —cinco categorías por tres— es lo que
+    // dejaba el catálogo vacío y la app sin puerta. Pero FR-002 y el principio
+    // IV son explícitos: una propuesta que no se puede ver ni corregir no es
+    // una propuesta, es una decisión. Así que el botón **rellena el
+    // formulario** y nada más: lo que él lee, corrige y firma sigue siendo
+    // suyo, estructura por estructura.
+
+    testWidgets('el botón rellena el formulario entero', (tester) async {
+      final repo = RepositorioDemostracionMemoria(estructuras: []);
+      await montar(
+        tester,
+        repo,
+        alConfirmar:
+            ({
+              required categoria,
+              required componenteAcentuado,
+              required faseAtr,
+              required titulo,
+              required paraQueSirve,
+              required estiloObjetivo,
+              required pruebaObjetivo,
+              required duracionSesionMinutos,
+              reemplazaA,
+            }) async {},
+      );
+
+      await pulsar(tester, find.byKey(const Key('abrir-iniciacion')));
+      await pulsar(tester, find.byKey(const Key('proponer-la-siguiente')));
+
+      for (final clave in [
+        'campo-titulo',
+        'campo-acento',
+        'campo-para-que-sirve',
+        'campo-prueba',
+      ]) {
+        final campo = tester.widget<TextField>(find.byKey(Key(clave)));
+        expect(
+          campo.controller!.text.trim(),
+          isNotEmpty,
+          reason: '«$clave» se quedó vacío: el servidor lo rechazaría',
+        );
+      }
+    });
+
+    testWidgets('y NO confirma nada: la firma sigue siendo un acto suyo', (
+      tester,
+    ) async {
+      // El cerrojo del principio IV. Si el botón llamara a confirmar, la
+      // estructura se ofrecería sin que él la hubiera leído.
+      var confirmaciones = 0;
+      final repo = RepositorioDemostracionMemoria(estructuras: []);
+      await montar(
+        tester,
+        repo,
+        alConfirmar:
+            ({
+              required categoria,
+              required componenteAcentuado,
+              required faseAtr,
+              required titulo,
+              required paraQueSirve,
+              required estiloObjetivo,
+              required pruebaObjetivo,
+              required duracionSesionMinutos,
+              reemplazaA,
+            }) async {
+              confirmaciones++;
+            },
+      );
+
+      await pulsar(tester, find.byKey(const Key('abrir-iniciacion')));
+      await pulsar(tester, find.byKey(const Key('proponer-la-siguiente')));
+
+      expect(confirmaciones, 0);
+      expect(find.byKey(const Key('la-propuesta-es-tuya')), findsOneWidget);
+    });
+
+    testWidgets('lo propuesto es lo que él acaba firmando', (tester) async {
+      // El viaje entero: proponer, confirmar, y que llegue lo que se veía.
+      Categoria? queCategoria;
+      String? queAcento;
+      FaseAtr? queFase;
+      int? queDuracion;
+
+      final repo = RepositorioDemostracionMemoria(estructuras: []);
+      await montar(
+        tester,
+        repo,
+        alConfirmar:
+            ({
+              required categoria,
+              required componenteAcentuado,
+              required faseAtr,
+              required titulo,
+              required paraQueSirve,
+              required estiloObjetivo,
+              required pruebaObjetivo,
+              required duracionSesionMinutos,
+              reemplazaA,
+            }) async {
+              queCategoria = categoria;
+              queAcento = componenteAcentuado;
+              queFase = faseAtr;
+              queDuracion = duracionSesionMinutos;
+            },
+      );
+
+      await pulsar(tester, find.byKey(const Key('abrir-competitivo')));
+      await pulsar(tester, find.byKey(const Key('proponer-la-siguiente')));
+      await pulsar(tester, find.byKey(const Key('confirmar-estructura')));
+
+      final primera = tresPropuestasPara(Categoria.competitivo).first;
+      expect(queCategoria, Categoria.competitivo);
+      expect(queAcento, primera.componenteAcentuado);
+      expect(
+        queFase,
+        primera.faseAtr,
+        reason: 'Competitivo usa ATR: la fase va puesta, no en blanco',
+      );
+      expect(queDuracion, primera.duracionSesionMinutos);
+    });
+
+    testWidgets('propone la que falta, no la que ya está', (tester) async {
+      // El servidor rechaza una segunda con el mismo acento (S4), así que
+      // repetirla sería ofrecerle un camino que termina en una negativa.
+      final primera = tresPropuestasPara(Categoria.iniciacion).first;
+      final repo = RepositorioDemostracionMemoria(
+        estructuras: [
+          estructura(
+            id: 'ya-esta',
+            categoria: Categoria.iniciacion,
+            acento: primera.componenteAcentuado,
+            // Iniciación no usa ATR: con fase, la invariante salta.
+            fase: null,
+          ),
+        ],
+      );
+      await montar(
+        tester,
+        repo,
+        alConfirmar:
+            ({
+              required categoria,
+              required componenteAcentuado,
+              required faseAtr,
+              required titulo,
+              required paraQueSirve,
+              required estiloObjetivo,
+              required pruebaObjetivo,
+              required duracionSesionMinutos,
+              reemplazaA,
+            }) async {},
+      );
+
+      await pulsar(tester, find.byKey(const Key('abrir-iniciacion')));
+      await pulsar(tester, find.byKey(const Key('proponer-la-siguiente')));
+
+      final acento = tester
+          .widget<TextField>(find.byKey(const Key('campo-acento')))
+          .controller!
+          .text;
+      expect(acento, isNot(primera.componenteAcentuado));
+      expect(
+        acento,
+        tresPropuestasPara(Categoria.iniciacion)[1].componenteAcentuado,
+      );
+    });
+
+    testWidgets('y con las tres puestas, el botón desaparece', (tester) async {
+      final repo = RepositorioDemostracionMemoria(
+        estructuras: [
+          for (final (i, p) in tresPropuestasPara(Categoria.iniciacion).indexed)
+            estructura(
+              id: 'e-$i',
+              categoria: Categoria.iniciacion,
+              acento: p.componenteAcentuado,
+              fase: null,
+            ),
+        ],
+      );
+      await montar(
+        tester,
+        repo,
+        alConfirmar:
+            ({
+              required categoria,
+              required componenteAcentuado,
+              required faseAtr,
+              required titulo,
+              required paraQueSirve,
+              required estiloObjetivo,
+              required pruebaObjetivo,
+              required duracionSesionMinutos,
+              reemplazaA,
+            }) async {},
+      );
+
+      await pulsar(tester, find.byKey(const Key('abrir-iniciacion')));
+
+      expect(find.byKey(const Key('proponer-la-siguiente')), findsNothing);
+    });
+
+    testWidgets('y con tres de acentos suyos, tampoco: no cabe una cuarta', (
+      tester,
+    ) async {
+      // El servidor rechaza la cuarta sin hacer sitio (S3), así que ofrecerle
+      // proponer aquí lo llevaría derecho a una negativa.
+      final repo = RepositorioDemostracionMemoria(
+        estructuras: [
+          for (final acento in ['Lo mío uno', 'Lo mío dos', 'Lo mío tres'])
+            estructura(
+              id: acento,
+              categoria: Categoria.iniciacion,
+              acento: acento,
+              fase: null,
+            ),
+        ],
+      );
+      await montar(
+        tester,
+        repo,
+        alConfirmar:
+            ({
+              required categoria,
+              required componenteAcentuado,
+              required faseAtr,
+              required titulo,
+              required paraQueSirve,
+              required estiloObjetivo,
+              required pruebaObjetivo,
+              required duracionSesionMinutos,
+              reemplazaA,
+            }) async {},
+      );
+
+      await pulsar(tester, find.byKey(const Key('abrir-iniciacion')));
+
+      expect(find.byKey(const Key('proponer-la-siguiente')), findsNothing);
     });
   });
 }
