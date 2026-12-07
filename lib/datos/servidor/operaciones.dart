@@ -193,6 +193,37 @@ abstract class OperacionesDelServidor {
   /// puerta con cerrojo por fuera (garantía F7). No lleva argumentos: quién es
   /// y de dónde sale los lee el servidor de su propia ficha.
   Future<void> salirDeLaComunidad();
+
+  /// Confirma una estructura del mes de demostración, o una edición de ella
+  /// (feature 013).
+  ///
+  /// **Pasa por el servidor porque lo que se guarda es su firma.** Lo que ella
+  /// recibe es lo que él aprobó por adelantado, y eso es lo único que mantiene
+  /// intacto el principio IV. Una firma que el cliente pueda escribir no es una
+  /// firma, y las reglas no pueden comprobar una firma: de ahí que
+  /// `estructurasDeDemostracion` sea `allow create: if false` para todo
+  /// cliente, **también el suyo** (garantía R2).
+  ///
+  /// **Quién firma y cuándo no viajan.** El nombre lo lee el servidor de su
+  /// ficha y la hora la pone su reloj (garantía S2). Mandarlos sería poder
+  /// poner el nombre de otro en el catálogo.
+  ///
+  /// [reemplazaA] es el identificador de la versión vigente que se edita. Con
+  /// él, la versión nueva nace y la anterior se retira **en una transacción**:
+  /// media edición no debe poder existir (garantía S6).
+  Future<ConfirmacionGuardada> confirmarEstructura({
+    required String categoria,
+    required String componenteAcentuado,
+    required String? faseAtr,
+    required String titulo,
+    required String paraQueSirve,
+    required String estiloObjetivo,
+    required String pruebaObjetivo,
+    required int diasPorSemana,
+    required int duracionSesionMinutos,
+    required String versionMetodologia,
+    String? reemplazaA,
+  });
 }
 
 /// Lo que el servidor contesta al corregir un perfil.
@@ -221,6 +252,65 @@ class DatosSuprimidos {
   final bool perfilEliminado;
   final bool cuentaEliminada;
 }
+
+/// Lo que el servidor contesta al confirmar una estructura (feature 013).
+///
+/// **No se llama `EstructuraConfirmada`** a propósito: ese nombre ya es de la
+/// estructura del macrociclo que él confirma, y data-model.md dice que los dos
+/// tipos no se deben confundir. Una estructura de demostración no es una de
+/// esas.
+class ConfirmacionGuardada {
+  const ConfirmacionGuardada({
+    required this.id,
+    required this.version,
+    required this.reemplaza,
+  });
+
+  final String id;
+
+  /// 1 la primera vez; N+1 cuando se edita.
+  final int version;
+
+  /// Qué versión quedó retirada, o null si no se editó nada.
+  final String? reemplaza;
+}
+
+/// El cuerpo que espera `confirmarEstructura` en el servidor.
+///
+/// Función con nombre, como `cuerpoDeCanje` y `cuerpoDeCorreccion`, y por el
+/// mismo fallo: **los dobles implementan la interfaz de Dart, no el cable**.
+/// Entre lo que esto manda y lo que el servidor desempaqueta no hay nada que
+/// comprobara que los nombres coinciden, hasta que una prueba de contrato lee
+/// el fuente del servidor y los compara.
+///
+/// **Sin `confirmadaPor` ni `confirmadaEn`**: su ausencia es el contrato
+/// (garantía S2). El servidor los ignoraría de todas formas, y no tener dónde
+/// ponerlos es más firme que acordarse de no ponerlos.
+Map<String, dynamic> cuerpoDeConfirmacion({
+  required String categoria,
+  required String componenteAcentuado,
+  required String? faseAtr,
+  required String titulo,
+  required String paraQueSirve,
+  required String estiloObjetivo,
+  required String pruebaObjetivo,
+  required int diasPorSemana,
+  required int duracionSesionMinutos,
+  required String versionMetodologia,
+  required String? reemplazaA,
+}) => <String, dynamic>{
+  'categoria': categoria,
+  'componenteAcentuado': componenteAcentuado,
+  'faseAtr': faseAtr,
+  'titulo': titulo,
+  'paraQueSirve': paraQueSirve,
+  'estiloObjetivo': estiloObjetivo,
+  'pruebaObjetivo': pruebaObjetivo,
+  'diasPorSemana': diasPorSemana,
+  'duracionSesionMinutos': duracionSesionMinutos,
+  'versionMetodologia': versionMetodologia,
+  'reemplazaA': reemplazaA,
+};
 
 /// El cuerpo que espera `corregirPerfil` en el servidor.
 ///
@@ -437,6 +527,54 @@ class OperacionesFirebase implements OperacionesDelServidor {
     // Sin argumentos: quién es y de qué comunidad sale los lee el servidor de
     // `usuarios/{uid}` y de su ficha. Mandarlos permitiría sacar a cualquiera.
     await _llamar('salirDeLaComunidad', const {});
+  }
+
+  @override
+  Future<ConfirmacionGuardada> confirmarEstructura({
+    required String categoria,
+    required String componenteAcentuado,
+    required String? faseAtr,
+    required String titulo,
+    required String paraQueSirve,
+    required String estiloObjetivo,
+    required String pruebaObjetivo,
+    required int diasPorSemana,
+    required int duracionSesionMinutos,
+    required String versionMetodologia,
+    String? reemplazaA,
+  }) async {
+    final respuesta = await _llamar(
+      'confirmarEstructura',
+      cuerpoDeConfirmacion(
+        categoria: categoria,
+        componenteAcentuado: componenteAcentuado,
+        faseAtr: faseAtr,
+        titulo: titulo,
+        paraQueSirve: paraQueSirve,
+        estiloObjetivo: estiloObjetivo,
+        pruebaObjetivo: pruebaObjetivo,
+        diasPorSemana: diasPorSemana,
+        duracionSesionMinutos: duracionSesionMinutos,
+        versionMetodologia: versionMetodologia,
+        reemplazaA: reemplazaA,
+      ),
+    );
+
+    final id = (respuesta?['id'] as String?) ?? '';
+    if (id.isEmpty) {
+      // **No se inventa un identificador.** Una confirmación sin identificador
+      // no se puede editar después, y decir que se guardó sería mentir sobre
+      // lo único que importa aquí.
+      throw const FalloDelServidor(
+        'Se guardó algo pero el servidor no dijo qué. Vuelve a abrir el '
+        'catálogo para ver cómo quedó.',
+      );
+    }
+    return ConfirmacionGuardada(
+      id: id,
+      version: (respuesta?['version'] as num?)?.toInt() ?? 1,
+      reemplaza: respuesta?['reemplaza'] as String?,
+    );
   }
 
   Future<Map<String, dynamic>?> _llamar(

@@ -94,6 +94,23 @@ void main() {
 }
 
 class _ServidorCaido implements OperacionesDelServidor {
+  // La feature 013 añadió esta. Este doble no la usa: lo que prueba es otro
+  // camino, y lo que importa es que siga cumpliendo la interfaz.
+  @override
+  Future<ConfirmacionGuardada> confirmarEstructura({
+    required String categoria,
+    required String componenteAcentuado,
+    required String? faseAtr,
+    required String titulo,
+    required String paraQueSirve,
+    required String estiloObjetivo,
+    required String pruebaObjetivo,
+    required int diasPorSemana,
+    required int duracionSesionMinutos,
+    required String versionMetodologia,
+    String? reemplazaA,
+  }) async => throw const FalloDelServidor('No se pudo conectar.');
+
   // La feature 012 anadio estas dos. Este doble no las usa: lo que prueba es
   // otro camino, y lo que importa es que siga cumpliendo la interfaz.
   @override
@@ -107,7 +124,6 @@ class _ServidorCaido implements OperacionesDelServidor {
 
   @override
   Future<void> salirDeLaComunidad() async {}
-
 
   // La feature 008 aÃ±adiÃ³ esta operaciÃ³n a la interfaz. Este doble no la
   // usa: lo que prueba es otro camino.

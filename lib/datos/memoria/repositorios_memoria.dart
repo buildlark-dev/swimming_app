@@ -5,7 +5,12 @@
 /// así que lo que funciona aquí funciona allí.
 library;
 
+import 'dart:async';
+
 import 'package:natacion_app/datos/serializacion.dart';
+import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/analisis/peticion_de_feedback.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
@@ -452,5 +457,132 @@ class RepositorioPeticionesDeFeedbackMemoria
     }
 
     _peticiones[peticionId] = peticion.vistaPor(cuando);
+  }
+}
+
+/// El mes de demostración, en memoria.
+///
+/// **Este doble se niega a lo mismo que se niega Firestore, y se cuelga donde
+/// Firestore se cuelga.** Las dos cosas están aquí a propósito, porque cada
+/// defecto que un recorrido a mano ha encontrado en este proyecto tenía la
+/// misma forma: el doble era más cómodo que el servidor, así que la pantalla
+/// pasaba en verde y fallaba en el teléfono.
+///
+/// - **Se niega**: un segundo `guardarElMes` lanza [YaTieneSuMes], igual que la
+///   regla `allow create` sobre un documento que ya existe.
+/// - **Se cuelga**: con [cuelga] las lecturas devuelven un futuro que **no
+///   termina nunca**, que es lo que hace el SDK de Firestore sin red —acepta y
+///   deja el futuro abierto—. Lanzar aquí escondería que un `catch` no atrapa
+///   un futuro que no termina, y eso ya costó tres recorridos.
+class RepositorioDemostracionMemoria implements RepositorioDemostracion {
+  RepositorioDemostracionMemoria({
+    List<EstructuraDeDemostracion> estructuras = const [],
+    this.falla = false,
+    this.cuelga = false,
+    this.fallaAlGuardar = false,
+    this.cuelgaAlGuardar = false,
+  }) : _estructuras = [...estructuras];
+
+  final List<EstructuraDeDemostracion> _estructuras;
+  final Map<String, MesDeDemostracion> _meses = {};
+
+  /// El servidor contesta, y contesta que no se pudo.
+  ///
+  /// **Se puede cambiar después de construido**, y hace falta: hay pruebas en
+  /// las que el servidor falla la primera vez y contesta la segunda —el
+  /// reintento que la app hace sola—, y con un campo final habría que montar
+  /// dos dobles y entonces no serían el mismo servidor.
+  bool falla;
+
+  /// El servidor no contesta. **No lanza**: deja el futuro abierto.
+  bool cuelga;
+
+  /// **Lee bien y no puede escribir**, que es un fallo de verdad y no una
+  /// combinación inventada: el catálogo lo lee cualquiera que haya entrado, y
+  /// escribir su mes pasa por la puerta del consentimiento y por la regla que
+  /// niega el segundo. `falla` a secas rompe las tres operaciones a la vez y
+  /// no sirve para probar esto.
+  final bool fallaAlGuardar;
+
+  /// Lo mismo, pero sin contestar: el caso del Pixel 7 con el avión puesto.
+  final bool cuelgaAlGuardar;
+
+  /// Los meses guardados, para que una prueba pueda comprobar que **no** se
+  /// escribió nada.
+  Map<String, MesDeDemostracion> get guardados => Map.unmodifiable(_meses);
+
+  Future<T> _nuncaContesta<T>() => Completer<T>().future;
+
+  /// Añade una estructura ya confirmada, como la habría dejado el servidor.
+  ///
+  /// Lo usan las pruebas que recorren la pantalla del entrenador: confirmar de
+  /// verdad pasa por una función del servidor, y el doble no la tiene.
+  void agregar(EstructuraDeDemostracion estructura) {
+    _estructuras.add(estructura);
+  }
+
+  /// Retira una versión, como lo hace una edición en el servidor.
+  void retirar(String id) {
+    final cual = _estructuras.indexWhere((e) => e.id == id);
+    if (cual < 0) return;
+    final vieja = _estructuras[cual];
+    _estructuras[cual] = EstructuraDeDemostracion(
+      id: vieja.id,
+      categoria: vieja.categoria,
+      componenteAcentuado: vieja.componenteAcentuado,
+      faseAtr: vieja.faseAtr,
+      titulo: vieja.titulo,
+      paraQueSirve: vieja.paraQueSirve,
+      estiloObjetivo: vieja.estiloObjetivo,
+      pruebaObjetivo: vieja.pruebaObjetivo,
+      diasPorSemana: vieja.diasPorSemana,
+      duracionSesionMinutos: vieja.duracionSesionMinutos,
+      confirmadaPor: vieja.confirmadaPor,
+      confirmadaEn: vieja.confirmadaEn,
+      version: vieja.version,
+      vigente: false,
+      versionAnterior: vieja.versionAnterior,
+      versionMetodologia: vieja.versionMetodologia,
+    );
+  }
+
+  @override
+  Future<CatalogoDeDemostracion> catalogoDe(Categoria categoria) async {
+    if (cuelga) return _nuncaContesta<CatalogoDeDemostracion>();
+    if (falla) return const NoSePudoLeer('no se pudo leer el catálogo');
+
+    return CatalogoDeDemostracion.desde(
+      _estructuras.where((e) => e.categoria == categoria).toList(),
+    );
+  }
+
+  @override
+  Future<MesDeDemostracion?> elMioDe(String nadadorId) async {
+    if (cuelga) return _nuncaContesta<MesDeDemostracion?>();
+
+    // **Lanza, y no devuelve nulo.** Nulo aquí le ofrecería un segundo mes a
+    // quien ya tiene uno (garantía D4).
+    if (falla) throw const FalloDeDatos('no se pudo leer su mes');
+
+    return _meses[nadadorId];
+  }
+
+  @override
+  Future<void> guardarElMes(MesDeDemostracion mes) async {
+    if (cuelga || cuelgaAlGuardar) return _nuncaContesta<void>();
+    if (falla || fallaAlGuardar) {
+      throw const FalloDeDatos('no se pudo guardar su mes');
+    }
+
+    final existente = _meses[mes.nadadorId];
+    if (existente != null) {
+      // Lo mismo que niega la regla: uno y solo uno, por cuenta.
+      throw YaTieneSuMes(
+        estructuraId: existente.estructuraId,
+        empezo: existente.empieza,
+      );
+    }
+
+    _meses[mes.nadadorId] = mes;
   }
 }

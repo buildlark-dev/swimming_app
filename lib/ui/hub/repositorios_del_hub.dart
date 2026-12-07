@@ -10,7 +10,11 @@
 ///    registros, así que el recorrido del nadador no se podía comprobar.
 library;
 
+import 'package:natacion_app/datos/demostracion/con_plazo.dart';
+import 'package:natacion_app/datos/demostracion/con_puerta.dart';
+import 'package:natacion_app/datos/local/demostracion_local.dart';
 import 'package:natacion_app/datos/firestore/comunidades_firestore.dart';
+import 'package:natacion_app/datos/firestore/demostracion_firestore.dart';
 import 'package:natacion_app/datos/firestore/solicitudes_firestore.dart';
 import 'package:natacion_app/datos/firestore/consentimientos.dart';
 import 'package:natacion_app/datos/registros_de_las_dos_partes.dart';
@@ -42,6 +46,7 @@ class RepositoriosDelHub {
     this.peticionesDeFeedback,
     this.comunidades,
     this.solicitudes,
+    this.demostracion,
   });
 
   /// Los de verdad: con servidor persisten; sin él, no.
@@ -92,7 +97,9 @@ class RepositoriosDelHub {
       // Para saber quién ha respondido algo hace falta leer la colección del
       // servidor, no el almacén de este dispositivo. Sin servidor no hay a
       // quién preguntar y el resumen cuenta con lo local.
-      registrosDelServidor: db == null ? null : RegistrosFirestore(db, mios: mios),
+      registrosDelServidor: db == null
+          ? null
+          : RegistrosFirestore(db, mios: mios),
       // Sin servidor no hay peticiones: no hay a quien pedirle nada ni donde
       // guardarlo. La pantalla lo dice en lugar de ofrecer una lista que no
       // lleva a ninguna parte.
@@ -107,6 +114,31 @@ class RepositoriosDelHub {
               servidor: PeticionesFeedbackFirestore(db),
             ),
       comunidades: db == null ? null : RepositorioComunidadesFirestore(db),
+      // El catálogo del mes de demostración (feature 013). Nulo sin servidor:
+      // lo que se guarda ahí es la firma del entrenador, y confirmarla pasa
+      // por una función del servidor. En modo local se dice eso en lugar de
+      // ofrecerle un catálogo que no podría llenar.
+      // **Con plazo y con puerta**, y los dos envoltorios tienen su razón:
+      //
+      // - el plazo, porque sin red el SDK de Firestore no lanza —deja el
+      //   Future abierto— y su pantalla se quedaría buscando para siempre
+      //   (FR-024);
+      // - la puerta, porque una menor cuyo acudiente no ha autorizado nada
+      //   entrena su mes completo **sin que un campo suyo salga del teléfono**
+      //   (FR-026, SC-007). Con la puerta cerrada su mes vive en el
+      //   dispositivo, y sube cuando el acudiente autoriza.
+      //
+      // La puerta va fuera: lo que decide si algo sale tiene que ver la
+      // operación entera, plazo incluido.
+      demostracion: db == null
+          ? null
+          : DemostracionConPuerta(
+              servidor: DemostracionConPlazo(
+                RepositorioDemostracionFirestore(db, recursos.biblioteca),
+              ),
+              local: RepositorioDemostracionLocal(almacen, recursos.biblioteca),
+              puerta: PuertaFirestore(db),
+            ),
       solicitudes: db == null ? null : RepositorioSolicitudesFirestore(db),
       peticiones: db == null
           ? null
@@ -152,6 +184,16 @@ class RepositoriosDelHub {
   /// nadadora ve al darse de alta (feature 012). Nulo sin servidor.
   final RepositorioComunidades? comunidades;
 
+  /// Las tres estructuras que él confirma por categoría, y el mes que ella
+  /// recibe (feature 013). Nulo sin servidor.
+  ///
+  /// **Leer vive aquí; confirmar no.** Lo que se guarda es su firma, y una
+  /// firma que escribe el cliente no es una firma: las reglas tienen esta
+  /// colección en `allow create: if false` para todo cliente, también el suyo
+  /// (garantía R2), así que confirmar es un acto del servidor y va por
+  /// `OperacionesDelServidor`.
+  final RepositorioDemostracion? demostracion;
+
   /// Quién ha pedido entrar (feature 012). Nulo sin servidor.
   ///
   /// **Leer y pedir viven aquí; resolver no.** Aceptar escribe además la
@@ -169,6 +211,27 @@ class RepositoriosDelHub {
   Future<void> reintentarLoRetenido(String nadadorId) async {
     final repo = peticiones;
     if (repo is PeticionesConPuerta) await repo.reintentarLoRetenido(nadadorId);
+  }
+
+  /// Sube el mes de prueba que quedó retenido, por si ya se puede.
+  ///
+  /// Con la puerta del acudiente cerrada el mes vive en su dispositivo y no
+  /// sube (FR-026). Cuando el acudiente autoriza, alguien tiene que llamar a
+  /// esto: **la revisión encontró que `subirLoRetenido` estaba escrito, probado
+  /// y sin un solo llamador**, que es el defecto que `alVolverLaRed` ya costó
+  /// siete features. Lo llama `hub.dart` al abrir su perfil, que es el mismo
+  /// momento en que `peticion_del_nadador` reintenta lo suyo.
+  ///
+  /// No propaga: si no se puede subir, el mes sigue en el dispositivo y ella
+  /// sigue entrenando. Lo que no puede es romper la apertura de su perfil.
+  Future<void> subirElMesRetenido(String nadadorId) async {
+    final repo = demostracion;
+    if (repo is! DemostracionConPuerta) return;
+    try {
+      await repo.subirLoRetenido(nadadorId);
+    } on Object {
+      return;
+    }
   }
 
   /// Lo que el resumen del entrenador consulta para contar «en uso».

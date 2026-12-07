@@ -277,6 +277,24 @@ void main() {
 // ---------------------------------------------------------------------------
 
 class _ServidorQueAcepta implements OperacionesDelServidor {
+  // La feature 013 añadió esta. Este doble no la usa: lo que prueba es otro
+  // camino, y lo que importa es que siga cumpliendo la interfaz.
+  @override
+  Future<ConfirmacionGuardada> confirmarEstructura({
+    required String categoria,
+    required String componenteAcentuado,
+    required String? faseAtr,
+    required String titulo,
+    required String paraQueSirve,
+    required String estiloObjetivo,
+    required String pruebaObjetivo,
+    required int diasPorSemana,
+    required int duracionSesionMinutos,
+    required String versionMetodologia,
+    String? reemplazaA,
+  }) async =>
+      const ConfirmacionGuardada(id: 'e-1', version: 1, reemplaza: null);
+
   // La feature 012 anadio estas dos. Este doble no las usa: lo que prueba es
   // otro camino, y lo que importa es que siga cumpliendo la interfaz.
   @override
@@ -290,7 +308,6 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
 
   @override
   Future<void> salirDeLaComunidad() async {}
-
 
   // La feature 008 aÃ±adiÃ³ esta operaciÃ³n a la interfaz. Este doble no la
   // usa: lo que prueba es otro camino.

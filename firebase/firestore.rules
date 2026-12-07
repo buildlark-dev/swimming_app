@@ -391,21 +391,67 @@ service cloud.firestore {
     // compara contra el dia del servidor. Por fecha entera y no por instante,
     // igual que en el dominio: con instantes, la sesion de esta tarde estaria
     // «todavia por llegar» para quien abre la app por la manana.
-    function elDiaDeLaSesionYaLlego(planId, sesionId) {
+    // Si una fecha 'AAAA-MM-DD' ya llego. **Estricta**: lo que no se puede
+    // leer no ha llegado. Quien quiera ser indulgente lo dice por su cuenta.
+    function laFechaYaLlego(fecha) {
+      let partes = fecha.split('-');
+      return partes.size() == 3
+          && timestamp.date(int(partes[0]), int(partes[1]), int(partes[2]))
+             <= timestamp.date(request.time.year(), request.time.month(), request.time.day());
+    }
+
+    // Si el `planId` de un registro apunta a un mes de demostracion.
+    //
+    // **El identificador de un mes de demostracion ES el de la nadadora**, asi
+    // que un registro suyo nombra su propio identificador como `planId`. Se
+    // decide por la existencia del documento y no por esa igualdad: la
+    // igualdad es una convencion del codigo —`armarElMes` la pone— y el
+    // documento es un hecho.
+    //
+    // Cuesta una lectura en cada registro, tambien a los nadadores que no
+    // tienen mes de demostracion. Es el mismo precio que la puerta de
+    // consentimiento acepta desde la feature 004 y por la razon escrita alli.
+    function esUnMesDeDemostracion(planId) {
+      return exists(/databases/$(database)/documents/mesesDeDemostracion/$(planId));
+    }
+
+    // **Estricto, y aqui si se puede** (garantia R8). Una sesion que no esta
+    // es una negativa, no un pase: el mes y sus sesiones se escriben en un
+    // solo lote, asi que un mes guardado sin sesiones no puede existir. Si se
+    // ve uno, lo que hay es un dato roto y no una nadadora entrenando.
+    function elDiaDeLaSesionDeDemostracionYaLlego(planId, sesionId) {
+      let ruta = /databases/$(database)/documents/mesesDeDemostracion/$(planId)/sesiones/$(sesionId);
+      return exists(ruta) && laFechaYaLlego(get(ruta).data.get('fecha', ''));
+    }
+
+    // **Sin fecha legible, esta regla no opina.** Y no por comodidad: hoy
+    // los planes generados llegan a Firestore sin sus sesiones —solo el
+    // editor las escribe, una a una—, asi que exigir que el documento exista
+    // bloquearia los registros de la feature 003. Ese hueco es un defecto
+    // aparte, anotado en tasks.md de la 009; mientras exista, el respaldo
+    // cubre lo que puede ver y el cerrojo del dominio cubre el resto.
+    //
+    // **La indulgencia vive aqui y solo aqui** (feature 013, T051, T052). La
+    // ruta de la demostracion es estricta, y la asimetria es deliberada: alli
+    // las sesiones se escriben siempre y aqui todavia no.
+    // `reglas_registros_de_demostracion.test.js` fija las dos mitades, y tiene
+    // una prueba cuyo unico trabajo es ponerse roja el dia que el hueco de la
+    // 009 se cierre.
+    function elDiaDeLaSesionDelPlanYaLlego(planId, sesionId) {
       let ruta = /databases/$(database)/documents/planes/$(planId)/sesiones/$(sesionId);
       let fecha = exists(ruta) ? get(ruta).data.get('fecha', '') : '';
-      let partes = fecha.split('-');
-
-      // **Sin fecha legible, esta regla no opina.** Y no por comodidad: hoy
-      // los planes generados llegan a Firestore sin sus sesiones —solo el
-      // editor las escribe, una a una—, asi que exigir que el documento exista
-      // bloquearia los registros de la feature 003. Ese hueco es un defecto
-      // aparte, anotado en tasks.md de la 009; mientras exista, el respaldo
-      // cubre lo que puede ver y el cerrojo del dominio cubre el resto.
       return fecha == ''
-          || partes.size() != 3
-          || timestamp.date(int(partes[0]), int(partes[1]), int(partes[2]))
-             <= timestamp.date(request.time.year(), request.time.month(), request.time.day());
+          || fecha.split('-').size() != 3
+          || laFechaYaLlego(fecha);
+    }
+
+    // El respaldo de M24, en las dos clases de plan que una nadadora puede
+    // tener. Una sola funcion, porque `registros` es una sola coleccion: lo
+    // que cambia es donde vive la sesion que nombra.
+    function elDiaDeLaSesionYaLlego(planId, sesionId) {
+      return esUnMesDeDemostracion(planId)
+          ? elDiaDeLaSesionDeDemostracionYaLlego(planId, sesionId)
+          : elDiaDeLaSesionDelPlanYaLlego(planId, sesionId);
     }
 
     match /registros/{registroId} {
@@ -438,6 +484,60 @@ service cloud.firestore {
       // principio V se ejerce por la via del servidor, que puede dejar
       // constancia de que se ejercio.
       allow delete: if false;
+    }
+
+    // --- El mes de demostracion (feature 013) ----------------------------
+    //
+    // **El identificador del documento es el de la nadadora**, y ese solo
+    // hecho carga tres requisitos: uno y solo uno por cuenta (FR-034), porque
+    // un `create` sobre un documento que existe falla en Firestore por
+    // definicion y no hace falta ningun contador; y borrar la cuenta no deja
+    // residuo que contar (FR-034a).
+    match /mesesDeDemostracion/{nadadorId} {
+      // Ella, y su entrenador si es suya. **Un entrenador que no es el suyo no
+      // lee nada**: la frontera que construyo la feature 012 no se reabre
+      // aqui. Y la mayoria de las veces no hay ningun entrenador, que es el
+      // caso que esta feature existe para servir.
+      allow read: if soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId);
+
+      // Lo crea ella, una vez, y solo el suyo.
+      //
+      // **Con la puerta del consentimiento puesta, igual que `registros`.** Y
+      // eso tiene una consecuencia deliberada: una menor sin autorizacion de su
+      // acudiente **no escribe nada aqui**, y su mes vive solo en el
+      // dispositivo (decision D7). Es el mismo trato que la app ya hace con lo
+      // que ella anota, y el honesto: lo contrario seria mandar la categoria de
+      // una menor al servidor antes de que su familia lo autorice, para evitar
+      // que consiga un segundo mes gratis.
+      allow create: if soyEseNadador(nadadorId)
+                    && tieneConsentimientoVigente(nadadorId);
+
+      // **Ningun cliente lo actualiza, nunca.** Asi se cumple FR-029: «solo
+      // lectura al acabar el mes» es la ausencia de un camino de escritura
+      // desde el primer segundo, no una bandera que alguien tenga que acordarse
+      // de poner el dia 29. No hay trabajo programado que se pueda quedar sin
+      // correr.
+      allow update: if false;
+
+      // Tampoco lo borra. El derecho al borrado del principio V se ejerce por
+      // la via del servidor, que puede dejar constancia de que se ejercio: la
+      // misma regla que `registros` ya sigue.
+      allow delete: if false;
+
+      // Las sesiones nacen con el mes y nunca despues.
+      //
+      // Cada una lleva su `fecha`, porque es el campo que lee la regla que
+      // vigila que no se registre una sesion que todavia no ha llegado
+      // (garantia R8).
+      match /sesiones/{sesionId} {
+        allow read: if soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId);
+
+        allow create: if soyEseNadador(nadadorId)
+                      && tieneConsentimientoVigente(nadadorId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
     }
 
     // --- Consentimientos y solicitudes -----------------------------------
@@ -691,6 +791,43 @@ service cloud.firestore {
 
       // Retirarla la deja en `retirada`, que es un dato. Borrarla seria
       // quitar la constancia de que alguien pidio entrar.
+      allow delete: if false;
+    }
+
+    // --- El mes de demostracion: el catalogo ----------------------------
+    //
+    // **Lo que el entrenador firma es la estructura**, por adelantado y una vez
+    // por categoria. Es lo que mantiene intacto el principio IV: fijada esa
+    // estructura, la constitucion dice que «mesociclos, microciclos y sesiones
+    // se derivan por construccion: ahi no queda criterio que delegar».
+
+    match /estructurasDeDemostracion/{estructuraId} {
+      // **Cualquiera que haya entrado puede leerlo, y es deliberado.**
+      //
+      // La nadadora a la que esto sirve no pertenece a ninguna comunidad —es
+      // justo su estado—, asi que ningun predicado de pertenencia la puede
+      // admitir. Es el escaparate del producto: su diseno se regala a
+      // proposito, con el nombre de el encima (FR-009, FR-009a).
+      //
+      // Restringirlo a «nadadoras sin comunidad» seria consuelo falso:
+      // cualquiera puede salirse de una comunidad, asi que el predicado no
+      // protegeria nada y costaria una lectura.
+      allow read: if autenticado();
+
+      // **Ningun cliente escribe aqui. Tampoco el del entrenador.**
+      //
+      // Una estructura confirmada lleva una afirmacion de este tipo: *el
+      // entrenador firmo esto, en este momento, en esta version*. Si su
+      // telefono escribiera la confirmacion, la confirmacion seria la palabra
+      // de su telefono. Es el mismo motivo por el que `consentimientos` es de
+      // solo escritura del servidor desde la feature 004, dicho en el
+      // comentario de esa coleccion: «si el cliente pudiera escribir aqui, las
+      // dos garantias serian declaraciones suyas».
+      //
+      // El unico que escribe es `confirmarEstructura`, con el SDK de
+      // administracion, que no pasa por estas reglas (garantia R2).
+      allow create: if false;
+      allow update: if false;
       allow delete: if false;
     }
 

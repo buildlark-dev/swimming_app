@@ -37,3 +37,15 @@ export {
   sacarDeLaComunidad,
   salirDeLaComunidad,
 } from './comunidad';
+
+// Feature 013. The eighth operation, and the discussion this file asks for
+// before a new one is written: the demo month's catalogue is a signature. What
+// she receives is what he approved in advance, and that is the only thing
+// keeping principle IV intact. A signature the client can write is not a
+// signature, and the rules cannot check a signature — so
+// `estructurasDeDemostracion` is server-write-only and this writes it.
+//
+// Nothing else about the demo month needs the server: her month is composed on
+// her device and nothing of hers travels. In particular **no server function
+// generates, composes, approves or publishes anything** (research D9).
+export { confirmarEstructura } from './demostracion';

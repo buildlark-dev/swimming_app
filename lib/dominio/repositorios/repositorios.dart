@@ -11,6 +11,8 @@ import 'package:natacion_app/dominio/comunidad/solicitud_de_ingreso.dart';
 import 'package:natacion_app/dominio/analisis/peticion_de_feedback.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/cuentas/cuenta.dart';
+import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
+import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/envio_pendiente.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
@@ -404,4 +406,70 @@ abstract class RepositorioSolicitudes {
 
   /// Ella se arrepiente, antes de que contesten.
   Future<void> retirar(String nadadorId, String comunidadId);
+}
+
+/// **El servidor no contestó, y no se sabe qué pasó.**
+///
+/// No es un fallo y no se le puede decir como si lo fuera. Una escritura
+/// puede estar en la cola del SDK y llegar más tarde, así que lo único cierto
+/// es que no se sabe: ni se afirma que se guardó ni que no (FR-024). Es la
+/// tercera respuesta que las features 003 y 011 ya tuvieron que inventar.
+class SinRespuestaDelServidor implements Exception {
+  const SinRespuestaDelServidor(this.mensaje);
+
+  final String mensaje;
+
+  @override
+  String toString() => mensaje;
+}
+
+/// Ya tiene su mes de demostración, y es uno y solo uno (FR-033).
+///
+/// **Lleva con qué explicárselo.** Una negativa que no se puede explicar acaba
+/// siendo un botón gris, y FR-021 pide que la negativa diga por qué.
+///
+/// La regla de Firestore hace cumplir lo mismo por su cuenta —el identificador
+/// del documento es ella, así que un `create` contra uno que ya existe falla
+/// por definición—. El trabajo de esto es explicarlo, no ser el guardia.
+class YaTieneSuMes implements Exception {
+  const YaTieneSuMes({required this.estructuraId, required this.empezo});
+
+  /// Cuál eligió, para poder llevarla a él en lugar de solo negarse.
+  final String estructuraId;
+  final DateTime empezo;
+
+  @override
+  String toString() =>
+      'ya eligió su mes de demostración el '
+      '${empezo.day}/${empezo.month}/${empezo.year}';
+}
+
+/// El mes de demostración: el catálogo que él confirmó y el mes que ella tiene.
+///
+/// **Generar no está aquí.** El mes se compone en el dispositivo de ella, con
+/// `armarElMes`, que es una función pura del dominio: la metodología no va al
+/// servidor (principio II) y SC-007 exige que a una menor sin autorización no
+/// le salga ni un campo (decisión D1).
+///
+/// Contrato: `specs/013-demo-month/contracts/la-demostracion.md`.
+abstract class RepositorioDemostracion {
+  /// El catálogo vigente de una categoría. **Tres estados, no dos.**
+  ///
+  /// NUNCA devuelve una lista vacía para decir «no se pudo leer» (garantía D2,
+  /// FR-005). Es el defecto que este proyecto ya pagó cuatro veces.
+  Future<CatalogoDeDemostracion> catalogoDe(Categoria categoria);
+
+  /// El mes de esta nadadora, si lo tiene.
+  ///
+  /// **`null` significa que no lo tiene, nunca «no se pudo averiguar»**: ante
+  /// un fallo de lectura **lanza** (garantía D4). Devolver `null` ahí le
+  /// ofrecería un segundo mes a quien ya tiene uno, que es la misma confusión
+  /// con otro disfraz.
+  Future<MesDeDemostracion?> elMioDe(String nadadorId);
+
+  /// Guarda el mes recién armado. Es la única escritura, y ocurre una vez.
+  ///
+  /// Si ya existe uno, lanza [YaTieneSuMes] y **no escribe nada** (garantía
+  /// D5).
+  Future<void> guardarElMes(MesDeDemostracion mes);
 }

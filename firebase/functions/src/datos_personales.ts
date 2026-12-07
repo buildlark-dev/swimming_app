@@ -32,6 +32,11 @@ const COL_REGISTROS = 'registros';
 const COL_ASIGNACIONES = 'asignaciones';
 const COL_CONSENTIMIENTOS = 'consentimientos';
 
+/// Her demo month (feature 013). **The document id is the swimmer's**, which
+/// is what makes FR-034 a fact of the key rather than a counter: nothing here
+/// survives the deletion of an account in order to count demo months.
+const COL_MESES_DEMOSTRACION = 'mesesDeDemostracion';
+
 /// Plan requests (feature 008). **Not `solicitudes`**, which holds the consent
 /// requests of feature 004: two different things under one name in the same
 /// database is how a rule gets written against the wrong collection, and these
@@ -141,6 +146,11 @@ export type Suprimido = {
   asignacionesRetiradas: number;
   perfilEliminado: boolean;
   cuentaEliminada: boolean;
+  /// Feature 013. Someone exercising their right to erasure has a right to be
+  /// told what went, and a month of twenty-eight days of training is not a
+  /// detail.
+  mesDeDemostracionEliminado: boolean;
+  sesionesDelMesEliminadas: number;
 };
 
 /**
@@ -183,6 +193,25 @@ export async function suprimirDatosDe(
     .where('nadadorId', '==', nadadorId)
     .get();
   await Promise.all(asignaciones.docs.map((d) => d.ref.delete()));
+
+  // 2b. Her demo month, **and its `sesiones` subcollection** (feature 013,
+  //     FR-034a, guarantee S8).
+  //
+  //     **Deleting a Firestore document does not delete its subcollections.**
+  //     The month would vanish from every query and its twenty-eight days of
+  //     sessions would stay behind, with their dates and their ids: exactly
+  //     the residue FR-034a forbids. Nothing would fail, and nobody would
+  //     notice, which is why `suprimir_el_mes.test.js` counts them.
+  //
+  //     The plan inside the month is the coach's design and carries no data of
+  //     hers — the same reasoning that leaves `planes` alone in step 2 — but
+  //     here it goes anyway: the document *is* her account, so there is no
+  //     separating one from the other, and that is the point of FR-034.
+  const suMes = db.collection(COL_MESES_DEMOSTRACION).doc(nadadorId);
+  const sesionesDelMes = await suMes.collection('sesiones').get();
+  await Promise.all(sesionesDelMes.docs.map((d) => d.ref.delete()));
+  const teniaMes = (await suMes.get()).exists;
+  if (teniaMes) await suMes.delete();
 
   // 3. Their swimmer record.
   const nadador = db.collection(COL_NADADORES).doc(nadadorId);
@@ -234,6 +263,8 @@ export async function suprimirDatosDe(
     asignacionesRetiradas: asignaciones.size,
     perfilEliminado: existia,
     cuentaEliminada,
+    mesDeDemostracionEliminado: teniaMes,
+    sesionesDelMesEliminadas: sesionesDelMes.size,
   };
 }
 

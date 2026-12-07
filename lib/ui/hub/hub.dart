@@ -39,6 +39,10 @@ import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/hub/destino.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
+import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 import 'package:natacion_app/dominio/sincronizacion/bandeja_salida.dart';
@@ -209,6 +213,46 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     };
   }
 
+  /// Confirmar una estructura del mes de demostración (feature 013).
+  ///
+  /// **Pasa por el servidor**, como aceptar a alguien en la comunidad y por una
+  /// razón de la misma familia: lo que se guarda es su firma, y las reglas
+  /// niegan a todo cliente —también al suyo— escribir en esa colección. Nulo
+  /// sin servidor, y entonces la pantalla lo dice en lugar de ofrecer un botón
+  /// que no puede terminar lo que empieza.
+  ///
+  /// `diasPorSemana` no se le pregunta: es el de la categoría (FR-016).
+  AlConfirmarEstructura? get _confirmarEstructura {
+    final operaciones = widget.recursos.operaciones;
+    if (operaciones == null) return null;
+
+    return ({
+      required Categoria categoria,
+      required String componenteAcentuado,
+      required FaseAtr? faseAtr,
+      required String titulo,
+      required String paraQueSirve,
+      required Estilo estiloObjetivo,
+      required String pruebaObjetivo,
+      required int duracionSesionMinutos,
+      String? reemplazaA,
+    }) async {
+      await operaciones.confirmarEstructura(
+        categoria: categoria.name,
+        componenteAcentuado: componenteAcentuado,
+        faseAtr: faseAtr?.name,
+        titulo: titulo,
+        paraQueSirve: paraQueSirve,
+        estiloObjetivo: estiloObjetivo.name,
+        pruebaObjetivo: pruebaObjetivo,
+        diasPorSemana: categoria.sesionesPorSemana,
+        duracionSesionMinutos: duracionSesionMinutos,
+        versionMetodologia: widget.recursos.versionMetodologia,
+        reemplazaA: reemplazaA,
+      );
+    };
+  }
+
   /// El conmutador de recorrido del modo local. Vive en Ajustes (T053).
   Widget _conmutadorDeRecorrido() => SegmentedButton<Rol>(
     key: const Key('recorrido-en-modo-local'),
@@ -250,6 +294,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     // Para que pueda preguntarle algo de una sesión que ya nadó (feature 010).
     // Nulo sin servidor, y entonces la pantalla no lo ofrece.
     peticiones: _repos.peticionesDeFeedback,
+    // El mes de prueba de quien no es de nadie (feature 013).
+    //
+    // Los tres juntos o ninguno: sin repositorio no hay catálogo que leer, y
+    // sin biblioteca no hay con qué componer el mes. `sePuedeOfrecerElMes` lo
+    // comprueba, y las tres pantallas de la nadadora le ceden el sitio a la
+    // oferta solo cuando es verdad.
+    demostracion: _repos.demostracion,
+    biblioteca: widget.recursos.biblioteca,
+    versionMetodologia: widget.recursos.versionMetodologia,
   );
 
   /// Lo que hay cargado para pintar. **La fuente de verdad son los
@@ -358,6 +411,21 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // `abrirComo` y sin bloquearlo: la pantalla sale con lo que hay y se
       // despierta cuando esto llegue, igual que las peticiones.
       unawaited(_averiguarDondeEsta(nadador));
+
+      // **Y su mes de prueba (feature 013), desde aquí y no desde un widget.**
+      //
+      // La primera versión lo leía en el `initState` de `ElegirElMes`, y la
+      // revisión encontró las dos cosas que eso rompía: esa pantalla solo se
+      // monta cuando ella **no** tiene plan, así que a quien su entrenador ya
+      // le publicó uno su mes no se leía nunca —y FR-035 dice que unirse no lo
+      // esconde—; y el `IndexedStack` del HUB mantiene los destinos vivos, así
+      // que ese `initState` corría una vez por sesión y una lectura fallida no
+      // se repetía jamás.
+      //
+      // Aquí se lee para toda nadadora, en cada apertura y en cada cambio de
+      // perfil, sin bloquear la pintura. Quien no tiene mes cuesta **una**
+      // lectura: `elMioDe` sale en cuanto el documento no está.
+      unawaited(_mirarSuMesDePrueba(nadadorId));
 
       await _nadador.sincronizar();
     } on FalloDeDatos catch (e) {
@@ -792,6 +860,17 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     }
   }
 
+  /// Lo retenido sube, y después se mira qué tiene (feature 013).
+  ///
+  /// **En ese orden.** Si el acudiente autorizó entre dos aperturas, su mes
+  /// sube primero y la lectura de después lo encuentra ya en el servidor, sin
+  /// una copia local que pueda quedarse vieja.
+  Future<void> _mirarSuMesDePrueba(String nadadorId) async {
+    await _repos.subirElMesRetenido(nadadorId);
+    if (!mounted) return;
+    await _nadador.mirarElMesDeDemostracion();
+  }
+
   @override
   void dispose() {
     _nadador.removeListener(_repintar);
@@ -895,6 +974,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // comunidad no es un adorno: sin ella la consulta no se puede demostrar
       // por sus filtros y el servidor la rechaza entera.
       solicitudes: _repos.solicitudes,
+      // El catálogo del mes de demostración (feature 013), dentro de `Generar`
+      // y no en un sexto destino.
+      demostracion: _repos.demostracion,
+      alConfirmarEstructura: _confirmarEstructura,
       miComunidad: _miComunidad,
       alResolverIngreso: _resolverIngreso,
       alSacarDeLaComunidad: _sacarDeLaComunidad,
@@ -968,19 +1051,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         ),
         bottomNavigationBar: LayoutBuilder(
           builder: (context, medidas) {
-            // **Donde no caben, cede la barra y no la palabra.**
-            //
-            // Son cuentas, no gusto: a 320 px cada destino tiene 64, y
-            // «Ver Plan» necesita 100 con la etiqueta de 13 px que la feature
-            // 005 declaró como suelo —«no baja de aquí», porque algunos de
-            // quienes leen esto tienen nueve años—. Cinco etiquetas en
-            // español piden unos 440 px, más de lo que mide un teléfono.
-            //
-            // Así que por debajo de ese ancho la barra muestra iconos y el
-            // nombre del destino va de título, entero y a tamaño de lectura.
-            // Abreviar «Análisis» o encoger la letra sería decidir que el
-            // vocabulario cede ante la maquetación, y en esta app es al revés.
-            final caben = medidas.maxWidth >= anchoParaLasEtiquetas;
+            // **Donde no caben, cede la barra y no la palabra**, y eso no
+            // cambia. Lo que cambia es cómo se decide si caben: se **mide**.
+            final caben = lasEtiquetasCaben(context, medidas.maxWidth);
 
             return NavigationBar(
               selectedIndex: _destino.posicion,
@@ -1090,6 +1163,44 @@ class _BarraDeSesion extends StatelessWidget {
 /// teléfono se ve el nombre del destino actual, entero, como título.
 const double anchoParaLasEtiquetas = 500;
 
+/// Si las cinco etiquetas caben enteras en [ancho].
+///
+/// **Se mide con la letra que esa persona tiene puesta**, y eso es la
+/// corrección de un error de bulto de la feature 007.
+///
+/// Aquel número —500 px, «ningún teléfono llega»— salió de medir dentro de
+/// `flutter test`, donde la fuente por omisión pinta **cada carácter como un
+/// cuadrado del tamaño de la letra**. Por eso «Ver Plan» y «Análisis» daban
+/// exactamente 100,0 px las dos: ocho caracteres por 12,5. Con una fuente de
+/// verdad esas mismas palabras ocupan cerca de la mitad, así que en un
+/// teléfono de 412 px —donde cada destino tiene 82— **sí caben**, y la app
+/// estaba escondiendo las etiquetas por una cuenta hecha sobre una fuente que
+/// nadie ve.
+///
+/// Medir en vez de suponer arregla además lo que el número fijo no podía: con
+/// la letra del sistema al 130% o al 200% las etiquetas dejan de caber en el
+/// mismo teléfono, y entonces la barra cede sola. El suelo de 13 px que la
+/// feature 005 fijó sigue intacto: aquí no se encoge nada, se decide.
+bool lasEtiquetasCaben(BuildContext context, double ancho) {
+  final porDestino = ancho / Destino.values.length;
+  final estilo = Theme.of(context).textTheme.labelMedium;
+  final escala = MediaQuery.textScalerOf(context);
+
+  for (final destino in Destino.values) {
+    final medidor = TextPainter(
+      text: TextSpan(text: destino.etiqueta, style: estilo),
+      textDirection: TextDirection.ltr,
+      textScaler: escala,
+      maxLines: 1,
+    )..layout();
+
+    // La misma tolerancia de medio píxel que usa el cerrojo al comprobar que
+    // un texto se lee entero: por debajo de eso es redondeo, no recorte.
+    if (medidor.width > porDestino + 0.5) return false;
+  }
+  return true;
+}
+
 /// El nombre del destino, cuando la barra no puede mostrarlo.
 ///
 /// No es decoración: es la mitad de la promesa. La barra cede las etiquetas en
@@ -1102,8 +1213,11 @@ class _TituloDelDestino extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // **La misma pregunta que se hace la barra**, y por eso la misma
+    // función: si se decidieran por separado habría un ancho en el que el
+    // nombre no está en ninguno de los dos sitios, o está en los dos.
     final ancho = MediaQuery.sizeOf(context).width;
-    if (ancho >= anchoParaLasEtiquetas) return const SizedBox.shrink();
+    if (lasEtiquetasCaben(context, ancho)) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(

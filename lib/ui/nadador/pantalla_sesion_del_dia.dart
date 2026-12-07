@@ -11,6 +11,7 @@ import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/notacion/renderizador.dart';
+import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
@@ -46,6 +47,10 @@ class PantallaSesionDelDia extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           if (selector != null) ...[selector!, const SizedBox(height: 12)],
+          // FR-032, y aquí es donde más vale: es la pantalla a la que viene
+          // a ver qué le toca hoy, así que es donde se entera de que mañana
+          // ya no le toca nada.
+          const AvisoDelMesDePrueba(),
           AvisoSincronizacion(estado: estado),
           const SizedBox(height: Espaciado.minimo),
           UltimaSincronizacion(estado: estado),
@@ -83,10 +88,13 @@ class _Hoy extends StatelessWidget {
         // La misma decisión que en `Mi progreso`, tomada en el mismo sitio
         // (feature 012). Aquí hay menos espacio, así que el apoyo va corto;
         // el titular es el mismo en las tres pantallas.
-        return SinPlanTodavia(
-          dondeEsta: estado.dondeEsta,
-          terminadaEn: estado.pertenenciaTerminadaEn,
-          corta: true,
+        return SingleChildScrollView(
+          child: SinPlanTodavia(
+            dondeEsta: estado.dondeEsta,
+            terminadaEn: estado.pertenenciaTerminadaEn,
+            corta: true,
+            ofrecerElMes: estado.sePuedeOfrecerElMes,
+          ),
         );
       case Hay():
         break;
