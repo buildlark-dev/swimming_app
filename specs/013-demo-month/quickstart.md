@@ -335,6 +335,49 @@ someone who, by the time she reaches the demo month, has neither.
 delante" but its button still says "Ver mi sesión", and the footer still offers
 "Lo que anotes se guarda en el teléfono" on a month that is read-only.
 
+### What the walk then fixed, in this PR
+
+Findings 1, 2, 3 and 5 are closed. 4, 6 and 7 are written down and left to him.
+
+**1 — She states her category at sign-up.** A sixth step, right after the
+birth date, because that step already tells her a category "depends on your
+abilities, not your age" — this is the one that asks. Each of the five is
+described the way she would say it ("Estoy aprendiendo a nadar, o vuelvo
+después de mucho tiempo") with the methodology's own figures beside it, and
+both come from the `Categoria` enum rather than from the screen: a second
+description of the same thing is a second thing to keep in step.
+
+It **cannot be skipped**, unlike the country. A country that is blank decides
+nothing; a category that is blank is the hung screen again under another name.
+And it does not take the coach's judgement (principle IV): it is what she says
+about herself so she can start without knowing anybody, which is exactly who
+the demo month is for. Once he accepts her, classifying her is his again.
+
+**2 — The gate asks the age first.** `PuertaFirestore` now calls
+`necesitaAcudiente` — the one place in the domain that decides who is a minor,
+which this gate was not calling — and lets through anyone who has no guardian
+to ask. The rules got the same change, because the client passing is no use if
+the server still refuses: `tieneConsentimientoVigente` and
+`tieneConsentimientoDeAlcance` now also pass for an adult, and the comment that
+said "un nadador **menor** sin consentimiento vigente" since feature 004 is
+finally true.
+
+**Doubt still holds.** No readable birth date means minor, on both sides. The
+rules compare the date as a `YYYYMMDD` integer rather than with
+`timestamp.date`, which for a 29 February plus eighteen years would build a
+date that does not exist.
+
+Measured control: replacing `|| esMayorDeEdad(nadadorId)` with `|| false`,
+**2 of the 7** new rules tests fail — the two that expect success. The other
+five are the counterweight that stops the gate being opened for everyone.
+
+**3 — The bar says it scrolls.** Not by making the tabs fit: `BarraDesplazable`
+shows a gradient on whichever edge still has content, and nothing at all when
+everything fits. Measuring text to decide whether something fits is what got
+this wrong four times; this does not measure text.
+
+**5 — The accents are back** in `demostracion.ts`.
+
 ### What worked, and is worth saying
 
 - After a refusal the form **keeps everything typed**. Nothing is lost.

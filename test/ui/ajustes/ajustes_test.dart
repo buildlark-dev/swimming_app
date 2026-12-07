@@ -400,6 +400,7 @@ class _Operaciones implements OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   }) async {
@@ -411,6 +412,7 @@ class _Operaciones implements OperacionesDelServidor {
   Future<PerfilCorregido> corregirPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
   }) async {
     corregido = cuerpoDeCorreccion(

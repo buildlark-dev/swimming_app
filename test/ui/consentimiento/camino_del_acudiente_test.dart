@@ -251,6 +251,7 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   Future<PerfilCorregido> corregirPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
   }) async => PerfilCorregido(nombre: nombre, esMenor: false);
 
@@ -281,6 +282,7 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   }) async => const PerfilGuardado(esMenor: false, nadadorId: 'n1');

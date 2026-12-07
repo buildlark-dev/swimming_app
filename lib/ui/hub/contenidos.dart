@@ -23,6 +23,7 @@ import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/hub/destino.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/ui/componentes/barra_desplazable.dart';
 import 'package:natacion_app/ui/editor/estado_editor.dart';
 import 'package:natacion_app/ui/editor/pantalla_editor.dart';
 import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
@@ -465,12 +466,17 @@ class _GenerarDelEntrenadorState extends State<_GenerarDelEntrenador> {
           // «Generador», «Editor», «Solicitudes» y «Demostración» se explican
           // solos.
           //
-          // El desplazamiento se queda para los teléfonos de 320 px, donde
-          // siguen sin caber; lo que ya no pasa es que en un teléfono normal
-          // la cuarta pestaña esté escondida sin que nada lo diga, que es lo
-          // que encontró el recorrido en el Pixel 7.
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          // **Y aun así no caben, y por eso la barra lo dice.** El recorrido
+          // del quickstart de la 013 (T073) volvió a encontrar «Demostración»
+          // cortada en el Pixel 7 con los iconos ya quitados: esos 331 px son
+          // del texto, y `SegmentedButton` añade su propio relleno y un ancho
+          // mínimo por segmento que la cuenta no tenía dentro. Medir el texto
+          // no basta cuando quien decide el ancho es el componente, que es la
+          // cuarta vez que este proyecto se equivoca midiendo así.
+          //
+          // `BarraDesplazable` no intenta que quepa: hace visible que hay
+          // más. Si cabe, no se ve nada.
+          child: BarraDesplazable(
             child: SegmentedButton<int>(
               segments: const [
                 ButtonSegment(value: 0, label: Text('Generador')),
