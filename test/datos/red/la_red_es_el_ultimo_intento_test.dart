@@ -59,11 +59,9 @@ void main() {
     red.anotarIntento(llego: false);
     await Future<void>.delayed(Duration.zero);
 
-    expect(
-      vistos,
-      [false],
-      reason: 'tres fallos seguidos son una sola noticia, no tres',
-    );
+    expect(vistos, [
+      false,
+    ], reason: 'tres fallos seguidos son una sola noticia, no tres');
 
     red.anotarIntento(llego: true);
     await Future<void>.delayed(Duration.zero);

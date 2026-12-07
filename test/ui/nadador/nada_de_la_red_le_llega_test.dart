@@ -22,7 +22,8 @@ void main() {
   /// Se buscan en minúsculas y solo fuera de los comentarios: explicar por qué
   /// algo no está es parte de que no esté.
   const prohibido = <String, String>{
-    'reintentar': 'un botón o un texto de reintentar: el reintento es de la app',
+    'reintentar':
+        'un botón o un texto de reintentar: el reintento es de la app',
     'reintento': 'hablarle de reintentos es hablarle de fontanería',
     'statuscode': 'un código de estado no le dice nada a nadie mojado',
     'código de error': 'lo mismo, con otras palabras',

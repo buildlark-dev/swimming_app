@@ -16,10 +16,7 @@ void main() {
   test('un nombre en blanco no es un nombre', () {
     expect(() => conNombre(''), throwsA(isA<NombreDeComunidadInvalido>()));
     expect(() => conNombre('   '), throwsA(isA<NombreDeComunidadInvalido>()));
-    expect(
-      () => conNombre('\n\t '),
-      throwsA(isA<NombreDeComunidadInvalido>()),
-    );
+    expect(() => conNombre('\n\t '), throwsA(isA<NombreDeComunidadInvalido>()));
   });
 
   test('se recortan los espacios de los lados', () {

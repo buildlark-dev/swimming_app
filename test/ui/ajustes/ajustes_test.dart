@@ -84,9 +84,25 @@ void main() {
     return operaciones;
   }
 
+  /// Abre una fila del índice.
+  ///
+  /// **Ajustes pasó de pila a índice** (hallazgo 3 de la PWA): el contenido
+  /// que antes estaba todo desplegado vive ahora detrás de su fila. Estas
+  /// pruebas siguen hablando de lo mismo; lo que cambia es que hay que entrar.
+  Future<void> abrir(WidgetTester tester, String fila) async {
+    final cual = find.byKey(Key(fila));
+    // Desplaza hasta ella: el índice es más largo que la ventana de prueba y
+    // tocar por coordenada fuera de pantalla no llega.
+    await tester.ensureVisible(cual);
+    await tester.pumpAndSettle();
+    await tester.tap(cual);
+    await tester.pumpAndSettle();
+  }
+
   group('H19 — solo lo mío', () {
     testWidgets('muestra mis datos', (tester) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-mis-datos');
 
       expect(find.text('Ana María Restrepo'), findsWidgets);
       expect(find.byKey(const Key('ajustes-mis-datos')), findsOneWidget);
@@ -106,6 +122,7 @@ void main() {
   group('H20 y H21 — lo que aceptó', () {
     testWidgets('muestra la versión que aceptó y cuándo', (tester) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-lo-que-acepte');
 
       final seccion = find.byKey(const Key('ajustes-lo-que-acepte'));
       expect(seccion, findsOneWidget);
@@ -117,6 +134,7 @@ void main() {
       tester,
     ) async {
       final operaciones = await montar(tester);
+      await abrir(tester, 'ajustes-mis-datos');
 
       await tester.tap(find.byKey(const Key('ajustes-corregir')));
       await tester.pumpAndSettle();
@@ -144,6 +162,7 @@ void main() {
   group('H24 y H25 — los tres derechos', () {
     testWidgets('qué se guarda, dicho en frases', (tester) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-mis-derechos');
 
       await tester.tap(find.byKey(const Key('ajustes-que-se-guarda')));
       await tester.pumpAndSettle();
@@ -155,12 +174,14 @@ void main() {
 
     testWidgets('llevárselo está a la vista', (tester) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-mis-derechos');
 
       expect(find.byKey(const Key('ajustes-exportar')), findsOneWidget);
     });
 
     testWidgets('y la supresión también', (tester) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-borrar');
 
       expect(find.byKey(const Key('ajustes-suprimir')), findsOneWidget);
     });
@@ -171,6 +192,7 @@ void main() {
       // Una cuenta de entrenador no tiene ficha de nadador: no hay registros
       // ni asignaciones suyas que exportar o borrar.
       await montar(tester, nadadorId: null);
+      await abrir(tester, 'ajustes-mis-derechos');
 
       expect(
         find.byKey(const Key('ajustes-sin-datos-de-nadador')),
@@ -182,6 +204,7 @@ void main() {
   group('H27 — la supresión pide dos pasos', () {
     testWidgets('el primero no borra nada', (tester) async {
       final operaciones = await montar(tester);
+      await abrir(tester, 'ajustes-borrar');
 
       await tester.tap(find.byKey(const Key('ajustes-suprimir')));
       await tester.pumpAndSettle();
@@ -191,6 +214,7 @@ void main() {
 
     testWidgets('y dice qué se borra y **qué sobrevive**', (tester) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-borrar');
 
       await tester.tap(find.byKey(const Key('ajustes-suprimir')));
       await tester.pumpAndSettle();
@@ -206,6 +230,7 @@ void main() {
 
     testWidgets('el segundo paso es el que borra', (tester) async {
       final operaciones = await montar(tester);
+      await abrir(tester, 'ajustes-borrar');
 
       await tester.tap(find.byKey(const Key('ajustes-suprimir')));
       await tester.pumpAndSettle();
@@ -227,6 +252,7 @@ void main() {
       tester,
     ) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-la-cuenta');
 
       expect(find.byKey(const Key('ajustes-cambiar-clave')), findsOneWidget);
 
@@ -248,6 +274,7 @@ void main() {
   group('H29 — la apariencia', () {
     testWidgets('se puede elegir', (tester) async {
       await montar(tester);
+      await abrir(tester, 'ajustes-apariencia');
 
       expect(find.byKey(const Key('ajustes-apariencia')), findsOneWidget);
     });
@@ -315,6 +342,7 @@ void main() {
 
     testWidgets('y se puede llegar a borrar los datos igual', (tester) async {
       await montar(tester, constanciasQueRevientan: true);
+      await abrir(tester, 'ajustes-borrar');
 
       expect(find.byKey(const Key('ajustes-suprimir')), findsOneWidget);
     });

@@ -53,8 +53,10 @@ class MisNadadores {
           .leerLoQueHaya();
       return [for (final d in instantanea.docs) d.id];
     } on FirebaseException catch (e) {
-      throw FalloDeDatos('No se pudo saber quiénes son tus nadadores: '
-          '${e.message}');
+      throw FalloDeDatos(
+        'No se pudo saber quiénes son tus nadadores: '
+        '${e.message}',
+      );
     }
   }
 
@@ -76,7 +78,10 @@ List<List<String>> lotesDe(List<String> ids) {
   final lotes = <List<String>>[];
   for (var i = 0; i < ids.length; i += tamanoDeLote) {
     lotes.add(
-      ids.sublist(i, i + tamanoDeLote > ids.length ? ids.length : i + tamanoDeLote),
+      ids.sublist(
+        i,
+        i + tamanoDeLote > ids.length ? ids.length : i + tamanoDeLote,
+      ),
     );
   }
   return lotes;

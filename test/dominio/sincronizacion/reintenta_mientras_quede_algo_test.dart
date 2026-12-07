@@ -69,9 +69,10 @@ void main() {
   });
 
   test('la espera crece: 1, 2, 4, 8…', () {
-    Duration tras(int intentos) =>
-        EnvioPendiente(registroId: 'r', intentos: intentos)
-            .esperaHastaElSiguiente;
+    Duration tras(int intentos) => EnvioPendiente(
+      registroId: 'r',
+      intentos: intentos,
+    ).esperaHastaElSiguiente;
 
     expect(tras(1), const Duration(seconds: 1));
     expect(tras(2), const Duration(seconds: 2));
@@ -80,9 +81,10 @@ void main() {
   });
 
   test('y se detiene en un minuto, no en cinco', () {
-    Duration tras(int intentos) =>
-        EnvioPendiente(registroId: 'r', intentos: intentos)
-            .esperaHastaElSiguiente;
+    Duration tras(int intentos) => EnvioPendiente(
+      registroId: 'r',
+      intentos: intentos,
+    ).esperaHastaElSiguiente;
 
     expect(tras(10), const Duration(seconds: 60));
     expect(
@@ -95,9 +97,10 @@ void main() {
   });
 
   test('y no se desborda por muchos intentos que lleve', () {
-    Duration tras(int intentos) =>
-        EnvioPendiente(registroId: 'r', intentos: intentos)
-            .esperaHastaElSiguiente;
+    Duration tras(int intentos) => EnvioPendiente(
+      registroId: 'r',
+      intentos: intentos,
+    ).esperaHastaElSiguiente;
 
     // **Esto no es defensa preventiva: pasó.** `1 << 64` vuelve a cero, así
     // que la espera se hacía cero y la bandeja entraba en bucle apretado. Lo

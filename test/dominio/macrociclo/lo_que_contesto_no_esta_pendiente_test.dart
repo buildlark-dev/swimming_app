@@ -90,11 +90,9 @@ void main() {
       registros: const [],
     );
 
-    expect(
-      pendientesDe(progreso),
-      ['jueves'],
-      reason: 'el silencio no es una respuesta',
-    );
+    expect(pendientesDe(progreso), [
+      'jueves',
+    ], reason: 'el silencio no es una respuesta');
   });
 
   test('una que marcó como hecha no está pendiente', () {
@@ -142,11 +140,9 @@ void main() {
     expect(progreso.hechas, {'hecha'});
     expect(progreso.dijoQueNo, {'dijoQueNo'});
     expect(progreso.sinContestar, {'muda'});
-    expect(
-      pendientesDe(progreso),
-      ['muda'],
-      reason: 'una regla, un sitio: lo pendiente es lo que no contestó',
-    );
+    expect(pendientesDe(progreso), [
+      'muda',
+    ], reason: 'una regla, un sitio: lo pendiente es lo que no contestó');
   });
 
   test('y lo pendiente va de la más antigua a la más reciente', () {

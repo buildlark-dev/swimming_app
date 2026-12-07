@@ -99,7 +99,10 @@ void main() {
     expect(EstadoDeSolicitud.rechazada.clave, 'rechazada');
     expect(EstadoDeSolicitud.retirada.clave, 'retirada');
 
-    expect(EstadoDeSolicitud.porClave('esperando'), EstadoDeSolicitud.esperando);
+    expect(
+      EstadoDeSolicitud.porClave('esperando'),
+      EstadoDeSolicitud.esperando,
+    );
     expect(EstadoDeSolicitud.porClave('inventada'), isNull);
     expect(EstadoDeSolicitud.porClave(null), isNull);
   });

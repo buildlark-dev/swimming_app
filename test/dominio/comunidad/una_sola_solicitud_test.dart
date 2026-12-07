@@ -81,8 +81,10 @@ void main() {
 
   test('y una ya resuelta no se puede retirar', () {
     expect(
-      () => pedida('e-uno', estado: EstadoDeSolicitud.aceptada)
-          .retirada(DateTime(2026, 11, 19)),
+      () => pedida(
+        'e-uno',
+        estado: EstadoDeSolicitud.aceptada,
+      ).retirada(DateTime(2026, 11, 19)),
       throwsA(isA<TransicionNoEsSuya>()),
     );
   });

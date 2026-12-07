@@ -149,7 +149,8 @@ void main() {
       expect(
         fuente,
         contains('terminadaEn: estado.pertenenciaTerminadaEn'),
-        reason: 'sin esto, a quien sacaron del grupo se le dice que todavía '
+        reason:
+            'sin esto, a quien sacaron del grupo se le dice que todavía '
             'no se ha unido a ninguno ($pantalla)',
       );
     }

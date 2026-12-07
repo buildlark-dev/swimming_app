@@ -61,8 +61,10 @@ void main() {
     expect(comoSeCuenta(const Cargando()), 'todavía buscando');
     expect(comoSeCuenta(const Hay('plan')), 'hay: plan');
     expect(comoSeCuenta(const NoHay()), 'no hay');
-    expect(comoSeCuenta(const NoSePudo('sin respuesta')),
-        'no se pudo: sin respuesta');
+    expect(
+      comoSeCuenta(const NoSePudo('sin respuesta')),
+      'no se pudo: sin respuesta',
+    );
   });
 
   test('no trae palabras para el nadador', () {
