@@ -1051,19 +1051,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         ),
         bottomNavigationBar: LayoutBuilder(
           builder: (context, medidas) {
-            // **Donde no caben, cede la barra y no la palabra.**
-            //
-            // Son cuentas, no gusto: a 320 px cada destino tiene 64, y
-            // «Ver Plan» necesita 100 con la etiqueta de 13 px que la feature
-            // 005 declaró como suelo —«no baja de aquí», porque algunos de
-            // quienes leen esto tienen nueve años—. Cinco etiquetas en
-            // español piden unos 440 px, más de lo que mide un teléfono.
-            //
-            // Así que por debajo de ese ancho la barra muestra iconos y el
-            // nombre del destino va de título, entero y a tamaño de lectura.
-            // Abreviar «Análisis» o encoger la letra sería decidir que el
-            // vocabulario cede ante la maquetación, y en esta app es al revés.
-            final caben = medidas.maxWidth >= anchoParaLasEtiquetas;
+            // **Donde no caben, cede la barra y no la palabra**, y eso no
+            // cambia. Lo que cambia es cómo se decide si caben: se **mide**.
+            final caben = lasEtiquetasCaben(context, medidas.maxWidth);
 
             return NavigationBar(
               selectedIndex: _destino.posicion,
@@ -1173,6 +1163,44 @@ class _BarraDeSesion extends StatelessWidget {
 /// teléfono se ve el nombre del destino actual, entero, como título.
 const double anchoParaLasEtiquetas = 500;
 
+/// Si las cinco etiquetas caben enteras en [ancho].
+///
+/// **Se mide con la letra que esa persona tiene puesta**, y eso es la
+/// corrección de un error de bulto de la feature 007.
+///
+/// Aquel número —500 px, «ningún teléfono llega»— salió de medir dentro de
+/// `flutter test`, donde la fuente por omisión pinta **cada carácter como un
+/// cuadrado del tamaño de la letra**. Por eso «Ver Plan» y «Análisis» daban
+/// exactamente 100,0 px las dos: ocho caracteres por 12,5. Con una fuente de
+/// verdad esas mismas palabras ocupan cerca de la mitad, así que en un
+/// teléfono de 412 px —donde cada destino tiene 82— **sí caben**, y la app
+/// estaba escondiendo las etiquetas por una cuenta hecha sobre una fuente que
+/// nadie ve.
+///
+/// Medir en vez de suponer arregla además lo que el número fijo no podía: con
+/// la letra del sistema al 130% o al 200% las etiquetas dejan de caber en el
+/// mismo teléfono, y entonces la barra cede sola. El suelo de 13 px que la
+/// feature 005 fijó sigue intacto: aquí no se encoge nada, se decide.
+bool lasEtiquetasCaben(BuildContext context, double ancho) {
+  final porDestino = ancho / Destino.values.length;
+  final estilo = Theme.of(context).textTheme.labelMedium;
+  final escala = MediaQuery.textScalerOf(context);
+
+  for (final destino in Destino.values) {
+    final medidor = TextPainter(
+      text: TextSpan(text: destino.etiqueta, style: estilo),
+      textDirection: TextDirection.ltr,
+      textScaler: escala,
+      maxLines: 1,
+    )..layout();
+
+    // La misma tolerancia de medio píxel que usa el cerrojo al comprobar que
+    // un texto se lee entero: por debajo de eso es redondeo, no recorte.
+    if (medidor.width > porDestino + 0.5) return false;
+  }
+  return true;
+}
+
 /// El nombre del destino, cuando la barra no puede mostrarlo.
 ///
 /// No es decoración: es la mitad de la promesa. La barra cede las etiquetas en
@@ -1185,8 +1213,11 @@ class _TituloDelDestino extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // **La misma pregunta que se hace la barra**, y por eso la misma
+    // función: si se decidieran por separado habría un ancho en el que el
+    // nombre no está en ninguno de los dos sitios, o está en los dos.
     final ancho = MediaQuery.sizeOf(context).width;
-    if (ancho >= anchoParaLasEtiquetas) return const SizedBox.shrink();
+    if (lasEtiquetasCaben(context, ancho)) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(
