@@ -680,6 +680,10 @@ class _PlanesDelBanco implements RepositorioPlanes {
 
   @override
   Future<Map<String, dynamic>> exportar(String id) async => {};
+
+  @override
+  Future<void> borrar(String id) async =>
+      throw UnimplementedError('este doble no borra planes');
 }
 
 /// Dos sesiones marcadas del primer mesociclo, para que la portada enseñe una

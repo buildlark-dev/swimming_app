@@ -27,6 +27,7 @@ import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
 import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/dominio/cuentas/perfil.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/pantalla_alta.dart';
 import 'package:natacion_app/ui/alta/puerta_del_perfil.dart';
@@ -81,10 +82,23 @@ void main() {
           )
           ..escribirNombre('Ana María')
           ..escribirNacimiento(DateTime(1995, 4, 12))
+          // Sin categoría el alta no avanza desde que T073 añadió ese paso,
+          // y el bucle de abajo no terminaría: `avanzar` no hace nada
+          // mientras el paso no esté listo.
+          ..elegirCategoria(Categoria.precompetitivo)
           ..aceptarTerminos(aceptados: true);
 
     while (!estado.esElUltimo) {
+      final antes = estado.numeroDePaso;
       estado.avanzar();
+      // **Y si aun así no avanza, se para.** Un bucle que no termina en una
+      // prueba no falla: cuelga la suite entera, y cuesta mucho más
+      // averiguar por qué.
+      if (estado.numeroDePaso == antes) {
+        fail(
+          'El alta se quedó atascada en ${estado.pasoActual.titulo}: ese paso no está listo y nadie lo rellenó aquí',
+        );
+      }
     }
     await tester.pump();
 
@@ -294,6 +308,7 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   Future<PerfilCorregido> corregirPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
   }) async => PerfilCorregido(nombre: nombre, esMenor: false);
 
@@ -309,6 +324,7 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   }) async => const PerfilGuardado(esMenor: false, nadadorId: 'n1');

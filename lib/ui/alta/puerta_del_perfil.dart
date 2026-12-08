@@ -17,6 +17,7 @@ import 'package:natacion_app/datos/local/almacen_local.dart';
 import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
 import 'package:natacion_app/dominio/cuentas/perfil.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/pantalla_alta.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
@@ -183,7 +184,7 @@ class _Bienvenida extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
+      body: MargenSeguro(
         child: Padding(
           padding: const EdgeInsets.all(Espaciado.amplio),
           child: Column(

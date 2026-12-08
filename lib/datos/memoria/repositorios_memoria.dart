@@ -179,6 +179,23 @@ class RepositorioPlanesMemoria implements RepositorioPlanes {
   }
 
   @override
+  Future<void> borrar(String id) async {
+    final plan = _planes[id];
+    if (plan == null) throw FalloDeDatos('No existe el plan $id');
+    if (!plan.sePuedeBorrar) throw FalloDeDatos(noSeBorra(plan));
+
+    // Las sesiones antes del plan, **como en Firestore**: allí no hay cascada,
+    // y un doble que las dejara vivas probaría un caso que no existe.
+    for (final sesion in await _sesiones.obtenerDePlan(id)) {
+      final sesionId = sesion.id;
+      if (sesionId != null) await _sesiones.eliminar(id, sesionId);
+    }
+
+    _planes.remove(id);
+    _auditorias.remove(id);
+  }
+
+  @override
   Future<Map<String, dynamic>> exportar(String id) async {
     final plan = _planes[id];
     if (plan == null) throw FalloDeDatos('No existe el plan $id');

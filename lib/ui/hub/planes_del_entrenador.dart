@@ -37,6 +37,7 @@ class PlanesDelEntrenador extends StatefulWidget {
     this.alVerSuMacrociclo,
     this.quienTieneMacrociclo = const {},
     this.alSacarDeLaComunidad,
+    this.alBorrarElPlan,
   });
 
   final List<Plan> planes;
@@ -73,6 +74,14 @@ class PlanesDelEntrenador extends StatefulWidget {
   /// entonces la ficha no ofrece el control: uno deshabilitado como señuelo
   /// está prohibido desde la feature 007 (H12).
   final Future<void> Function(Nadador)? alSacarDeLaComunidad;
+
+  /// Borrar un plan en borrador (hallazgo 2 de la PWA).
+  ///
+  /// **A qué planes se les ofrece lo dice `Plan.sePuedeBorrar`** y no esta
+  /// pantalla: un borrador que no sea mesociclo de un macrociclo. Nulo donde
+  /// no haya dónde borrar, y entonces la fila no lleva el control en lugar de
+  /// llevarlo apagado (H12).
+  final Future<void> Function(Plan)? alBorrarElPlan;
 
   @override
   State<PlanesDelEntrenador> createState() => _PlanesDelEntrenadorState();
@@ -167,6 +176,7 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 alFiltrar: (id) => setState(() => _nadadorFiltrado = id),
                 queMirar: widget.idsQueMirar == null ? null : widget.queMirar,
                 alQuitarElFiltro: widget.alQuitarElFiltro,
+                alBorrarElPlan: widget.alBorrarElPlan,
               ),
               PantallaPerfiles(
                 repositorio: widget.nadadores,
@@ -196,6 +206,7 @@ class _ListaDePlanes extends StatelessWidget {
     required this.alFiltrar,
     this.queMirar,
     this.alQuitarElFiltro,
+    this.alBorrarElPlan,
   });
 
   final List<Plan> planes;
@@ -211,6 +222,7 @@ class _ListaDePlanes extends StatelessWidget {
   /// El grupo que se vino a mirar desde la portada, si vino alguno.
   final QueMirar? queMirar;
   final VoidCallback? alQuitarElFiltro;
+  final Future<void> Function(Plan)? alBorrarElPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -278,6 +290,7 @@ class _ListaDePlanes extends StatelessWidget {
                   if (a.planId == plan.id) a.nadadorId,
               ],
               alEntregar: alEntregar,
+              alBorrarElPlan: alBorrarElPlan,
             ),
             const SizedBox(height: Espaciado.normal),
           ],
@@ -293,6 +306,7 @@ class _FilaDePlan extends StatelessWidget {
     required this.nadadores,
     required this.yaAsignados,
     required this.alEntregar,
+    this.alBorrarElPlan,
   });
 
   final Plan plan;
@@ -300,6 +314,42 @@ class _FilaDePlan extends StatelessWidget {
   final List<Nadador> nadadores;
   final List<String> yaAsignados;
   final Future<void> Function(Plan, List<String>) alEntregar;
+  final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Pregunta antes, y dice que no hay vuelta.
+  ///
+  /// **Un borrado no se hace a un toque.** Es la única acción de esta pantalla
+  /// que destruye algo, y el plan lleva sus sesiones dentro: un toque mal dado
+  /// en una lista de veinte filas no puede deshacerse.
+  Future<void> _preguntarYBorrar(BuildContext context) async {
+    final borrar = alBorrarElPlan;
+    if (borrar == null) return;
+
+    final seguro = await showDialog<bool>(
+      context: context,
+      builder: (contexto) => AlertDialog(
+        key: const Key('confirmar-borrar-plan'),
+        title: const Text('¿Borrar este plan?'),
+        content: Text(
+          'Se borra «${plan.nombre}» con sus sesiones. No se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('no-borrar-el-plan'),
+            onPressed: () => Navigator.of(contexto).pop(false),
+            child: const Text('Dejarlo'),
+          ),
+          TextButton(
+            key: const Key('si-borrar-el-plan'),
+            onPressed: () => Navigator.of(contexto).pop(true),
+            child: const Text('Borrarlo'),
+          ),
+        ],
+      ),
+    );
+
+    if (seguro ?? false) await borrar(plan);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -346,6 +396,16 @@ class _FilaDePlan extends StatelessWidget {
           ),
           const SizedBox(width: Espaciado.corto),
           EtiquetaDeEstado(estado: plan.estado),
+          // **Solo donde el dominio lo permite.** Un borrador suyo y de nadie
+          // más; un plan firmado, entregado o de un macrociclo no lleva el
+          // control, en lugar de llevarlo apagado (H12).
+          if (plan.sePuedeBorrar && alBorrarElPlan != null)
+            IconButton(
+              key: Key('borrar-plan-${plan.id}'),
+              tooltip: 'Borrar este plan',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => _preguntarYBorrar(context),
+            ),
         ],
       ),
     );

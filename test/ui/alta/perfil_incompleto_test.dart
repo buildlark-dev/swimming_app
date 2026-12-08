@@ -15,8 +15,11 @@ import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
 import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/dominio/cuentas/perfil.dart';
+import 'package:natacion_app/ui/alta/estado_alta.dart';
+import 'package:natacion_app/ui/alta/pantalla_alta.dart';
 import 'package:natacion_app/ui/alta/puerta_del_perfil.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   final hoy = DateTime(2026, 10, 21);
@@ -114,11 +117,21 @@ void main() {
       );
       await tester.pump();
 
+      // **Lo que se mide es que el paso del acudiente no esté**, no cuántos
+      // pasos hay: el total cambia cada vez que el alta gana uno, y cuando
+      // T073 añadió el de la categoría esta prueba se rompió sin que lo que
+      // vigila hubiera cambiado.
+      final estado = Provider.of<EstadoAlta>(
+        tester.element(find.byType(PantallaAlta)),
+        listen: false,
+      );
+
       expect(
-        find.text('Paso 1 de 4'),
-        findsOneWidget,
+        estado.pasos,
+        isNot(contains(PasoDelAlta.acudiente)),
         reason: 'Todavía no sabe que es menor',
       );
+      expect(find.text('Paso 1 de ${estado.totalDePasos}'), findsOneWidget);
     });
   });
 
@@ -209,6 +222,7 @@ class _Servidor implements OperacionesDelServidor {
   Future<PerfilCorregido> corregirPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
   }) async => PerfilCorregido(nombre: nombre, esMenor: false);
 
@@ -229,6 +243,7 @@ class _Servidor implements OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   }) async => PerfilGuardado(esMenor: esMenor, nadadorId: 'n1');

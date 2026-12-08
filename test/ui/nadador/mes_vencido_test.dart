@@ -62,6 +62,7 @@ void main() {
       versionMetodologia: '3.6.0',
     );
     estado.abrirComo(ella);
+    conSusDias(estado);
 
     expect(await estado.elegirElMes(lasTres()[0]), isA<YaEsTuyo>());
     ahora = hoy;
@@ -235,6 +236,7 @@ void main() {
         versionMetodologia: '3.6.0',
       );
       estado.abrirComo(ella);
+      conSusDias(estado);
       expect(await estado.elegirElMes(lasTres()[0]), isA<YaEsTuyo>());
 
       ahora = hoy;
@@ -323,6 +325,7 @@ void main() {
         versionMetodologia: '3.6.0',
       );
       estado.abrirComo(ella);
+      conSusDias(estado);
       await estado.elegirElMes(lasTres()[0]);
 
       final comoSeGuardo = '${repo.guardados['n-ana']!.empieza}';

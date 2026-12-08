@@ -13,6 +13,7 @@
  */
 
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { LAS_CATEGORIAS } from './demostracion';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
 const COL_USUARIOS = 'usuarios';
@@ -27,6 +28,7 @@ const MAYORIA_DE_EDAD = 18;
 type Perfil = {
   nombre?: string;
   fechaNacimiento?: string;
+  categoria?: string | null;
   pais?: string | null;
   versionDeTerminos?: string;
 };
@@ -58,7 +60,8 @@ export const guardarPerfil = onCall(async (peticion) => {
     throw new HttpsError('unauthenticated', 'Hay que haber entrado.');
   }
 
-  const { nombre, fechaNacimiento, pais, versionDeTerminos } = (peticion.data ??
+  const { nombre, fechaNacimiento, categoria, pais, versionDeTerminos } =
+    (peticion.data ??
     {}) as Perfil;
 
   const limpio = (nombre ?? '').trim();
@@ -97,6 +100,18 @@ export const guardarPerfil = onCall(async (peticion) => {
     throw new HttpsError('invalid-argument', 'Ese país no se entiende.');
   }
 
+  // **The category is hers to state, and the server checks it is one of the
+  // five.** T073 found that nothing in the app ever wrote one: sign-up did
+  // not ask, accepting a swimmer writes only her membership, and the comment
+  // below promised the coach would decide it on a path nobody built. Without
+  // it the swimmer screen sits on "Buscando qué te podemos ofrecer" for ever.
+  //
+  // Null stays legitimate: a coach has none, and neither does an account
+  // made before this. What is rejected is a value that is not a category.
+  if (categoria != null && !(categoria in LAS_CATEGORIAS)) {
+    throw new HttpsError('invalid-argument', 'Esa categoría no existe.');
+  }
+
   const esMenor = edadA(nacimiento, ahora) < MAYORIA_DE_EDAD;
 
   // **Signing up creates the swimmer too.**
@@ -107,9 +122,12 @@ export const guardarPerfil = onCall(async (peticion) => {
   // mechanism is keyed by nadadorId. Without one, the request was rejected and
   // no email was ever sent.
   //
-  // So whoever signs up is a swimmer from that moment. What the coach still
-  // decides is their category and target stroke, which `Nadador.faltas`
-  // already models as an incomplete profile.
+  // So whoever signs up is a swimmer from that moment, **with the category
+  // she states**. This comment used to say the coach would still decide it;
+  // T073 found that no path to do so was ever built, and that without a
+  // category nothing can be offered to her at all. What the coach still
+  // decides is her target stroke and test, which `Nadador.faltas` models as
+  // an incomplete profile — and her category too, once he accepts her.
   //
   // The id is the account's uid: one person, one id, and the consent key is
   // stable without an extra lookup.
@@ -132,7 +150,14 @@ export const guardarPerfil = onCall(async (peticion) => {
       .collection(COL_NADADORES)
       .doc(nadadorId!)
       // Merge, so re-running sign-up never wipes the category a coach set.
-      .set({ nombre: limpio, fechaNacimiento }, { merge: true });
+      .set(
+        {
+          nombre: limpio,
+          fechaNacimiento,
+          ...(categoria ? { categoria } : {}),
+        },
+        { merge: true },
+      );
   }
 
   await usuario.set(

@@ -148,10 +148,7 @@ void main() {
     testWidgets('y sin nombre tampoco la esconde', (tester) async {
       // Una solicitud sin nombre legible sigue siendo una decisión que él
       // tiene que poder tomar. Esconderla la dejaría esperando para siempre.
-      await montar(
-        tester,
-        solicitudes: [pedida('n-desconocida', nombre: '')],
-      );
+      await montar(tester, solicitudes: [pedida('n-desconocida', nombre: '')]);
 
       expect(find.byKey(const Key('ingreso-n-desconocida')), findsOneWidget);
       expect(find.text('Alguien sin nombre'), findsOneWidget);
@@ -221,7 +218,10 @@ void main() {
       // lista que no se pudo leer no es una lista vacía.
       await montar(tester, solicitudes: const [], falla: true);
 
-      expect(find.byKey(const Key('ingresos-no-se-pudieron-leer')), findsOneWidget);
+      expect(
+        find.byKey(const Key('ingresos-no-se-pudieron-leer')),
+        findsOneWidget,
+      );
     });
   });
 }
@@ -273,7 +273,6 @@ class _SinPeticiones implements RepositorioPeticiones {
 
   @override
   Future<void> marcarEnRevision(String nadadorId) async {}
-
 }
 
 class _SinMolestias implements LectorDeMolestias {

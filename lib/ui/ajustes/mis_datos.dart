@@ -10,6 +10,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
 import 'package:natacion_app/dominio/cuentas/perfil.dart';
+import 'package:natacion_app/ui/alta/paso_pais.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/campo.dart';
@@ -100,7 +101,15 @@ class _MisDatosState extends State<MisDatos> {
               etiqueta: 'Fecha de nacimiento',
               valor: _comoFecha(widget.perfil.fechaNacimiento),
             ),
-            _Dato(etiqueta: 'País', valor: widget.perfil.pais ?? 'No consta'),
+            // Con su nombre, no con su código: «CO» no se lo dice a nadie, y
+            // la lista con la que se eligió en el alta ya lo traduce.
+            _Dato(
+              etiqueta: 'País',
+              valor: switch (widget.perfil.pais) {
+                final String codigo => paisesConocidos[codigo] ?? codigo,
+                null => 'No consta',
+              },
+            ),
             const SizedBox(height: Espaciado.normal),
             if (widget.operaciones == null)
               const Aviso(

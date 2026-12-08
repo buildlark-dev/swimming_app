@@ -25,6 +25,7 @@ void main() {
     bool conRetirar = true,
     bool conPedir = true,
     bool falla = false,
+    bool yaTienePlan = false,
   }) async {
     var retiradas = 0;
 
@@ -33,6 +34,7 @@ void main() {
         home: Scaffold(
           body: MiPertenencia(
             dondeEsta: donde,
+            yaTienePlan: yaTienePlan,
             nombreDeLaComunidad: nombre,
             alSalir: () async {},
             alPedirEntrar: conPedir ? () {} : null,
@@ -74,7 +76,10 @@ void main() {
       await montar(tester, donde: const Esperando('e-uno'), nombre: null);
 
       expect(find.byKey(const Key('mi-solicitud')), findsOneWidget);
-      expect(find.textContaining('todavía no te han contestado'), findsOneWidget);
+      expect(
+        find.textContaining('todavía no te han contestado'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('y la retira', (tester) async {
@@ -101,11 +106,7 @@ void main() {
 
     testWidgets('sin a quién pedírselo, no hay botón', (tester) async {
       // H12: un control que no termina lo que empieza es peor que no tenerlo.
-      await montar(
-        tester,
-        donde: const Esperando('e-uno'),
-        conRetirar: false,
-      );
+      await montar(tester, donde: const Esperando('e-uno'), conRetirar: false);
 
       expect(find.byKey(const Key('mi-solicitud')), findsOneWidget);
       expect(find.byKey(const Key('retirar-solicitud')), findsNothing);
@@ -161,6 +162,47 @@ void main() {
       expect(find.byKey(const Key('mi-pertenencia')), findsNothing);
       expect(find.byKey(const Key('mi-solicitud')), findsNothing);
       expect(find.byKey(const Key('pedir-entrar')), findsNothing);
+    });
+  });
+
+  group('y no le dice que no tiene plan cuando lo tiene', () {
+    // **Lo encontró el recorrido en el Pixel 7.**
+    //
+    // Esta tarjeta le decía «para recibir un plan tienes que pedir entrar en su
+    // comunidad» a una nadadora que estaba entrenando su mes de prueba, con una
+    // sesión ya hecha. Es la frase que la feature 013 existe para quitar, viva
+    // en la pantalla que la 013 no tocó: se cablearon las tres de la nadadora
+    // más la portada, y Ajustes tenía su propia copia.
+    //
+    // Lo que no cambia es la primera mitad —no estar con ningún entrenador
+    // sigue siendo verdad— ni el camino para pedir entrar.
+
+    testWidgets('con su mes de prueba, la frase es otra', (tester) async {
+      await montar(tester, donde: const NoHaPedido(), yaTienePlan: true);
+
+      expect(
+        find.textContaining('Para recibir un plan tienes que pedir entrar'),
+        findsNothing,
+        reason: 'ya tiene uno delante',
+      );
+      expect(find.textContaining('mes de prueba'), findsOneWidget);
+      expect(
+        find.byKey(const Key('pedir-entrar')),
+        findsOneWidget,
+        reason: 'pedir entrar sigue siendo lo que puede hacer',
+      );
+    });
+
+    testWidgets('CONTROL: sin plan, la frase de siempre', (tester) async {
+      // Sin este control, lo de arriba pasaría contra una tarjeta que nunca
+      // dice la frase original.
+      await montar(tester, donde: const NoHaPedido());
+
+      expect(
+        find.textContaining('Para recibir un plan tienes que pedir entrar'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('mes de prueba'), findsNothing);
     });
   });
 }

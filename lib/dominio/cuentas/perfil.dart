@@ -11,6 +11,7 @@
 /// Contrato: `specs/006-alta-de-cuenta/contracts/alta_de_cuenta.md`.
 library;
 
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/cuentas/edad.dart';
 
 /// Lo que alguien aceptó, y cuándo.
@@ -51,6 +52,7 @@ class Perfil {
   const Perfil({
     this.nombre = '',
     this.fechaNacimiento,
+    this.categoria,
     this.pais,
     this.terminos,
     this.correoDelAcudiente,
@@ -63,6 +65,19 @@ class Perfil {
   /// **Solo** para saber si es menor de 18 (FR-010). Nada más la lee, y una
   /// prueba de frontera lo vigila.
   final DateTime? fechaNacimiento;
+
+  /// Con qué nivel entra, elegido por ella.
+  ///
+  /// **El recorrido del quickstart de la 013 (T073) encontró que nadie se la
+  /// ponía nunca.** El alta no la preguntaba, aceptar a una nadadora escribe
+  /// solo su pertenencia, y `perfil.ts` tenía escrito que «lo que el
+  /// entrenador aún decide es su categoría» sobre un camino que no existía.
+  /// Sin ella, la pantalla de la nadadora se quedaba en «Buscando qué te
+  /// podemos ofrecer» para siempre.
+  ///
+  /// **Nula sigue siendo un valor legítimo**, igual que el país: una cuenta
+  /// de antes de esto no la tiene, y una de entrenador tampoco.
+  final Categoria? categoria;
 
   /// Para que el club sepa de dónde viene cada nadador, y para nada más
   /// (FR-007). **Nulo es un valor legítimo**: decirlo es opcional.
@@ -138,12 +153,14 @@ class Perfil {
   Perfil copiarCon({
     String? nombre,
     DateTime? fechaNacimiento,
+    Categoria? categoria,
     String? pais,
     AceptacionDeTerminos? terminos,
     String? correoDelAcudiente,
   }) => Perfil(
     nombre: nombre ?? this.nombre,
     fechaNacimiento: fechaNacimiento ?? this.fechaNacimiento,
+    categoria: categoria ?? this.categoria,
     pais: pais ?? this.pais,
     terminos: terminos ?? this.terminos,
     correoDelAcudiente: correoDelAcudiente ?? this.correoDelAcudiente,

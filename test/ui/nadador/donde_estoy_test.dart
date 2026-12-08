@@ -53,12 +53,12 @@ void main() {
   );
 
   Sincronizador quieto() => Sincronizador(
-        registros: RegistrosDeMentiraLocales(),
-        bandeja: BandejaDeMentira(),
-        red: RedDeMentira(),
-        transporte: TransporteMudo(),
-        despertador: const DespertadorQuieto(),
-      );
+    registros: RegistrosDeMentiraLocales(),
+    bandeja: BandejaDeMentira(),
+    red: RedDeMentira(),
+    transporte: TransporteMudo(),
+    despertador: const DespertadorQuieto(),
+  );
 
   EstadoNadador estadoCon(DondeEsta donde) {
     final estado = EstadoNadador(sincronizador: quieto());
@@ -121,10 +121,7 @@ void main() {
     testWidgets('en Mi progreso', (tester) async {
       await montarProgreso(tester, estadoCon(const NoHaPedido()));
 
-      expect(
-        find.textContaining('Esperando que el entrenador'),
-        findsNothing,
-      );
+      expect(find.textContaining('Esperando que el entrenador'), findsNothing);
       // Y se le dice lo que sí puede hacer, que es pedir entrar.
       expect(find.byKey(const Key('todavia-no-pediste')), findsOneWidget);
     });
@@ -181,7 +178,10 @@ void main() {
     testWidgets('sin que ella toque nada', (tester) async {
       final estado = estadoCon(const Esperando('e-uno'));
       await montarProgreso(tester, estado);
-      expect(find.textContaining('Esperando que el entrenador'), findsOneWidget);
+      expect(
+        find.textContaining('Esperando que el entrenador'),
+        findsOneWidget,
+      );
 
       // El entrenador acepta; la siguiente lectura lo trae.
       estado.anotarDondeEsta(
@@ -209,11 +209,11 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-        home: ChangeNotifierProvider<EstadoNadador>.value(
-          value: estado,
-          child: const PantallaMiProgreso(),
+          home: ChangeNotifierProvider<EstadoNadador>.value(
+            value: estado,
+            child: const PantallaMiProgreso(),
+          ),
         ),
-      ),
       );
       await tester.pump();
 
@@ -228,7 +228,11 @@ void main() {
       // es la que se cae, y el motivo está escrito arriba y en research D6.
       const lecturas = <Type>{Cargando, Hay, NoHay, NoSePudo};
       expect(lecturas.contains(Esperando), isFalse);
-      expect(lecturas.length, 4, reason: 'Lectura tiene cuatro casos, no cinco');
+      expect(
+        lecturas.length,
+        4,
+        reason: 'Lectura tiene cuatro casos, no cinco',
+      );
     });
 
     test('y dónde está ella tiene sus propios cuatro', () {
@@ -236,7 +240,7 @@ void main() {
       expect(donde.length, 4);
     });
   });
-group('FR-026 — si la sacaron, se le dice', () {
+  group('FR-026 — si la sacaron, se le dice', () {
     testWidgets('y no «todavía no te has unido a ningún entrenador»', (
       tester,
     ) async {

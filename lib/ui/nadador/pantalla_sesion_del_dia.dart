@@ -9,17 +9,16 @@ import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
+import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
-import 'package:natacion_app/dominio/notacion/renderizador.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
+import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
 import 'package:natacion_app/ui/nadador/formulario_registro.dart';
-import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
-import 'package:natacion_app/ui/tema/tipografia.dart';
 import 'package:provider/provider.dart';
 
 class PantallaSesionDelDia extends StatelessWidget {
@@ -120,15 +119,46 @@ class _Hoy extends StatelessWidget {
   }
 }
 
-class _Sesion extends StatelessWidget {
+/// La sesión de hoy, y lo que viene después de contestarla.
+///
+/// **Hallazgo 8 del recorrido de la PWA.** Marcar la sesión dejaba la pantalla
+/// exactamente igual: el formulario entero otra vez, con su botón «Marcar como
+/// realizada», y ninguna señal de haber avanzado más que un chip pequeño
+/// arriba. Lo que ella necesita después de marcar es saber que quedó y cuándo
+/// es la siguiente.
+///
+/// Así que una vez contestada:
+///
+/// - el formulario se va y en su sitio queda **lo que contestó**, con un botón
+///   para cambiarlo. Quitarlo del todo le quitaría el RPE y las observaciones
+///   que todavía puede querer anotar al salir del agua;
+/// - debajo aparece **la siguiente sesión, en texto y nada más**. No se marca
+///   desde aquí, y no es un olvido: `puedeMarcarse` niega una sesión cuyo día
+///   no ha llegado, y ofrecer un control que el dominio va a rechazar es el
+///   señuelo que la feature 007 prohibió (H12). Se le dice cuándo podrá.
+///
+/// Las partes de la sesión **siguen a la vista**. Lo que se le ofrece cambia;
+/// lo que nadó no se le esconde por haberlo marcado.
+class _Sesion extends StatefulWidget {
   const _Sesion({required this.sesion, required this.estado});
 
   final Sesion sesion;
   final EstadoNadador estado;
 
   @override
+  State<_Sesion> createState() => _SesionState();
+}
+
+class _SesionState extends State<_Sesion> {
+  /// Si pidió volver al formulario para cambiar lo que anotó.
+  bool _cambiando = false;
+
+  @override
   Widget build(BuildContext context) {
+    final estado = widget.estado;
+    final sesion = widget.sesion;
     final registro = estado.registroDe(sesion.id);
+    final yaContesto = registro != null && !_cambiando;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -155,11 +185,30 @@ class _Sesion extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(sesion.objetivoFisiologico),
-                if (registro?.realizada ?? false) ...[
+                // **Las dos respuestas se leen distintas.** «No pude hacerla»
+                // también es una respuesta que ella escribió (escenario R3), y
+                // antes no se veía en ninguna parte: la pantalla solo contaba
+                // el caso de haberla hecho, así que decir que no la hizo
+                // dejaba la pantalla idéntica a no haber contestado.
+                if (registro != null) ...[
                   const SizedBox(height: 8),
-                  const Chip(
-                    avatar: Icon(Icons.check_circle_outline, size: 18),
-                    label: Text('Ya la marcaste como realizada'),
+                  Chip(
+                    key: Key(
+                      registro.realizada
+                          ? 'ya-la-marcaste'
+                          : 'dijiste-que-no-pudiste',
+                    ),
+                    avatar: Icon(
+                      registro.realizada
+                          ? Icons.check_circle_outline
+                          : Icons.cancel_outlined,
+                      size: Espaciado.iconoEnLinea,
+                    ),
+                    label: Text(
+                      registro.realizada
+                          ? 'Ya la marcaste como realizada'
+                          : 'Dijiste que no pudiste hacerla',
+                    ),
                   ),
                 ],
               ],
@@ -167,53 +216,134 @@ class _Sesion extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        for (final tipo in TipoParte.values) _Parte(sesion: sesion, tipo: tipo),
+        for (final tipo in TipoParte.values)
+          ParteDeSesion(sesion: sesion, tipo: tipo),
         const SizedBox(height: 12),
-        FormularioRegistro(sesion: sesion, estado: estado),
+
+        if (yaContesto)
+          _LoQueAnoto(
+            registro: registro,
+            alCambiar: () => setState(() => _cambiando = true),
+          )
+        else
+          FormularioRegistro(sesion: sesion, estado: estado),
+
+        if (yaContesto) ...[
+          const SizedBox(height: 12),
+          _LaQueViene(estado: estado),
+        ],
       ],
     );
   }
 }
 
-class _Parte extends StatelessWidget {
-  const _Parte({required this.sesion, required this.tipo});
+/// Lo que anotó, en lectura, y la puerta de vuelta al formulario.
+class _LoQueAnoto extends StatelessWidget {
+  const _LoQueAnoto({required this.registro, required this.alCambiar});
 
-  final Sesion sesion;
-  final TipoParte tipo;
+  final RegistroDeSesion registro;
+  final VoidCallback alCambiar;
 
   @override
   Widget build(BuildContext context) {
-    final parte = sesion.parteDe(tipo);
-    if (parte.series.isEmpty) return const SizedBox.shrink();
-
-    // Se reutiliza el renderizador de la feature 002: las series se muestran
-    // con la notación del entrenador y los nombres exactos de la Biblioteca,
-    // sin abreviar, reescribir ni corregir (FR-004).
-    const renderizador = Renderizador();
+    final textos = Theme.of(context).textTheme;
+    final esquema = Theme.of(context).colorScheme;
+    final observaciones = registro.observaciones.trim();
 
     return Card(
+      key: const Key('lo-que-anote'),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // `Wrap` y no `Row`: si el nombre de la parte y los metros no caben
-            // en una línea, los metros bajan a la siguiente en lugar de
-            // salirse.
-            CabeceraSeccion(
-              titulo: tipo.nombre,
-              cifra: '${parte.metros} m',
-              estilo: Theme.of(context).textTheme.titleSmall,
+            Text('Lo que anotaste', style: textos.titleMedium),
+            const SizedBox(height: Espaciado.minimo),
+            Text(
+              registro.rpePercibido == null
+                  // **No se rellena con un cero.** Dejar el RPE sin contestar
+                  // es válido (FR-010), y un cero sería una respuesta que ella
+                  // no dio.
+                  ? 'No anotaste el esfuerzo percibido.'
+                  : 'Esfuerzo percibido: ${registro.rpePercibido} de 10.',
+              style: textos.bodyMedium,
             ),
-            const Divider(),
-            // Cifras de ancho fijo (FR-008). `4x100 / 1'40"` es una
-            // **instrucción**: si las columnas bailan de línea a línea, se lee
-            // mal, y leer mal una cifra cambia lo que el nadador hace en el
-            // agua. Es el sitio de la app donde esto más importa.
-            SelectableText(
-              renderizador.series(parte.series),
-              style: Tipografia.notacion(
-                Theme.of(context).textTheme.bodyLarge ?? const TextStyle(),
+            if (observaciones.isNotEmpty) ...[
+              const SizedBox(height: Espaciado.corto),
+              Text(observaciones, style: textos.bodySmall),
+            ],
+            if (registro.tieneMolestia) ...[
+              const SizedBox(height: Espaciado.corto),
+              Text(
+                key: const Key('la-molestia-que-conte'),
+                'Contaste una molestia: ${registro.molestia!.descripcion}',
+                style: textos.bodySmall?.copyWith(
+                  color: esquema.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: Espaciado.corto),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('cambiar-lo-que-anote'),
+                onPressed: alCambiar,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Cambiar lo que anoté'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// La siguiente sesión, en texto. **Sin nada que pulsar** (hallazgo 8).
+class _LaQueViene extends StatelessWidget {
+  const _LaQueViene({required this.estado});
+
+  final EstadoNadador estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final esquema = Theme.of(context).colorScheme;
+    final siguiente = estado.laQueViene;
+
+    if (siguiente == null) {
+      return Text(
+        key: const Key('no-queda-ninguna-mas'),
+        'No te queda ninguna sesión más en este plan.',
+        style: textos.bodyMedium,
+      );
+    }
+
+    final cuando = siguiente.fecha!;
+    final dia = cuando.day.toString().padLeft(2, '0');
+    final mes = cuando.month.toString().padLeft(2, '0');
+
+    return Card(
+      key: const Key('la-que-viene'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Tu próxima sesión', style: textos.titleSmall),
+            const SizedBox(height: Espaciado.minimo),
+            Text(
+              '$dia/$mes: ${siguiente.objetivoTecnico} · '
+              '${siguiente.metros} m',
+              style: textos.bodyMedium,
+            ),
+            const SizedBox(height: Espaciado.minimo),
+            // Que no se pueda marcar hoy se dice, en lugar de dejarle un
+            // control apagado delante.
+            Text(
+              'La podrás marcar el $dia/$mes.',
+              style: textos.bodySmall?.copyWith(
+                color: esquema.onSurfaceVariant,
               ),
             ),
           ],

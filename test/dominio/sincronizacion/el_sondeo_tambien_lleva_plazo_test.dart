@@ -47,13 +47,15 @@ void main() {
     await sincronizador.guardar(unRegistro());
 
     // **El cerrojo**: sin plazo, esto no vuelve nunca y la suite se para.
-    await reloj.avanzar(const Duration(minutes: 5)).timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => fail(
-        'algo esperó al servidor sin fin: el despertar deshizo el plazo que '
-        'la feature 010 puso, y volvemos al botón girando para siempre',
-      ),
-    );
+    await reloj
+        .avanzar(const Duration(minutes: 5))
+        .timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => fail(
+            'algo esperó al servidor sin fin: el despertar deshizo el plazo que '
+            'la feature 010 puso, y volvemos al botón girando para siempre',
+          ),
+        );
 
     expect(await sincronizador.hayPendientes(), isTrue);
   });

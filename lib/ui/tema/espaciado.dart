@@ -42,6 +42,13 @@ abstract final class Espaciado {
   /// Altura mínima de un campo de formulario.
   static const double alturaCampoMinima = 52;
 
+  /// Lo que se ve del borde cuando una fila sigue más allá de la pantalla.
+  ///
+  /// Lo usa `BarraDesplazable`. Es ancho suficiente para que el degradado se
+  /// lea como «hay más» y estrecho para no tapar una etiqueta entera: a 24,
+  /// de «Demostración» se ven las diez primeras letras.
+  static const double bordeQueSigue = 24;
+
   // --- Iconos ----------------------------------------------------------
   //
   // Tres tamaños y no doce. Están aquí y no en los componentes porque son

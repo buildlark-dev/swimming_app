@@ -14,6 +14,7 @@ import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/ui/componentes/campo.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:natacion_app/ui/generacion/panel_impedimentos.dart';
 
 class PantallaPeticion extends StatefulWidget {
@@ -120,7 +121,13 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
         label: const Text('Generar la semana'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        // **Sitio abajo para que el último campo salga de debajo del botón.**
+        //
+        // Un `FloatingActionButton.extended` no empuja nada: flota sobre el
+        // `body`. Con el relleno igual por los cuatro lados, «Generar la
+        // semana» tapaba parte de «Longitud de piscina», el último campo de la
+        // lista. Los 96 px son los 56 del botón más sus 16 de margen y aire.
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           PanelImpedimentos(impedimentos: _impedimentos),
           if (_impedimentos.isNotEmpty) const SizedBox(height: 16),
@@ -277,9 +284,16 @@ class _Bloque extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          // **Separados, o se pisan las etiquetas.**
+          //
+          // Un campo con borde dibuja su etiqueta **sobre su propio borde
+          // superior**. Pegados uno a otro, esa etiqueta cae justo encima del
+          // borde inferior del de arriba, y lo que se ve es «Estilo objetivo»
+          // tachado. El recorrido en el Pixel 7 lo encontró en tres campos de
+          // la pantalla que más usa el entrenador.
+          spacing: Espaciado.normal,
           children: [
             Text(titulo, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
             ...children,
           ],
         ),

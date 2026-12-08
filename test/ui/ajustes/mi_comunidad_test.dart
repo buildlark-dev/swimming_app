@@ -22,7 +22,10 @@ void main() {
 
   setUp(() => repo = _Comunidades());
 
-  Future<void> montar(WidgetTester tester, {String entrenador = 'e-uno'}) async {
+  Future<void> montar(
+    WidgetTester tester, {
+    String entrenador = 'e-uno',
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

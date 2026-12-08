@@ -23,6 +23,7 @@ import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/hub/destino.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/ui/componentes/barra_desplazable.dart';
 import 'package:natacion_app/ui/editor/estado_editor.dart';
 import 'package:natacion_app/ui/editor/pantalla_editor.dart';
 import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
@@ -101,6 +102,7 @@ class ContextoDelHub {
     required this.alGenerar,
     required this.alRevisarPlan,
     required this.alEntregar,
+    this.alBorrarElPlan,
     required this.uid,
     required this.repositorioPerfil,
     this.nadadorId,
@@ -200,6 +202,9 @@ class ContextoDelHub {
   final void Function(MicrocicloGenerado) alGenerar;
   final Future<void> Function() alRevisarPlan;
   final Future<void> Function(Plan, List<String>) alEntregar;
+
+  /// Borrar un plan en borrador (hallazgo 2 de la PWA).
+  final Future<void> Function(Plan)? alBorrarElPlan;
 
   /// Empezar un macrociclo para un nadador (feature 009).
   ///
@@ -321,6 +326,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       alVerSuMacrociclo: ctx.alVerSuMacrociclo,
       quienTieneMacrociclo: ctx.quienTieneMacrociclo,
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
+      alBorrarElPlan: ctx.alBorrarElPlan,
     ),
     // El `Análisis` del entrenador (feature 010). El destino llevaba desde la
     // 007 con un «todavía no» que nombraba a esta feature por su número.
@@ -413,6 +419,10 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       nombreDeMiComunidad: ctx.nombreDeMiComunidad,
       alRetirarSolicitud: ctx.alRetirarSolicitud,
       alPedirEntrar: ctx.alPedirEntrar,
+      // Lo que entrena, venga de su entrenador o de su mes de prueba. Sin
+      // esto, Ajustes le decía que necesitaba un entrenador «para recibir un
+      // plan» teniendo uno delante (recorrido del Pixel 7).
+      yaTienePlan: ctx.nadador.plan != null,
     ),
   };
 }
@@ -446,43 +456,44 @@ class _GenerarDelEntrenadorState extends State<_GenerarDelEntrenador> {
             horizontal: Espaciado.amplio,
             vertical: Espaciado.corto,
           ),
-          // **Se desplaza en horizontal, y es la misma decisión que tomó la
-          // barra de destinos a 320 px**: lo que cede es la fila, no la
-          // palabra. Cuatro segmentos con etiqueta e icono piden 169 px solo
-          // para «Demostración», y sin esto el texto se comprime a 18 px en un
-          // teléfono de 320 —medido en `el_cuarto_segmento_cabe_test.dart`—.
-          // Los tres que ya estaban también se comprimían; esto lo arregla
-          // para los cuatro.
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          // **Sin iconos, y entonces caben.**
+          //
+          // Esto se desplazaba en horizontal porque «Demostración» pedía 169
+          // px —medido en `el_cuarto_segmento_cabe_test.dart`—. **Esos 169 px
+          // eran de la fuente de las pruebas**, la misma trampa que escondía
+          // las etiquetas de la barra del HUB: bajo `flutter test` cada
+          // carácter es un cuadrado del tamaño de la letra. Con la fuente de
+          // verdad «Demostración» ocupa 78,5 px.
+          //
+          // Las cuentas reales, a 14 px: con icono los cuatro piden 435 px y
+          // en un Pixel 7 hay 380, así que no cabían y por eso se cortaban.
+          // **Sin icono piden 331 y sí caben.** Y los iconos no hacían falta:
+          // «Generador», «Editor», «Solicitudes» y «Demostración» se explican
+          // solos.
+          //
+          // **Y aun así no caben, y por eso la barra lo dice.** El recorrido
+          // del quickstart de la 013 (T073) volvió a encontrar «Demostración»
+          // cortada en el Pixel 7 con los iconos ya quitados: esos 331 px son
+          // del texto, y `SegmentedButton` añade su propio relleno y un ancho
+          // mínimo por segmento que la cuenta no tenía dentro. Medir el texto
+          // no basta cuando quien decide el ancho es el componente, que es la
+          // cuarta vez que este proyecto se equivoca midiendo así.
+          //
+          // `BarraDesplazable` no intenta que quepa: hace visible que hay
+          // más. Si cabe, no se ve nada.
+          child: BarraDesplazable(
             child: SegmentedButton<int>(
               segments: const [
-                ButtonSegment(
-                  value: 0,
-                  label: Text('Generador'),
-                  icon: Icon(Icons.auto_awesome_outlined),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  label: Text('Editor'),
-                  icon: Icon(Icons.edit_note_outlined),
-                ),
-                ButtonSegment(
-                  value: 2,
-                  label: Text('Solicitudes'),
-                  icon: Icon(Icons.inbox_outlined),
-                ),
+                ButtonSegment(value: 0, label: Text('Generador')),
+                ButtonSegment(value: 1, label: Text('Editor')),
+                ButtonSegment(value: 2, label: Text('Solicitudes')),
                 // El catálogo del mes de demostración (feature 013). **Aquí y no
                 // en un sexto destino**, por la misma razón que la cola de la
                 // 008 y las solicitudes de la 012: confirmar qué se puede
                 // generar es generación, y los cinco destinos del HUB —con el
                 // cerrojo de la 007 que mide si sus cinco etiquetas caben a 320
                 // px— no se mueven.
-                ButtonSegment(
-                  value: 3,
-                  label: Text('Demostración'),
-                  icon: Icon(Icons.card_giftcard_outlined),
-                ),
+                ButtonSegment(value: 3, label: Text('Demostración')),
               ],
               selected: {_cual},
               onSelectionChanged: (cual) => setState(() => _cual = cual.first),

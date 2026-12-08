@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/comunidad/comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/solicitud_de_ingreso.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/paso_comunidad.dart';
 import 'package:provider/provider.dart';
@@ -120,6 +121,7 @@ void main() {
     final estado = estadoCon()
       ..escribirNombre('Ana María Restrepo')
       ..escribirNacimiento(DateTime(2001, 5, 20))
+      ..elegirCategoria(Categoria.precompetitivo)
       ..escribirPais('CO')
       ..aceptarTerminos(aceptados: true);
 

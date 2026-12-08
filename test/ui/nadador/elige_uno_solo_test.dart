@@ -176,6 +176,7 @@ void main() {
         versionMetodologia: '3.6.0',
       );
       estado.abrirComo(ella);
+      conSusDias(estado);
 
       expect(await estado.elegirElMes(lasTres()[0]), isA<YaEsTuyo>());
 

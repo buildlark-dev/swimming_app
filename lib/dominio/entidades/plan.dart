@@ -177,6 +177,26 @@ class Plan {
   /// después no se traga un plan que ya se firmó solo.
   final String? macrocicloId;
 
+  /// Si este plan se puede borrar. **Dos condiciones, y las dos son del
+  /// dominio.**
+  ///
+  /// Hallazgo 2 del recorrido de la PWA: el generador deja borradores en `Ver
+  /// Plan` y no había por dónde quitarlos, así que la lista crecía con planes
+  /// que él no iba a firmar nunca.
+  ///
+  /// - **Solo un borrador.** Es lo que la regla de Firestore dice desde la
+  ///   feature 001 —`allow delete: if esEntrenador() &&
+  ///   !planExistenteEsInmutable()`— y el motivo es el principio IV: un plan
+  ///   aprobado lleva su firma y su instantánea de auditoría, y uno publicado
+  ///   es lo que alguien está entrenando ahora mismo.
+  /// - **Y no si es mesociclo de un macrociclo.** El macrociclo guarda los
+  ///   identificadores de sus mesociclos: borrar uno desde la lista de planes
+  ///   dejaría al macrociclo apuntando a un plan que no existe, y nada
+  ///   fallaría hasta que alguien lo abriera. Un mesociclo se quita desde su
+  ///   macrociclo, o con él.
+  bool get sePuedeBorrar =>
+      estado == EstadoPlan.borrador && macrocicloId == null;
+
   /// Su posición dentro del macrociclo. Nula cuando va por su cuenta.
   ///
   /// La posición vive aquí y el orden vive también en `Macrociclo.mesociclos`,

@@ -35,6 +35,24 @@ class AvisoSincronizacion extends StatelessWidget {
     //
     // El icono sí sigue siendo el de la nube tachada, que es lo que describe el
     // caso mejor que un visto (garantía V12).
+    // **Y lo que espera a una persona no espera a la red.**
+    //
+    // FR-017 pide esa frase al pie de la letra, y sigue siendo la que se le
+    // dice a quien solo espera conexión. A una menor cuyo acudiente no ha
+    // autorizado le prometía internet para algo que no depende de internet:
+    // lo encontró el recorrido en el Pixel 7, y la frase que le toca a ella
+    // es la otra, que además le dice de quién depende.
+    if (estado.esperaASuAcudiente) {
+      return const Aviso(
+        tono: TonoDeAviso.informativo,
+        icono: Icons.lock_clock_outlined,
+        claveDelMensaje: Key('espera-a-tu-acudiente'),
+        mensaje:
+            'Guardado el progreso. Le pedimos permiso a tu acudiente por '
+            'correo: hasta que lo dé, lo tuyo no sale de este teléfono.',
+      );
+    }
+
     return const Aviso(
       tono: TonoDeAviso.exito,
       icono: Icons.cloud_off_outlined,
@@ -59,7 +77,17 @@ class UltimaSincronizacion extends StatelessWidget {
     final estilo = Theme.of(context).textTheme.bodySmall;
 
     if (cuando == null) {
-      return Text('Sin sincronizar todavía', style: estilo);
+      // «Sin sincronizar todavía» es cierto y no dice nada útil: quien no ha
+      // anotado nada no tiene qué sincronizar, y quien espera a su acudiente
+      // no va a sincronizar por mucho que mejore la red.
+      return Text(
+        estado.esperaASuAcudiente
+            ? 'Esperando el permiso de tu acudiente'
+            : estado.hayPendientes
+            ? 'Todavía sin enviar'
+            : 'Nada pendiente de enviar',
+        style: estilo,
+      );
     }
 
     final dia =

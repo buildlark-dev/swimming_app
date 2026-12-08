@@ -22,6 +22,7 @@ import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/peticiones/peticion.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
+import 'package:natacion_app/ui/componentes/dias_de_entrenamiento.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/peticion/estado_de_mi_peticion.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
@@ -478,7 +479,7 @@ class _ListaDePreguntasState extends State<_ListaDePreguntas> {
             for (var dia = 1; dia <= 7; dia++)
               FilterChip(
                 key: Key('dia-$dia'),
-                label: Text(_nombreDelDia(dia)),
+                label: Text(nombreCortoDelDia(dia)),
                 selected: _dias.contains(dia),
                 onSelected: (elegido) => _anotar(() {
                   if (elegido) {
@@ -658,16 +659,6 @@ class _ListaDePreguntasState extends State<_ListaDePreguntas> {
     ];
   }
 }
-
-String _nombreDelDia(int dia) => switch (dia) {
-  1 => 'Lun',
-  2 => 'Mar',
-  3 => 'Mié',
-  4 => 'Jue',
-  5 => 'Vie',
-  6 => 'Sáb',
-  _ => 'Dom',
-};
 
 DateTime _soloLaFecha(DateTime momento) =>
     DateTime(momento.year, momento.month, momento.day);

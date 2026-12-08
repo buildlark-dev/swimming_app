@@ -43,9 +43,16 @@ void main() {
     await tester.pump();
   }
 
-  test('un adulto recorre cuatro pasos, no cinco', () {
-    expect(deAdulto().totalDePasos, 4);
-    expect(deAdulto().pasos, isNot(contains(PasoDelAlta.acudiente)));
+  test('un adulto recorre un paso menos que un menor', () {
+    // Se mide la diferencia y no el total: el total cambia cada vez que
+    // el alta gana un paso —T073 le añadió el de la categoría— y lo que
+    // esta prueba vigila no es cuántos son, sino cuál falta.
+    final adulto = deAdulto();
+    final menor = deAdulto()..escribirNacimiento(DateTime(2014, 3, 10));
+
+    expect(adulto.totalDePasos, menor.totalDePasos - 1);
+    expect(adulto.pasos, isNot(contains(PasoDelAlta.acudiente)));
+    expect(menor.pasos, contains(PasoDelAlta.acudiente));
   });
 
   testWidgets('en el paso de la fecha no se le avisa de nada', (tester) async {
@@ -150,6 +157,7 @@ class _Servidor implements OperacionesDelServidor {
   Future<PerfilCorregido> corregirPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
   }) async => PerfilCorregido(nombre: nombre, esMenor: false);
 
@@ -167,6 +175,7 @@ class _Servidor implements OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   }) async => const PerfilGuardado(esMenor: false, nadadorId: 'n1');

@@ -22,12 +22,20 @@ import 'package:natacion_app/dominio/comunidad/comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/solicitud_de_ingreso.dart';
 import 'package:natacion_app/dominio/consentimiento/declaracion.dart';
 import 'package:natacion_app/dominio/cuentas/perfil.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 
 /// Cada paso del alta. El orden es el orden.
 enum PasoDelAlta {
   nombre('Tu nombre'),
   nacimiento('Tu fecha de nacimiento'),
+
+  /// Con qué nivel entra. **Lo elige ella** (T073).
+  ///
+  /// Va justo después del nacimiento porque ese paso le acaba de decir que
+  /// la categoría «no depende de la edad, sino de tus habilidades»: este es
+  /// el que se lo pregunta.
+  categoria('Tu nivel'),
   pais('Tu país'),
   terminos('Términos y condiciones'),
 
@@ -106,6 +114,7 @@ class EstadoAlta extends ChangeNotifier {
   List<PasoDelAlta> get pasos => [
     PasoDelAlta.nombre,
     PasoDelAlta.nacimiento,
+    PasoDelAlta.categoria,
     PasoDelAlta.pais,
     PasoDelAlta.terminos,
     if (esMenor) PasoDelAlta.acudiente,
@@ -207,6 +216,7 @@ class EstadoAlta extends ChangeNotifier {
     _perfil = Perfil(
       nombre: _perfil.nombre,
       fechaNacimiento: valor,
+      categoria: _perfil.categoria,
       pais: _perfil.pais,
       terminos: _perfil.terminos,
       correoDelAcudiente: _perfil.correoDelAcudiente,
@@ -215,10 +225,17 @@ class EstadoAlta extends ChangeNotifier {
     notifyListeners();
   }
 
+  void elegirCategoria(Categoria? valor) {
+    _perfil = _perfil.copiarCon(categoria: valor);
+    _guardarLoQueVa();
+    notifyListeners();
+  }
+
   void escribirPais(String? valor) {
     _perfil = Perfil(
       nombre: _perfil.nombre,
       fechaNacimiento: _perfil.fechaNacimiento,
+      categoria: _perfil.categoria,
       pais: valor,
       terminos: _perfil.terminos,
       correoDelAcudiente: _perfil.correoDelAcudiente,
@@ -231,6 +248,7 @@ class EstadoAlta extends ChangeNotifier {
     _perfil = Perfil(
       nombre: _perfil.nombre,
       fechaNacimiento: _perfil.fechaNacimiento,
+      categoria: _perfil.categoria,
       pais: _perfil.pais,
       terminos: aceptados
           ? AceptacionDeTerminos(
@@ -248,6 +266,7 @@ class EstadoAlta extends ChangeNotifier {
     _perfil = Perfil(
       nombre: _perfil.nombre,
       fechaNacimiento: _perfil.fechaNacimiento,
+      categoria: _perfil.categoria,
       pais: _perfil.pais,
       terminos: _perfil.terminos,
       correoDelAcudiente: valor,
@@ -272,6 +291,11 @@ class EstadoAlta extends ChangeNotifier {
     PasoDelAlta.nombre => _perfil.nombre.trim().isNotEmpty,
     PasoDelAlta.nacimiento => _perfil.fechaNacimiento != null && !_faltaLaFecha,
     // Decirlo es opcional: se puede pasar sin elegir nada (FR-009).
+    // **No se puede saltar.** Sin categoría no hay catálogo que leerle, y
+    // la pantalla se queda buscando algo que nunca va a pedir — que es
+    // exactamente lo que T073 encontró.
+    PasoDelAlta.categoria => _perfil.categoria != null,
+
     PasoDelAlta.pais => true,
     PasoDelAlta.terminos => _perfil.terminos != null,
     // **Se puede seguir sin darlo** (FR-019). Lo que no se puede es darlo
@@ -338,6 +362,7 @@ class EstadoAlta extends ChangeNotifier {
       final guardado = await servidor.guardarPerfil(
         nombre: _perfil.nombre.trim(),
         fechaNacimiento: _perfil.fechaNacimiento!,
+        categoria: _perfil.categoria?.name,
         pais: _perfil.pais,
         versionDeTerminos: _perfil.terminos!.version,
       );

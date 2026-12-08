@@ -29,6 +29,7 @@ class MiPertenencia extends StatefulWidget {
     this.alSalir,
     this.alRetirarSolicitud,
     this.alPedirEntrar,
+    this.yaTienePlan = false,
   });
 
   final DondeEsta? dondeEsta;
@@ -44,6 +45,19 @@ class MiPertenencia extends StatefulWidget {
 
   /// Abrir el sitio donde elige comunidad y pide entrar. Nulo sin servidor.
   final VoidCallback? alPedirEntrar;
+
+  /// Si ya tiene un plan que entrenar.
+  ///
+  /// **Lo encontró el recorrido en el Pixel 7.** Esta tarjeta le decía «para
+  /// recibir un plan tienes que pedir entrar en su comunidad» a una nadadora
+  /// que estaba entrenando su mes de prueba, con una sesión ya hecha: es la
+  /// frase que la feature 013 existe para quitar, viva en la única pantalla
+  /// que la 013 no tocó. Y es la repetición exacta de lo que encontró la 012,
+  /// que cableó cuatro pantallas y dejó esta fuera.
+  ///
+  /// Lo que no cambia es la primera mitad: no estar con ningún entrenador
+  /// sigue siendo verdad, y pedir entrar sigue siendo lo que puede hacer.
+  final bool yaTienePlan;
 
   @override
   State<MiPertenencia> createState() => _MiPertenenciaState();
@@ -151,34 +165,40 @@ class _MiPertenenciaState extends State<MiPertenencia> {
       // `null` no entra aquí a propósito: es «todavía no se sabe», no «no
       // perteneces a nada», y ofrecerle pedir entrar sobre eso sería la
       // lección de la feature 011 repetida.
-      (NoHaPedido() || LeDijeronQueNo())
-          when widget.alPedirEntrar != null => Tarjeta(
-        key: const Key('todavia-sin-comunidad'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Mi comunidad', style: texto.titleMedium),
-            const SizedBox(height: Espaciado.minimo),
-            Text(
-              donde is LeDijeronQueNo
-                  ? 'Tu solicitud no fue aceptada. Puedes pedir entrar otra '
-                        'vez, aquí o con otro entrenador.'
-                  : 'Todavía no estás con ningún entrenador. Para recibir un '
-                        'plan tienes que pedir entrar en su comunidad.',
-            ),
-            const SizedBox(height: Espaciado.corto),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('pedir-entrar'),
-                onPressed: widget.alPedirEntrar,
-                icon: const Icon(Icons.group_add_outlined),
-                label: const Text('Pedir entrar en una comunidad'),
+      (NoHaPedido() || LeDijeronQueNo()) when widget.alPedirEntrar != null =>
+        Tarjeta(
+          key: const Key('todavia-sin-comunidad'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Mi comunidad', style: texto.titleMedium),
+              const SizedBox(height: Espaciado.minimo),
+              Text(
+                donde is LeDijeronQueNo
+                    ? 'Tu solicitud no fue aceptada. Puedes pedir entrar otra '
+                          'vez, aquí o con otro entrenador.'
+                    : widget.yaTienePlan
+                    // Tiene plan —su mes de prueba— y no tiene entrenador. Las
+                    // dos cosas son ciertas a la vez desde la feature 013.
+                    ? 'Todavía no estás con ningún entrenador. Lo que entrenas '
+                          'ahora es tu mes de prueba; con un entrenador el plan '
+                          'se hace para ti.'
+                    : 'Todavía no estás con ningún entrenador. Para recibir un '
+                          'plan tienes que pedir entrar en su comunidad.',
               ),
-            ),
-          ],
+              const SizedBox(height: Espaciado.corto),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('pedir-entrar'),
+                  onPressed: widget.alPedirEntrar,
+                  icon: const Icon(Icons.group_add_outlined),
+                  label: const Text('Pedir entrar en una comunidad'),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
 
       // Sin servidor no hay a quién pedírselo, y entonces no hay sección: un
       // control que no termina lo que empieza es peor que no tenerlo (H12).

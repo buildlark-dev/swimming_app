@@ -22,6 +22,7 @@ import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 
 import '../notacion/ayuda_pruebas.dart';
+import 'ayuda_demostracion.dart';
 
 void main() {
   final biblioteca = cargarBibliotecaReal();
@@ -111,6 +112,7 @@ void main() {
             nadadorId: 'n-ana',
             longitudPiscina: 25,
             empieza: empieza,
+            diasQueEntrena: diasDePrueba(categoria),
             biblioteca: biblioteca,
             versionMetodologia: '3.6.0',
           );
@@ -150,6 +152,7 @@ void main() {
                         nadadorId: 'n-ana',
                         longitudPiscina: 25,
                         empieza: empieza,
+                        diasQueEntrena: diasDePrueba(categoria),
                         biblioteca: biblioteca,
                         versionMetodologia: '3.6.0',
                       )
