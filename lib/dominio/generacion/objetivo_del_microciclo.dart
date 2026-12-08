@@ -118,6 +118,7 @@ ResultadoDelObjetivo objetivoDelMicrociclo({
     longitudPiscina: longitudPiscina,
     progresion: progresion,
     semana: cual,
+    deCuantas: total,
   );
 
   if (volumen == null) {
@@ -151,40 +152,78 @@ ResultadoDelObjetivo objetivoDelMicrociclo({
   );
 }
 
-/// El volumen por sesión de esta semana, o nulo si se sale del rango.
+/// El volumen por sesión de esta semana, o nulo si la rampa no cabe.
 ///
 /// Sin progresión —microciclo suelto, o categoría sin ATR— es el punto medio
 /// del rango, cuantizado a la piscina: lo de siempre.
+///
+/// **La rampa se encaja en el rango antes de recorrerla**, y eso lo encontró
+/// la prueba: arrancando en el punto medio, la subida compuesta se salía por
+/// arriba en 10 de 132 combinaciones, y Alto Rendimiento se quedaba sin poder
+/// componer una Acumulación de tres semanas. Negarse ahí no habría sido
+/// prudencia: habría sido el motor incapaz de hacer su trabajo.
+///
+/// Encajarla es además lo que él hace. Su Acumulación de Precompetitivo va
+/// 1900 · 2000 · 2100 · 2000 sobre un rango de 1800-2200: **empieza por debajo
+/// del punto medio** y sube hasta cerca del techo. No recorre la rampa desde
+/// el centro; la coloca para que quepa entera.
 int? _volumenDeLaSemana({
   required Categoria categoria,
   required int longitudPiscina,
   required ProgresionDelMesociclo? progresion,
   required int semana,
+  required int deCuantas,
 }) {
   final rango = categoria.volumenPorSesion;
   final medio = ((rango.minimo + rango.maximo) / 2).round();
-  final base = _dentroDelRango(
+  final centro = _dentroDelRango(
     cuantizar(medio, longitudPiscina),
     rango,
     longitudPiscina,
   );
 
-  if (progresion == null) return base;
+  if (progresion == null) return centro;
 
-  final factor = progresion.factorDeVolumen(semana);
-  final conEscalon = cuantizar((base * factor).round(), longitudPiscina);
+  // Los factores de todas las semanas del mesociclo, para saber dónde están
+  // el pico y el valle antes de elegir dónde apoyar la rampa.
+  final factores = [
+    for (var s = 1; s <= deCuantas; s++) progresion.factorDeVolumen(s),
+  ];
+  final pico = factores.reduce((a, b) => a > b ? a : b);
+  final valle = factores.reduce((a, b) => a < b ? a : b);
+
+  // La base: el centro, bajada lo justo para que el pico no se salga. Hacia
+  // abajo y a la unidad de la piscina, porque redondear hacia arriba volvería
+  // a sacar el pico del rango por un metro.
+  final cabeElPico = (rango.maximo / pico).floor();
+  final base = cuantizarHaciaAbajo(
+    centro < cabeElPico ? centro : cabeElPico,
+    longitudPiscina,
+  );
+
+  final deEstaSemana = cuantizar(
+    (base * progresion.factorDeVolumen(semana)).round(),
+    longitudPiscina,
+  );
 
   // **El taper puede bajar del rango, y nada más puede.** La sección 250 de la
   // metodología lo dice con esas palabras para la fase de Realización: el
   // descenso es deliberado y progresivo. Fuera de ahí, salirse es un
   // impedimento y no un recorte.
   if (progresion.admiteBajarDelRango) {
-    return conEscalon < longitudPiscina ? null : conEscalon;
+    return deEstaSemana < longitudPiscina ? null : deEstaSemana;
   }
 
-  if (conEscalon < rango.minimo || conEscalon > rango.maximo) return null;
-  return conEscalon;
+  // Si ni bajando la base cabe el valle, la rampa no cabe en el rango de esta
+  // categoría. Se dice, en lugar de recortarla.
+  if ((base * valle).round() < rango.minimo) return null;
+
+  if (deEstaSemana < rango.minimo || deEstaSemana > rango.maximo) return null;
+  return deEstaSemana;
 }
+
+/// Cuantiza hacia abajo: el múltiplo de [unidad] que no pasa de [metros].
+int cuantizarHaciaAbajo(int metros, int unidad) => (metros ~/ unidad) * unidad;
 
 /// Hasta qué banda llega esta semana.
 ///

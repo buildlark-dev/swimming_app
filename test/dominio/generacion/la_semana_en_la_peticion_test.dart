@@ -4,18 +4,26 @@
 /// alguien escribe a mano— no pertenece a ningún mesociclo y no tiene posición
 /// que declarar. Uno que sí pertenece la lleva, y de ahí sale su objetivo.
 ///
-/// Dos cosas se vigilan aquí, y la segunda es la que importa:
+/// Dos cosas se vigilan aquí:
 ///
 /// 1. **Media posición no es una posición.** «Semana 2» sin decir de cuántas no
 ///    permite situar nada, y adivinar el total sería inventar el mesociclo. Se
 ///    rechaza en lugar de suponerse.
-/// 2. **EL CONTROL: sin posición, nada cambia.** Es la mitad de la app que esta
-///    feature no toca. Si el plan que sale de una petición sin posición dejara
-///    de ser el mismo, el editor y cada plan escrito a mano habrían cambiado
-///    sin que nadie lo pidiera.
+/// 2. **Qué se conserva sin posición, y qué no.** No cambia el *objetivo*: el
+///    volumen por sesión y el reparto por zonas de la semana siguen siendo los
+///    de la fase. Sí cambia —y es el arreglo, no un efecto colateral— cómo ese
+///    reparto se tiende sobre las sesiones. El hallazgo 6 no era de los meses
+///    de prueba: era de cualquier microciclo que el motor compusiera, el del
+///    editor incluido.
+///
+/// La primera versión de este archivo decía «sin posición, el plan es el
+/// mismo» y lo comprobaba generando dos veces la misma petición. Eso mide
+/// determinismo, no conservación: habría pasado igual con un motor que
+/// compusiera cualquier otra cosa, siempre que la compusiera dos veces igual.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
@@ -23,6 +31,7 @@ import 'package:natacion_app/dominio/generacion/validacion_peticion.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/renderizador.dart';
 
 import '../notacion/ayuda_pruebas.dart';
@@ -48,6 +57,10 @@ void main() {
         semanaDelMesociclo: semana,
         semanasDelMesociclo: deCuantas,
       );
+
+  Plan elPlan(PeticionGeneracion cual) =>
+      (Generador(biblioteca: biblioteca).generar(cual) as MicrocicloGenerado)
+          .plan;
 
   group('media posición no es una posición', () {
     test('la semana sin el total se rechaza', () {
@@ -84,34 +97,59 @@ void main() {
     });
   });
 
-  group('EL CONTROL GRANDE: sin posición, el plan es el mismo', () {
-    /// La notación de todas las series del plan, que es lo que el nadador lee.
-    String comoSeLee(PeticionGeneracion cual) {
-      const renderizador = Renderizador();
-      final resultado = Generador(biblioteca: biblioteca).generar(cual);
-      final plan = (resultado as MicrocicloGenerado).plan;
+  group('sin posición se conserva el objetivo, no el reparto por sesión', () {
+    test('el volumen de la semana no se mueve', () {
+      // Lo que una petición suelta pide sigue siendo lo mismo: el punto medio
+      // del rango de la categoría, por sesión. Si esto cambiara, el editor
+      // compondría semanas de otro tamaño sin que nadie lo hubiera pedido.
+      final metros = {for (final s in elPlan(peticion()).sesiones) s.metros};
 
-      return [
-        for (final sesion in plan.sesiones)
+      expect(metros, hasLength(1), reason: 'todas la misma cuenta');
+      expect(
+        Categoria.precompetitivo.volumenPorSesion.contiene(metros.single),
+        isTrue,
+      );
+    });
+
+    test('y la semana entera sigue trabajando las bandas de la fase', () {
+      // El reparto es de la semana, y la semana lo cumple. Lo que ya no se
+      // cumple sesión a sesión es exactamente el hallazgo 6.
+      final plan = elPlan(peticion());
+
+      for (final zona in [Zona.a1, Zona.a2]) {
+        expect(
+          _metrosEn(plan, zona),
+          greaterThan(0),
+          reason: 'la semana se quedó sin ${zona.abreviatura}',
+        );
+      }
+    });
+
+    test('y sigue siendo reproducible', () {
+      const renderizador = Renderizador();
+
+      String comoSeLee(PeticionGeneracion cual) => [
+        for (final sesion in elPlan(cual).sesiones)
           for (final parte in sesion.partes)
             '${sesion.id}|${parte.tipo.name}|'
                 '${renderizador.series(parte.series)}',
       ].join('\n');
-    }
 
-    test('una petición sin semana compone lo que componía', () {
-      // Esta prueba no puede fallar hoy: se escribe antes del cambio y su
-      // trabajo empieza después. Es la mitad de la app que esta feature no
-      // toca —el editor y todo plan suelto— y el día que cambie, cambia aquí.
-      final antes = comoSeLee(peticion());
-      final otraVez = comoSeLee(peticion());
-
-      expect(otraVez, antes);
-      expect(antes, isNotEmpty, reason: 'un plan vacío no prueba nada');
-    });
-
-    test('y sigue siendo reproducible', () {
       expect(peticion().huella, peticion().huella);
+      expect(comoSeLee(peticion()), comoSeLee(peticion()));
     });
   });
+}
+
+/// Los metros del plan en una zona, sumando todas sus series.
+int _metrosEn(Plan plan, Zona zona) {
+  var total = 0;
+  for (final sesion in plan.sesiones) {
+    for (final parte in sesion.partes) {
+      for (final serie in parte.series) {
+        if (serie.zona == zona) total += serie.metros;
+      }
+    }
+  }
+  return total;
 }

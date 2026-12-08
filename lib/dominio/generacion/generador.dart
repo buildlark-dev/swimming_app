@@ -58,7 +58,16 @@ class Generador {
       return GeneracionImposible(impedimentos);
     }
 
-    final presupuesto = calcularPresupuesto(peticion);
+    // **El presupuesto puede negarse desde la feature 014**: el objetivo de
+    // una semana depende de dónde cae en su mesociclo, y un escalón que saca
+    // el volumen del rango de la categoría es un impedimento. El motor no
+    // recorta: una semana recortada deja de ser la que la regla pidió.
+    final presupuestado = calcularPresupuesto(peticion);
+    if (presupuestado is NoSePudoPresupuestar) {
+      return GeneracionImposible(presupuestado.impedimentos);
+    }
+
+    final presupuesto = (presupuestado as PresupuestoListo).presupuesto;
     final supuestos = <Supuesto>[];
     final vacios = <VacioDeBiblioteca>[];
     final avisos = <String>[];

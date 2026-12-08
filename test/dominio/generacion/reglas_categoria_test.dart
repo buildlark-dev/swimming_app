@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/auditoria/tolerancia.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
-import 'package:natacion_app/dominio/generacion/presupuesto.dart';
+
+import 'ayuda_presupuesto.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
@@ -135,7 +136,7 @@ void main() {
     test('nivel 3: el volumen de la categoría nunca cede', () {
       for (final categoria in Categoria.values) {
         for (final piscina in [25, 50]) {
-          final p = calcularPresupuesto(
+          final p = elPresupuesto(
             peticion(
               categoria: categoria,
               fase: categoria.usaAtr ? FaseAtr.realizacion : null,
@@ -175,7 +176,7 @@ void main() {
 
     test('nivel 4: el trabajo técnico no queda por debajo del prescrito', () {
       for (final fase in FaseAtr.values) {
-        final p = calcularPresupuesto(
+        final p = elPresupuesto(
           peticion(categoria: Categoria.precompetitivo, fase: fase),
         );
 
@@ -192,7 +193,7 @@ void main() {
 
     test('nivel 5: las zonas ceden, pero dentro de la tolerancia', () {
       for (final fase in FaseAtr.values) {
-        final p = calcularPresupuesto(
+        final p = elPresupuesto(
           peticion(categoria: Categoria.competitivo, fase: fase),
         );
 

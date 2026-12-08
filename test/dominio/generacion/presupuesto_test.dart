@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/auditoria/tolerancia.dart';
 import 'package:natacion_app/dominio/generacion/presupuesto.dart';
+
+import 'ayuda_presupuesto.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
@@ -38,7 +40,7 @@ void main() {
     late Presupuesto presupuesto;
 
     setUp(() {
-      presupuesto = calcularPresupuesto(
+      presupuesto = elPresupuesto(
         peticionPara(Categoria.precompetitivo, FaseAtr.acumulacion, 25),
       );
     });
@@ -117,9 +119,7 @@ void main() {
               '${fase?.nombre ?? 'sin ATR'} · piscina $piscina';
 
           test('$etiqueta: el volumen cae dentro del rango', () {
-            final p = calcularPresupuesto(
-              peticionPara(categoria, fase, piscina),
-            );
+            final p = elPresupuesto(peticionPara(categoria, fase, piscina));
 
             expect(
               categoria.volumenPorSesion.contiene(p.volumenPorSesion),
@@ -131,27 +131,21 @@ void main() {
           });
 
           test('$etiqueta: el reparto por zonas cierra exacto', () {
-            final p = calcularPresupuesto(
-              peticionPara(categoria, fase, piscina),
-            );
+            final p = elPresupuesto(peticionPara(categoria, fase, piscina));
 
             final suma = p.metrosPorZona.values.fold(0, (a, b) => a + b);
             expect(suma, p.volumenTotal);
           });
 
           test('$etiqueta: el reparto por sesión cierra exacto', () {
-            final p = calcularPresupuesto(
-              peticionPara(categoria, fase, piscina),
-            );
+            final p = elPresupuesto(peticionPara(categoria, fase, piscina));
 
             expect(p.metrosPorSesion.fold(0, (a, b) => a + b), p.volumenTotal);
             expect(p.metrosPorSesion, hasLength(categoria.sesionesPorSemana));
           });
 
           test('$etiqueta: toda cantidad es múltiplo de la piscina', () {
-            final p = calcularPresupuesto(
-              peticionPara(categoria, fase, piscina),
-            );
+            final p = elPresupuesto(peticionPara(categoria, fase, piscina));
 
             for (final metros in p.metrosPorZona.values) {
               expect(metros % piscina, 0, reason: '$metros m no es múltiplo');
@@ -164,9 +158,7 @@ void main() {
 
           if (fase != null) {
             test('$etiqueta: ninguna zona se desvía más que la tolerancia', () {
-              final p = calcularPresupuesto(
-                peticionPara(categoria, fase, piscina),
-              );
+              final p = elPresupuesto(peticionPara(categoria, fase, piscina));
 
               for (final zona in Zona.values) {
                 final real = p.porcentajeDe(zona);
@@ -182,9 +174,7 @@ void main() {
             });
 
             test('$etiqueta: el técnico coincide con el de la fase', () {
-              final p = calcularPresupuesto(
-                peticionPara(categoria, fase, piscina),
-              );
+              final p = elPresupuesto(peticionPara(categoria, fase, piscina));
 
               expect(
                 Tolerancia.predeterminada.admite(
@@ -204,7 +194,7 @@ void main() {
 
   group('reparto de estilos', () {
     test('con objetivo Libre, cae dentro de 80-85% y 15-20%', () {
-      final p = calcularPresupuesto(
+      final p = elPresupuesto(
         peticionPara(Categoria.precompetitivo, FaseAtr.acumulacion, 25),
       );
 
@@ -218,7 +208,7 @@ void main() {
     });
 
     test('la suma de estilos es el volumen total', () {
-      final p = calcularPresupuesto(
+      final p = elPresupuesto(
         peticionPara(Categoria.precompetitivo, FaseAtr.acumulacion, 25),
       );
 
@@ -232,7 +222,7 @@ void main() {
         25,
       ).copiarCon(estiloObjetivo: Estilo.pecho);
 
-      final p = calcularPresupuesto(peticion);
+      final p = elPresupuesto(peticion);
 
       expect(p.porcentajeDeEstilo(Estilo.pecho), closeTo(50, 1));
     });
@@ -240,18 +230,14 @@ void main() {
 
   group('categorías sin ATR', () {
     test('Iniciación trabaja todo el volumen en A1', () {
-      final p = calcularPresupuesto(
-        peticionPara(Categoria.iniciacion, null, 25),
-      );
+      final p = elPresupuesto(peticionPara(Categoria.iniciacion, null, 25));
 
       expect(p.metrosPorZona[Zona.a1], p.volumenTotal);
       expect(p.metrosPorZona[Zona.at], 0);
     });
 
     test('Tecnificación da 900 m por sesión y dos sesiones', () {
-      final p = calcularPresupuesto(
-        peticionPara(Categoria.tecnificacion, null, 25),
-      );
+      final p = elPresupuesto(peticionPara(Categoria.tecnificacion, null, 25));
 
       expect(p.volumenPorSesion, 900);
       expect(p.sesiones, 2);
@@ -267,8 +253,8 @@ void main() {
         25,
       );
 
-      final uno = calcularPresupuesto(peticion);
-      final dos = calcularPresupuesto(peticion);
+      final uno = elPresupuesto(peticion);
+      final dos = elPresupuesto(peticion);
 
       expect(uno.metrosPorZona, dos.metrosPorZona);
       expect(uno.metrosPorSesion, dos.metrosPorSesion);
