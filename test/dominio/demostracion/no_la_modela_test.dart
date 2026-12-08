@@ -39,6 +39,7 @@ void main() {
                 nadadorId: 'n-ana',
                 longitudPiscina: 25,
                 empieza: DateTime(2026, 12, 7),
+                diasQueEntrena: diasDePrueba(),
                 biblioteca: biblioteca,
                 versionMetodologia: '3.6.0',
               )

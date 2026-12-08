@@ -36,6 +36,7 @@ import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/boton.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
+import 'package:natacion_app/ui/componentes/dias_de_entrenamiento.dart';
 import 'package:natacion_app/ui/componentes/campo.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/macrociclo/sugerencias.dart';
@@ -716,16 +717,6 @@ class _ComoEntrena extends StatelessWidget {
   final ValueChanged<int> alCambiarLaDuracion;
   final ValueChanged<int> alCambiarLaPiscina;
 
-  static const _nombres = {
-    1: 'Lun',
-    2: 'Mar',
-    3: 'Mié',
-    4: 'Jue',
-    5: 'Vie',
-    6: 'Sáb',
-    7: 'Dom',
-  };
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -749,7 +740,7 @@ class _ComoEntrena extends StatelessWidget {
             for (final dia in const [1, 2, 3, 4, 5, 6, 7])
               FilterChip(
                 key: Key('dia-$dia'),
-                label: Text(_nombres[dia]!),
+                label: Text(nombreCortoDelDia(dia)),
                 selected: dias.contains(dia),
                 onSelected: (elegido) {
                   final nuevos = [...dias];

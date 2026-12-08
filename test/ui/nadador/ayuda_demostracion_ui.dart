@@ -23,6 +23,7 @@ import 'package:natacion_app/dominio/sincronizacion/despertador.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
 import 'package:provider/provider.dart';
 
+import '../../dominio/demostracion/ayuda_demostracion.dart';
 import '../../dominio/notacion/ayuda_pruebas.dart';
 import '../../dominio/sincronizacion/dobles_de_sincronizacion.dart';
 
@@ -95,12 +96,37 @@ Sincronizador sincronizadorQuieto() => Sincronizador(
   despertador: const DespertadorQuieto(),
 );
 
+/// Sus días de entrenamiento, marcados como los marcaría ella.
+///
+/// Para las pruebas que montan `EstadoNadador` a mano: sin días marcados,
+/// `elegirElMes` se niega, que es lo que añadió el hallazgo 10 del recorrido
+/// de la PWA.
+void conSusDias(
+  EstadoNadador estado, {
+  Categoria categoria = Categoria.precompetitivo,
+}) {
+  for (final dia in diasDePrueba(categoria)) {
+    estado.marcarDia(dia, entrena: true);
+  }
+}
+
 /// Su estado, con el doble del catálogo sembrado.
 EstadoNadador estadoDeElla({
   required RepositorioDemostracionMemoria demostracion,
   DondeEsta donde = const NoHaPedido(),
   Nadador quien = ella,
   DateTime? hoy,
+
+  /// Sus días de entrenamiento, ya marcados.
+  ///
+  /// **Arranca en `true` porque es lo que casi todas estas pruebas suponen**:
+  /// que ella ya contestó qué días entrena y está decidiendo qué mes elegir.
+  /// Sin ellos, «Elegir este» está apagado y `elegirElMes` se niega, que es
+  /// exactamente lo que el hallazgo 10 del recorrido de la PWA añadió.
+  ///
+  /// `false` deja la pantalla como ella la ve al llegar, y es lo que usa
+  /// `sus_dias_los_dice_ella_test.dart`.
+  bool diasMarcados = true,
 }) {
   final estado = EstadoNadador(
     sincronizador: sincronizadorQuieto(),
@@ -113,6 +139,13 @@ EstadoNadador estadoDeElla({
   );
   estado.abrirComo(quien);
   estado.anotarDondeEsta(donde);
+  if (diasMarcados) {
+    for (final dia in diasDePrueba(
+      quien.categoria ?? Categoria.precompetitivo,
+    )) {
+      estado.marcarDia(dia, entrena: true);
+    }
+  }
   return estado;
 }
 

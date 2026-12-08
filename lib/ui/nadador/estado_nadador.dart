@@ -508,6 +508,7 @@ class EstadoNadador extends ChangeNotifier {
   MesDeDemostracion? _miMes;
   CatalogoDeDemostracion? _catalogo;
   int _laPiscina = piscinaPorOmision;
+  final Set<int> _susDias = <int>{};
   String? _noSeSupoDelMes;
   ResultadoDeElegir? _ultimoIntento;
   bool _eligiendo = false;
@@ -550,6 +551,27 @@ class EstadoNadador extends ChangeNotifier {
     if (metros == _laPiscina) return;
     _laPiscina = metros;
     notifyListeners();
+  }
+
+  /// Los días de la semana en que entrena, 1 = lunes. En orden de calendario.
+  ///
+  /// **Empieza vacío a propósito.** El recorrido de la PWA encontró que el mes
+  /// de prueba fechaba las sesiones en días consecutivos desde el día en que
+  /// ella elegía, sin preguntarle nunca qué días entrena (hallazgo 10). Una
+  /// propuesta marcada de antemano —lo que hace la pantalla de solicitud con
+  /// {lunes, miércoles}— arreglaría las fechas y no el fallo: seguiría siendo
+  /// la app decidiendo, con la posibilidad de que ella no lo note.
+  ///
+  /// Vive aquí por lo mismo que [laPiscina]: el HUB mantiene los destinos
+  /// vivos en un `IndexedStack` y hay tres pantallas montadas a la vez.
+  /// **Cuántos tiene que marcar no se decide aquí**, y no es un olvido: lo
+  /// dice la estructura que él firmó, que lleva las sesiones por semana de la
+  /// categoría por invariante. La pantalla lo saca de la estructura que ella
+  /// está mirando, que es la fuente, y `armarElMes` se niega si no cuadran.
+  List<int> get susDias => List.unmodifiable(_susDias.toList()..sort());
+
+  void marcarDia(int dia, {required bool entrena}) {
+    if (entrena ? _susDias.add(dia) : _susDias.remove(dia)) notifyListeners();
   }
 
   /// Si se le puede ofrecer un mes de demostración, por lo que hay montado.
@@ -647,6 +669,10 @@ class EstadoNadador extends ChangeNotifier {
     /// para las pruebas, y nada más: la pantalla no tiene una copia que pueda
     /// discrepar de la del estado.
     int? longitudPiscina,
+
+    /// Los días en que entrena. Nulo toma [susDias], que es lo que ella marcó;
+    /// se puede pasar a mano para las pruebas y nada más.
+    List<int>? diasQueEntrena,
   }) async {
     final repo = demostracion;
     final biblio = biblioteca;
@@ -673,6 +699,11 @@ class EstadoNadador extends ChangeNotifier {
         estructura: estructura,
         nadadorId: ella.id ?? '',
         longitudPiscina: longitudPiscina ?? _laPiscina,
+        // Los días que ella marcó. `armarElMes` se niega si no son los que su
+        // categoría pide, y esa negativa llega a la pantalla como
+        // `NoSePudoComponer`: la pantalla no deja llegar hasta aquí sin
+        // marcarlos, y el dominio no se fía de que la pantalla lo haga.
+        diasQueEntrena: diasQueEntrena ?? susDias,
         // Hoy, a día entero: la fecha de una sesión se compara por día en todo
         // el proyecto, y una hora aquí pondría su primera sesión «todavía por
         // llegar» para quien elige por la mañana.

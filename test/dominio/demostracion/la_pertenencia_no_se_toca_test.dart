@@ -50,6 +50,7 @@ void main() {
                 nadadorId: ella.id!,
                 longitudPiscina: 25,
                 empieza: empieza,
+                diasQueEntrena: diasDePrueba(),
                 biblioteca: biblioteca,
                 versionMetodologia: '3.6.0',
               )
