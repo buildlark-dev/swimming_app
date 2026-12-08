@@ -143,6 +143,18 @@ class EstadoNadador extends ChangeNotifier {
     return queTocaHoy(actual, _ahora());
   }
 
+  /// La siguiente sesión después de hoy, si queda alguna.
+  ///
+  /// **Hallazgo 8 del recorrido de la PWA.** Marcar la sesión de hoy dejaba la
+  /// pantalla igual, con el mismo formulario y el mismo botón de marcar: nada
+  /// decía que ya estaba hecho ni cuándo es la próxima. Esto es lo que la
+  /// pantalla necesita para pasar página, y la fecha sale de la sesión.
+  Sesion? get laQueViene {
+    final actual = plan;
+    if (actual == null) return null;
+    return laSesionQueViene(actual, _ahora());
+  }
+
   /// En qué estado está la lectura de su plan.
   ///
   /// **«Todavía no sé» no es «no hay».** Esto era un `ProgresoDelNadador?`, y
