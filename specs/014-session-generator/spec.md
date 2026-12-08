@@ -91,22 +91,23 @@ A session the engine produces has the shape of a session in the coach's own plan
 
 ---
 
-### User Story 5 - Four weeks that go somewhere (Priority: P5)
+### User Story 5 - Weeks that go somewhere (Priority: P5)
 
-A swimmer in week three of her trial month can see that it is not week one again. The weeks of a mesocycle progress, and she can tell how and why.
+A swimmer in week three of her month can see that it is not week one again. The weeks of a mesocycle progress — more metres, then a week that pulls back — and she can tell how and why.
 
-**Why this priority**: It is the last half of finding 4 that nothing else covers — four identical weeks are also something a person reads and does not understand. It is last because it is the only slice of this feature that cannot start until the coach has written the rule down: the engine has no progression to apply and must not invent one.
+**Why this priority**: It is the last half of finding 4 that nothing else covers — identical weeks are also something a person reads and does not understand. It is last because part of it is still waiting on the coach: see *Open input*.
 
-**Blocked on**: the coach stating the progression rule for the microcycles of a mesocycle. One rule, written once, codified once.
-
-**Independent Test**: Compose a four-week mesocycle and check that consecutive weeks differ in the way the stated rule says they should, that the difference is readable from the swimmer's screens, and that composing the same request twice gives the same four weeks.
+**Independent Test**: Compose mesocycles of four, five and six weeks and check that volume rises for three weeks and falls on the fourth, that the cycle repeats, that no week leaves the category's volume range, that the intensity ceiling rises across the mesocycle, and that composing the same request twice gives the same weeks.
 
 **Acceptance Scenarios**:
 
-1. **Given** a four-week mesocycle and the coach's stated progression rule, **When** the engine composes it, **Then** each week differs from the previous one exactly as the rule says.
-2. **Given** that mesocycle, **When** a swimmer compares two of her weeks, **Then** she can tell how the second differs from the first and what the difference is for.
-3. **Given** a category whose volume range cannot absorb the progression, **When** the engine composes the mesocycle, **Then** it refuses with a stated impediment instead of pushing past the range.
-4. **Given** the same request composed twice, **When** the two results are compared, **Then** the four weeks are identical, week for week.
+1. **Given** a four-week mesocycle, **When** the engine composes it, **Then** volume per session rises 5% in the second and third weeks and falls 5% in the fourth.
+2. **Given** a five-week mesocycle, **When** the engine composes it, **Then** the fifth week rises again: the three-up-one-down cycle repeats rather than stopping at the first fall.
+3. **Given** an Accumulation mesocycle, **When** its weeks are read in order, **Then** the first works the phase's lowest bands, the middle ones settle a band higher, and the hardest band the phase admits appears only in the last week and in a single session of it.
+4. **Given** an Accumulation mesocycle of any length, **When** its weeks are totalled, **Then** the phase's distribution is satisfied across the mesocycle, and individual weeks may hold none of a band the phase's envelope names.
+5. **Given** a category whose volume range cannot absorb the step, **When** the engine composes the mesocycle, **Then** it refuses with a stated impediment instead of pushing past the range or clipping silently.
+6. **Given** that mesocycle, **When** a swimmer compares two of her weeks, **Then** she can tell how the second differs from the first and what the difference is for.
+7. **Given** the same request composed twice, **When** the two results are compared, **Then** the weeks are identical, week for week.
 
 ---
 
@@ -157,19 +158,32 @@ A swimmer in week three of her trial month can see that it is not week one again
 
 #### Progression across the weeks
 
-- **FR-022**: The microcycles of a mesocycle MUST progress according to a rule the coach states, codified once in the engine. **The rule is an input to this feature and not an output of it**: the engine does not derive how four weeks progress, and inventing one would be writing methodology, which principle IV forbids.
-- **FR-023**: A trial month MUST inherit that progression with no rule of its own. Today its four microcycles differ only in their dates, and the code says so on purpose; what changes is that the engine now has a progression to inherit.
-- **FR-024**: The progression MUST be legible: a swimmer comparing two weeks of her month MUST be able to tell how the second differs from the first, and what that difference is for.
-- **FR-025**: Composition MUST stay reproducible with the progression in place: the same request produces the same four microcycles, week for week.
-- **FR-026**: Where a category's or a phase's constraints cannot absorb the progression — a volume range it would push past, a distribution it would break — the engine MUST refuse with a stated impediment rather than progress past them.
+The rule below is **an input to this feature and not an output of it**. The engine does not derive how the weeks of a mesocycle progress; inventing one would be writing methodology, which principle IV forbids. The coach stated it on 2026-12-07 from his own `Macrociclo - Precompetitivo Agosto.xlsx`, where it was applied but never written down as a rule.
+
+- **FR-022**: A mesocycle MUST have as many microcycles as its phase lasts. **Four is not a constant**: phase length follows from the competition date and from when the macrocycle was asked for, and the app already proposes it and warns when a phase falls outside the published ranges. A trial month is the four-week case of this rule, not the rule itself.
+- **FR-023**: Volume per session MUST rise for three consecutive microcycles and fall on the fourth, in steps of 5% of the previous week, and this cycle MUST repeat for as long as the mesocycle lasts. A five-week mesocycle rises, rises, rises, falls, rises.
+- **FR-024**: The volume progression MUST stay inside the category's volume range at every week. Where the step would leave the range, the engine MUST refuse with a stated impediment rather than clip silently or walk past it.
+- **FR-025**: The intensity ceiling MUST rise across the mesocycle rather than staying flat: the first microcycle works the phase's lowest bands, the middle ones settle a band higher, and the hardest band the phase admits enters only at the end and in a single session of that week.
+- **FR-026**: The phase's prescribed distribution MUST be satisfied by **the mesocycle**, and the microcycle's own target MUST be derived from where that week sits in the progression. A band the phase names may be absent from a given week: the coach's own Accumulation weeks hold no AT and no Máx at all, while the phase's envelope names both.
+- **FR-027**: What the falling week does to intensity MUST be decided per phase, from the rule the coach states for each. See *Open input* below.
+- **FR-028**: A trial month MUST inherit this progression with no rule of its own. Today its four microcycles differ only in their dates, and the code says so on purpose; what changes is that the engine now has a progression to inherit.
+- **FR-029**: The progression MUST be legible: a swimmer comparing two weeks of her month MUST be able to tell how the second differs from the first, and what that difference is for.
+- **FR-030**: Composition MUST stay reproducible with the progression in place: the same request produces the same microcycles, week for week.
 
 #### What does not change
 
-- **FR-027**: Generated output MUST keep being born in `borrador`, MUST keep passing the audit before it can be approved, and MUST keep carrying how it was generated. Nothing reaches a swimmer without the coach's signature.
-- **FR-028**: The structure, and the modelling of the event and of the swimmer, MUST stay the coach's. This feature changes how what he signed is distributed and explained, not who decides.
-- **FR-029**: The Library MUST NOT be extended by this feature. What is missing is declared as a gap.
-- **FR-030**: A trial month MUST keep being composed on the swimmer's own device, with no field of hers leaving it.
-- **FR-031**: Trial months and plans already composed MUST NOT be rewritten, recomposed or replaced. The correction reaches what is composed from the moment it lands, and nothing earlier.
+- **FR-031**: Generated output MUST keep being born in `borrador`, MUST keep passing the audit before it can be approved, and MUST keep carrying how it was generated. Nothing reaches a swimmer without the coach's signature.
+- **FR-032**: The structure, and the modelling of the event and of the swimmer, MUST stay the coach's. This feature changes how what he signed is distributed and explained, not who decides.
+- **FR-033**: Phase durations MUST keep coming from where they come from today: proposed by the app from the competition date, warned about when they fall outside the published ranges, and confirmed by the coach. This feature does not move that decision.
+- **FR-034**: The Library MUST NOT be extended by this feature. What is missing is declared as a gap.
+- **FR-035**: A trial month MUST keep being composed on the swimmer's own device, with no field of hers leaving it.
+- **FR-036**: Trial months and plans already composed MUST NOT be rewritten, recomposed or replaced. The correction reaches what is composed from the moment it lands, and nothing earlier.
+
+### Open input
+
+One thing is still missing and no amount of code produces it: **what the falling week does to intensity, phase by phase**. The coach's own planning shows Accumulation's falling week dropping volume while raising the ceiling — it is the only week of that mesocycle that reaches A3, and only in one session. Whether Transformation and Realisation behave the same way is his to state, and FR-027 waits on it.
+
+Everything else in this section is settled and can be built. User Story 5 is the only one blocked.
 
 ### Key Entities
 
@@ -191,8 +205,9 @@ A swimmer in week three of her trial month can see that it is not week one again
 - **SC-007**: A reader who has never been coached can say, after reading one generated session and opening its parts, what the session is for and what the hardest part of it will feel like. Verified with the coach on a real device, as the project verifies anything that a test cannot settle.
 - **SC-008**: Composition stays reproducible: the same request twice produces the same microcycle and the same four weeks, metre for metre.
 - **SC-009**: A generated Accumulation week for Precompetitivo is, placed side by side with the corresponding week of `Macrociclo - Precompetitivo Agosto.xlsx`, recognisable as the same kind of week: the same intensity character, intervals declared, a technical focus per session, and styles that rotate. Judged by the coach.
-- **SC-010**: In a four-week mesocycle, consecutive weeks differ in the way the coach's stated rule says they should, in every category and phase the engine supports. Zero weeks that repeat the previous one when the rule says they should not.
-- **SC-011**: Nothing composed before this feature landed changes. A trial month composed under the old distribution reads, field for field, exactly as it did.
+- **SC-010**: In a mesocycle of any length the engine supports, volume per session follows three up and one down in 5% steps, repeating, and never leaves the category's volume range. Zero weeks that repeat the previous one when the rule says they should not.
+- **SC-011**: Across a whole Accumulation mesocycle, the phase's distribution is satisfied; within it, at least one week holds none of at least one band the phase's envelope names — because that is what the coach's own Accumulation weeks do.
+- **SC-012**: Nothing composed before this feature landed changes. A trial month composed under the old distribution reads, field for field, exactly as it did.
 
 ## Assumptions
 
@@ -202,6 +217,8 @@ A swimmer in week three of her trial month can see that it is not week one again
 - **This feature is about generation, not about the screens that already exist.** The session screens, the history and the trial month keep their current shape; what changes is what they are given and the explanations they can now open.
 - **The audit of feature 001 stays the gate.** Where its criteria evaluate a distribution, this feature moves the unit of evaluation from the session to the microcycle; the criteria themselves are not relaxed.
 - **No prices, no payment.** Nothing in this feature touches tiers, quotas or money.
-- **The progression rule arrives from the coach, not from research.** He writes it down once — what rises, what falls, which week unloads — and the engine codifies it. If the written methodology or `Macrociclo - Precompetitivo Agosto.xlsx` already contains it, it is shown to him for confirmation before being used; what is not in one of those three places is not invented.
+- **The progression rule came from the coach, not from research.** The written methodology does not state how the weeks of a mesocycle progress: it has the phase envelopes, the 50/30/20 technical share, the taper rule and Issurin's block durations, and stops there. The rule in FR-023 to FR-026 was read out of `Macrociclo - Precompetitivo Agosto.xlsx`, where it had been applied for fourteen weeks without being written down, and confirmed by the coach on 2026-12-07.
+- **A mesocycle is as long as its phase, and four weeks is only the trial month's case.** Phase length follows from the competition date and from when the macrocycle was asked for. The app already proposes it and already warns when a phase falls outside the published ranges; this feature does not touch that.
+- **Realisation needs no new rule.** Its progression is the taper, which the written methodology already states: volume may fall below the category's range as part of the run-in, deliberately and progressively. What this feature adds is the rule for the phases that are not tapering.
 - **Nothing already composed is touched.** No migration, no recomposition, no second trial month offered. The app has not been offered to anyone outside yet, so every month composed under the old distribution belongs to a test account.
 - **Spanish for everything a person reads in the app; English for the repository.**

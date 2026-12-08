@@ -35,15 +35,25 @@ Two questions were open on the first pass and the coach answered both on 2026-12
 
 - **What happens to what is already composed** → nothing. A demo month is born published
   and never rewritten, and feature 013 promised the swimmer that her month does not change
-  by itself. Now FR-031 and SC-011.
-- **Whether weekly progression is in scope** → yes, and the rule comes from him. The engine
-  does not derive how four weeks progress; it applies a rule he states once. Now User
-  Story 5, FR-022 to FR-026 and SC-010.
+  by itself. Now FR-036 and SC-012.
+- **Whether weekly progression is in scope** → yes, and the rule comes from him. He then
+  stated it, from his own `Macrociclo - Precompetitivo Agosto.xlsx`: volume rises 5% for
+  three microcycles and falls 5% on the fourth, repeating for as long as the mesocycle
+  lasts; the intensity ceiling rises across the mesocycle and the hardest band the phase
+  admits enters only at the end, in a single session. Now User Story 5, FR-022 to FR-030,
+  SC-010 and SC-011.
 
-**One dependency is not resolvable by writing code**: User Story 5 cannot start until the
-coach has written the progression rule down. The other four stories are unblocked, and
-P1 alone is a viable slice — a week whose intensity adds up is the difference between
-output that can be swum and output that cannot.
+He also corrected the framing: **a mesocycle is not four weeks by decree.** Its length
+follows from the competition date and from when the macrocycle was asked for, the app
+already proposes it, and the trial month is the four-week case and not the rule. FR-022
+and FR-033 say so.
+
+**One input is still missing and no code produces it** (see *Open input* in the spec):
+what the falling week does to intensity, phase by phase. His own Accumulation drops volume
+while raising the ceiling; whether Transformation behaves the same is his to say. FR-027
+waits on it, and with it User Story 5. The other four stories are unblocked, and P1 alone
+is a viable slice — a week whose intensity adds up is the difference between output that
+can be swum and output that cannot.
 
 **On the two file paths in *Why this feature exists***: `presupuesto.dart` and
 `generador.dart` are named there on purpose. They are not implementation instructions; they
