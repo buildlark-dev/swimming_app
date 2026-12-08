@@ -154,7 +154,7 @@ A swimmer in week three of her month can see that it is not week one again. The 
 
 #### The session's shape
 
-- **FR-019**: Every series in a generated session MUST state the interval it is swum on.
+- **FR-019**: Every series in a generated session MUST state the interval it is swum on. **This one is waiting on the coach** — see *Open input: the intervals* below.
 - **FR-020**: Each session of a microcycle MUST carry a technical focus of its own, distinct from its siblings in the same week.
 - **FR-021**: Styles MUST rotate across the sessions of a microcycle, within the prescribed style distribution.
 
@@ -189,6 +189,31 @@ The rule below is **an input to this feature and not an output of it**. The engi
 - **FR-035**: The Library MUST NOT be extended by this feature. What is missing is declared as a gap.
 - **FR-036**: A trial month MUST keep being composed on the swimmer's own device, with no field of hers leaving it.
 - **FR-037**: Trial months and plans already composed MUST NOT be rewritten, recomposed or replaced. The correction reaches what is composed from the moment it lands, and nothing earlier.
+
+### Open input: the intervals
+
+FR-019 cannot be built from what the engine knows, and the attempt is what showed it.
+
+A send-off — the `/ 1'40"` he writes — is computed from the swimmer's **critical
+velocity**, which is measured with two timed trials and is specific per stroke. The
+engine does not have it and must not guess: a trial month knows a stranger's pool length
+and her training days, and nothing else. The only pace it has is
+`EstimacionDuracion`, a conservative per-category average that **includes rests**, which
+makes it right for "does this volume fit in sixty minutes" and wrong as an instruction to
+leave the wall.
+
+A rest interval — his `/ 20"` after a technique 50 — needs no pace at all. The
+methodology even sanctions inventing one, by name: section 151 allows declaring the
+*format of rests* as a `[SUPUESTO]`, the same mechanism the pace estimate already uses.
+What it does not give is the numbers.
+
+So what is needed from him is one short table: **how long she rests after each band**, or
+the rule he uses to decide. One line per zone is enough, and the engine will declare it
+as the assumption it is, in one place, revisable in one go — exactly like
+`ritmoMedioMetrosPorMinuto`.
+
+Until then, generated series carry no interval, which is what they carry today. Nothing
+regressed; one requirement is not built.
 
 ### One cell that disagrees, and is not blocking
 

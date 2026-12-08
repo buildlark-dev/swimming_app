@@ -147,6 +147,10 @@ class Generador {
 
     final estilo = _estiloDeSesion(peticion, presupuesto, indice);
 
+    // **El foco técnico de esta sesión**, distinto del de sus hermanas
+    // (hallazgo 7). La serie central sigue en el estilo objetivo.
+    final estiloTecnico = _estiloTecnicoDeSesion(peticion, presupuesto, indice);
+
     final bloques = componerSesion(
       volumenSesion: volumen,
       zonasDeSesion: zonas,
@@ -174,7 +178,7 @@ class Generador {
 
       final seleccion = admiteTecnica && faltanTecnicos > 0
           ? _selector.elegir(
-              estilo: estilo,
+              estilo: estiloTecnico,
               diagnostico: peticion.diagnosticoTecnico,
               cuantos: 2,
               desplazamiento: indice * 2 + (bloque.esPreSet ? 1 : 0),
@@ -229,7 +233,7 @@ class Generador {
       fecha: indice < peticion.diasEfectivos.length
           ? peticion.diasEfectivos[indice]
           : null,
-      objetivoTecnico: _objetivoTecnico(peticion, estilo),
+      objetivoTecnico: _objetivoTecnico(peticion, estiloTecnico),
       objetivoFisiologico: lectura.descripcion,
       rpePrevisto: lectura.rpePrevisto,
       variablesMonitoreo: const [
@@ -387,6 +391,53 @@ class Generador {
     }
 
     return peticion.estiloObjetivo;
+  }
+
+  /// El estilo del trabajo técnico de esta sesión. **Rota.**
+  ///
+  /// Es la hoja «Rotación de estilos en la parte inicial» de su macrociclo,
+  /// que recorre Libre, Espalda, Pecho y Mariposa a lo largo de las 39
+  /// sesiones. La serie central sigue siendo del estilo objetivo: lo que rota
+  /// es la técnica, no la prueba.
+  ///
+  /// **La cuenta sigue a lo largo del mesociclo**, no se reinicia cada semana:
+  /// con la posición declarada, la sesión 1 de la semana 2 continúa donde
+  /// acabó la semana 1. Sin posición —un microciclo suelto— cuenta desde el
+  /// principio, que es todo lo que se puede saber.
+  Estilo _estiloTecnicoDeSesion(
+    PeticionGeneracion peticion,
+    Presupuesto presupuesto,
+    int indice,
+  ) {
+    if (peticion.categoria.tieneAlternanciaObligatoria) {
+      return _estiloDeSesion(peticion, presupuesto, indice);
+    }
+
+    // **Con diagnóstico no se rota, y lo encontró una prueba.** La sección 15
+    // dice que la selección de ejercicios técnicos parte del error observado;
+    // un error visto en Libre se corrige con ejercicios de Libre. Rotar el
+    // estilo técnico rompía ese vínculo: el motor pedía a la Biblioteca un
+    // ejercicio de Espalda para un error de agarre y declaraba un vacío que
+    // no existe.
+    //
+    // Su rotación de agosto es la de un trabajo técnico general, sin un error
+    // concreto detrás. Donde él sí señaló uno, el trabajo se queda donde lo
+    // vio.
+    if (peticion.tieneDiagnostico) {
+      return _estiloDeSesion(peticion, presupuesto, indice);
+    }
+
+    const rotacion = [
+      Estilo.libre,
+      Estilo.espalda,
+      Estilo.pecho,
+      Estilo.mariposa,
+    ];
+
+    final semana = peticion.semanaDelMesociclo ?? 1;
+    final corrido = (semana - 1) * presupuesto.sesiones + indice;
+
+    return rotacion[corrido % rotacion.length];
   }
 
   /// Estilo complementario del objetivo, según la sección 13.

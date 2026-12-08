@@ -130,13 +130,13 @@ explanation or says it could not be explained, and none makes a claim about the 
 methodology's session structure and against sheet **Sem 04-08 Ago** of the coach's
 macrocycle.
 
-- [ ] T031 [P] [US4] Test in `test/dominio/generacion/la_forma_de_la_sesion_test.dart`: **every series in a generated session states its interval** (FR-019). `Serie.tiempoSalida` has been modelled since feature 001 and the renderer prints it; the generator has never set it
-- [ ] T032 [P] [US4] Test in the same file: each session of a microcycle carries a technical focus distinct from its siblings (FR-020), and styles rotate within the prescribed distribution (FR-021)
-- [ ] T033 [US4] Set `Serie.tiempoSalida` in `lib/dominio/generacion/generador.dart` from `EstimacionDuracion` plus the zone's rest. The pace estimate is **already declared as an assumption inside every generated plan**, so the interval inherits that declaration instead of needing a new one
-- [ ] T034 [US4] Give each session of a microcycle its own technical focus in `lib/dominio/generacion/generador.dart`, derived from the role and the rotating style
-- [ ] T035 [US4] Extend the style rotation in `_estiloDeSesion` so it rotates across the week rather than repeating, within the prescribed style distribution
-- [ ] T036 [US4] **Measure the control**: drop the intervals and the per-session focus, run the suite, write the number into the commit message
-- [ ] T037 [US4] Checkpoint: a generated week is recognisable as this coach's work
+- [ ] T031 [P] [US4] **BLOQUEADA — espera al entrenador.** Test de que cada serie declara su intervalo (FR-019). Un tiempo de salida se calcula desde la velocidad crítica de quien nada, que se mide con dos pruebas cronometradas y es propia de cada estilo: el motor no la tiene y no puede suponerla. Un descanso sí se puede, y la sección 151 de la metodología autoriza declarar el formato de descansos como `[SUPUESTO]` — pero no da los números. Hace falta una línea suya por zona. Ver *Open input: the intervals* en la spec
+- [X] T032 [P] [US4] Test in the same file: each session of a microcycle carries a technical focus distinct from its siblings (FR-020), and styles rotate within the prescribed distribution (FR-021)
+- [ ] T033 [US4] **BLOQUEADA con T031.** Poner `Serie.tiempoSalida` en `lib/dominio/generacion/generador.dart`. Se intentó desde `EstimacionDuracion` y no se sostiene: ese ritmo es una media por categoría **que incluye las pausas**, buena para saber si el volumen cabe en la sesión y falsa como instrucción para salir de la pared. En Precompetitivo daría 100 m cada 4 minutos; él escribe 1'40". Se para aquí en lugar de escribir un número que nadie sostiene
+- [X] T034 [US4] Give each session of a microcycle its own technical focus in `lib/dominio/generacion/generador.dart`, derived from the role and the rotating style
+- [X] T035 [US4] Extend the style rotation in `_estiloDeSesion` so it rotates across the week rather than repeating, within the prescribed style distribution
+- [X] T036 [US4] **Measure the control**: drop the intervals and the per-session focus, run the suite, write the number into the commit message
+- [X] T037 [US4] Checkpoint: a generated week is recognisable as this coach's work
 
 ---
 
