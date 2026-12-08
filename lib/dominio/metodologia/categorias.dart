@@ -32,30 +32,36 @@ class RangoVolumen {
 enum Categoria {
   iniciacion(
     nombre: 'Iniciación',
+    paraQuien: 'Estoy aprendiendo a nadar, o vuelvo después de mucho tiempo.',
     volumenPorSesion: RangoVolumen(500, 800),
     sesionesPorSemana: 2,
     usaAtr: false,
   ),
   tecnificacion(
     nombre: 'Tecnificación',
+    paraQuien: 'Me defiendo en el agua y quiero nadar mejor.',
     volumenPorSesion: RangoVolumen(800, 1000),
     sesionesPorSemana: 2,
     usaAtr: false,
   ),
   precompetitivo(
     nombre: 'Precompetitivo',
+    paraQuien: 'Entreno varias veces por semana y he competido alguna vez.',
     volumenPorSesion: RangoVolumen(1800, 2200),
     sesionesPorSemana: 3,
     usaAtr: true,
   ),
   competitivo(
     nombre: 'Competitivo',
+    paraQuien: 'Compito en serio y entreno casi todos los días.',
     volumenPorSesion: RangoVolumen(4000, 5000),
     sesionesPorSemana: 5,
     usaAtr: true,
   ),
   altoRendimiento(
     nombre: 'Alto Rendimiento',
+    paraQuien:
+        'La natación es lo primero: doble sesión y calendario de competencias.',
     volumenPorSesion: RangoVolumen(5000, 6000),
     sesionesPorSemana: 10,
     usaAtr: true,
@@ -63,12 +69,33 @@ enum Categoria {
 
   const Categoria({
     required this.nombre,
+    required this.paraQuien,
     required this.volumenPorSesion,
     required this.sesionesPorSemana,
     required this.usaAtr,
   });
 
   final String nombre;
+
+  /// Cómo lo diría ella, para poder elegir sin saber qué significa
+  /// «Precompetitivo».
+  ///
+  /// **El recorrido del quickstart de la 013 (T073) encontró que nadie le
+  /// pone nunca una categoría a una nadadora**: el alta no la preguntaba, y
+  /// `perfil.ts` tenía escrito que «lo que el entrenador aún decide es su
+  /// categoría» sobre un camino que no se construyó. Sin categoría no hay
+  /// catálogo, y sin catálogo el mes de demostración no se le ofrece a nadie.
+  ///
+  /// Así que la elige ella al darse de alta, que es el único momento en que
+  /// no hay entrenador que pueda ponerla — y el mes de demostración existe
+  /// precisamente para quien no lo tiene. **No sustituye su juicio**
+  /// (principio IV): cuando la acepte en su comunidad, la clasificación
+  /// vuelve a ser suya.
+  ///
+  /// Va aquí, junto al volumen y las sesiones, porque es un dato **de la
+  /// categoría**: tenerlo en la pantalla sería una segunda descripción de lo
+  /// mismo, y dos descripciones de lo mismo acaban discrepando.
+  final String paraQuien;
   final RangoVolumen volumenPorSesion;
   final int sesionesPorSemana;
 

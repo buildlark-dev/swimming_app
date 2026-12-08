@@ -75,7 +75,10 @@ void main() {
 
     test('con un plan, hay', () {
       final estado = estadoNuevo()
-        ..abrirComo(const Nadador(id: 'n1', nombre: 'Ana'), plan: unPlan());
+        ..abrirComo(
+          const Nadador(id: 'n1', nombre: 'Ana'),
+          plan: unPlan(),
+        );
 
       expect(estado.progreso, isA<Hay<Object?>>());
     });

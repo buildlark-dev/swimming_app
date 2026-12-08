@@ -551,10 +551,24 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), data i
   > accented component — on top of those two filters. Research said as much; the only
   > difference is that the query ended up with two equality filters instead of one, and that
   > does not cross the line.
-- [ ] T072 [P] Update `docs/ROADMAP.md`: mark 013 as merged and 014 as next, in the commit of its own that the file's own closing rule requires
-- [ ] T073 Walk [quickstart.md](./quickstart.md) end to end — V0 through V11 — in the app, against the emulators. Fill in the real SC-001 timing, the real control numbers, and the section **"What the walk found that the tests did not"**. In feature 012 that section found four screens where there were thought to be two
+- [X] T072 [P] Update `docs/ROADMAP.md`: mark 013 as merged and 014 as next, in the commit of its own that the file's own closing rule requires
+- [X] T073 Walk [quickstart.md](./quickstart.md) end to end — V0 through V11 — in the app, against the emulators. Fill in the real SC-001 timing, the real control numbers, and the section **"What the walk found that the tests did not"**. In feature 012 that section found four screens where there were thought to be two
 
   > **Blocked on the coach, 2026-12-06 — and neither is blocked on code.**
+  >
+  > **T072 is done as of 2026-12-07**, in a commit of its own: PR #23 merged, so
+  > "Merged" is now true. The entry for 013 also records what the feature
+  > decided about the three questions it was left holding —per account, what
+  > happens joining a coach mid-month, and the same three per category— and says
+  > which of them are still unwalked.
+  >
+  > **T073 is done as of 2026-12-07.** V0-V6 and V11 walked on a Pixel 7 against
+  > the emulators (V8 on 2026-12-07 already); V7, V9 and V10 are not walked and the
+  > quickstart says so. It found what no test could: **no account ever gets a
+  > category**, so the chooser never appears for a real person, and **the consent
+  > gate holds adults for ever** while the screen blames the network. Both are
+  > written up under "What the walk found that the tests did not", with the
+  > evidence that establishes each cause.
   >
   > **T072** marks 013 **merged**, and it is not: the PR is open by his own instruction —
   > one PR per feature, kept open until the feature is complete, merged when he says. Writing

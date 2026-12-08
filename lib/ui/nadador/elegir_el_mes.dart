@@ -25,14 +25,28 @@
 /// **para su categoría y no para ella** (FR-013, FR-020, FR-009a). Las cuatro
 /// cosas son promesas que se pueden romper sin que nada falle, así que las
 /// cuatro tienen prueba propia.
+///
+/// ## Y lo que se le pregunta antes de elegir
+///
+/// Su piscina y **qué días entrena**. Las dos van aquí porque es el último
+/// momento en que sirven: el mes se compone al tocar «Elegir este», es
+/// inmutable y es uno por cuenta.
+///
+/// Los días los puso el hallazgo 10 del recorrido de la PWA. El mes fechaba
+/// las sesiones en días consecutivos desde el día en que ella elegía —lunes,
+/// martes, miércoles y luego cuatro de nada—, sin preguntárselo nunca. Cuántos
+/// marcar lo dice la estructura, que lleva las sesiones por semana de su
+/// categoría; cuáles, ella.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
+import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
+import 'package:natacion_app/ui/componentes/dias_de_entrenamiento.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
@@ -197,6 +211,13 @@ class _LasTres extends StatelessWidget {
     final categoria = estructuras.first.categoria;
     final quien = estructuras.first.confirmadaPor;
 
+    // Las tres piden los mismos días: `diasPorSemana` de una estructura de
+    // demostración es, por invariante, el de su categoría.
+    final sesiones = estructuras.first.diasPorSemana;
+    final cuantosDias = diasQueHacenFalta(sesiones);
+    final porSemana = sesiones == 1 ? '1 vez' : '$sesiones veces';
+    final cuantos = cuantosDias == 1 ? '1 día' : '$cuantosDias días';
+
     return Column(
       key: const Key('elige-tu-mes'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,12 +262,39 @@ class _LasTres extends StatelessWidget {
         ),
         const SizedBox(height: Espaciado.amplio),
 
+        // **Hallazgo 10 del recorrido de la PWA, y va aquí a propósito.** Es
+        // el último momento antes de fabricar veintiocho fechas, y la
+        // pregunta de la piscina ya estaba en esta misma pantalla: las dos son
+        // lo que ella aporta y ninguna se le puede preguntar después, porque
+        // el mes es inmutable y uno por cuenta.
+        Text('¿Qué días entrenas?', style: textos.titleSmall),
+        const SizedBox(height: Espaciado.minimo),
+        Text(
+          key: const Key('cuantos-dias-marcar'),
+          'Tu categoría entrena $porSemana por semana. Marca $cuantos: tus '
+          'sesiones caen en esos días, y no en los primeros días seguidos a '
+          'partir de hoy.',
+          style: textos.bodySmall?.copyWith(color: esquema.onSurfaceVariant),
+        ),
+        const SizedBox(height: Espaciado.corto),
+        DiasDeEntrenamiento(
+          marcados: estado.susDias,
+          alMarcar: estado.marcarDia,
+        ),
+        const SizedBox(height: Espaciado.amplio),
+
         Text('Elige uno de los tres', style: textos.titleSmall),
         const SizedBox(height: Espaciado.corto),
 
         for (final estructura in estructuras) ...[
           _UnaDeLasTres(
             estructura: estructura,
+            // Cuántos días pide **esta** estructura, no la primera de las
+            // tres: son iguales por invariante de `EstructuraDeDemostracion`,
+            // y aun así la que manda es la que ella va a elegir.
+            diasQueLeFaltan:
+                diasQueHacenFalta(estructura.diasPorSemana) -
+                estado.susDias.length,
             // El doble toque no manda dos elecciones: la segunda chocaría con
             // la regla y ella leería una negativa que no le toca.
             alElegir: estado.eligiendo
@@ -264,10 +312,23 @@ class _LasTres extends StatelessWidget {
 }
 
 class _UnaDeLasTres extends StatelessWidget {
-  const _UnaDeLasTres({required this.estructura, required this.alElegir});
+  const _UnaDeLasTres({
+    required this.estructura,
+    required this.alElegir,
+    required this.diasQueLeFaltan,
+  });
 
   final EstructuraDeDemostracion estructura;
   final VoidCallback? alElegir;
+
+  /// Cuántos días le faltan por marcar. Negativo si marcó de más.
+  ///
+  /// **El botón gris que este proyecto prohíbe es el permanente**, el que no
+  /// puede funcionar nunca y no dice por qué. Este dice exactamente qué falta,
+  /// justo encima, y se enciende al marcarlo: es la misma forma que la
+  /// pantalla de estructura del entrenador ya usa para confirmar un macrociclo
+  /// incompleto.
+  final int diasQueLeFaltan;
 
   @override
   Widget build(BuildContext context) {
@@ -298,9 +359,28 @@ class _UnaDeLasTres extends StatelessWidget {
             style: textos.bodySmall?.copyWith(color: esquema.onSurfaceVariant),
           ),
           const SizedBox(height: Espaciado.amplio),
+          if (diasQueLeFaltan != 0) ...[
+            Text(
+              key: Key('faltan-dias-${estructura.id}'),
+              diasQueLeFaltan > 0
+                  ? (diasQueLeFaltan == 1
+                        ? 'Marca 1 día más arriba para poder elegir este.'
+                        : 'Marca $diasQueLeFaltan días más arriba para poder '
+                              'elegir este.')
+                  : (diasQueLeFaltan == -1
+                        ? 'Has marcado 1 día de más: quita uno para poder '
+                              'elegir este.'
+                        : 'Has marcado ${-diasQueLeFaltan} días de más: quita '
+                              'esos para poder elegir este.'),
+              style: textos.bodySmall?.copyWith(
+                color: esquema.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: Espaciado.corto),
+          ],
           FilledButton(
             key: Key('elegir-${estructura.id}'),
-            onPressed: alElegir,
+            onPressed: diasQueLeFaltan == 0 ? alElegir : null,
             child: const Text('Elegir este'),
           ),
         ],

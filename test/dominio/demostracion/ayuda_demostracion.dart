@@ -7,6 +7,7 @@
 /// existir.
 library;
 
+import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
 import 'package:natacion_app/dominio/generacion/ritmos.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
@@ -22,6 +23,23 @@ int duracionQueAlcanza(Categoria categoria) {
   ).minutosPara(categoria.volumenPorSesion.minimo);
   return ((minutos + 4) ~/ 5) * 5;
 }
+
+/// Los días en que entrena la nadadora de prueba, para su categoría.
+///
+/// Tantos como `diasQueHacenFalta` pide, y repartidos como los reparte
+/// `_primerosDias` en la pantalla de estructura del entrenador. **Empiezan en
+/// lunes a propósito**: las pruebas que fechan el mes arrancan un lunes, así
+/// que su primera sesión sigue cayendo el día en que elige.
+List<int> diasDePrueba([Categoria categoria = Categoria.precompetitivo]) =>
+    switch (diasQueHacenFalta(categoria.sesionesPorSemana)) {
+      1 => const [3],
+      2 => const [2, 4],
+      3 => const [1, 3, 5],
+      4 => const [1, 2, 4, 5],
+      5 => const [1, 2, 3, 4, 5],
+      6 => const [1, 2, 3, 4, 5, 6],
+      _ => const [1, 2, 3, 4, 5, 6, 7],
+    };
 
 EstructuraDeDemostracion estructuraDePrueba({
   String id = 'e-1',

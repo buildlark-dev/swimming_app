@@ -1,0 +1,197 @@
+/// Una sesión como se lee, sin nada que contestar.
+///
+/// **Hallazgo 9 del recorrido de la PWA.** El historial de `Análisis` enseñaba
+/// de cada sesión el objetivo, el día, los metros y el RPE, y nada más: las
+/// series —lo que de verdad nadó— no se podían ver desde ahí. Para leer una
+/// sesión del pasado había que volver a `Ver Plan` y buscarla, y con un mes de
+/// prueba, que no tiene macrociclo, ni eso.
+///
+/// Es **modo lectura y no un formulario**: desde aquí no se marca ni se
+/// corrige nada. Marcar una sesión tiene su sitio y su regla —`puedeMarcarse`,
+/// sobre el día—, y dar una segunda puerta a lo mismo es duplicar una decisión
+/// que el proyecto ya tomó en un solo lugar.
+///
+/// [ParteDeSesion] vive aquí porque es lo que las dos pantallas comparten: era
+/// privada de `pantalla_sesion_del_dia.dart` y las series se pintan igual en
+/// las dos. Copiarla habría dejado dos sitios donde la notación del entrenador
+/// puede empezar a leerse distinto, y la notación es una instrucción.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
+import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
+import 'package:natacion_app/dominio/notacion/renderizador.dart';
+import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
+import 'package:natacion_app/ui/tema/espaciado.dart';
+import 'package:natacion_app/ui/tema/tipografia.dart';
+
+class SesionEnLectura extends StatelessWidget {
+  const SesionEnLectura({super.key, required this.sesion, this.registro});
+
+  final Sesion sesion;
+
+  /// Lo que ella contestó de esta sesión, si contestó algo.
+  final RegistroDeSesion? registro;
+
+  /// La abre, con su propia vuelta.
+  static Future<void> abrir(
+    BuildContext context, {
+    required Sesion sesion,
+    RegistroDeSesion? registro,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SesionEnLectura(sesion: sesion, registro: registro),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final esquema = Theme.of(context).colorScheme;
+    final fecha = sesion.fecha;
+    final suyo = registro;
+
+    return Scaffold(
+      appBar: AppBar(
+        // Con su día en el título: quien llega del historial llega buscando
+        // un día concreto.
+        title: Text(
+          fecha == null ? 'Tu sesión' : 'Tu sesión del ${_dia(fecha)}',
+        ),
+      ),
+      body: MargenSeguro(
+        child: ListView(
+          key: const Key('sesion-en-lectura'),
+          padding: const EdgeInsets.all(Espaciado.amplio),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(Espaciado.normal),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            sesion.objetivoTecnico,
+                            style: textos.titleMedium,
+                          ),
+                        ),
+                        Text('${sesion.metros} m', style: textos.titleMedium),
+                      ],
+                    ),
+                    const SizedBox(height: Espaciado.minimo),
+                    Text(sesion.objetivoFisiologico),
+                    const SizedBox(height: Espaciado.corto),
+
+                    // **Las tres respuestas se leen distintas**, igual que en
+                    // la pantalla del entrenador: «no la hizo» es un dato que
+                    // ella escribió y «sin contestar» es la ausencia de uno.
+                    Text(
+                      key: const Key('lo-que-contesto-en-lectura'),
+                      _loQueContesto(),
+                      style: textos.bodyMedium,
+                    ),
+                    if (suyo != null &&
+                        suyo.observaciones.trim().isNotEmpty) ...[
+                      const SizedBox(height: Espaciado.minimo),
+                      Text(
+                        suyo.observaciones.trim(),
+                        style: textos.bodySmall?.copyWith(
+                          color: esquema.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    if (suyo != null && suyo.tieneMolestia) ...[
+                      const SizedBox(height: Espaciado.minimo),
+                      Text(
+                        key: const Key('la-molestia-en-lectura'),
+                        'Contaste una molestia: '
+                        '${suyo.molestia!.descripcion}',
+                        style: textos.bodySmall?.copyWith(
+                          color: esquema.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: Espaciado.normal),
+            for (final tipo in TipoParte.values)
+              ParteDeSesion(sesion: sesion, tipo: tipo),
+            const SizedBox(height: Espaciado.generoso),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Carga interna, en palabras. Solo lee el registro.
+  String _loQueContesto() {
+    final suyo = registro;
+    if (suyo == null) return 'Todavía no has contestado esta sesión.';
+    if (!suyo.realizada) return 'Dijiste que no pudiste hacerla.';
+
+    final rpe = suyo.rpePercibido;
+    return rpe == null
+        ? 'La marcaste como realizada.'
+        : 'La marcaste como realizada, con esfuerzo percibido $rpe de 10.';
+  }
+
+  static String _dia(DateTime fecha) =>
+      '${fecha.day.toString().padLeft(2, '0')}/'
+      '${fecha.month.toString().padLeft(2, '0')}';
+}
+
+/// Una parte de la sesión, con sus series en la notación del entrenador.
+class ParteDeSesion extends StatelessWidget {
+  const ParteDeSesion({super.key, required this.sesion, required this.tipo});
+
+  final Sesion sesion;
+  final TipoParte tipo;
+
+  @override
+  Widget build(BuildContext context) {
+    final parte = sesion.parteDe(tipo);
+    if (parte.series.isEmpty) return const SizedBox.shrink();
+
+    // Se reutiliza el renderizador de la feature 002: las series se muestran
+    // con la notación del entrenador y los nombres exactos de la Biblioteca,
+    // sin abreviar, reescribir ni corregir (FR-004).
+    const renderizador = Renderizador();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // `Wrap` y no `Row`: si el nombre de la parte y los metros no caben
+            // en una línea, los metros bajan a la siguiente en lugar de
+            // salirse.
+            CabeceraSeccion(
+              titulo: tipo.nombre,
+              cifra: '${parte.metros} m',
+              estilo: Theme.of(context).textTheme.titleSmall,
+            ),
+            const Divider(),
+            // Cifras de ancho fijo (FR-008). `4x100 / 1'40"` es una
+            // **instrucción**: si las columnas bailan de línea a línea, se lee
+            // mal, y leer mal una cifra cambia lo que el nadador hace en el
+            // agua. Es el sitio de la app donde esto más importa.
+            SelectableText(
+              renderizador.series(parte.series),
+              style: Tipografia.notacion(
+                Theme.of(context).textTheme.bodyLarge ?? const TextStyle(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

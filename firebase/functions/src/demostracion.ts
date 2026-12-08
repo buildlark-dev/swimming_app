@@ -175,10 +175,10 @@ export async function confirmarEstructuraDe(
 ): Promise<ConfirmacionGuardada> {
   const entrenadorId = texto(datos.entrenadorId, 'quien confirma', 128);
 
-  const categoria = texto(datos.categoria, 'la categoria', 40);
+  const categoria = texto(datos.categoria, 'la categoría', 40);
   const loQueLaCategoriaDice = LAS_CATEGORIAS[categoria];
   if (!loQueLaCategoriaDice) {
-    throw new HttpsError('invalid-argument', 'Esa categoria no existe.');
+    throw new HttpsError('invalid-argument', 'Esa categoría no existe.');
   }
 
   const componenteAcentuado = texto(
@@ -203,18 +203,18 @@ export async function confirmarEstructuraDe(
   if (loQueLaCategoriaDice.usaAtr && faseAtr === null) {
     throw new HttpsError(
       'failed-precondition',
-      'Esta categoria planifica por fases ATR: hace falta decir en cual.'
+      'Esta categoría planifica por fases ATR: hace falta decir en cuál.'
     );
   }
   if (!loQueLaCategoriaDice.usaAtr && faseAtr !== null) {
     throw new HttpsError(
       'failed-precondition',
-      'Esta categoria no usa el modelo ATR: una fase aqui no se puede componer.'
+      'Esta categoría no usa el modelo ATR: una fase aquí no se puede componer.'
     );
   }
 
   // FR-016. The frequency is the category's, not the request's.
-  const diasPorSemana = entero(datos.diasPorSemana, 'los dias por semana');
+  const diasPorSemana = entero(datos.diasPorSemana, 'los días por semana');
   if (diasPorSemana !== loQueLaCategoriaDice.sesionesPorSemana) {
     throw new HttpsError(
       'failed-precondition',
@@ -224,11 +224,11 @@ export async function confirmarEstructuraDe(
 
   const duracionSesionMinutos = entero(
     datos.duracionSesionMinutos,
-    'la duracion de la sesion'
+    'la duración de la sesión'
   );
   const versionMetodologia = texto(
     datos.versionMetodologia,
-    'la version de la metodologia',
+    'la versión de la metodología',
     40
   );
 
@@ -237,7 +237,7 @@ export async function confirmarEstructuraDe(
     datos.reemplazaA === undefined ||
     datos.reemplazaA === ''
       ? null
-      : texto(datos.reemplazaA, 'que version se reemplaza', 128);
+      : texto(datos.reemplazaA, 'qué versión se reemplaza', 128);
 
   // **S2 — the signature is the server's to write.**
   //
@@ -275,7 +275,7 @@ export async function confirmarEstructuraDe(
       // version twice would leave the catalogue saying two things.
       throw new HttpsError(
         'failed-precondition',
-        'La version que se quiere reemplazar no esta vigente en esta categoria.'
+        'La versión que se quiere reemplazar no está vigente en esta categoría.'
       );
     }
 
@@ -307,7 +307,7 @@ export async function confirmarEstructuraDe(
     ) {
       throw new HttpsError(
         'failed-precondition',
-        'Ya hay una estructura vigente de esta categoria acentuando lo mismo.'
+        'Ya hay una estructura vigente de esta categoría acentuando lo mismo.'
       );
     }
 
@@ -316,7 +316,7 @@ export async function confirmarEstructuraDe(
       if (anterior.data()['categoria'] !== categoria) {
         throw new HttpsError(
           'failed-precondition',
-          'Una edicion no cambia de categoria.'
+          'Una edición no cambia de categoría.'
         );
       }
       version = Number(anterior.data()['version'] ?? 1) + 1;

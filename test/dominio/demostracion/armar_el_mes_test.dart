@@ -33,6 +33,7 @@ void main() {
       nadadorId: 'n-ana',
       longitudPiscina: longitudPiscina,
       empieza: desde ?? empieza,
+      diasQueEntrena: diasDePrueba(categoria),
       biblioteca: biblioteca,
       versionMetodologia: '3.6.0',
     );
@@ -168,23 +169,101 @@ void main() {
     });
   });
 
-  group('los días de una semana', () {
-    test('tres sesiones son tres días consecutivos', () {
-      expect(diasDeLaSemana(empieza: empieza, sesiones: 3), [
-        DateTime(2026, 12, 7),
-        DateTime(2026, 12, 8),
-        DateTime(2026, 12, 9),
-      ]);
+  group('los días de una semana son los que ella dijo (hallazgo 10)', () {
+    test('tres sesiones caen en sus tres días, no en tres seguidos', () {
+      // Lunes 7. Ella entrena martes, jueves y sábado.
+      expect(
+        diasDeLaSemana(
+          empieza: empieza,
+          sesiones: 3,
+          diasQueEntrena: const [2, 4, 6],
+        ),
+        [DateTime(2026, 12, 8), DateTime(2026, 12, 10), DateTime(2026, 12, 12)],
+      );
     });
 
-    test('diez sesiones son cinco días, dos y dos', () {
+    test('EL CONTROL: con otros días, otras fechas', () {
+      // Sin esto, la de arriba pasaría con una función que siguiera repartiendo
+      // en días consecutivos y diera la casualidad de empezar un martes.
+      expect(
+        diasDeLaSemana(
+          empieza: empieza,
+          sesiones: 3,
+          diasQueEntrena: const [1, 3, 5],
+        ),
+        [DateTime(2026, 12, 7), DateTime(2026, 12, 9), DateTime(2026, 12, 11)],
+      );
+    });
+
+    test('la semana se cuenta desde el día que eligió, no desde el lunes', () {
+      // FR-018. Elige un sábado y entrena lunes: su sesión es el lunes que
+      // viene, dentro de los siete días siguientes, y no el lunes anterior.
+      expect(
+        diasDeLaSemana(
+          empieza: DateTime(2026, 12, 12),
+          sesiones: 1,
+          diasQueEntrena: const [1],
+        ),
+        [DateTime(2026, 12, 14)],
+      );
+    });
+
+    test('cada día de la semana sale una vez y solo una', () {
+      // La ventana es de siete días: si saliera dos veces, un microciclo
+      // pisaría al siguiente.
+      for (var dia = 1; dia <= 7; dia++) {
+        expect(
+          diasDeLaSemana(
+            empieza: empieza,
+            sesiones: 1,
+            diasQueEntrena: [dia],
+          ).single.weekday,
+          dia,
+        );
+      }
+    });
+
+    test('diez sesiones en cinco días son dos y dos', () {
       // Alto Rendimiento hace dobles sesiones, y `ValidacionPeticion` lo dice
       // con esas palabras: «no necesita un día por sesión».
-      final dias = diasDeLaSemana(empieza: empieza, sesiones: 10);
+      final dias = diasDeLaSemana(
+        empieza: empieza,
+        sesiones: 10,
+        diasQueEntrena: const [1, 2, 3, 4, 5],
+      );
 
       expect(dias.length, 10);
       expect(dias.toSet().length, 5);
       expect(dias.first, dias[1], reason: 'dos sesiones el primer día');
+      expect(
+        dias,
+        orderedEquals(<DateTime>[...dias]..sort()),
+        reason: 'el motor pone la sesión i en el día i: van en calendario',
+      );
+    });
+
+    test('lo que sobra se reparte, y cae en sus primeros días', () {
+      // Diez sesiones en seis días: cuatro dobles y dos sencillos.
+      final dias = diasDeLaSemana(
+        empieza: empieza,
+        sesiones: 10,
+        diasQueEntrena: const [1, 2, 3, 4, 5, 6],
+      );
+
+      expect(dias.length, 10);
+      expect(dias.toSet().length, 6);
+      final cuantas = <DateTime, int>{};
+      for (final dia in dias) {
+        cuantas[dia] = (cuantas[dia] ?? 0) + 1;
+      }
+      expect(cuantas.values.toList(), [2, 2, 2, 2, 1, 1]);
+    });
+
+    test('sin ningún día marcado no hay fechas que inventar', () {
+      expect(
+        diasDeLaSemana(empieza: empieza, sesiones: 3, diasQueEntrena: const []),
+        isEmpty,
+      );
     });
 
     test('nunca pasa de siete días', () {
@@ -192,6 +271,7 @@ void main() {
         final dias = diasDeLaSemana(
           empieza: empieza,
           sesiones: categoria.sesionesPorSemana,
+          diasQueEntrena: diasDePrueba(categoria),
         );
         expect(
           dias.toSet().length,
@@ -201,6 +281,76 @@ void main() {
               'siguiente empieza el día 8',
         );
       }
+    });
+  });
+
+  group('cuántos días hacen falta', () {
+    test('uno por sesión hasta siete', () {
+      for (var sesiones = 1; sesiones <= 7; sesiones++) {
+        expect(diasQueHacenFalta(sesiones), sesiones);
+      }
+    });
+
+    test('de ahí en adelante, dobles', () {
+      expect(diasQueHacenFalta(8), 4);
+      expect(diasQueHacenFalta(9), 5);
+      expect(diasQueHacenFalta(10), 5);
+    });
+
+    test('y las cinco categorías caben en la semana', () {
+      for (final categoria in Categoria.values) {
+        expect(
+          diasQueHacenFalta(categoria.sesionesPorSemana),
+          inInclusiveRange(1, 7),
+          reason: '${categoria.nombre} no cabría en siete días',
+        );
+      }
+    });
+  });
+
+  group('el mes se niega si los días no son los que su categoría pide', () {
+    ResultadoDelMes conDias(List<int> dias, {Categoria? categoria}) =>
+        armarElMes(
+          estructura: estructuraDePrueba(
+            categoria: categoria ?? Categoria.precompetitivo,
+          ),
+          nadadorId: 'n-ana',
+          longitudPiscina: 25,
+          empieza: empieza,
+          diasQueEntrena: dias,
+          biblioteca: biblioteca,
+          versionMetodologia: '3.6.0',
+        );
+
+    test('con menos días de los que hacen falta', () {
+      // Precompetitivo entrena tres veces: dos días serían dobles que la
+      // metodología reserva a Alto Rendimiento, y nadie lo habría dicho.
+      final resultado = conDias(const [2, 4]);
+
+      expect(resultado, isA<NoSePudoArmar>());
+      expect(
+        (resultado as NoSePudoArmar).impedimentos.single.campo,
+        'diasQueEntrena',
+      );
+    });
+
+    test('con más días de los que hacen falta', () {
+      // Cinco días marcados dejarían dos vacíos sin decírselo.
+      expect(conDias(const [1, 2, 3, 4, 5]), isA<NoSePudoArmar>());
+    });
+
+    test('sin ninguno', () {
+      expect(conDias(const []), isA<NoSePudoArmar>());
+    });
+
+    test('con un día que no existe', () {
+      expect(conDias(const [1, 3, 9]), isA<NoSePudoArmar>());
+    });
+
+    test('EL CONTROL: con los días justos sí se arma', () {
+      // Sin esto, los cuatro de arriba pasarían con una función que se negara
+      // siempre.
+      expect(conDias(const [1, 3, 5]), isA<MesArmado>());
     });
   });
 }

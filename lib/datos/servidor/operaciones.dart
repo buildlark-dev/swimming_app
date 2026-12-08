@@ -92,6 +92,7 @@ abstract class OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   });
@@ -393,6 +394,7 @@ class OperacionesFirebase implements OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   }) async {
@@ -400,6 +402,10 @@ class OperacionesFirebase implements OperacionesDelServidor {
       'nombre': nombre,
       // Solo la fecha, sin hora: lo que se guarda es un día, no un instante.
       'fechaNacimiento': fechaNacimiento.toIso8601String().split('T').first,
+      // La clave del enum, no su nombre visible: es lo que el servidor
+      // valida y lo que las reglas y el catálogo comparan. Escribir aquí
+      // «Alto Rendimiento» daría una categoría que no se puede leer.
+      'categoria': categoria,
       'pais': pais,
       'versionDeTerminos': versionDeTerminos,
     });

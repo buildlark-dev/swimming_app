@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/pantalla_alta.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
@@ -57,7 +58,10 @@ void main() {
       await abrir(tester, estado);
 
       expect(find.text('¿Cómo te llamas?'), findsOneWidget);
-      expect(find.text('Paso 1 de 4'), findsOneWidget);
+      // El número del paso, no el total: el total cambia cada vez que el
+      // alta gana uno —T073 le añadió el de la categoría— y lo que esto
+      // vigila es que empiece por el primero y lo diga.
+      expect(find.text('Paso 1 de ${estado.totalDePasos}'), findsOneWidget);
     });
 
     testWidgets('no se puede continuar con el paso a medias', (tester) async {
@@ -84,7 +88,7 @@ void main() {
       await continuar(tester);
 
       expect(find.text('¿Cuándo naciste?'), findsOneWidget);
-      expect(find.text('Paso 2 de 4'), findsOneWidget);
+      expect(find.text('Paso 2 de ${estado.totalDePasos}'), findsOneWidget);
     });
 
     testWidgets('el país se puede dejar en blanco', (tester) async {
@@ -93,8 +97,13 @@ void main() {
       estado
         ..escribirNombre('Ana')
         ..escribirNacimiento(DateTime(1995, 4, 12))
-        ..avanzar()
-        ..avanzar();
+        ..elegirCategoria(Categoria.precompetitivo);
+
+      // Hasta el paso del país, sea cual sea su número: contar avances a
+      // mano ata la prueba al orden de hoy.
+      while (estado.pasoActual != PasoDelAlta.pais) {
+        estado.avanzar();
+      }
 
       await abrir(tester, estado);
 
@@ -139,14 +148,17 @@ void main() {
       final estado = estadoCon();
       await abrir(tester, estado);
 
-      expect(estado.totalDePasos, 4);
+      // **Uno más, no cinco.** Contar en absoluto ata esta prueba al
+      // alta de hoy: cuando T073 añadió el paso de la categoría, lo que
+      // se rompió fue el número, no lo que aquí se mide.
+      final deAdulta = estado.totalDePasos;
 
       estado.escribirNacimiento(DateTime(2014, 3, 10));
       await tester.pump();
 
       expect(
         estado.totalDePasos,
-        5,
+        deAdulta + 1,
         reason:
             'El paso del acudiente aparece en cuanto la fecha dice que es '
             'menor, no antes',
@@ -172,10 +184,11 @@ void main() {
         ..escribirNombre('Ana')
         ..escribirNacimiento(DateTime(2014, 3, 10));
 
-      expect(estado.totalDePasos, 5);
+      final deMenor = estado.totalDePasos;
 
       estado.escribirNacimiento(DateTime(1995, 4, 12));
-      expect(estado.totalDePasos, 4);
+      expect(estado.totalDePasos, deMenor - 1);
+      expect(estado.pasos, isNot(contains(PasoDelAlta.acudiente)));
     });
   });
 
@@ -325,6 +338,7 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   Future<PerfilCorregido> corregirPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
   }) async => PerfilCorregido(nombre: nombre, esMenor: false);
 
@@ -346,6 +360,7 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   Future<PerfilGuardado> guardarPerfil({
     required String nombre,
     required DateTime fechaNacimiento,
+    String? categoria,
     String? pais,
     required String versionDeTerminos,
   }) async {

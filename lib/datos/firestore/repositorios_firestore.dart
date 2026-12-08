@@ -248,6 +248,30 @@ class RepositorioPlanesFirestore implements RepositorioPlanes {
     if (plan == null) throw FalloDeDatos('No existe el plan $id');
     return planAJson(plan, conSesiones: true);
   }
+
+  @override
+  Future<void> borrar(String id) async {
+    // Se lee antes de borrar, y no por cortesía: la condición es del plan
+    // guardado y no del que la pantalla tenga en la mano.
+    final plan = await obtener(id);
+    if (plan == null) throw FalloDeDatos('No existe el plan $id');
+    if (!plan.sePuedeBorrar) throw FalloDeDatos(noSeBorra(plan));
+
+    try {
+      // **Las sesiones primero, y sin cascada que las recoja.** Firestore no
+      // borra subcolecciones: el documento del plan desaparecería y sus
+      // sesiones seguirían ahí, sin padre, invisibles para cualquier consulta
+      // y presentes en la factura.
+      for (final sesion in plan.sesiones) {
+        final sesionId = sesion.id;
+        if (sesionId != null) await _sesiones.eliminar(id, sesionId);
+      }
+
+      await _planes.doc(id).delete();
+    } on FirebaseException catch (e) {
+      throw FalloDeDatos('No se pudo borrar el plan $id: ${e.message}');
+    }
+  }
 }
 
 class RepositorioSesionesFirestore implements RepositorioSesiones {

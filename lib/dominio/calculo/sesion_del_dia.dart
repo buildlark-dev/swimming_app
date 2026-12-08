@@ -63,6 +63,28 @@ QueTocaHoy queTocaHoy(Plan plan, DateTime hoy) {
   return const SinSesionesPorDelante();
 }
 
+/// La siguiente sesión con fecha **posterior** a [hoy], si queda alguna.
+///
+/// **No es lo que contesta [queTocaHoy]**, y la diferencia es justo lo que
+/// hacía falta: `queTocaHoy` dice qué le toca hoy, y cuando hoy *hay* sesión no
+/// dice nada de la que viene. Lo encontró el hallazgo 8 del recorrido de la
+/// PWA: en cuanto ella marca la de hoy, lo que necesita saber es cuándo es la
+/// siguiente, y la pantalla no tenía por dónde preguntarlo.
+///
+/// Nula cuando no queda ninguna: el plan se acabó, o las que quedan no tienen
+/// fecha y suponerles un día sería inventar (regla R3).
+Sesion? laSesionQueViene(Plan plan, DateTime hoy) {
+  final dia = _soloFecha(hoy);
+
+  final porDelante =
+      plan.sesiones
+          .where((s) => s.fecha != null && _soloFecha(s.fecha!).isAfter(dia))
+          .toList()
+        ..sort((a, b) => a.fecha!.compareTo(b.fecha!));
+
+  return porDelante.isEmpty ? null : porDelante.first;
+}
+
 /// Descarta la hora: dos sesiones del mismo día son del mismo día aunque una
 /// diga las 6:00 y otra las 18:00.
 DateTime _soloFecha(DateTime fecha) =>

@@ -14,11 +14,18 @@
 /// ---
 ///
 /// **Lo que esta función no sabe de ella, y es deliberado** (FR-013, SC-006).
-/// Toma su identificador —para saber de quién es el mes— y la longitud de su
-/// piscina, que es el único dato del perfil que cambia el plan. Nada más: no hay
-/// diagnóstico técnico, no hay lesiones, no hay historial. Un plan derivado de
-/// una estructura que él firmó antes de que ella existiera **no puede estar
-/// modelado sobre ella**, y lo honesto es no tener dónde ponerlo.
+/// Toma su identificador —para saber de quién es el mes—, la longitud de su
+/// piscina, que es el único dato del perfil que cambia el *contenido* del plan,
+/// y los días de la semana en que entrena, que solo cambian sus *fechas*. Nada
+/// más: no hay diagnóstico técnico, no hay lesiones, no hay historial. Un plan
+/// derivado de una estructura que él firmó antes de que ella existiera **no
+/// puede estar modelado sobre ella**, y lo honesto es no tener dónde ponerlo.
+///
+/// Que sus días entren no lo contradice: en qué días hay piscina no es un
+/// juicio sobre cómo nada, es un hecho del calendario, y es exactamente lo que
+/// la pantalla de estructura del entrenador ya le pregunta a él por escrito
+/// —«qué días tiene piscina lo sabe usted»—. No preguntárselo a ella no la
+/// protegía de nada: le fechaba el mes en días consecutivos (hallazgo 10).
 ///
 /// **Los cuatro microciclos se distinguen por sus fechas y por nada más**, y eso
 /// también es deliberado. El motor compone un microciclo a partir de la
@@ -82,30 +89,60 @@ class NoSePudoArmar extends ResultadoDelMes {
   final List<Impedimento> impedimentos;
 }
 
-/// Los días de una semana de entrenamiento, a partir de [empieza].
+/// Cuántos días de la semana hacen falta para repartir [sesiones].
 ///
-/// Días consecutivos desde el que ella eligió: el mes empieza el día que dijo y
-/// no el lunes siguiente (FR-018).
+/// Uno por sesión hasta siete; de ahí en adelante, dobles. **No es una regla
+/// nueva**: es la que la pantalla de estructura del entrenador ya aplicaba
+/// —`_primerosDias` con `(sesionesPorSemana / 2).ceil()` cuando pasa de
+/// siete—, y la que hace que Alto Rendimiento entrene diez sesiones en cinco
+/// días y no en diez.
+int diasQueHacenFalta(int sesiones) =>
+    sesiones <= 7 ? sesiones : (sesiones / 2).ceil();
+
+/// Las fechas de las sesiones de una semana, a partir de [empieza].
 ///
-/// **Con más de siete sesiones por semana, dos por día**, que es exactamente lo
-/// que `ValidacionPeticion` contempla —«Alto Rendimiento hace dobles sesiones:
-/// no necesita un día por sesión»—. Diez sesiones salen en cinco días, dos y
-/// dos, porque el motor pone la sesión *i* en el día *i* de la lista.
+/// **Los días son los que ella dijo que entrena** (1 = lunes), y antes no se
+/// le preguntaban: esta función repartía las sesiones en días *consecutivos*
+/// desde el día en que eligió su mes. Una Precompetitivo que elegía un viernes
+/// entrenaba viernes, sábado y domingo, y luego cuatro días de nada, cuatro
+/// semanas seguidas. Lo encontró el recorrido de la PWA (hallazgo 10), y el
+/// fallo no era solo que no preguntara: lo que repartía sola no es entrenable.
+///
+/// El mes **sigue empezando el día que ella dijo** y no el lunes siguiente
+/// (FR-018). La ventana son los siete días contados desde [empieza], que
+/// contiene cada día de la semana exactamente una vez, así que su primera
+/// sesión cae en su primer día de entrenamiento a partir de hoy.
+///
+/// **Con más sesiones que días, dos en un día**, que es exactamente lo que
+/// `ValidacionPeticion` contempla —«Alto Rendimiento hace dobles sesiones: no
+/// necesita un día por sesión»—. El reparto es parejo y las que sobran caen en
+/// los primeros días de su semana, porque el motor pone la sesión *i* en el
+/// día *i* de la lista y la lista va en orden de calendario.
+///
+/// Sin ningún día marcado devuelve la lista vacía. Quien llama decide qué
+/// hacer con eso, y [armarElMes] se niega antes de llegar aquí.
 List<DateTime> diasDeLaSemana({
   required DateTime empieza,
   required int sesiones,
+  required List<int> diasQueEntrena,
 }) {
-  if (sesiones <= 7) {
-    return [for (var i = 0; i < sesiones; i++) empieza.add(Duration(days: i))];
-  }
+  if (sesiones <= 0) return const [];
 
-  final dias = <DateTime>[];
-  for (var d = 0; dias.length < sesiones; d++) {
-    final dia = empieza.add(Duration(days: d));
-    dias.add(dia);
-    if (dias.length < sesiones) dias.add(dia);
-  }
-  return dias;
+  final suyos = diasQueEntrena.toSet();
+  final dias = <DateTime>[
+    for (var i = 0; i < 7; i++)
+      if (suyos.contains(empieza.add(Duration(days: i)).weekday))
+        empieza.add(Duration(days: i)),
+  ];
+  if (dias.isEmpty) return const [];
+
+  final porDia = sesiones ~/ dias.length;
+  final sobran = sesiones % dias.length;
+
+  return [
+    for (var i = 0; i < dias.length; i++)
+      for (var n = 0; n < porDia + (i < sobran ? 1 : 0); n++) dias[i],
+  ];
 }
 
 /// Arma el mes. Pura y total: ni reloj, ni azar, ni red.
@@ -114,10 +151,31 @@ ResultadoDelMes armarElMes({
   required String nadadorId,
   required int longitudPiscina,
   required DateTime empieza,
+  required List<int> diasQueEntrena,
   required Biblioteca biblioteca,
   required String versionMetodologia,
   IndiceTerminos? indice,
 }) {
+  // **Los días se comprueban antes de componer nada.** Repartir cuatro
+  // sesiones en dos días marcados sería inventar dobles que la metodología
+  // reserva a Alto Rendimiento, y repartir tres en cinco dejaría dos días
+  // marcados vacíos sin decirlo. Las dos cosas son silenciosas, y el mes es
+  // inmutable y uno por cuenta: no hay segunda oportunidad para arreglarlo.
+  final suyos = diasQueEntrena.toSet();
+  final hacenFalta = diasQueHacenFalta(estructura.diasPorSemana);
+  if (suyos.length != hacenFalta || suyos.any((d) => d < 1 || d > 7)) {
+    return NoSePudoArmar([
+      Impedimento(
+        tipo: TipoImpedimento.frecuenciaImposible,
+        campo: 'diasQueEntrena',
+        explicacion:
+            '${estructura.categoria.nombre} hace '
+            '${estructura.diasPorSemana} sesiones por semana, que caben en '
+            '$hacenFalta días; vinieron ${suyos.length}.',
+      ),
+    ]);
+  }
+
   final motor = Generador(biblioteca: biblioteca, indice: indice);
 
   final microciclos = <Microciclo>[];
@@ -140,6 +198,7 @@ ResultadoDelMes armarElMes({
       diasDisponibles: diasDeLaSemana(
         empieza: arranca,
         sesiones: estructura.diasPorSemana,
+        diasQueEntrena: diasQueEntrena,
       ),
       // El único dato de ella que entra: su piscina.
       longitudPiscina: longitudPiscina,

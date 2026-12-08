@@ -16,6 +16,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/hub/cola_del_entrenador.dart';
 import 'package:natacion_app/ui/comunidad/elegir_comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
@@ -766,6 +767,35 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     );
   }
 
+  /// Borra un plan en borrador y recarga la lista (hallazgo 2 de la PWA).
+  ///
+  /// **La condición no se comprueba aquí**: la trae el plan
+  /// —`Plan.sePuedeBorrar`— y el repositorio la vuelve a comprobar contra lo
+  /// guardado. Esto es la navegación y el aviso, que es lo que el HUB hace.
+  Future<void> _borrarElPlan(Plan plan) async {
+    final planId = plan.id;
+    if (planId == null) return;
+
+    try {
+      await _repos.planes.borrar(planId);
+    } on FalloDeDatos catch (e) {
+      if (!mounted) return;
+      // Lo que el repositorio diga, tal cual: la frase es suya y explica por
+      // qué, que es lo que un «no se pudo» a secas no hace.
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.mensaje)));
+      return;
+    }
+
+    await _recargar();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Se borró «${plan.nombre}».')));
+  }
+
   void _abrirGenerado(MicrocicloGenerado generado) {
     _editor.abrirGenerado(generado.plan);
   }
@@ -869,6 +899,33 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     await _repos.subirElMesRetenido(nadadorId);
     if (!mounted) return;
     await _nadador.mirarElMesDeDemostracion();
+    if (!mounted) return;
+
+    // **Y sus registros de ese plan**, que arriba no se pidieron.
+    //
+    // El arranque los pide del plan del entrenador; quien no tiene
+    // entrenador abría con la lista vacía aunque el servidor los tuviera, y
+    // su contador decía «0 de 12» debajo de un «Al día» (hallazgo 11 de la
+    // PWA). Aquí ya se sabe cuál es el plan que manda.
+    //
+    // Solo cuando el que manda es el del mes: si manda el del entrenador,
+    // sus registros ya vinieron en `abrirComo` y repetir la consulta sería
+    // una lectura por nadadora para no cambiar nada.
+    final queToca = _nadador.queLeTocaHoy;
+    if (queToca.demostracion == null) return;
+
+    final plan = queToca.plan;
+    if (plan == null || plan.id != nadadorId) return;
+
+    try {
+      _nadador.anadirRegistrosLeidos(
+        await _repos.registrosDelNadador.obtenerDePlan(nadadorId, plan.id!),
+      );
+    } on Object {
+      // Que no se puedan leer no borra lo que ella tenga delante: lo de
+      // memoria sigue, y el contador dirá de menos en vez de mentir.
+      return;
+    }
   }
 
   @override
@@ -947,6 +1004,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       alGenerar: _abrirGenerado,
       alRevisarPlan: _revisarPlan,
       alEntregar: _entregar,
+      // **Sin condición de servidor**, al revés que los macrociclos de aquí
+      // debajo: borrar funciona igual en los dos modos, porque el repositorio
+      // de planes existe en los dos. Un control se esconde cuando no puede
+      // terminar lo que empieza (H12), y este puede.
+      alBorrarElPlan: _borrarElPlan,
       // Sin servidor no se ofrece: un macrociclo que no se puede guardar es
       // una pantalla que no puede terminar lo que empieza (H12).
       alEmpezarUnMacrociclo: widget.recursos.firestore == null
@@ -1026,8 +1088,8 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         // `bottom: false` porque abajo ya se encarga `NavigationBar`, que
         // añade el hueco de la barra de gestos él mismo; duplicarlo dejaría
         // una franja vacía.
-        body: SafeArea(
-          bottom: false,
+        body: MargenSeguro(
+          abajo: false,
           child: Column(
             children: [
               _BarraDeSesion(
@@ -1049,29 +1111,46 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             ],
           ),
         ),
+        // **Y aire bajo la barra.** En un teléfono `NavigationBar` reserva
+        // el hueco de la barra de gestos ella sola; en la PWA ese hueco es
+        // cero y el HUB queda a ras del borde de la ventana (hallazgo 1).
+        //
+        // El relleno va **dentro** del color de la barra, no debajo: un
+        // `Padding` por fuera dejaría una franja del color del `Scaffold`
+        // bajo una barra que se ve flotando.
         bottomNavigationBar: LayoutBuilder(
           builder: (context, medidas) {
             // **Donde no caben, cede la barra y no la palabra**, y eso no
             // cambia. Lo que cambia es cómo se decide si caben: se **mide**.
             final caben = lasEtiquetasCaben(context, medidas.maxWidth);
 
-            return NavigationBar(
-              selectedIndex: _destino.posicion,
-              labelBehavior: caben
-                  ? NavigationDestinationLabelBehavior.alwaysShow
-                  : NavigationDestinationLabelBehavior.alwaysHide,
-              onDestinationSelected: (posicion) =>
-                  setState(() => _destino = Destino.values[posicion]),
-              destinations: [
-                for (final destino in Destino.values)
-                  NavigationDestination(
-                    key: Key('destino-${destino.name}'),
-                    icon: Icon(iconoDe(destino)),
-                    selectedIcon: Icon(iconoDe(destino, activo: true)),
-                    label: destino.etiqueta,
-                    tooltip: destino.etiqueta,
-                  ),
-              ],
+            final abajo = MediaQuery.paddingOf(context).bottom;
+
+            return ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: abajo > 0 ? 0 : Espaciado.corto,
+                ),
+                child: NavigationBar(
+                  selectedIndex: _destino.posicion,
+                  labelBehavior: caben
+                      ? NavigationDestinationLabelBehavior.alwaysShow
+                      : NavigationDestinationLabelBehavior.alwaysHide,
+                  onDestinationSelected: (posicion) =>
+                      setState(() => _destino = Destino.values[posicion]),
+                  destinations: [
+                    for (final destino in Destino.values)
+                      NavigationDestination(
+                        key: Key('destino-${destino.name}'),
+                        icon: Icon(iconoDe(destino)),
+                        selectedIcon: Icon(iconoDe(destino, activo: true)),
+                        label: destino.etiqueta,
+                        tooltip: destino.etiqueta,
+                      ),
+                  ],
+                ),
+              ),
             );
           },
         ),

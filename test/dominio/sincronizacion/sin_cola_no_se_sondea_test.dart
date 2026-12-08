@@ -44,18 +44,21 @@ void main() {
     expect(reloj.programaciones, 0);
   });
 
-  test('sincronizar con la bandeja vacía no programa ni toca el transporte', () async {
-    await sincronizador.sincronizar();
+  test(
+    'sincronizar con la bandeja vacía no programa ni toca el transporte',
+    () async {
+      await sincronizador.sincronizar();
 
-    expect(
-      reloj.programaciones,
-      0,
-      reason:
-          'no hay nada que enviar: programar un despertar sería gastarle la '
-          'batería a alguien que está nadando para no averiguar nada',
-    );
-    expect(transporte.intentos, 0);
-  });
+      expect(
+        reloj.programaciones,
+        0,
+        reason:
+            'no hay nada que enviar: programar un despertar sería gastarle la '
+            'batería a alguien que está nadando para no averiguar nada',
+      );
+      expect(transporte.intentos, 0);
+    },
+  );
 
   test('una hora entera con la bandeja vacía: cero de todo', () async {
     await sincronizador.sincronizar();

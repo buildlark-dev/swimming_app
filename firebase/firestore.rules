@@ -96,10 +96,45 @@ service cloud.firestore {
     // Cuesta una lectura por escritura. A esta escala —decenas de nadadores—
     // es irrelevante, y desnormalizarlo para ahorrarla crearia la posibilidad
     // de que el estado de la puerta discrepe de si mismo en dos sitios.
+    // **Y antes de nada: a un adulto no hay a quien pedirselo.**
+    //
+    // Lo encontro el recorrido del quickstart de la 013 (T073). El comentario
+    // de arriba siempre dijo "un nadador **menor** sin consentimiento
+    // vigente", pero la funcion solo preguntaba por el consentimiento. Una
+    // adulta que se da de alta sola no tiene ese documento **y no lo va a
+    // tener nunca**: ni su mes de demostracion ni sus registros podian salir
+    // del telefono, para siempre.
+    //
+    // La Ley 1581 pide consentimiento verificable del acudiente de un menor.
+    // Exigirselo a un adulto no protege a nadie: solo le impide usar la app.
+    //
+    // La edad se compara como un entero YYYYMMDD y no con `timestamp.date`,
+    // que con un 29 de febrero mas 18 años construiria una fecha que no
+    // existe. **Sin fecha legible no es mayor**, que es el mismo "menor ante
+    // la nada" que `necesitaAcudiente` aplica en el cliente: el error de
+    // pedir un consentimiento que no hacia falta se arregla; el otro no.
+    function esMayorDeEdad(nadadorId) {
+      let nacimiento = exists(/databases/$(database)/documents/nadadores/$(nadadorId))
+          ? get(/databases/$(database)/documents/nadadores/$(nadadorId))
+              .data.get('fechaNacimiento', '')
+          : '';
+      return nacimiento.size() == 10
+          && int(nacimiento[0:4]) * 10000
+               + int(nacimiento[5:7]) * 100
+               + int(nacimiento[8:10])
+             <= (request.time.year() - 18) * 10000
+               + request.time.month() * 100
+               + request.time.day();
+    }
+
+    // El orden es al reves que en el cliente, y a proposito: aqui la lectura
+    // de `consentimientos` es la del caso comun —una menor autorizada— y
+    // mirar la edad solo cuesta su `get()` cuando no hay consentimiento.
     function tieneConsentimientoVigente(nadadorId) {
-      return exists(/databases/$(database)/documents/consentimientos/$(nadadorId))
+      return (exists(/databases/$(database)/documents/consentimientos/$(nadadorId))
           && get(/databases/$(database)/documents/consentimientos/$(nadadorId))
-               .data.get('vigente', false) == true;
+               .data.get('vigente', false) == true)
+          || esMayorDeEdad(nadadorId);
     }
 
 
@@ -117,12 +152,17 @@ service cloud.firestore {
     // que esta funcion es la puerta que ya esta puesta para cuando el video
     // llegue. Ponerla ahora cuesta tres lineas; descubrirla despues costaria
     // volver a pedirle consentimiento a cada familia.
+    // El adulto tambien pasa por aqui, y por la misma razon: dejar esta sin
+    // tocar repetiria el defecto el dia que el video llegue, sobre la unica
+    // puerta que lo usa. Quien es adulto consintio al aceptar los terminos;
+    // lo que los alcances separan es lo que un acudiente autoriza por otro.
     function tieneConsentimientoDeAlcance(nadadorId, alcance) {
-      return exists(/databases/$(database)/documents/consentimientos/$(nadadorId))
+      return (exists(/databases/$(database)/documents/consentimientos/$(nadadorId))
           && get(/databases/$(database)/documents/consentimientos/$(nadadorId))
                .data.get('vigente', false) == true
           && alcance in get(/databases/$(database)/documents/consentimientos/$(nadadorId))
-               .data.get('alcances', []);
+               .data.get('alcances', []))
+          || esMayorDeEdad(nadadorId);
     }
     // --- Planes ---------------------------------------------------------
 

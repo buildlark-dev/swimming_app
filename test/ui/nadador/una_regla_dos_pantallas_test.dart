@@ -35,9 +35,21 @@ void main() {
           estado: EstadoPlan.publicado,
           versionMetodologia: '3.6.0',
           sesiones: [
-            Sesion(id: 'hecha', microcicloId: 'm1', fecha: DateTime(2026, 11, 9)),
-            Sesion(id: 'dijoNo', microcicloId: 'm1', fecha: DateTime(2026, 11, 11)),
-            Sesion(id: 'muda', microcicloId: 'm1', fecha: DateTime(2026, 11, 13)),
+            Sesion(
+              id: 'hecha',
+              microcicloId: 'm1',
+              fecha: DateTime(2026, 11, 9),
+            ),
+            Sesion(
+              id: 'dijoNo',
+              microcicloId: 'm1',
+              fecha: DateTime(2026, 11, 11),
+            ),
+            Sesion(
+              id: 'muda',
+              microcicloId: 'm1',
+              fecha: DateTime(2026, 11, 13),
+            ),
           ],
         ),
       ],

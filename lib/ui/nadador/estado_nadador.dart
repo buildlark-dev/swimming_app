@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
+import 'package:natacion_app/dominio/consentimiento/puerta.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
@@ -38,6 +39,7 @@ class EstadoNadador extends ChangeNotifier {
     this.demostracion,
     this.biblioteca,
     this.versionMetodologia,
+    this.puerta,
   }) : _ahora = reloj ?? DateTime.now;
 
   final Sincronizador sincronizador;
@@ -96,6 +98,37 @@ class EstadoNadador extends ChangeNotifier {
   /// Si queda algo por enviar, para pintar el aviso.
   bool get hayPendientes => _hayPendientes;
 
+  bool? _loSuyoPuedeSalir;
+
+  /// Si lo que ella anota puede salir del teléfono.
+  ///
+  /// **Nulo es «todavía no se sabe»**, y entonces no se afirma nada: ni que
+  /// está esperando a su acudiente ni que no. Es la misma regla que `dondeEsta`
+  /// y por la misma razón.
+  bool? get loSuyoPuedeSalir => _loSuyoPuedeSalir;
+
+  /// Si lo que tiene pendiente está esperando a su acudiente y no a la red.
+  ///
+  /// Lo que decide **qué se le dice**: con la puerta cerrada, «queda algo tuyo
+  /// por enviar» es cierto y es inútil, porque no hay nada que ella pueda
+  /// hacer con esa frase.
+  bool get esperaASuAcudiente => _loSuyoPuedeSalir == false;
+
+  /// Vuelve a preguntarle a la puerta. Barato: responde desde la caché.
+  Future<void> mirarSiLoSuyoPuedeSalir() async {
+    final guardia = puerta;
+    final ella = _nadador;
+    if (guardia == null || ella == null) return;
+
+    try {
+      _loSuyoPuedeSalir = await guardia.puedeSalir(ella.id ?? '');
+    } on Object {
+      // Ante la duda no se afirma nada: nulo es «no se sabe».
+      _loSuyoPuedeSalir = null;
+    }
+    notifyListeners();
+  }
+
   /// Cuándo se sincronizó por última vez.
   ///
   /// Sale de la decisión D1 y la especificación no lo pedía: la lectura sin
@@ -108,6 +141,18 @@ class EstadoNadador extends ChangeNotifier {
     final actual = plan;
     if (actual == null) return const SinSesionesPorDelante();
     return queTocaHoy(actual, _ahora());
+  }
+
+  /// La siguiente sesión después de hoy, si queda alguna.
+  ///
+  /// **Hallazgo 8 del recorrido de la PWA.** Marcar la sesión de hoy dejaba la
+  /// pantalla igual, con el mismo formulario y el mismo botón de marcar: nada
+  /// decía que ya estaba hecho ni cuándo es la próxima. Esto es lo que la
+  /// pantalla necesita para pasar página, y la fecha sale de la sesión.
+  Sesion? get laQueViene {
+    final actual = plan;
+    if (actual == null) return null;
+    return laSesionQueViene(actual, _ahora());
   }
 
   /// En qué estado está la lectura de su plan.
@@ -333,6 +378,10 @@ class EstadoNadador extends ChangeNotifier {
     // Y el mes de prueba, si la última vez no se pudo mirar.
     await _volverAMirarElMesSiHizoFalta();
 
+    // Y si la puerta ya se abrió: el acudiente pudo autorizar entre medias, y
+    // entonces lo que le decimos cambia.
+    await mirarSiLoSuyoPuedeSalir();
+
     notifyListeners();
   }
 
@@ -456,9 +505,22 @@ class EstadoNadador extends ChangeNotifier {
   /// La versión de la metodología con la que se compone, que el plan guarda.
   final String? versionMetodologia;
 
+  /// Si lo suyo puede salir del dispositivo (feature 004). **Nula sin
+  /// servidor**, y entonces no hay nada que preguntar.
+  ///
+  /// Está aquí por lo que encontró el recorrido en el Pixel 7: a una menor sin
+  /// autorización de su acudiente, la app le decía «queda algo tuyo por
+  /// enviar» **para siempre**, sin decirle nunca que no iba a salir hasta que
+  /// su acudiente autorizara. Lo que ella leía era un problema de conexión que
+  /// podría arreglar sola; lo que pasaba era otra cosa y la arregla otra
+  /// persona. Es el defecto que este proyecto lleva cerrando desde la feature
+  /// 003 —decir una causa por otra— aplicado al caso de la 004.
+  final PuertaDeConsentimiento? puerta;
+
   MesDeDemostracion? _miMes;
   CatalogoDeDemostracion? _catalogo;
   int _laPiscina = piscinaPorOmision;
+  final Set<int> _susDias = <int>{};
   String? _noSeSupoDelMes;
   ResultadoDeElegir? _ultimoIntento;
   bool _eligiendo = false;
@@ -501,6 +563,27 @@ class EstadoNadador extends ChangeNotifier {
     if (metros == _laPiscina) return;
     _laPiscina = metros;
     notifyListeners();
+  }
+
+  /// Los días de la semana en que entrena, 1 = lunes. En orden de calendario.
+  ///
+  /// **Empieza vacío a propósito.** El recorrido de la PWA encontró que el mes
+  /// de prueba fechaba las sesiones en días consecutivos desde el día en que
+  /// ella elegía, sin preguntarle nunca qué días entrena (hallazgo 10). Una
+  /// propuesta marcada de antemano —lo que hace la pantalla de solicitud con
+  /// {lunes, miércoles}— arreglaría las fechas y no el fallo: seguiría siendo
+  /// la app decidiendo, con la posibilidad de que ella no lo note.
+  ///
+  /// Vive aquí por lo mismo que [laPiscina]: el HUB mantiene los destinos
+  /// vivos en un `IndexedStack` y hay tres pantallas montadas a la vez.
+  /// **Cuántos tiene que marcar no se decide aquí**, y no es un olvido: lo
+  /// dice la estructura que él firmó, que lleva las sesiones por semana de la
+  /// categoría por invariante. La pantalla lo saca de la estructura que ella
+  /// está mirando, que es la fuente, y `armarElMes` se niega si no cuadran.
+  List<int> get susDias => List.unmodifiable(_susDias.toList()..sort());
+
+  void marcarDia(int dia, {required bool entrena}) {
+    if (entrena ? _susDias.add(dia) : _susDias.remove(dia)) notifyListeners();
   }
 
   /// Si se le puede ofrecer un mes de demostración, por lo que hay montado.
@@ -553,6 +636,34 @@ class EstadoNadador extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Los registros que ya tenía del plan que manda hoy.
+  ///
+  /// **Lo encontró el recorrido de la PWA (hallazgo 11).** El arranque pedía
+  /// los registros del plan del entrenador y nada más, así que una nadadora
+  /// con mes de prueba y sin entrenador abría siempre con la lista vacía: su
+  /// sesión marcada estaba en el servidor —«Al día del 7/12»— y la pantalla
+  /// decía «0 de 12» y «todavía no has anotado nada».
+  ///
+  /// Es la misma forma del defecto que la 013 ya tuvo tres veces: la feature
+  /// añadió un segundo origen de plan y el camino de arranque solo conocía el
+  /// primero. Por eso esto pregunta por `queLeTocaHoy.plan` —la única función
+  /// que decide qué plan manda— y no por `_plan`.
+  ///
+  /// **No borra lo que ya hay.** Llega después de `abrirComo` y de que ella
+  /// haya podido marcar algo, así que se mezcla por `id`: lo de memoria gana,
+  /// porque puede ser más nuevo que lo que el servidor contestó.
+  void anadirRegistrosLeidos(List<RegistroDeSesion> leidos) {
+    if (leidos.isEmpty) return;
+
+    final porId = <String, RegistroDeSesion>{
+      for (final registro in leidos) registro.id: registro,
+      for (final registro in _registros) registro.id: registro,
+    };
+
+    _registros = porId.values.toList();
+    notifyListeners();
+  }
+
   /// Ella elige una, y pasa a ser suya.
   ///
   /// El mes **se compone en su dispositivo** (decisión D1): `armarElMes` es
@@ -570,6 +681,10 @@ class EstadoNadador extends ChangeNotifier {
     /// para las pruebas, y nada más: la pantalla no tiene una copia que pueda
     /// discrepar de la del estado.
     int? longitudPiscina,
+
+    /// Los días en que entrena. Nulo toma [susDias], que es lo que ella marcó;
+    /// se puede pasar a mano para las pruebas y nada más.
+    List<int>? diasQueEntrena,
   }) async {
     final repo = demostracion;
     final biblio = biblioteca;
@@ -596,6 +711,11 @@ class EstadoNadador extends ChangeNotifier {
         estructura: estructura,
         nadadorId: ella.id ?? '',
         longitudPiscina: longitudPiscina ?? _laPiscina,
+        // Los días que ella marcó. `armarElMes` se niega si no son los que su
+        // categoría pide, y esa negativa llega a la pantalla como
+        // `NoSePudoComponer`: la pantalla no deja llegar hasta aquí sin
+        // marcarlos, y el dominio no se fía de que la pantalla lo haga.
+        diasQueEntrena: diasQueEntrena ?? susDias,
         // Hoy, a día entero: la fecha de una sesión se compara por día en todo
         // el proyecto, y una hora aquí pondría su primera sesión «todavía por
         // llegar» para quien elige por la mañana.

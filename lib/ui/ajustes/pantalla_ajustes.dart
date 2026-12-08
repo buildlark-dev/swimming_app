@@ -11,6 +11,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/ajustes/un_ajuste.dart';
+import 'package:natacion_app/ui/componentes/fila_de_ajuste.dart';
 import 'package:natacion_app/ui/ajustes/mi_comunidad.dart';
 import 'package:natacion_app/ui/comunidad/mi_pertenencia.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
@@ -49,6 +51,7 @@ class PantallaAjustes extends StatefulWidget {
     this.nombreDeMiComunidad,
     this.alRetirarSolicitud,
     this.alPedirEntrar,
+    this.yaTienePlan = false,
   });
 
   /// De quién es esta pantalla. Nunca de otra persona.
@@ -97,6 +100,10 @@ class PantallaAjustes extends StatefulWidget {
 
   /// Abrir donde elige comunidad y pide entrar (FR-005). Nulo sin servidor.
   final VoidCallback? alPedirEntrar;
+
+  /// Si ya tiene un plan que entrenar: cambia lo que la tarjeta de
+  /// pertenencia puede afirmar.
+  final bool yaTienePlan;
 
   @override
   State<PantallaAjustes> createState() => _PantallaAjustesState();
@@ -184,82 +191,223 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
       );
     }
 
+    // **Un índice, no una pila.** Antes esta pantalla desplegaba las ocho
+    // secciones a la vez, en una columna que había que recorrer entera para
+    // llegar a una. Ahora cada asunto es una línea que dice qué hay dentro,
+    // y el contenido —los mismos widgets de siempre— vive detrás.
     return ListView(
       key: const Key('ajustes'),
-      padding: const EdgeInsets.all(Espaciado.amplio),
+      padding: const EdgeInsets.symmetric(vertical: Espaciado.corto),
       children: [
         if (_noSePudoLeer != null) ...[
           // **De cuidado, no de error.** No se perdió nada: hay algo que no
-          // se pudo leer y el resto de la pantalla sirve igual.
-          Aviso(
-            tono: TonoDeAviso.cuidado,
-            icono: Icons.cloud_off_outlined,
-            claveDelMensaje: const Key('ajustes-no-se-pudo-leer'),
-            mensaje: _noSePudoLeer!,
+          // se pudo leer y el resto de la pantalla sirve igual. Va arriba y
+          // fuera del índice, porque afecta a lo que hay detrás de dos
+          // filas y quien no entre en ellas igual tiene que saberlo.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Espaciado.amplio,
+              Espaciado.corto,
+              Espaciado.amplio,
+              Espaciado.amplio,
+            ),
+            child: Aviso(
+              tono: TonoDeAviso.cuidado,
+              icono: Icons.cloud_off_outlined,
+              claveDelMensaje: const Key('ajustes-no-se-pudo-leer'),
+              mensaje: _noSePudoLeer!,
+            ),
           ),
-          const SizedBox(height: Espaciado.amplio),
         ],
-        // Sin perfil no se pueden pintar estas dos, y **lo que viene después
+
+        // Sin perfil no se pueden abrir estas dos, y **lo que viene después
         // sí**: los derechos y el borrado no dependen de haber podido leer
-        // el nombre.
+        // el nombre. Así que no se pinta la fila en vez de pintarla y dejar
+        // que termine en una pantalla vacía (H12).
         if (perfil != null) ...[
-          MisDatos(
-            perfil: perfil,
-            operaciones: widget.operaciones,
-            alCorregir: _cargar,
+          FilaDeAjuste(
+            key: const Key('ajustes-mis-datos'),
+            icono: Icons.person_outline,
+            titulo: 'Mis datos',
+            descripcion: 'Tu nombre, tu fecha de nacimiento y tu país',
+            alAbrir: () => UnAjuste.abrir(
+              context,
+              titulo: 'Mis datos',
+              child: MisDatos(
+                perfil: perfil,
+                operaciones: widget.operaciones,
+                alCorregir: _cargar,
+              ),
+            ),
           ),
-          const SizedBox(height: Espaciado.amplio),
-          LoQueAcepte(perfil: perfil, constancia: _constancia),
-          const SizedBox(height: Espaciado.amplio),
+          const Divider(height: 1),
+          FilaDeAjuste(
+            key: const Key('ajustes-lo-que-acepte'),
+            icono: Icons.shield_outlined,
+            titulo: 'Lo que aceptaste',
+            descripcion: 'Los términos y la constancia del consentimiento',
+            alAbrir: () => UnAjuste.abrir(
+              context,
+              titulo: 'Lo que aceptaste',
+              child: LoQueAcepte(perfil: perfil, constancia: _constancia),
+            ),
+          ),
+          const Divider(height: 1),
         ],
-        // **Solo el entrenador.** Una nadadora no tiene comunidad que nombrar,
-        // y que su `nadadorId` sea nulo es justo lo que distingue la cuenta de
-        // él de la de ella en esta pantalla.
+
+        // **Solo el entrenador.** Una nadadora no tiene comunidad que
+        // nombrar, y que su `nadadorId` sea nulo es justo lo que distingue
+        // la cuenta de él de la de ella en esta pantalla.
         if (widget.nadadorId == null) ...[
-          MiComunidad(
-            entrenadorId: widget.uid,
-            comunidades: widget.comunidades,
+          FilaDeAjuste(
+            key: const Key('ajustes-mi-comunidad'),
+            icono: Icons.groups_outlined,
+            titulo: 'Mi comunidad',
+            descripcion: 'El nombre con el que te encuentran tus nadadores',
+            alAbrir: () => UnAjuste.abrir(
+              context,
+              titulo: 'Mi comunidad',
+              child: MiComunidad(
+                entrenadorId: widget.uid,
+                comunidades: widget.comunidades,
+              ),
+            ),
           ),
-          const SizedBox(height: Espaciado.amplio),
+          const Divider(height: 1),
         ],
+
         // Y lo mismo por el otro lado: ella se va cuando quiera (FR-025).
-        // El control es el mismo widget que el de él, porque la decisión es
-        // simétrica y dos copias serían dos sitios donde eso puede dejar de
-        // ser verdad.
-        // Lo suyo: salir de donde está, o retirar lo que pidió (FR-007,
-        // FR-025). Qué de las dos cosas depende de dónde esté, y si no está
-        // en ninguna de las dos, no hay sección.
-        MiPertenencia(
-          dondeEsta: widget.dondeEsta,
-          nombreDeLaComunidad: widget.nombreDeMiComunidad,
-          alSalir: widget.alSalirDeLaComunidad,
-          alRetirarSolicitud: widget.alRetirarSolicitud,
-          alPedirEntrar: widget.alPedirEntrar,
+        FilaDeAjuste(
+          key: const Key('ajustes-mi-pertenencia'),
+          icono: Icons.pool_outlined,
+          titulo: 'Con quién entrenas',
+          descripcion: 'Tu comunidad, o cómo pedir entrar en una',
+          alAbrir: () => UnAjuste.abrir(
+            context,
+            titulo: 'Con quién entrenas',
+            child: MiPertenencia(
+              dondeEsta: widget.dondeEsta,
+              nombreDeLaComunidad: widget.nombreDeMiComunidad,
+              alSalir: widget.alSalirDeLaComunidad,
+              alRetirarSolicitud: widget.alRetirarSolicitud,
+              alPedirEntrar: widget.alPedirEntrar,
+              yaTienePlan: widget.yaTienePlan,
+            ),
+          ),
         ),
-        if (widget.dondeEsta != null) const SizedBox(height: Espaciado.amplio),
-        MisDerechos(derechos: widget.derechos, nadadorId: widget.nadadorId),
-        const SizedBox(height: Espaciado.amplio),
-        SeccionApariencia(alElegir: widget.alElegirApariencia),
+        const Divider(height: 1),
+
+        FilaDeAjuste(
+          key: const Key('ajustes-mis-derechos'),
+          icono: Icons.policy_outlined,
+          titulo: 'Mis derechos',
+          descripcion: 'Consultar, corregir y llevarte lo tuyo (Ley 1581)',
+          alAbrir: () => UnAjuste.abrir(
+            context,
+            titulo: 'Mis derechos',
+            child: MisDerechos(
+              derechos: widget.derechos,
+              nadadorId: widget.nadadorId,
+            ),
+          ),
+        ),
+        const Divider(height: 1),
+
+        FilaDeAjuste(
+          key: const Key('ajustes-apariencia'),
+          icono: Icons.palette_outlined,
+          titulo: 'Apariencia',
+          descripcion: 'Claro, oscuro o como lo tenga el teléfono',
+          alAbrir: () => UnAjuste.abrir(
+            context,
+            titulo: 'Apariencia',
+            child: SeccionApariencia(alElegir: widget.alElegirApariencia),
+          ),
+        ),
+        const Divider(height: 1),
+
+        FilaDeAjuste(
+          key: const Key('ajustes-la-cuenta'),
+          icono: Icons.lock_outline,
+          titulo: 'Tu cuenta',
+          descripcion: 'El correo con el que entras y tu contraseña',
+          alAbrir: () => UnAjuste.abrir(
+            context,
+            titulo: 'Tu cuenta',
+            child: _LaCuenta(
+              identidad: widget.identidad,
+              avisoDeClave: _avisoDeClave,
+              alPedirClave: _pedirCambioDeClave,
+            ),
+          ),
+        ),
+
         if (widget.conmutadorDeRecorrido != null) ...[
-          const SizedBox(height: Espaciado.amplio),
-          Tarjeta(child: widget.conmutadorDeRecorrido!),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(Espaciado.amplio),
+            child: Tarjeta(child: widget.conmutadorDeRecorrido!),
+          ),
         ],
-        const SizedBox(height: Espaciado.amplio),
-        _LaCuenta(
-          identidad: widget.identidad,
-          avisoDeClave: _avisoDeClave,
-          alPedirClave: _pedirCambioDeClave,
+
+        // **Abajo, aparte, y apagadas.**
+        //
+        // Borrar los datos y salir no son asuntos que se consulten: son el
+        // final de la lista. La referencia que trajo el entrenador los pinta
+        // en rojo, y el cerrojo de `avisos_test.dart` tiene razones medidas
+        // para no hacerlo: de cincuenta y cuatro usos de color semántico,
+        // treinta y cuatro estaban en la familia de error y solo dos eran
+        // errores de verdad. Borrar a propósito no lo es.
+        //
+        // Así que se distinguen **al revés**: las demás filas llevan el
+        // icono en el color de acento y estas dos en el gris del tema. Se
+        // separan del resto sin reclamar la atención que merece un fallo, y
+        // el rojo sigue significando una sola cosa en toda la app.
+        const SizedBox(height: Espaciado.seccion),
+        FilaDeAjuste(
+          key: const Key('ajustes-borrar'),
+          icono: Icons.delete_outline,
+          tono: Theme.of(context).colorScheme.onSurfaceVariant,
+          titulo: 'Borrar mis datos',
+          descripcion: 'Se van de aquí y del servidor, y no se recuperan',
+          alAbrir: () => UnAjuste.abrir(
+            context,
+            titulo: 'Borrar mis datos',
+            child: Supresion(
+              operaciones: widget.operaciones,
+              alSuprimir: () async {
+                // Sin datos y sin cuenta, lo que queda es salir.
+                await widget.identidad?.cerrarSesion();
+              },
+            ),
+          ),
         ),
-        const SizedBox(height: Espaciado.amplio),
-        Supresion(
-          operaciones: widget.operaciones,
-          alSuprimir: () async {
-            // Sin datos y sin cuenta, lo que queda es salir. `cerrarSesion`
-            // vacía lo local y arranca la app de nuevo, que es justo lo que
-            // hace falta aquí.
-            await widget.identidad?.cerrarSesion();
-          },
-        ),
+
+        // **Salir va al final y fuera del índice.** No es un asunto que se
+        // consulte: es la salida, y quien la busca la busca abajo. Estuvo
+        // dentro de «Tu cuenta», que es donde nadie la encontraba sin
+        // abrir una fila que promete otra cosa.
+        //
+        // Perfilado y no relleno: lo que hace es irse, no destruir nada.
+        if (widget.identidad != null) ...[
+          const SizedBox(height: Espaciado.seccion),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Espaciado.amplio),
+            child: OutlinedButton.icon(
+              key: const Key('ajustes-cerrar-sesion'),
+              onPressed: () => widget.identidad!.cerrarSesion(),
+              icon: const Icon(Icons.logout),
+              label: const Text('Cerrar sesión'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                minimumSize: const Size.fromHeight(
+                  Espaciado.areaPulsableMinima,
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: Espaciado.generoso),
       ],
     );
@@ -311,13 +459,6 @@ class _LaCuenta extends StatelessWidget {
               mensaje: avisoDeClave!,
             ),
           ],
-          const SizedBox(height: Espaciado.normal),
-          FilledButton.tonalIcon(
-            key: const Key('ajustes-cerrar-sesion'),
-            onPressed: () => identidad!.cerrarSesion(),
-            icon: const Icon(Icons.logout),
-            label: const Text('Cerrar sesión'),
-          ),
         ],
       ),
     );

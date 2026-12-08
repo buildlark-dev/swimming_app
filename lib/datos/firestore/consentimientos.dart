@@ -7,12 +7,32 @@
 /// Y ante la duda **retiene**. Si no se puede saber, no sale: con datos de un
 /// menor, el error de retener de más se arregla solo cuando vuelva la red, y el
 /// de enviar de más no se arregla nunca.
+///
+/// ## Y antes que nada: **si no necesita acudiente, no hay puerta**
+///
+/// **Lo encontró el recorrido del quickstart de la 013 (T073).** Esta puerta
+/// hacía una sola pregunta —¿hay consentimiento vigente?— y nunca la edad. Una
+/// adulta que se da de alta sola no tiene ese documento **y no lo va a tener
+/// nunca**, porque no hay acudiente que lo otorgue: su mes de demostración y
+/// sus registros se quedaban en el teléfono para siempre, mientras la pantalla
+/// le decía que saldrían «cuando haya conexión».
+///
+/// La Ley 1581 pide consentimiento verificable **del acudiente de un menor**.
+/// De un adulto no hay a quién pedírselo, así que exigirlo no protege a nadie:
+/// solo impide que use la app. Quien contesta si hace falta es
+/// `necesitaAcudiente`, que ya existía en el dominio con su orden de
+/// preferencia escrito —fecha, declaración, y menor ante la nada— y que esta
+/// puerta no llamaba.
+///
+/// **La duda sigue reteniendo.** Si no se puede leer su ficha, se trata como
+/// menor y se retiene, que es lo que `necesitaAcudiente` ya hace ante la nada.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/dominio/consentimiento/constancia.dart';
 import 'package:natacion_app/dominio/consentimiento/puerta.dart';
+import 'package:natacion_app/dominio/cuentas/edad.dart';
 
 const String coleccionConsentimientos = 'consentimientos';
 
@@ -20,7 +40,10 @@ class PuertaFirestore implements PuertaDeConsentimiento {
   PuertaFirestore(
     this.firestore, {
     this.alcance = Alcance.datosDeEntrenamiento,
-  });
+    DateTime Function()? reloj,
+  }) : _ahora = reloj ?? DateTime.now;
+
+  final DateTime Function() _ahora;
 
   final FirebaseFirestore firestore;
 
@@ -28,9 +51,17 @@ class PuertaFirestore implements PuertaDeConsentimiento {
   /// bajo `datosDeEntrenamiento`; el video, cuando exista, pedirá el suyo.
   final Alcance alcance;
 
+  /// La colección de fichas. La edad vive ahí, no en `usuarios`: es la que
+  /// lee todo lo demás del nadador y la que las reglas pueden mirar.
+  static const String coleccionNadadores = 'nadadores';
+
   @override
   Future<bool> puedeSalir(String nadadorId) async {
     if (nadadorId.trim().isEmpty) return false;
+
+    // **Primero la edad.** Sin acudiente al que pedírselo, un consentimiento
+    // que no llega nunca no es una puerta: es un muro.
+    if (!await _necesitaAcudiente(nadadorId)) return true;
 
     try {
       final documento = await firestore
@@ -45,6 +76,45 @@ class PuertaFirestore implements PuertaDeConsentimiento {
       // tarde no cuesta nada porque el registro sigue en la bandeja.
       return _preguntarAlServidor(nadadorId);
     }
+  }
+
+  /// Si su ficha dice que hace falta el permiso de un acudiente.
+  ///
+  /// **Ante la duda, sí.** Si la ficha no se puede leer, no hay fecha ni
+  /// declaración con la que contestar, y `necesitaAcudiente` devuelve `true`
+  /// ante la nada por la razón que lleva escrita: el error de pedir un
+  /// consentimiento que no hacía falta se arregla; el de no pedirlo, no.
+  ///
+  /// Se lee de la caché primero, como el resto de esta puerta, para que una
+  /// adulta a pie de piscina no se quede sin poder enviar por no tener red.
+  Future<bool> _necesitaAcudiente(String nadadorId) async {
+    Map<String, dynamic>? datos;
+
+    try {
+      datos =
+          (await firestore
+                  .collection(coleccionNadadores)
+                  .doc(nadadorId)
+                  .get(const GetOptions(source: Source.cache)))
+              .data();
+    } on FirebaseException {
+      try {
+        datos =
+            (await firestore
+                    .collection(coleccionNadadores)
+                    .doc(nadadorId)
+                    .get())
+                .data();
+      } on FirebaseException {
+        return true;
+      }
+    }
+
+    return necesitaAcudiente(
+      nacimiento: DateTime.tryParse(datos?['fechaNacimiento'] as String? ?? ''),
+      declaraSerMayorDeEdad: datos?['declaraSerMayorDeEdad'] as bool?,
+      referencia: _ahora(),
+    );
   }
 
   Future<bool> _preguntarAlServidor(String nadadorId) async {

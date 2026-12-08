@@ -38,6 +38,7 @@ void main() {
             nadadorId: 'n-ana',
             longitudPiscina: longitudPiscina,
             empieza: desde ?? empieza,
+            diasQueEntrena: diasDePrueba(categoria),
             biblioteca: biblioteca,
             versionMetodologia: '3.6.0',
           )

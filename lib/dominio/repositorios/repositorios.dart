@@ -33,6 +33,19 @@ class FalloDeDatos implements Exception {
   String toString() => mensaje;
 }
 
+/// Por qué no se borra este plan, en una frase.
+///
+/// **Función suelta y no un método**, porque las dos implementaciones
+/// `implements` esta interfaz y en Dart eso no hereda cuerpos: un método con
+/// cuerpo aquí obligaría a copiar la frase en las dos, y dos copias de una
+/// explicación son dos explicaciones que pueden empezar a decir cosas
+/// distintas.
+String noSeBorra(Plan plan) => plan.macrocicloId != null
+    ? 'Este plan es un bloque de un macrociclo: se quita desde su '
+          'macrociclo, no desde aquí.'
+    : 'Un plan firmado o entregado no se borra: lleva su firma, y uno '
+          'entregado es lo que alguien está entrenando.';
+
 abstract class RepositorioPlanes {
   Future<Plan?> obtener(String id);
 
@@ -60,6 +73,18 @@ abstract class RepositorioPlanes {
 
   /// Crea una versión nueva en borrador desde un plan aprobado (FR-025).
   Future<Plan> crearVersionDesde(String idAprobado);
+
+  /// Borra un plan, **con sus sesiones**.
+  ///
+  /// Solo si `Plan.sePuedeBorrar`: un borrador que no sea mesociclo de un
+  /// macrociclo. Quien llama no decide eso —lo decide el plan— y aquí se
+  /// vuelve a comprobar contra lo guardado: la pantalla no ofrece lo que esto
+  /// va a rechazar, y esto no se fía de la pantalla.
+  ///
+  /// Las sesiones van antes que el documento. Firestore no borra en cascada, y
+  /// un plan borrado con su subcolección viva deja documentos sin padre que
+  /// nadie lee y nada cuenta.
+  Future<void> borrar(String id);
 
   /// Exporta el plan completo en un formato legible sin la app (FR-031).
   Future<Map<String, dynamic>> exportar(String id);

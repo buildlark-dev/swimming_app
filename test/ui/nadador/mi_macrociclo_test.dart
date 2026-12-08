@@ -886,4 +886,7 @@ class _PlanesQueRevuelven implements RepositorioPlanes {
 
   @override
   Future<Map<String, dynamic>> exportar(String id) => _real.exportar(id);
+
+  @override
+  Future<void> borrar(String id) async => _real.borrar(id);
 }

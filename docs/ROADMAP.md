@@ -295,11 +295,18 @@ structure would be the software taking his decision.
 decision to make: principle VI already made it. Her month, her records and her
 own log stay hers.
 
-What it still has to decide: whether the free month is counted per account or
-per person — deleting an account and making another is the obvious way around
-it; what happens if she joins a coach halfway through; and whether the three
-structures are the same three for everyone in a category or drawn from a wider
-set.
+**What it decided**, now that it is built. The month is counted **per account**:
+`mesesDeDemostracion/{nadadorId}` is keyed by uid, so deleting an account and
+making another is still the way around it, and that limit is known rather than
+closed. If she **joins a coach halfway through**, his plan wins on the days it
+covers and her month keeps running underneath — one pure function,
+`quePlanToca`, called from one place, so the four screens cannot disagree. And
+the three structures are the **same three for everyone in her category**: the
+coach confirms them once per category, which is what keeps principle IV intact.
+
+Two of those three are decided in code and asserted in tests but **not yet
+walked on a device** — joining a coach mid-month is V9 of the quickstart, still
+pending with V6.
 
 ### 014 — The session generator
 
