@@ -125,6 +125,11 @@ class Generador {
       microciclos: [microciclo],
       sesiones: sesiones,
       origen: OrigenPlan.automatico,
+      // Viaja con el plan: la auditoría mide una semana contra el objetivo de
+      // su semana, y sin esto mediría una primera semana de Acumulación
+      // —A1-A2 pura a propósito— contra el envolvente del mesociclo entero.
+      semanaDelMesociclo: peticion.semanaDelMesociclo,
+      semanasDelMesociclo: peticion.semanasDelMesociclo,
     );
 
     return MicrocicloGenerado(

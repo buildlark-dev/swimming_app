@@ -213,6 +213,12 @@ ResultadoDerivacion derivarMacrociclo({
         // errores** (sección 7 del prompt maestro).
         diagnosticoTecnico: ficha.diagnosticoTecnico,
         nadadoresIds: [if (ficha.id != null) ficha.id!],
+        // **Dónde cae esta semana dentro de su bloque** (feature 014). De
+        // aquí sale su progresión: cuánto volumen lleva y hasta qué banda
+        // llega, según la regla de su fase. Sin esto, las semanas de un
+        // mesociclo se distinguían solo por sus fechas.
+        semanaDelMesociclo: s + 1,
+        semanasDelMesociclo: semanas.length,
       );
 
       final resultado = generador.generar(peticion);

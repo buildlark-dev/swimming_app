@@ -257,9 +257,13 @@ Zona _techoDeLaSemana({
   // donde la fase declara.
   if (progresion == null || !progresion.elTechoSube) return masDura;
 
-  // El techo arranca en la segunda banda declarada y sube una por ciclo.
+  // El techo arranca en la segunda banda declarada y sube **en la semana que
+  // recorta**, no en la siguiente. Es lo que hace que su cuarta semana sea la
+  // única que llega a A3, que es exactamente lo que su macrociclo hace: se
+  // recorta el volumen para poder meter el estímulo más intenso sin sumarlo
+  // encima del anterior.
   final ciclo = progresion.cadaCuantasBaja ?? declaradas.length;
-  final subidas = (semana - 1) ~/ ciclo;
+  final subidas = semana ~/ ciclo;
   final indice = (1 + subidas).clamp(0, declaradas.length - 1);
 
   return declaradas[indice];

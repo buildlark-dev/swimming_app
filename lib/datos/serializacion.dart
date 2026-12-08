@@ -248,6 +248,12 @@ Map<String, dynamic> planAJson(Plan plan, {bool conSesiones = false}) =>
       if (plan.macrocicloId != null) 'macrocicloId': plan.macrocicloId,
       if (plan.ordenEnElMacrociclo != null)
         'ordenEnElMacrociclo': plan.ordenEnElMacrociclo,
+      // Van con el plan para que una auditoría posterior mida la semana
+      // contra su propio objetivo y no contra el envolvente del mesociclo.
+      if (plan.semanaDelMesociclo != null)
+        'semanaDelMesociclo': plan.semanaDelMesociclo,
+      if (plan.semanasDelMesociclo != null)
+        'semanasDelMesociclo': plan.semanasDelMesociclo,
       if (conSesiones) 'sesiones': plan.sesiones.map(sesionAJson).toList(),
     };
 
@@ -320,6 +326,8 @@ Plan planDesdeJson(
     peticionId: json['peticionId'] as String?,
     macrocicloId: json['macrocicloId'] as String?,
     ordenEnElMacrociclo: json['ordenEnElMacrociclo'] as int?,
+    semanaDelMesociclo: json['semanaDelMesociclo'] as int?,
+    semanasDelMesociclo: json['semanasDelMesociclo'] as int?,
   );
 }
 
