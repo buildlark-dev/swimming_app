@@ -24,7 +24,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **011** Repairs to the swimmer's journey | The send that retries by itself, and the four defects the walks recorded | Merged |
 | **012** The coach → swimmer relation | Each coach reads only his own swimmers, which is the door into the community area | Merged |
 | **013** The demo month | A stranger gets one month of planning free: three structures offered for her category, she picks one, and it turns read-only when the month ends | Merged |
-| **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Next |
+| **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | In review |
 | **015** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **016** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **017** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -323,11 +323,24 @@ produces. Video is feedback on a session; payment sells planning. Shipping
 either on top of an engine whose output contradicts itself would be selling the
 defect.
 
-**What it is waiting on, and it is not code.** The coach has to state once how
-the four microcycles of a mesocycle progress. The engine has no such rule and
-must not invent one — principle IV again — so User Story 5 cannot start until he
-writes it down. The other four stories are unblocked, and the first of them
-alone is a viable slice.
+**What he stated, on 2026-12-07.** How the weeks of a mesocycle progress, read
+out of his own `Macrociclo - Precompetitivo Agosto.xlsx` where it had been
+applied for fourteen weeks without being written down as a rule: Accumulation
+rises with a pull-back every fourth week and its ceiling rises with it,
+Transformation holds, Realisation tapers. A generated Accumulation month now
+reproduces his August weeks, down to holding no AT and no Máx at all.
+
+**What it is still waiting on, and neither part is code.** Two inputs, both
+his, both recorded rather than guessed:
+
+- **The rests.** A send-off is computed from critical velocity, which the
+  engine does not have and must not suppose. A rest needs no pace, and section
+  151 of the methodology explicitly allows declaring the format of rests as a
+  `[SUPUESTO]` — it just does not give the numbers. One line per zone.
+- **How a set is built.** The walk found the engine turning metres into
+  repetitions by arithmetic: `650 O. KICK`, `11×50`, `575`. His are `8×50 TEC E`
+  and `6×100 / 1'40"`, opened by a `300 Nado Libre`. That is the rest of
+  finding 7 and the natural next slice.
 
 **What it does not touch.** Nothing already composed. A demo month is born
 published and never rewritten, and feature 013 promised the swimmer that her

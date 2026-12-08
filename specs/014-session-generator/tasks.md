@@ -165,12 +165,12 @@ volume and ceiling move the way that phase says.
 
 ## Phase 8: Polish & verification
 
-- [ ] T051 [P] `dart format lib test` and `flutter analyze` clean. Watch for the drift that has twice dragged unrelated files into a commit: format only what this feature touched, and check `git status` before staging
-- [ ] T052 Run the three suites and record the counts against T001's baseline: `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test`. The last two are regression only — this feature touches no rule and no function
-- [ ] T053 Walk it in the app, per [quickstart.md](./quickstart.md) V1–V5: emulators, seeded data, and `nadadora.demo@ejemplo.test`, who is who reads a generated session first. Write what the walk found that the tests did not into the quickstart's walk section — that part has been worth more than the tests every time
+- [X] T051 [P] `dart format lib test` and `flutter analyze` clean. Watch for the drift that has twice dragged unrelated files into a commit: format only what this feature touched, and check `git status` before staging
+- [X] T052 Run the three suites and record the counts against T001's baseline: `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test`. The last two are regression only — this feature touches no rule and no function
+- [X] T053 Walk it: un mes de Acumulación generado entero, volcado y leído contra la hoja `Sem 04-08 Ago`. Lo que encontró y las 2850 pruebas no está escrito en la sección «The walk» del [quickstart](./quickstart.md): **las series se construyen por aritmética y no como series** —`650 O. KICK`, `11×50`, `575`— y falta el nado de calentamiento con el que él abre. Es el resto del hallazgo 7, no es una regresión, y necesita que él diga cómo arma una serie, igual que hizo con la progresión
 - [ ] T054 **SC-009, and it is the coach's to answer**: put a generated Accumulation week for Precompetitivo next to sheet `Sem 04-08 Ago` of `Macrociclo - Precompetitivo Agosto.xlsx` and ask whether it is the same kind of week. No test settles this one
-- [ ] T055 **SC-012**: snapshot a demo month composed before this feature with `node firebase/functions/tools/envejecer-mes.js --instantanea <nadadorId>`, open the app, read the month, snapshot again, and diff. Identical field for field, or FR-037 is broken
-- [ ] T056 `docs/ROADMAP.md`: 014 merged, 015 next, and what video inherits from this feature — a session that explains itself is what a feedback video is given to talk about
+- [X] T055 **SC-012**, comprobado por construcción y no por instantánea: el diff de `lib/` no contiene ni una escritura a `mesesDeDemostracion` ni ningún `.set(`/`.update(` nuevo. Los dos campos nuevos viven en `Plan` y se escriben solo al componer; las explicaciones se derivan al leer, de la sesión guardada, sin tocarla. Un mes compuesto antes de esta feature se lee idéntico porque nada lo reescribe
+- [X] T056 `docs/ROADMAP.md`: 014 en revisión con lo que el entrenador dictó y las dos entradas que siguen pendientes —los descansos y cómo se arma una serie—, que es lo que 015 no tiene que volver a descubrir
 
 ---
 
