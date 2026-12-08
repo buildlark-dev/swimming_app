@@ -94,12 +94,12 @@ declared low-intensity purpose with AT or Máx, and the sessions of a week are n
 produce; no description names a band the session does not hold, and none omits the hardest
 band it does.
 
-- [ ] T017 [P] [US2] Test in `test/dominio/generacion/la_descripcion_no_miente_test.dart`: a session with only A1 and A2 is described as such; a session holding any Máx says so **whatever the dominant band is by metres** (SC-004); the previewed RPE comes from the hardest band present and not from the one with the most metres
-- [ ] T018 [P] [US2] Lock in the same file: read the source of `lib/dominio/generacion/generador.dart` and fail if `_zonaDominante` appears in the description path. The function stays — "which band has the most metres" is a real question — but it stops being the answer to a different one
-- [ ] T019 [US2] Create `lib/dominio/generacion/como_se_lee_la_sesion.dart`: `comoSeLeeLaSesion(Sesion)` returning the description and the previewed RPE, derived from the session's own series and from nothing else
-- [ ] T020 [US2] Wire `lib/dominio/generacion/generador.dart`: `_objetivoFisiologico` and `_rpePrevisto` are computed **after** composition, from the composed session. The microcycle keeps being named by its accentuated component, and that name is never the source of a session's intensity description (FR-012)
-- [ ] T021 [US2] **Measure the control**: put the description back on `_zonaDominante`, run the suite, write the number into the commit message
-- [ ] T022 [US2] Checkpoint: US1 + US2 — a week that can be swum and a label that does not lie about it
+- [X] T017 [P] [US2] Test in `test/dominio/generacion/la_descripcion_no_miente_test.dart`: a session with only A1 and A2 is described as such; a session holding any Máx says so **whatever the dominant band is by metres** (SC-004); the previewed RPE comes from the hardest band present and not from the one with the most metres
+- [X] T018 [P] [US2] Lock in the same file: read the source of `lib/dominio/generacion/generador.dart` and fail if `_zonaDominante` appears in the description path. The function stays — "which band has the most metres" is a real question — but it stops being the answer to a different one
+- [X] T019 [US2] Create `lib/dominio/generacion/como_se_lee_la_sesion.dart`: `comoSeLeeLaSesion(Sesion)` returning the description and the previewed RPE, derived from the session's own series and from nothing else
+- [X] T020 [US2] Wire `lib/dominio/generacion/generador.dart`: `_objetivoFisiologico` and `_rpePrevisto` are computed **after** composition, from the composed session. The microcycle keeps being named by its accentuated component, and that name is never the source of a session's intensity description (FR-012)
+- [X] T021 [US2] **Measure the control**: put the description back on `_zonaDominante`, run the suite, write the number into the commit message
+- [X] T022 [US2] Checkpoint: US1 + US2 — a week that can be swum and a label that does not lie about it
 
 ---
 

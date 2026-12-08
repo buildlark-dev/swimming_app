@@ -17,6 +17,7 @@ import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/generacion/como_se_lee_la_sesion.dart';
 import 'package:natacion_app/dominio/generacion/compositor_sesion.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/presupuesto.dart';
@@ -200,27 +201,43 @@ class Generador {
       partes[bloque.tipo]!.addAll(series);
     }
 
+    final compuestas = [
+      for (final tipo in TipoParte.values)
+        Parte(
+          tipo: tipo,
+          textoOriginal: _renderizador.series(partes[tipo]!),
+          series: partes[tipo]!,
+        ),
+    ];
+
+    // **La sesión se describe después de componerla, leyéndola.**
+    //
+    // Antes se describía desde `zonas`, el presupuesto de la sesión, por la
+    // vía de la zona dominante: la banda con más metros. Esa es casi siempre
+    // A1, así que una sesión con 1 500 m de A1 y 100 m de Máx se presentaba
+    // como «técnica a muy baja intensidad». La cuenta era correcta y la frase
+    // era falsa, y el entrenador la leyó así en su mes de prueba.
+    //
+    // Lo que cambia lo que ella tiene que hacer es la banda más dura, no la
+    // más larga, y para saber cuál es hay que mirar las series que de verdad
+    // quedaron compuestas.
+    final sinDescribir = Sesion(microcicloId: microcicloId, partes: compuestas);
+    final lectura = comoSeLeeLaSesion(sinDescribir, fase: peticion.faseAtr);
+
     final sesion = Sesion(
       microcicloId: microcicloId,
       fecha: indice < peticion.diasEfectivos.length
           ? peticion.diasEfectivos[indice]
           : null,
       objetivoTecnico: _objetivoTecnico(peticion, estilo),
-      objetivoFisiologico: _objetivoFisiologico(peticion, zonas),
-      rpePrevisto: _rpePrevisto(zonas),
+      objetivoFisiologico: lectura.descripcion,
+      rpePrevisto: lectura.rpePrevisto,
       variablesMonitoreo: const [
         'Cuenta de brazadas',
         'Splits parejos',
         'Técnica bajo fatiga',
       ],
-      partes: [
-        for (final tipo in TipoParte.values)
-          Parte(
-            tipo: tipo,
-            textoOriginal: _renderizador.series(partes[tipo]!),
-            series: partes[tipo]!,
-          ),
-      ],
+      partes: compuestas,
     );
 
     return _SesionCompuesta(sesion, vacios);
@@ -409,36 +426,6 @@ class Generador {
           '${estilo.nombre}';
     }
     return '${peticion.componenteAcentuado.trim()} en ${estilo.nombre}';
-  }
-
-  String _objetivoFisiologico(
-    PeticionGeneracion peticion,
-    Map<Zona, int> zonas,
-  ) {
-    final dominante = _zonaDominante(zonas);
-    final fase = peticion.faseAtr;
-    return '${dominante.descripcion}'
-        '${fase == null ? '' : ' · Fase ${fase.nombre}'}';
-  }
-
-  int _rpePrevisto(Map<Zona, int> zonas) {
-    final dominante = _zonaDominante(zonas);
-    return ((dominante.rpeMinimo + dominante.rpeMaximo) / 2).round();
-  }
-
-  Zona _zonaDominante(Map<Zona, int> zonas) {
-    var dominante = Zona.a1;
-    var maximo = -1;
-
-    for (final zona in ordenDeZonas) {
-      final metros = zonas[zona] ?? 0;
-      if (metros > maximo) {
-        maximo = metros;
-        dominante = zona;
-      }
-    }
-
-    return dominante;
   }
 
   List<VacioDeBiblioteca> _sinRepetir(List<VacioDeBiblioteca> vacios) {
