@@ -767,6 +767,35 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     );
   }
 
+  /// Borra un plan en borrador y recarga la lista (hallazgo 2 de la PWA).
+  ///
+  /// **La condición no se comprueba aquí**: la trae el plan
+  /// —`Plan.sePuedeBorrar`— y el repositorio la vuelve a comprobar contra lo
+  /// guardado. Esto es la navegación y el aviso, que es lo que el HUB hace.
+  Future<void> _borrarElPlan(Plan plan) async {
+    final planId = plan.id;
+    if (planId == null) return;
+
+    try {
+      await _repos.planes.borrar(planId);
+    } on FalloDeDatos catch (e) {
+      if (!mounted) return;
+      // Lo que el repositorio diga, tal cual: la frase es suya y explica por
+      // qué, que es lo que un «no se pudo» a secas no hace.
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.mensaje)));
+      return;
+    }
+
+    await _recargar();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Se borró «${plan.nombre}».')));
+  }
+
   void _abrirGenerado(MicrocicloGenerado generado) {
     _editor.abrirGenerado(generado.plan);
   }
@@ -975,6 +1004,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       alGenerar: _abrirGenerado,
       alRevisarPlan: _revisarPlan,
       alEntregar: _entregar,
+      // **Sin condición de servidor**, al revés que los macrociclos de aquí
+      // debajo: borrar funciona igual en los dos modos, porque el repositorio
+      // de planes existe en los dos. Un control se esconde cuando no puede
+      // terminar lo que empieza (H12), y este puede.
+      alBorrarElPlan: _borrarElPlan,
       // Sin servidor no se ofrece: un macrociclo que no se puede guardar es
       // una pantalla que no puede terminar lo que empieza (H12).
       alEmpezarUnMacrociclo: widget.recursos.firestore == null

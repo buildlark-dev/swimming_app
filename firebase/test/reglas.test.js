@@ -168,6 +168,62 @@ test('no se puede escribir sobre un plan publicado', async () => {
   );
 });
 
+// Hallazgo 2 del recorrido de la PWA: el entrenador necesita quitar de `Ver
+// Plan` los borradores que el generador deja sin firmar. La regla ya lo
+// permitia desde la feature 001; lo que faltaba era probarlo por el lado que
+// si, y la app por donde pedirlo.
+//
+// **Sin esta, la de debajo no dice nada**: una regla que negara todo borrado
+// la pasaria igual.
+test('el entrenador si puede borrar un borrador, con sus sesiones', async () => {
+  await sembrar(async (db) => {
+    await db.collection('planes').doc('p-borrador').set(planBorrador);
+    await db
+      .collection('planes')
+      .doc('p-borrador')
+      .collection('sesiones')
+      .doc('s1')
+      .set({ microcicloId: 'm1', metros: 1600 });
+  });
+
+  await assertSucceeds(
+    comoEntrenador()
+      .collection('planes')
+      .doc('p-borrador')
+      .collection('sesiones')
+      .doc('s1')
+      .delete(),
+  );
+  await assertSucceeds(
+    comoEntrenador().collection('planes').doc('p-borrador').delete(),
+  );
+});
+
+test('un nadador no borra un plan, ni en borrador', async () => {
+  await darDeAlta('u-n1', 'n1', { conConsentimiento: true });
+  await sembrar(async (db) => {
+    await db.collection('planes').doc('p-borrador').set(planBorrador);
+  });
+
+  await assertFails(
+    comoNadador('u-n1').collection('planes').doc('p-borrador').delete(),
+  );
+});
+
+test('no se puede borrar un plan publicado', async () => {
+  // Un plan publicado es lo que alguien esta entrenando.
+  await sembrar(async (db) => {
+    await db
+      .collection('planes')
+      .doc('p-publicado')
+      .set({ ...planBorrador, estado: 'publicado' });
+  });
+
+  await assertFails(
+    comoEntrenador().collection('planes').doc('p-publicado').delete(),
+  );
+});
+
 test('no se puede borrar un plan aprobado', async () => {
   await entorno.withSecurityRulesDisabled(async (contexto) => {
     await contexto
