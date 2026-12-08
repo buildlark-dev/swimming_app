@@ -1,0 +1,207 @@
+# Feature Specification: The session generator
+
+**Feature Branch**: `014-session-generator`
+
+**Created**: 2026-12-07
+
+**Status**: Draft
+
+**Input**: Coach's findings 4, 5, 6 and 7 from the PWA walk of 2026-12-07, plus the two causes located in the code during that walk.
+
+## Why this feature exists
+
+The generator is the core of the product: it is what turns a structure the coach signed into something a swimmer can get into the water and do. Right now what comes out contradicts itself.
+
+A stranger opens her trial month, picks "Un mes de técnica", and reads a session the app itself describes as *"Técnica y drills a muy baja intensidad; recuperación · Fase Acumulación"*. Inside that session are `25 Nado Libre (Máx)` and `25 Nado Espalda (Máx)` — sprints at RPE 7–10. The description and the content are talking about two different workouts, and the one that is lying is the description.
+
+In the coach's words: *"El generador de planes no genera planes coherentes ni entendibles. Si una persona lee lo que arroja de una deja la app."*
+
+Two causes were located during the walk, and this feature exists to remove them:
+
+1. **The phase's intensity distribution is applied to every session instead of to the block.** The Accumulation split — A1 55% · A2 23% · A3 10% · AT 5% · Máx 7% — is a property of the *microcycle*. Applying it inside each session makes every session of the week identical and puts maximal-intensity work inside a session whose declared purpose is low-intensity technique. A real week has sessions that are pure A1 and sessions that carry the hard work; the *week* is what adds up to the split.
+2. **The session is described by its dominant zone, not by what it contains.** A session is named from whichever zone has the most metres — "A1, muy baja intensidad" — while the session also holds Máx. The label is computed from a part of the truth and presented as the whole of it.
+
+A third gap is about reading rather than arithmetic: today a session is delivered as notation (`7x25 FLECHA (Libre) (A1)`) and nothing else. A swimmer who has never been coached cannot tell what that is for.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - A week whose intensity adds up, and no session that contradicts its phase (Priority: P1)
+
+A swimmer opens any session of a generated microcycle. What is in the water matches what the session is for: a technique-and-recovery session contains low-intensity work only, and the harder work lives in the sessions meant to carry it. Across the whole week, the intensity distribution is the one the phase prescribes.
+
+**Why this priority**: This is the difference between output that can be swum and output that cannot. Everything else in this feature — better wording, explanations — makes an incoherent plan easier to read, not correct. Finding 6 is this and nothing else.
+
+**Independent Test**: Generate a microcycle for a known phase and category, then check two things that are checkable without any screen: no single session mixes a declared low-intensity purpose with maximal-intensity work, and the sum of all sessions matches the phase's prescribed distribution within the methodology's tolerance.
+
+**Acceptance Scenarios**:
+
+1. **Given** a confirmed Accumulation structure for Precompetitivo, **When** the engine composes the microcycle, **Then** the week's metres by zone match the phase's prescribed split within tolerance, and no session whose declared character is low intensity contains any series in AT or Máx.
+2. **Given** the same structure, **When** the engine composes the microcycle, **Then** the sessions are not all alike: at least two sessions differ in their zone composition.
+3. **Given** a category that does not use ATR phases, **When** the engine composes the microcycle, **Then** every session stays in the aerobic-technical range that category works in, as it does today.
+4. **Given** the methodology's ordering rule — "no high metabolic fatigue before quality speed or technique work; quality first, metabolic load after" — **When** a session carries both, **Then** the quality work comes before the metabolic load inside that session.
+
+---
+
+### User Story 2 - A session that says what it is (Priority: P2)
+
+A swimmer reads the one-line description at the top of her session and it is true of the session. If the session has sprints in it, the description does not call it very low intensity.
+
+**Why this priority**: It is the cheapest half of finding 4 and it stays necessary even after US1: a correct session can still be described wrongly, and a description that contradicts what is below it teaches the reader that the app cannot be trusted.
+
+**Independent Test**: Compose sessions covering every zone combination the engine can produce and check that each description is consistent with that session's actual content — no description names an intensity band the session does not hold, and none omits the hardest band it does hold.
+
+**Acceptance Scenarios**:
+
+1. **Given** a session containing only A1 and A2 work, **When** it is described, **Then** the description says so and does not mention maximal or threshold work.
+2. **Given** a session that contains any maximal-intensity series, **When** it is described, **Then** the description says the session includes maximal work, whatever the dominant zone is by metres.
+3. **Given** a session and its description, **When** the description claims a characteristic, **Then** that characteristic is derived from the session's own content and not from the phase or the accentuated component alone.
+
+---
+
+### User Story 3 - Each part of the session explains itself (Priority: P3)
+
+A swimmer taps a part of her session — initial, central, final — and reads, in Spanish, what that part is for, why those series are in it, and what it should feel like when it is being done right. She closes it and gets in the water knowing what she is doing.
+
+**Why this priority**: This is finding 5, and it is what turns a correct plan into a plan someone who has never been coached can follow. It depends on US1 and US2 being true first: explaining an incoherent session in careful prose makes the incoherence worse, not better.
+
+**Independent Test**: Open every part of a generated session and check that each explanation is present, is in Spanish, and states only things the engine actually computed — the zone, the exercise taken from the Library, the phase, the accentuated component. No explanation asserts anything about the reader herself.
+
+**Acceptance Scenarios**:
+
+1. **Given** a generated session, **When** the swimmer opens any of its parts, **Then** she reads what that part is for and why its series are there.
+2. **Given** a part whose exercises come from the Library, **When** she reads the explanation, **Then** the exercise is named exactly as the Library names it, without abbreviating, rewriting or correcting.
+3. **Given** a part the engine could not explain from what it knows, **When** she opens it, **Then** she is told that plainly instead of being given a generic paragraph.
+4. **Given** any explanation, **When** it is read, **Then** it makes no claim about her technique, her condition or her body: the engine has not seen her swim.
+
+---
+
+### User Story 4 - A session shaped like one of his (Priority: P4)
+
+A session the engine produces has the shape of a session in the coach's own planning: declared intervals, a technical focus of its own, and styles that rotate across the week rather than repeating.
+
+**Why this priority**: This is finding 7, and it is what makes the output recognisable as this coach's work rather than a generic set of series. It is last because a week with the right intensities and honest descriptions is already trainable; this makes it good.
+
+**Independent Test**: Compose a full microcycle and compare its shape against the methodology's session structure: every series states its interval, each session has a technical focus distinct from its siblings, and no single style dominates the week beyond the prescribed style distribution.
+
+**Acceptance Scenarios**:
+
+1. **Given** a generated session, **When** it is read, **Then** every series states the interval it is swum on.
+2. **Given** a generated microcycle, **When** its sessions are compared, **Then** each one has a technical focus of its own.
+3. **Given** a generated microcycle, **When** its styles are totalled, **Then** they follow the prescribed style distribution and no session repeats the previous session's focus style throughout.
+
+---
+
+### User Story 5 - Four weeks that go somewhere (Priority: P5)
+
+A swimmer in week three of her trial month can see that it is not week one again. The weeks of a mesocycle progress, and she can tell how and why.
+
+**Why this priority**: It is the last half of finding 4 that nothing else covers — four identical weeks are also something a person reads and does not understand. It is last because it is the only slice of this feature that cannot start until the coach has written the rule down: the engine has no progression to apply and must not invent one.
+
+**Blocked on**: the coach stating the progression rule for the microcycles of a mesocycle. One rule, written once, codified once.
+
+**Independent Test**: Compose a four-week mesocycle and check that consecutive weeks differ in the way the stated rule says they should, that the difference is readable from the swimmer's screens, and that composing the same request twice gives the same four weeks.
+
+**Acceptance Scenarios**:
+
+1. **Given** a four-week mesocycle and the coach's stated progression rule, **When** the engine composes it, **Then** each week differs from the previous one exactly as the rule says.
+2. **Given** that mesocycle, **When** a swimmer compares two of her weeks, **Then** she can tell how the second differs from the first and what the difference is for.
+3. **Given** a category whose volume range cannot absorb the progression, **When** the engine composes the mesocycle, **Then** it refuses with a stated impediment instead of pushing past the range.
+4. **Given** the same request composed twice, **When** the two results are compared, **Then** the four weeks are identical, week for week.
+
+---
+
+### Edge Cases
+
+- **A session role with no metres to give it.** In the smallest categories a microcycle has two sessions and the phase prescribes five bands. What happens when a band's share is smaller than the smallest unit the pool allows? The band is declared absent for that week rather than rounded into a session that cannot hold it.
+- **A phase whose split cannot be honoured without contradicting a session's purpose.** The engine refuses with a stated impediment rather than producing a session that contradicts itself. Refusing is already how the engine behaves when it cannot compose; this extends the same door to this case.
+- **The Library has no exercise for a role the plan needs.** Declared as a gap, as it is today. Nothing is substituted with something approximate, and no explanation is written for a series that is not there.
+- **Trial months and plans already composed under the old distribution.** They stay as they are. A demo month is born published and never rewritten, and feature 013 promised the swimmer in so many words that her month does not change by itself; rewriting one would break FR-029 and SC-009 of that feature to fix a month nobody real has. The app has not been offered to anyone outside yet, so every month composed under the old distribution belongs to a test account on an emulator. The correction reaches what is composed from the moment it lands, and nothing earlier.
+- **A session whose parts are empty.** Nothing is explained, and the part is not shown as an empty expandable.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+#### The distribution belongs to the week
+
+- **FR-001**: The phase's prescribed intensity distribution MUST be satisfied by the microcycle as a whole, not by each session independently.
+- **FR-002**: Each session of a microcycle MUST be assigned a declared role that determines which intensity bands it may contain.
+- **FR-003**: Session roles MUST be derived from the methodology's codified rules, not asked of the coach and not chosen at random. Composition stays reproducible: the same request MUST produce the same microcycle, as it does today.
+- **FR-004**: A session whose declared role is low-intensity or recovery MUST NOT contain any series in AT or Máx.
+- **FR-005**: Within a session that carries both quality and metabolic work, the quality work MUST be placed before the metabolic load, per the methodology's ordering rule.
+- **FR-006**: The sessions of a microcycle MUST NOT be identical in zone composition when the phase prescribes more than one band.
+- **FR-007**: The weekly totals by zone MUST stay within the methodology's declared tolerance of the phase's prescribed split, and the audit MUST evaluate that tolerance against the microcycle, not the session.
+- **FR-008**: When the phase's split cannot be honoured without producing a self-contradicting session, the engine MUST refuse with a stated impediment rather than compose it.
+
+#### The description is derived from the content
+
+- **FR-009**: A session's description MUST be derived from the series the session actually contains.
+- **FR-010**: A description MUST name the hardest intensity band present in the session, even when that band holds the fewest metres.
+- **FR-011**: A description MUST NOT state an intensity characteristic that the session's content does not support.
+- **FR-012**: The microcycle MUST keep being named by its accentuated component, as the methodology requires, and that name MUST NOT be used as the source of a session's intensity description.
+
+#### Each part explains itself
+
+- **FR-013**: Each part of a session MUST offer an explanation the swimmer can open: what the part is for, why its series are there, and what it should feel like when done right.
+- **FR-014**: Explanations MUST be composed only from what the engine computed — the zone, the exercise as the Library names it, the phase, the accentuated component, the prescribed pace or interval.
+- **FR-015**: Explanations MUST NOT make any claim about the reader's technique, condition, injuries or body.
+- **FR-016**: When the engine cannot explain a part from what it knows, it MUST say so plainly instead of producing generic text.
+- **FR-017**: Explanations MUST be readable without a connection, like everything else a swimmer reads.
+- **FR-018**: Exercise names inside explanations MUST match the Library exactly, without abbreviating, rewriting or correcting.
+
+#### The session's shape
+
+- **FR-019**: Every series in a generated session MUST state the interval it is swum on.
+- **FR-020**: Each session of a microcycle MUST carry a technical focus of its own, distinct from its siblings in the same week.
+- **FR-021**: Styles MUST rotate across the sessions of a microcycle, within the prescribed style distribution.
+
+#### Progression across the weeks
+
+- **FR-022**: The microcycles of a mesocycle MUST progress according to a rule the coach states, codified once in the engine. **The rule is an input to this feature and not an output of it**: the engine does not derive how four weeks progress, and inventing one would be writing methodology, which principle IV forbids.
+- **FR-023**: A trial month MUST inherit that progression with no rule of its own. Today its four microcycles differ only in their dates, and the code says so on purpose; what changes is that the engine now has a progression to inherit.
+- **FR-024**: The progression MUST be legible: a swimmer comparing two weeks of her month MUST be able to tell how the second differs from the first, and what that difference is for.
+- **FR-025**: Composition MUST stay reproducible with the progression in place: the same request produces the same four microcycles, week for week.
+- **FR-026**: Where a category's or a phase's constraints cannot absorb the progression — a volume range it would push past, a distribution it would break — the engine MUST refuse with a stated impediment rather than progress past them.
+
+#### What does not change
+
+- **FR-027**: Generated output MUST keep being born in `borrador`, MUST keep passing the audit before it can be approved, and MUST keep carrying how it was generated. Nothing reaches a swimmer without the coach's signature.
+- **FR-028**: The structure, and the modelling of the event and of the swimmer, MUST stay the coach's. This feature changes how what he signed is distributed and explained, not who decides.
+- **FR-029**: The Library MUST NOT be extended by this feature. What is missing is declared as a gap.
+- **FR-030**: A trial month MUST keep being composed on the swimmer's own device, with no field of hers leaving it.
+- **FR-031**: Trial months and plans already composed MUST NOT be rewritten, recomposed or replaced. The correction reaches what is composed from the moment it lands, and nothing earlier.
+
+### Key Entities
+
+- **Session role**: What a session is for within its microcycle — which intensity bands it may hold and in what order. Derived from the phase and the number of sessions in the week; it is the thing that is missing today.
+- **Session description**: The one line a swimmer reads above her session. Derived from the session's content.
+- **Part explanation**: What a swimmer reads when she opens a part of her session. Composed from what the engine computed; carries no claim about her.
+- **Technical focus**: What a session works on technically, distinct from its siblings in the same week.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Across every category and every phase the engine supports, no generated session contains intensity work that contradicts its own declared purpose. Zero exceptions.
+- **SC-002**: For every category and phase, the generated week's distribution by zone matches the phase's prescribed split within the methodology's declared tolerance.
+- **SC-003**: In every generated microcycle with more than one prescribed band, at least two sessions differ in zone composition — the week is not the same session repeated.
+- **SC-004**: Every session description is true of its session: an independent reading of the content supports every characteristic the description states, and contradicts none.
+- **SC-005**: Every part of every generated session either carries an explanation or says it could not be explained. No part is silently blank.
+- **SC-006**: No generated explanation contains a claim about the reader. Verified by inspecting every explanation the engine can produce for every category and phase.
+- **SC-007**: A reader who has never been coached can say, after reading one generated session and opening its parts, what the session is for and what the hardest part of it will feel like. Verified with the coach on a real device, as the project verifies anything that a test cannot settle.
+- **SC-008**: Composition stays reproducible: the same request twice produces the same microcycle and the same four weeks, metre for metre.
+- **SC-009**: A generated Accumulation week for Precompetitivo is, placed side by side with the corresponding week of `Macrociclo - Precompetitivo Agosto.xlsx`, recognisable as the same kind of week: the same intensity character, intervals declared, a technical focus per session, and styles that rotate. Judged by the coach.
+- **SC-010**: In a four-week mesocycle, consecutive weeks differ in the way the coach's stated rule says they should, in every category and phase the engine supports. Zero weeks that repeat the previous one when the rule says they should not.
+- **SC-011**: Nothing composed before this feature landed changes. A trial month composed under the old distribution reads, field for field, exactly as it did.
+
+## Assumptions
+
+- **The methodology is the normative source; the coach's spreadsheet shows it applied.** `Macrociclo - Precompetitivo Agosto.xlsx` in the `Planificación` folder is the reference for what a week should look like. Where the two could differ, the written methodology wins.
+- **Session roles are derived, not confirmed.** The constitution settles this: once the coach has confirmed the structure — modelling the event and modelling the swimmer — mesocycles, microcycles and sessions derive by construction, and asking him to sign the shape of each week would be asking him to sign arithmetic. The methodology's load-ordering rule, "quality first, metabolic load after", is the codified rule the derivation starts from.
+- **Explanations are composed deterministically.** They are assembled from what the engine already calculated. No language model writes what a swimmer reads here; the constitution reserves assisted generation for criterion and forbids it from replacing deterministic arithmetic or distribution.
+- **This feature is about generation, not about the screens that already exist.** The session screens, the history and the trial month keep their current shape; what changes is what they are given and the explanations they can now open.
+- **The audit of feature 001 stays the gate.** Where its criteria evaluate a distribution, this feature moves the unit of evaluation from the session to the microcycle; the criteria themselves are not relaxed.
+- **No prices, no payment.** Nothing in this feature touches tiers, quotas or money.
+- **The progression rule arrives from the coach, not from research.** He writes it down once — what rises, what falls, which week unloads — and the engine codifies it. If the written methodology or `Macrociclo - Precompetitivo Agosto.xlsx` already contains it, it is shown to him for confirmation before being used; what is not in one of those three places is not invented.
+- **Nothing already composed is touched.** No migration, no recomposition, no second trial month offered. The app has not been offered to anyone outside yet, so every month composed under the old distribution belongs to a test account.
+- **Spanish for everything a person reads in the app; English for the repository.**
