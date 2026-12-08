@@ -46,7 +46,7 @@ Flutter app at the repository root. Domain in `lib/dominio/` (pure Dart), interf
 **Purpose**: nothing to initialise — no dependency, no collection, no rule. What this phase
 produces is the number every later control is measured against.
 
-- [ ] T001 Record the baseline on this branch: run `flutter test`, `npm --prefix firebase test` and `npm --prefix firebase/functions test`, and write the three counts into the first implementation commit. Without them, "8 tests failed when the defect came back" is a claim rather than a measurement
+- [X] T001 Record the baseline on this branch: run `flutter test`, `npm --prefix firebase test` and `npm --prefix firebase/functions test`, and write the three counts into the first implementation commit. Without them, "8 tests failed when the defect came back" is a claim rather than a measurement
 
 ---
 
@@ -57,11 +57,11 @@ up to". Every story below depends on one or both.
 
 **⚠️ No story work starts until this phase is done.**
 
-- [ ] T002 [P] Test in `test/dominio/generacion/la_semana_en_la_peticion_test.dart`: a request with one week field and not the other is refused; a request with both null composes **exactly** what it composes today, plan for plan. The second half is the control — if it drifts, the editor and every hand-written plan changed without anyone asking
-- [ ] T003 Add `semanaDelMesociclo` and `semanasDelMesociclo` (both `int?`) to `lib/dominio/generacion/peticion.dart`, and the one-without-the-other refusal to `lib/dominio/generacion/validacion_peticion.dart`. Null means a one-off microcycle, which is what the editor produces
-- [ ] T004 [P] Test in `test/dominio/generacion/objetivo_del_microciclo_test.dart`: `objetivoDelMicrociclo` is pure and total — every category × phase × position gets an answer, refusals included; `semana` outside `1..deCuantas` refuses rather than clamping; a category that does not use ATR gets all its volume in A1
-- [ ] T005 Create `lib/dominio/generacion/objetivo_del_microciclo.dart` with `ObjetivoDelMicrociclo` and the sealed `ObjetivoListo` / `NoSePudoFijarElObjetivo`, per [data-model.md](./data-model.md). **With the week's position null the target is the phase's envelope split** — which is today's behaviour, so nothing changes until US5 gives the position a value
-- [ ] T006 Checkpoint: `flutter test` green, and the plan a null-position request produces is byte-identical to the one before T003
+- [X] T002 [P] Test in `test/dominio/generacion/la_semana_en_la_peticion_test.dart`: a request with one week field and not the other is refused; a request with both null composes **exactly** what it composes today, plan for plan. The second half is the control — if it drifts, the editor and every hand-written plan changed without anyone asking
+- [X] T003 Add `semanaDelMesociclo` and `semanasDelMesociclo` (both `int?`) to `lib/dominio/generacion/peticion.dart`, and the one-without-the-other refusal to `lib/dominio/generacion/validacion_peticion.dart`. Null means a one-off microcycle, which is what the editor produces
+- [X] T004 [P] Test in `test/dominio/generacion/objetivo_del_microciclo_test.dart`: `objetivoDelMicrociclo` is pure and total — every category × phase × position gets an answer, refusals included; `semana` outside `1..deCuantas` refuses rather than clamping; a category that does not use ATR gets all its volume in A1
+- [X] T005 Create `lib/dominio/generacion/objetivo_del_microciclo.dart` with `ObjetivoDelMicrociclo` and the sealed `ObjetivoListo` / `NoSePudoFijarElObjetivo`, per [data-model.md](./data-model.md). **With the week's position null the target is the phase's envelope split** — which is today's behaviour, so nothing changes until US5 gives the position a value
+- [X] T006 Checkpoint: `flutter test` green, and the plan a null-position request produces is byte-identical to the one before T003
 
 ---
 

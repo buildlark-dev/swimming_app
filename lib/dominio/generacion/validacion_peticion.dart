@@ -21,12 +21,59 @@ class ValidacionPeticion {
     final impedimentos = <Impedimento>[];
 
     _datosObligatorios(peticion, impedimentos);
+    _laPosicionEnElMesociclo(peticion, impedimentos);
     _faseAdmisible(peticion, impedimentos);
     _frecuencia(peticion, impedimentos);
     _duracion(peticion, impedimentos);
     _componente(peticion, impedimentos);
 
     return impedimentos;
+  }
+
+  /// Dónde cae esta semana dentro de su mesociclo, si lo declara.
+  ///
+  /// **Media posición no es una posición** (feature 014). «Semana 2» sin decir
+  /// de cuántas no sitúa nada, y adivinar el total sería inventarse el
+  /// mesociclo. Las dos o ninguna.
+  ///
+  /// Y una semana fuera del mesociclo **se rechaza en lugar de recortarse**:
+  /// la semana 5 de 4 no es la 4. Recortarla compondría una semana distinta de
+  /// la que se pidió sin decírselo a nadie, que es la forma de defecto que
+  /// este proyecto lleva cerrando desde la feature 003.
+  void _laPosicionEnElMesociclo(
+    PeticionGeneracion peticion,
+    List<Impedimento> impedimentos,
+  ) {
+    final semana = peticion.semanaDelMesociclo;
+    final deCuantas = peticion.semanasDelMesociclo;
+
+    if (semana == null && deCuantas == null) return;
+
+    if (semana == null || deCuantas == null) {
+      impedimentos.add(
+        const Impedimento(
+          tipo: TipoImpedimento.datoFaltante,
+          campo: 'semanaDelMesociclo',
+          explicacion:
+              'Para situar la semana hacen falta las dos cosas: cuál es y de '
+              'cuántas. Con una sola no se puede saber si es la que empuja o '
+              'la que recorta.',
+        ),
+      );
+      return;
+    }
+
+    if (semana < 1 || semana > deCuantas) {
+      impedimentos.add(
+        Impedimento(
+          tipo: TipoImpedimento.datoFaltante,
+          campo: 'semanaDelMesociclo',
+          explicacion:
+              'La semana $semana no existe en un mesociclo de $deCuantas: la '
+              'posición tiene que ir de 1 a $deCuantas.',
+        ),
+      );
+    }
   }
 
   void _datosObligatorios(
