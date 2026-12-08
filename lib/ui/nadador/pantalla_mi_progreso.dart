@@ -22,6 +22,7 @@ import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/dominio/analisis/peticion_de_feedback.dart';
 import 'package:natacion_app/dominio/calculo/progreso_nadador.dart';
+import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/macrociclo/puede_marcarse.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
@@ -95,7 +96,7 @@ class PantallaMiProgreso extends StatelessWidget {
             Text('Historial', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             for (final entrada in progreso.historial)
-              _Entrada(entrada: entrada),
+              _Entrada(entrada: entrada, plan: progreso.plan),
             const SizedBox(height: 60),
           ],
         ),
@@ -161,9 +162,24 @@ class _Adherencia extends StatelessWidget {
 }
 
 class _Entrada extends StatelessWidget {
-  const _Entrada({required this.entrada});
+  const _Entrada({required this.entrada, required this.plan});
 
   final SesionConRegistro entrada;
+
+  /// El plan del que sale la sesión. Hace falta para que la pantalla de
+  /// lectura pueda explicar cada parte: la fase y el componente acentuado son
+  /// del plan y del microciclo, no de la sesión.
+  final Plan plan;
+
+  /// Lo que acentúa el microciclo de esta sesión, si se puede saber.
+  String get _loQueAcentua {
+    for (final microciclo in plan.microciclos) {
+      if (microciclo.id == entrada.sesion.microcicloId) {
+        return microciclo.nombre;
+      }
+    }
+    return '';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +204,10 @@ class _Entrada extends StatelessWidget {
           context,
           sesion: entrada.sesion,
           registro: registro,
+          // La fase y lo que la semana acentúa son del plan, y hacen falta
+          // para que cada parte pueda explicarse (hallazgo 5).
+          fase: plan.faseAtr,
+          componenteAcentuado: _loQueAcentua,
         ),
         trailing: const Icon(Icons.chevron_right),
         leading: Icon(

@@ -111,14 +111,14 @@ what it should feel like.
 **Independent test**: open every part of a generated session; each one carries an
 explanation or says it could not be explained, and none makes a claim about the reader.
 
-- [ ] T023 [P] [US3] Test in `test/dominio/generacion/explicacion_de_parte_test.dart`: every part of every generated session, across all categories and phases, either carries an explanation or carries the reason it could not be explained (SC-005). No part is silently blank
-- [ ] T024 [P] [US3] Lock in the same file: **no explanation the engine can produce contains a claim about the reader** (SC-006, FR-015). Generate the full matrix and check every sentence. This is the lock that stops the engine from acquiring an opinion about a swimmer it has never seen
-- [ ] T025 [P] [US3] Test in the same file: exercise names inside explanations match the Library exactly — no abbreviating, no rewriting, no correcting (FR-018, and FR-004 of feature 002)
-- [ ] T026 [US3] Create `lib/dominio/generacion/explicacion_de_parte.dart`: `explicarLaParte({parte, fase, componenteAcentuado})` returning `ExplicacionDeParte`. Every sentence traces to the zone, the exercise as the Library names it, the phase, the accentuated component, or the interval. **Derived, never stored** — which is what makes FR-037 free and FR-017 true by construction
-- [ ] T027 [US3] A part opens into its explanation in `ParteDeSesion`, `lib/ui/nadador/sesion_en_lectura.dart`. One change covers two screens: `pantalla_sesion_del_dia.dart` already uses the same widget, which is why it was moved out of it in the corrections PR
-- [ ] T028 [P] [US3] Widget test in `test/ui/nadador/una_parte_se_explica_test.dart`: a part opens, reads in Spanish, and reads with no connection. The control: a part the engine cannot explain shows the reason and not an empty expandable
-- [ ] T029 [US3] **Measure the control**: make `explicarLaParte` return generic text for everything, run the suite, write the number into the commit message
-- [ ] T030 [US3] Checkpoint: a stranger can read a session and know what she is doing
+- [X] T023 [P] [US3] Test in `test/dominio/generacion/explicacion_de_parte_test.dart`: every part of every generated session, across all categories and phases, either carries an explanation or carries the reason it could not be explained (SC-005). No part is silently blank
+- [X] T024 [P] [US3] Lock in the same file: **no explanation the engine can produce contains a claim about the reader** (SC-006, FR-015). Generate the full matrix and check every sentence. This is the lock that stops the engine from acquiring an opinion about a swimmer it has never seen
+- [X] T025 [P] [US3] Test in the same file: exercise names inside explanations match the Library exactly — no abbreviating, no rewriting, no correcting (FR-018, and FR-004 of feature 002)
+- [X] T026 [US3] Create `lib/dominio/generacion/explicacion_de_parte.dart`: `explicarLaParte({parte, fase, componenteAcentuado})` returning `ExplicacionDeParte`. Every sentence traces to the zone, the exercise as the Library names it, the phase, the accentuated component, or the interval. **Derived, never stored** — which is what makes FR-037 free and FR-017 true by construction
+- [X] T027 [US3] A part opens into its explanation in `ParteDeSesion`, `lib/ui/nadador/sesion_en_lectura.dart`. One change covers two screens: `pantalla_sesion_del_dia.dart` already uses the same widget, which is why it was moved out of it in the corrections PR
+- [X] T028 [P] [US3] Widget test in `test/ui/nadador/una_parte_se_explica_test.dart`: a part opens, reads in Spanish, and reads with no connection. The control: a part the engine cannot explain shows the reason and not an empty expandable
+- [X] T029 [US3] **Measure the control**: make `explicarLaParte` return generic text for everything, run the suite, write the number into the commit message
+- [X] T030 [US3] Checkpoint: a stranger can read a session and know what she is doing
 
 ---
 
