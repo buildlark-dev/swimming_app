@@ -9,6 +9,12 @@
 /// con lo percibido. La adherencia cuenta sesiones; el RPE se muestra al lado,
 /// sesión por sesión. El principio VIII prohíbe combinarlos en un mismo
 /// indicador.
+///
+/// **Y desde el hallazgo 9 de la PWA, cada fila del historial se abre.** La
+/// fila enseña el objetivo, el día, los metros y el RPE; las series —lo que de
+/// verdad nadó— están detrás, en `SesionEnLectura`. Antes no estaban en
+/// ninguna parte accesible desde aquí: había que volver a `Ver Plan` y
+/// buscarla, y con un mes de prueba, que no tiene macrociclo, ni eso.
 library;
 
 import 'package:flutter/material.dart';
@@ -21,6 +27,7 @@ import 'package:natacion_app/dominio/macrociclo/puede_marcarse.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
+import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
@@ -167,6 +174,22 @@ class _Entrada extends StatelessWidget {
 
     return Card(
       child: ListTile(
+        // **Se abre, y por eso se dice que se abre** (hallazgo 9 de la PWA).
+        //
+        // El historial enseñaba el objetivo, el día, los metros y el RPE, y
+        // las series —lo que de verdad nadó— no se podían ver desde aquí. Con
+        // un mes de prueba, que no tiene macrociclo, no había ningún otro
+        // sitio donde leer una sesión pasada.
+        //
+        // La flecha no es decoración: una fila que se abre sin decirlo es una
+        // fila que nadie toca.
+        key: Key('abrir-sesion-$sesionId'),
+        onTap: () => SesionEnLectura.abrir(
+          context,
+          sesion: entrada.sesion,
+          registro: registro,
+        ),
+        trailing: const Icon(Icons.chevron_right),
         leading: Icon(
           entrada.realizada
               ? Icons.check_circle_outline

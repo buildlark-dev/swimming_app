@@ -11,16 +11,14 @@ import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
-import 'package:natacion_app/dominio/notacion/renderizador.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
+import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
 import 'package:natacion_app/ui/nadador/formulario_registro.dart';
-import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
-import 'package:natacion_app/ui/tema/tipografia.dart';
 import 'package:provider/provider.dart';
 
 class PantallaSesionDelDia extends StatelessWidget {
@@ -218,7 +216,8 @@ class _SesionState extends State<_Sesion> {
           ),
         ),
         const SizedBox(height: 12),
-        for (final tipo in TipoParte.values) _Parte(sesion: sesion, tipo: tipo),
+        for (final tipo in TipoParte.values)
+          ParteDeSesion(sesion: sesion, tipo: tipo),
         const SizedBox(height: 12),
 
         if (yaContesto)
@@ -345,54 +344,6 @@ class _LaQueViene extends StatelessWidget {
               'La podrás marcar el $dia/$mes.',
               style: textos.bodySmall?.copyWith(
                 color: esquema.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Parte extends StatelessWidget {
-  const _Parte({required this.sesion, required this.tipo});
-
-  final Sesion sesion;
-  final TipoParte tipo;
-
-  @override
-  Widget build(BuildContext context) {
-    final parte = sesion.parteDe(tipo);
-    if (parte.series.isEmpty) return const SizedBox.shrink();
-
-    // Se reutiliza el renderizador de la feature 002: las series se muestran
-    // con la notación del entrenador y los nombres exactos de la Biblioteca,
-    // sin abreviar, reescribir ni corregir (FR-004).
-    const renderizador = Renderizador();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // `Wrap` y no `Row`: si el nombre de la parte y los metros no caben
-            // en una línea, los metros bajan a la siguiente en lugar de
-            // salirse.
-            CabeceraSeccion(
-              titulo: tipo.nombre,
-              cifra: '${parte.metros} m',
-              estilo: Theme.of(context).textTheme.titleSmall,
-            ),
-            const Divider(),
-            // Cifras de ancho fijo (FR-008). `4x100 / 1'40"` es una
-            // **instrucción**: si las columnas bailan de línea a línea, se lee
-            // mal, y leer mal una cifra cambia lo que el nadador hace en el
-            // agua. Es el sitio de la app donde esto más importa.
-            SelectableText(
-              renderizador.series(parte.series),
-              style: Tipografia.notacion(
-                Theme.of(context).textTheme.bodyLarge ?? const TextStyle(),
               ),
             ),
           ],
