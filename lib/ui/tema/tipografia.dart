@@ -66,6 +66,22 @@ abstract final class Tipografia {
       ).copyWith(color: esquema.onSurfaceVariant),
       labelLarge: estilo(etiqueta, FontWeight.w600, altura: 1.2),
       labelMedium: estilo(menor, FontWeight.w600, altura: 1.2),
+      // **`labelSmall` tiene que estar aquí, y faltaba.**
+      //
+      // Sin definirlo, Material pone el suyo: 11 px. Y entonces el suelo que
+      // este archivo declara dos pantallas más arriba —«No baja de aquí [...]
+      // algunos de quienes leen esto tienen nueve años»— se podía esquivar sin
+      // escribir un número, solo pidiendo un estilo que la app nunca llenó.
+      // `pantalla_plan.dart` y `lectura_de_un_nadador.dart` lo pedían, y las dos
+      // renderizaban a 11 px.
+      //
+      // Lo encontró medir las veintiuna pantallas del banco en la fase 0 de la
+      // 016, no leer el código. Y es la séptima vez en el proyecto que aparece
+      // la misma forma: una regla en un sitio y un camino que no se enteró. Aquí
+      // la segunda fuente era la escala por defecto del framework.
+      //
+      // `frontera_tema_test.dart` falla desde ahora si queda un hueco.
+      labelSmall: estilo(menor, FontWeight.w500, altura: 1.2),
     );
   }
 

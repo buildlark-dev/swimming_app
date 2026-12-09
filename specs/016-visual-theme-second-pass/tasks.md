@@ -32,8 +32,8 @@ feature 015's T055 each cost to learn.
 **Purpose**: nothing is installed and nothing is scaffolded. This feature adds no
 dependency (principle VII), so setup is only making the measurement repeatable.
 
-- [ ] T001 Add the Phase 0 probe as a permanent measurement in `test/ui/tema/el_estado_de_las_pantallas_test.dart`: mount all twenty-one screens of `pantallasDeLaApp()` in both themes and report, per screen, the count of texts, distinct `fontSize` values, cards, expanders and finite width constraints. It asserts nothing yet — it is the instrument the rest of the feature is measured with, and it must keep working when the screens change
-- [ ] T002 Record in that file's docstring the numbers measured on 2026-12-09, verbatim from [research.md](research.md), so a later reader can see what moved: type sizes 2–6 per screen, five screens with no card, `plan` at 67 texts, `macrociclo — el del nadador` at 120 texts and 39 expanders, five of twenty-one screens with a width cap
+- [X] T001 Add the Phase 0 probe as a permanent measurement in `test/ui/tema/el_estado_de_las_pantallas_test.dart`: mount all twenty-one screens of `pantallasDeLaApp()` in both themes and report, per screen, the count of texts, distinct `fontSize` values, cards, expanders and finite width constraints. It asserts nothing yet — it is the instrument the rest of the feature is measured with, and it must keep working when the screens change
+- [X] T002 Record in that file's docstring the numbers measured on 2026-12-09, verbatim from [research.md](research.md), so a later reader can see what moved: type sizes 2–6 per screen, five screens with no card, `plan` at 67 texts, `macrociclo — el del nadador` at 120 texts and 39 expanders, five of twenty-one screens with a width cap
 
 ---
 
@@ -49,10 +49,10 @@ una nadadora`.
 **This blocks every user story**, because FR-013 counts type sizes and one of the
 sizes being counted is a bug.
 
-- [ ] T003 In `lib/ui/tema/tipografia.dart`, define `labelSmall` in `escala()` at `Tipografia.menor` (13) with the weight the other label styles use, so no style slot is left to the framework's default (FR-013a)
-- [ ] T004 In `test/ui/tema/frontera_tema_test.dart`, add the lock: **fail when any style slot of the theme's text scale is unset**. Read the `TextTheme` the app builds and assert every slot has a `fontSize`. This is the sibling of the colour-literal lock, and it exists because a floor that can be walked around by asking for an unfilled style is a convention, not a floor (FR-013b, C5)
-- [ ] T005 In `test/ui/tema/tamano_de_letra_test.dart`, assert over all twenty-one benched screens, in both themes, that **no text renders below `Tipografia.menor`** (C4). Before this feature the count of offending screens was two; the test asserts zero
-- [ ] T006 **EL CONTROL**: remove `labelSmall` from the scale again and assert both T004 and T005 fail. If T004 passes with the slot removed, the lock is reading something other than the scale the app builds
+- [X] T003 In `lib/ui/tema/tipografia.dart`, define `labelSmall` in `escala()` at `Tipografia.menor` (13) with the weight the other label styles use, so no style slot is left to the framework's default (FR-013a)
+- [X] T004 In `test/ui/tema/frontera_tema_test.dart`, add the lock: **fail when any style slot of the theme's text scale is unset**. Read the `TextTheme` the app builds and assert every slot has a `fontSize`. This is the sibling of the colour-literal lock, and it exists because a floor that can be walked around by asking for an unfilled style is a convention, not a floor (FR-013b, C5)
+- [X] T005 In `test/ui/tema/tamano_de_letra_test.dart`, assert over all twenty-one benched screens, in both themes, that **no text renders below `Tipografia.menor`** (C4). Before this feature the count of offending screens was two; the test asserts zero
+- [X] T006 **EL CONTROL**: remove `labelSmall` from the scale again and assert both T004 and T005 fail. If T004 passes with the slot removed, the lock is reading something other than the scale the app builds
 
 **Checkpoint**: nothing a nine-year-old reads is below 13 px, and forgetting a slot is a failing test rather than a surprise on a screen.
 

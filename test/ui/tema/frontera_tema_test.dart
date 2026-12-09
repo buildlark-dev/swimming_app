@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:natacion_app/ui/tema/tema.dart';
+import 'package:natacion_app/ui/tema/tipografia.dart';
 
 /// Garantías V1 y V2 — el tema vive en un solo sitio.
 ///
@@ -162,6 +165,107 @@ void main() {
           reason: 'Falso positivo: $inocente',
         );
       }
+    });
+  });
+
+  group('V7 — la escala de letra no deja huecos', () {
+    /// **Un suelo que se puede esquivar no es un suelo.**
+    ///
+    /// `tipografia.dart` declara `menor = 13` y da la razón: «No baja de aquí
+    /// [...] algunos de quienes leen esto tienen nueve años». Pero la escala
+    /// construía ocho estilos y dejaba `labelSmall` sin definir, así que
+    /// Material ponía el suyo —11 px— y dos pantallas lo pedían:
+    /// `pantalla_plan.dart` y `lectura_de_un_nadador.dart`.
+    ///
+    /// Nadie escribió un número. Bastó pedir un estilo que la app nunca llenó.
+    /// Por eso este cerrojo no mira las pantallas: mira **la escala**, y falla
+    /// cuando queda un hueco por el que la próxima pantalla pueda colarse.
+    ///
+    /// Es el hermano del cerrojo de los literales de color, aplicado al tamaño:
+    /// un sitio decide, y olvidarse de ese sitio es una prueba roja en vez de
+    /// una sorpresa en una pantalla.
+    ///
+    /// Lo encontró medir las veintiuna pantallas del banco en la fase 0 de la
+    /// 016. Es la séptima vez en el proyecto que una regla vive en un sitio y
+    /// un camino no se enteró; aquí la segunda fuente era la escala por defecto
+    /// del framework.
+    test(
+      'todo estilo que la app usa tiene tamaño, y ninguno baja del suelo',
+      () {
+        final temas = <String, ThemeData>{
+          'claro': Tema.claro(),
+          'oscuro': Tema.oscuro(),
+        };
+
+        for (final tema in temas.entries) {
+          final escala = tema.value.textTheme;
+
+          // Los que la app usa de verdad. Los `display*` no aparecen en ninguna
+          // pantalla y se dejan fuera a propósito: exigirlos sería pedir valores
+          // que nadie lee, y una regla que nadie usa es ruido.
+          final losQueSeUsan = <String, TextStyle?>{
+            'headlineSmall': escala.headlineSmall,
+            'titleLarge': escala.titleLarge,
+            'titleMedium': escala.titleMedium,
+            'bodyLarge': escala.bodyLarge,
+            'bodyMedium': escala.bodyMedium,
+            'bodySmall': escala.bodySmall,
+            'labelLarge': escala.labelLarge,
+            'labelMedium': escala.labelMedium,
+            'labelSmall': escala.labelSmall,
+          };
+
+          for (final estilo in losQueSeUsan.entries) {
+            expect(
+              estilo.value?.fontSize,
+              isNotNull,
+              reason:
+                  '${tema.key}: ${estilo.key} no lo define la app, así que lo '
+                  'define Material y el suelo se esquiva con solo pedirlo',
+            );
+            expect(
+              estilo.value!.fontSize,
+              greaterThanOrEqualTo(Tipografia.menor),
+              reason:
+                  '${tema.key}: ${estilo.key} mide ${estilo.value!.fontSize}, '
+                  'por debajo del suelo de ${Tipografia.menor}',
+            );
+          }
+        }
+      },
+    );
+
+    test('la prueba no pasa por vacía: de dónde salía el 11', () {
+      // **Medido, no supuesto.** Un hueco en la escala de la app no aparece
+      // como un número pequeño: aparece como `fontSize` nulo —
+      // `ThemeData.light().textTheme.labelSmall?.fontSize` es nulo— y el número
+      // lo pone `Typography` al resolver el tema. Ahí está el 11 que dos
+      // pantallas renderizaban.
+      //
+      // Por eso el cerrojo de arriba exige `isNotNull` antes de comparar con el
+      // suelo: comparar primero habría pasado en vacío sobre un nulo.
+      final deMaterial = Typography.material2021().englishLike;
+
+      expect(
+        deMaterial.labelSmall!.fontSize,
+        11.0,
+        reason:
+            'de aquí salía el 11 px de `plan` y de la lectura de una nadadora',
+      );
+      expect(
+        deMaterial.labelSmall!.fontSize,
+        lessThan(Tipografia.menor),
+        reason:
+            'si el framework subiera su propio labelSmall hasta el suelo, este '
+            'cerrojo dejaría de poder fallar y habría que replantearlo',
+      );
+      expect(
+        ThemeData.light().textTheme.labelSmall?.fontSize,
+        isNull,
+        reason:
+            'así se ve un hueco desde la escala: nulo, no pequeño. Si esto '
+            'cambia, el cerrojo de arriba está mirando lo que ya no es',
+      );
     });
   });
 }
