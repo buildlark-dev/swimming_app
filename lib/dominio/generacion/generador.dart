@@ -376,6 +376,7 @@ class Generador {
             metros: metrosTecnicosPendientes,
             disponible: libreParaTecnica,
             unidad: unidad,
+            paso: unidad * 2,
           );
     final tecnicos = tecnicosPorZona.values.fold(0, (a, b) => a + b);
 
@@ -426,7 +427,7 @@ class Generador {
           ? 0
           : cuantizar(
               (tecnicos * porcentajeComplementario / 100).round(),
-              unidad,
+              unidad * 2,
             );
       var indiceEjercicio = 0;
 
@@ -463,6 +464,7 @@ class Generador {
             distancias: distanciasTecnicas(categoria),
             unidad: unidad,
             cuantos: ejercicios.length,
+            repeticionesPares: !bandasQueAdmitenImpares.contains(entrada.key),
           )) {
             final ejercicio = ejercicios[indiceEjercicio % ejercicios.length];
             indiceEjercicio++;
@@ -557,20 +559,26 @@ class Generador {
     required int metros,
     required Map<Zona, int> disponible,
     required int unidad,
+    int? paso,
   }) {
     if (metros <= 0) return const {};
 
+    // **El paso puede ser mayor que el largo de la piscina**, y para la técnica
+    // lo es: dos largos. Un trozo de un número impar de largos no tiene forma
+    // par, y salía `2×50 + 25` con el 25 colgando del mismo ejercicio. Lo que
+    // no cabe en pasos enteros se queda para el nado, que sí lo sabe escribir.
+    final salto = paso ?? unidad;
     var falta = metros;
     final reparto = <Zona, int>{};
 
     for (final zona in ordenDeZonas) {
-      if (falta < unidad) break;
+      if (falta < salto) break;
 
       final tope = (disponible[zona] ?? 0) - unidad;
-      if (tope < unidad) continue;
+      if (tope < salto) continue;
 
-      final toma = cuantizar(falta < tope ? falta : tope, unidad);
-      if (toma < unidad) continue;
+      final toma = cuantizar(falta < tope ? falta : tope, salto);
+      if (toma < salto) continue;
 
       reparto[zona] = toma;
       falta -= toma;
@@ -619,6 +627,7 @@ class Generador {
       distancias: distancias,
       unidad: unidad,
       cerradoSiCabe: sePuedeCerrar,
+      repeticionesPares: !bandasQueAdmitenImpares.contains(zona),
     )) {
       series.addAll(
         _seriesDe(
@@ -891,12 +900,41 @@ class Generador {
       'Componente acentuado: ${peticion.componenteAcentuado.trim()}. '
       'Prueba objetivo: ${peticion.pruebaObjetivo.trim()}.';
 
+  /// El objetivo técnico de la sesión, **o el sitio vacío donde él lo pone**.
+  ///
+  /// El entrenador lo decidió el 2026-12-09, comparando la semana generada con
+  /// su `Sem 04-08 Ago`. El suyo dice *por qué* ese estilo —«Rolido y
+  /// coordinación en espalda (transfiere el eje al libre)»— y el del motor solo
+  /// decía cuál: «Base aerobia en Mariposa». Se le preguntó si prefería que el
+  /// motor intentara la frase o que dejara el hueco, y contestó: «Sí, que deje
+  /// el sitio».
+  ///
+  /// Y es el principio IV en una línea. Esa frase es el paso 2 de la sección 4
+  /// —modelar la prueba y al nadador— y es suya. Una frase compuesta de la zona
+  /// y el estilo **parece** una intención sin serlo, y eso es peor que un hueco:
+  /// un hueco se ve y se llena, una frase sosa se queda.
+  ///
+  /// Cuando él sí dio un diagnóstico, la frase no se inventa: se repite lo que
+  /// él observó, que es información suya y no del motor.
   String _objetivoTecnico(PeticionGeneracion peticion, Estilo estilo) {
     if (peticion.tieneDiagnostico) {
       return 'Corregir ${peticion.diagnosticoTecnico.first} en '
           '${estilo.nombre}';
     }
-    return '${peticion.componenteAcentuado.trim()} en ${estilo.nombre}';
+
+    // **El hecho sí, la intención no.**
+    //
+    // Antes salía «Base aerobia en Mariposa», que mezclaba la zona con el
+    // estilo y **parecía** un objetivo sin serlo. Ahora dice lo que la sesión
+    // es —técnica de ese estilo— y nada más. El *por qué* lo escribe él en el
+    // editor, donde el campo lleva su pista.
+    //
+    // Se probó a dejarlo literalmente vacío y costaba dos cosas que él no
+    // había pedido: el plan nacía sin poder entregarse hasta que escribiera, y
+    // **la rotación de estilos se volvía invisible** en la cabecera de la
+    // sesión, porque viajaba justo en este campo. Con el hecho dentro, la
+    // rotación se sigue leyendo y el sitio de su idea sigue esperándole.
+    return 'Técnica de ${estilo.nombre}';
   }
 
   List<VacioDeBiblioteca> _sinRepetir(List<VacioDeBiblioteca> vacios) {

@@ -45,6 +45,7 @@ library;
 
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
 /// Una serie escrita: tantas repeticiones de tanta distancia.
 class SerieEscrita {
@@ -173,6 +174,7 @@ List<SerieEscrita> comoSeEscribe({
   required List<int> distancias,
   required int unidad,
   bool cerradoSiCabe = false,
+  bool repeticionesPares = false,
 }) {
   if (metros <= 0) return const [];
 
@@ -211,17 +213,29 @@ List<SerieEscrita> comoSeEscribe({
   var pendientes = metros;
 
   while (pendientes > 0) {
-    final elegida = _laQueMejorEscribe(pendientes, admisibles);
+    final elegida = _laQueMejorEscribe(
+      pendientes,
+      admisibles,
+      pares: repeticionesPares,
+    );
     final caben = pendientes ~/ elegida;
-    final repeticiones = caben > repeticionesMaximas
+    var repeticiones = caben > repeticionesMaximas
         ? repeticionesMaximas
         : caben;
+
+    // **Par, salvo que no quede más remedio.** Lo que sobra se escribe en la
+    // vuelta siguiente, y si lo que sobra es un número impar de largos no hay
+    // decomposición par posible: entonces sale impar, porque perder metros
+    // sería peor y el volumen es el nivel 3 de la escala de precedencia.
+    if (repeticionesPares && repeticiones > 2 && repeticiones.isOdd) {
+      repeticiones -= 1;
+    }
 
     escritas.add(SerieEscrita(repeticiones, elegida));
     pendientes -= repeticiones * elegida;
   }
 
-  return List.unmodifiable(_sinRestosDeUna(escritas));
+  return List.unmodifiable(_sinRestosDeUna(escritas, pares: repeticionesPares));
 }
 
 /// Quita los restos de una sola repetición, pidiéndole prestado a la serie
@@ -231,7 +245,10 @@ List<SerieEscrita> comoSeEscribe({
 /// Se reescribe como `6×50 + 3×25`, que es la misma distancia y sí se lee.
 /// Cuando no hay de dónde prestar, el resto se queda: perder metros sería
 /// peor, y el volumen es el nivel 3 de la escala de precedencia.
-List<SerieEscrita> _sinRestosDeUna(List<SerieEscrita> escritas) {
+List<SerieEscrita> _sinRestosDeUna(
+  List<SerieEscrita> escritas, {
+  bool pares = false,
+}) {
   if (escritas.length < 2) return escritas;
 
   final arregladas = [...escritas];
@@ -261,6 +278,14 @@ List<SerieEscrita> _sinRestosDeUna(List<SerieEscrita> escritas) {
     final nuevas = juntos ~/ resto.distancia;
     if (nuevas > repeticionesMaximas) continue;
 
+    // **El préstamo no puede deshacer lo par.** Con la regla de pares puesta,
+    // `6×50 + 25` se convertía aquí en `5×50 + 3×25`: dos cuentas impares
+    // donde antes había una serie par y un largo suelto. La razón de los pares
+    // es terminar en el extremo de sus cosas, y este préstamo la rompía.
+    if (pares && (nuevas.isOdd || (anterior.repeticiones - 1).isOdd)) {
+      continue;
+    }
+
     arregladas[i - 1] = SerieEscrita(
       anterior.repeticiones - 1,
       anterior.distancia,
@@ -276,7 +301,43 @@ List<SerieEscrita> _sinRestosDeUna(List<SerieEscrita> escritas) {
 /// Primero la más larga que dé una serie limpia —entre cuatro y doce
 /// repeticiones—; si ninguna la da, la más larga que quepa. Así `1 100 m` en
 /// `[200, 100, 50]` sale `5×200 + 100`, y no `12×50 + 10×50`.
-int _laQueMejorEscribe(int pendientes, List<int> admisibles) {
+int _laQueMejorEscribe(
+  int pendientes,
+  List<int> admisibles, {
+  bool pares = false,
+}) {
+  // **Primero la que sale par y exacta.** El entrenador lo pidió el 2026-12-09
+  // con su razón: «si se nada en piscina de 50 m los nadadores ubican sus cosas
+  // en un solo extremo, entonces siempre deberían terminar ahí». Un `7×50` los
+  // deja en el otro lado. Así que `350` se escribe `6×50 + 2×25` y no `7×50`.
+  //
+  // Dos repeticiones ya son una serie cuando el número es par —su `8×50 TEC E`
+  // son cuatro ejercicios de dos cada uno—, así que aquí el mínimo baja de
+  // cuatro a dos.
+  if (pares) {
+    for (final distancia in admisibles) {
+      if (distancia > pendientes) continue;
+
+      final caben = pendientes ~/ distancia;
+      if (caben.isEven &&
+          caben >= 2 &&
+          caben <= repeticionesMaximas &&
+          pendientes % distancia == 0) {
+        return distancia;
+      }
+    }
+
+    for (final distancia in admisibles) {
+      if (distancia > pendientes) continue;
+
+      final caben = pendientes ~/ distancia;
+      final deLasPares = caben > repeticionesMaximas
+          ? repeticionesMaximas
+          : caben - (caben.isOdd ? 1 : 0);
+      if (deLasPares >= 2) return distancia;
+    }
+  }
+
   for (final distancia in admisibles) {
     if (distancia > pendientes) continue;
 
@@ -306,6 +367,19 @@ int _laQueMejorEscribe(int pendientes, List<int> admisibles) {
 
   return admisibles.last;
 }
+
+/// Las bandas donde una repetición impar sí se escribe.
+///
+/// El entrenador lo dijo el 2026-12-09: «En velocidades es más común encontrar
+/// 1x50 o 3x50». En aeróbico y en Acumulación las series salen pares, porque
+/// en piscina de 50 un número impar deja al nadador en el extremo contrario al
+/// de sus cosas; un sprint suelto no tiene ese problema porque se vuelve
+/// andando y el descanso es largo.
+const Set<Zona> bandasQueAdmitenImpares = {
+  Zona.resistenciaIntensiva,
+  Zona.velocidad,
+  Zona.explosivo,
+};
 
 /// Qué parte del A1 de la parte inicial se nada antes de tocar técnica.
 ///
@@ -346,6 +420,7 @@ List<List<SerieEscrita>> comoSeRepartenLosDrills({
   required List<int> distancias,
   required int unidad,
   required int cuantos,
+  bool repeticionesPares = false,
 }) {
   if (metros <= 0 || cuantos <= 0) return const [];
 
@@ -357,23 +432,42 @@ List<List<SerieEscrita>> comoSeRepartenLosDrills({
   // repeticiones sale como  suelto, y tres de esos seguidos son la
   // fragmentación otra vez. Si no alcanza para cuatro a cada uno, se usan
   // menos ejercicios y no trozos más finos.
-  final caben = unidades ~/ repeticionesMinimasDeUnaSerieLimpia;
+  final minimo = repeticionesPares ? 2 : repeticionesMinimasDeUnaSerieLimpia;
+  final caben = unidades ~/ minimo;
   final entre = caben < cuantos ? caben : cuantos;
   if (entre <= 1) {
     return [
-      comoSeEscribe(metros: metros, distancias: distancias, unidad: unidad),
+      comoSeEscribe(
+        metros: metros,
+        distancias: distancias,
+        unidad: unidad,
+        repeticionesPares: repeticionesPares,
+      ),
     ];
   }
 
-  final base = unidades ~/ entre;
-  final sobran = unidades % entre;
+  // **Cuando las series van pares, los trozos se reparten de dos en dos.**
+  // Un trozo de un número impar de largos no tiene forma par: salía
+  // `2×50 + 25` y el 25 suelto era la fragmentación otra vez. Repartiendo
+  // parejas, el único que puede quedar impar es el primero, que se lleva el
+  // largo que sobra.
+  final porLotes = repeticionesPares ? 2 : 1;
+  final lotes = unidades ~/ porLotes;
+  final suelto = unidades % porLotes;
+
+  final enLotes = lotes ~/ entre;
+  final sobran = lotes % entre;
 
   return List.unmodifiable([
     for (var i = 0; i < entre; i++)
       comoSeEscribe(
-        metros: (base + (i < sobran ? 1 : 0)) * unidad,
+        metros:
+            ((enLotes + (i < sobran ? 1 : 0)) * porLotes +
+                (i == 0 ? suelto : 0)) *
+            unidad,
         distancias: distancias,
         unidad: unidad,
+        repeticionesPares: repeticionesPares,
       ),
   ]);
 }
