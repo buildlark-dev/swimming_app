@@ -24,11 +24,27 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **011** Repairs to the swimmer's journey | The send that retries by itself, and the four defects the walks recorded | Merged |
 | **012** The coach → swimmer relation | Each coach reads only his own swimmers, which is the door into the community area | Merged |
 | **013** The demo month | A stranger gets one month of planning free: three structures offered for her category, she picks one, and it turns read-only when the month ends | Merged |
-| **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | In review |
-| **015** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
-| **016** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
-| **017** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
-| **018** The in-person session | A single paid booking, quoted by travel rather than listed | Planned |
+| **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
+| **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | Planned |
+| **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | Planned |
+| **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
+| **018** The corrections batch | Seven findings from the PWA walk of 2026-12-09 — five of his journey, two of the demo month | Planned |
+| **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
+| **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
+| **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
+| **022** The in-person session | A single paid booking, quoted by travel rather than listed | Planned |
+
+**Four features were inserted on 2026-12-09 and video, payment, the meeting and
+the in-person session each moved back four.** The coach asked for the order
+hardest-first and that is what 015 to 018 are, in that sense. The reason the
+order is also the right dependency order is that the ones below lean on the one
+above: grouping the technique into a line and the explanation dialog both have to
+read a repetition made of stretches, so building them before 015 is building them
+twice. He was told explicitly that **018 is what breaks his own walk in the PWA**
+and chose this order anyway.
+
+A number is only a position. The prices and tier quotas the constitution forbids
+this repository from holding now wait for **020**, not 015.
 
 ## What each of the later ones is waiting on
 
@@ -70,7 +86,7 @@ video, the rule refuses a create that carries the key, and the interface never
 mentions it — a test over every file in `lib/ui` keeps it that way. The reason is
 the comment feature 004 left beside the consent scopes: discovering later that
 video needs a scope of its own would mean asking every family again. That later
-feature is 015: it removes two refusals and nothing else has to change.
+feature is 019: it removes two refusals and nothing else has to change.
 
 **010 delivered the coach's side of the reading.** `Análisis` had carried a
 `TodaviaNo(feature: '010')` since feature 007 — a bounded promise with the number
@@ -146,7 +162,7 @@ tested, and **nothing in `lib/` listens to it**; and the probe behind it could
 not have fired anyway. Wiring it is a change with a decision inside it, so it
 was recorded rather than bolted on, and **it is now feature 011**. The checks
 themselves — T071 here, T088 and T089 of feature 004 — stay open until after
-feature 015, by the coach's decision: they are walked together, on a real device,
+feature 019, by the coach's decision: they are walked together, on a real device,
 once there is more to walk in one trip.
 
 ## What 011 onward carry
@@ -203,7 +219,7 @@ documentation three lines above it in the production file. Another asserted that
 principle V is stronger for it.
 
 **It removes the causes; it closes no scenario.** C1 and C2 of feature 003 and C7 and C8
-of feature 004 — T071, T088 and T089 — are walked together after feature 015, by the
+of feature 004 — T071, T088 and T089 — are walked together after feature 019, by the
 coach's decision. What a phone adds to C2 is the part no test reaches: a real radio, a
 real airplane mode, and a real walk out of a building.
 
@@ -330,24 +346,200 @@ rises with a pull-back every fourth week and its ceiling rises with it,
 Transformation holds, Realisation tapers. A generated Accumulation month now
 reproduces his August weeks, down to holding no AT and no Máx at all.
 
-**What it is still waiting on, and neither part is code.** Two inputs, both
-his, both recorded rather than guessed:
+**What the two open inputs turned into, on 2026-12-08 and 2026-12-09.** Both
+were put to him rather than guessed, and both came back as decisions:
 
-- **The rests.** A send-off is computed from critical velocity, which the
-  engine does not have and must not suppose. A rest needs no pace, and section
-  151 of the methodology explicitly allows declaring the format of rests as a
-  `[SUPUESTO]` — it just does not give the numbers. One line per zone.
-- **How a set is built.** The walk found the engine turning metres into
-  repetitions by arithmetic: `650 O. KICK`, `11×50`, `575`. His are `8×50 TEC E`
-  and `6×100 / 1'40"`, opened by a `300 Nado Libre`. That is the rest of
-  finding 7 and the natural next slice.
+- **The intervals have two forms, not one.** With a measured critical speed —
+  her own 200 and 400, section 9, no new field — a send-off is computed. Without
+  it **none is written, and none ever will be**: "Esos ritmos no estarán. Solo
+  se trabajará con tiempos de descanso indicando el esfuerzo (subjetivo) al que
+  se debe realizar el ejercicio." The reason is his own: the `A2` on his sheet
+  belongs to the few swimmers it was written for, and every athlete must have
+  their own. A rest and an effort need no pace, and the effort scale is the
+  zones' own RPE — the same 1-to-10 she answers her session on.
+- **How a set is written.** `650 O. KICK`, `11×50` and a lone `575` are gone and
+  locked out. A continuous swim is written **closed** — `300 Nado Libre (A1)`,
+  not `6×50` — and repetitions stay where the repetition is the stimulus:
+  technique, the main set, and the velocity bands. Sets come out **even**,
+  because in a 50 m pool an odd count leaves her at the far end from her things.
+
+**What he judged, line by line, against his own `Sem 04-08 Ago`.** The generated
+week was put beside his sheet (`docs/recorridos/2026-12-09-semana-generada-contra-su-hoja.md`)
+and he ruled on six differences. All six landed: the technique follows the pool
+length, the drills are shared out four ways with matching counts, the main set
+follows the target event, the pre-set label stays as it is, the initial part may
+close with a stronger A2/A3 stimulus, and **the technical objective states the
+fact and not an intention** — `Técnica de Mariposa`, with the sentence that says
+*why* left for him, which is principle IV in one line.
+
+Two of the six — the technique by pool length and the stronger ending — need a
+repetition made of stretches, and that is what **015** is for.
 
 **What it does not touch.** Nothing already composed. A demo month is born
 published and never rewritten, and feature 013 promised the swimmer that her
 month does not change by itself. The correction reaches what is composed from
 the moment it lands.
 
-### 015 — Video
+### 015 — The composite repetition
+
+**The order from here is his, given on 2026-12-09, hardest first.** He was told
+the corrections batch is what breaks his own walk and chose this order anyway,
+because the ones below lean on the one above: grouping the technique into a line
+and the explanation dialog both have to read a series with stretches, so doing
+them first is doing them twice.
+
+**What it is.** Today a `Serie` is homogeneous: one distance, one zone, one
+exercise. He writes repetitions made of stretches:
+
+```
+6x50 L (25 Rozando superficie + 25N)
+4x50 (25A3 + 25A1)
+4x50 (35N + 15A3)
+```
+
+The first is how he transfers a drill into full swimming — "esto lo utilizo
+mucho en transferencia de ejercicios al nado completo". The last two are how a
+parte inicial ends when it has to prepare the body for the central block, and
+note that `35N + 15A3` is not a half: the split is arbitrary metres inside one
+repetition.
+
+**Why it is the largest piece on the list.** It is the only one that can break
+something already delivered. It touches the entity, the parser and renderer of
+002 **with their round trip**, the audit that counts metres per zone, the
+generator, and the screen. Feature 002's FR-004 — his names exactly as the
+Library writes them — and the notation contract are what the tests have to keep
+proving.
+
+**What it unlocks, and both are his judgements from 2026-12-09.**
+
+- **Technique follows the pool length.** In a 50 m pool the technique is 50 m. In
+  a 25 m pool it varies between `2×25` and `25`, and that applies to
+  Tecnificación, Precompetitivo and above; **Iniciación may use 25s**.
+- **The initial part may end on a stronger stimulus.** "Para muchas sesiones la
+  parte inicial la finalizo con un estímulo más fuerte A2/A3 para preparar el
+  cuerpo para la parte central y me gusta más de esta manera así que podemos
+  priorizarlo así."
+
+**What this does not assume.** His August sheet closes the initial part with a
+`100 Nado Espalda continuo (A1)` and the engine does not copy that, because he
+said not to: "No siempre lo hago así, no nos podemos fiar 100% de la hoja que
+hay de muestra, así que me debes preguntar."
+
+### 016 — Visual theme, second pass
+
+**Why a second pass and not a repair.** Feature 005 built the place where colour,
+type and spacing live, and the lock that forbids colour literals outside
+`paleta.dart`. What it did not settle is how a screen should feel. His three
+complaints on 2026-12-09: the style is not pleasant, almost everything is black
+and white with too much text, and it reads saturated.
+
+**The reference is his own other app**, *Dulce Nota*, which he showed as four
+screenshots. **The screenshots are not in this repository on purpose**: they
+carry real customer names and his revenue figures, and this repository is public
+by his decision. What transfers is not his screens but the rules, and these are
+them:
+
+- A very light grey background. **White cards with a barely perceptible shadow**
+  and ~16–20 corners. No borders.
+- **One accent colour** for the primary button, the active nav pill, icons and
+  links. Colour **only means** — up and down — and never decorates.
+- **An icon inside a rounded square tinted at 10–15% of the accent**, with title
+  and subtitle beside it. That is the row pattern, and it is what makes a list
+  readable at a glance.
+- **The big number is the subject**; its label small and grey above it.
+- Primary button filled, secondary outlined in the same accent.
+- Section titles **outside** the card, not inside it.
+- Generous separation between cards, and two type sizes per screen rather than
+  five.
+
+**Two things deliberately not copied.** His green and red mean money; here colour
+has to mean **zone**, and the methodology already has seven of those. And his
+screenshots are a phone: the PWA also runs on a desktop, so the system has to say
+what happens when there is width to spare.
+
+**The accent is decided: it stays the blue the app already has.** He settled it
+on 2026-12-09. `Paleta.marino` — `#13395E` — is the accent, and nothing about the
+identity changes; what changes is how much of a screen it touches and where.
+Green and red keep the one job they have, which is "improved / got worse" in
+`Análisis`, and they never decorate.
+
+That also keeps the zone ramp intact. The seven zones are already one blue ramp
+from `#D8E6F0` at A1 to `#17405E` at Explosivo, so zone and accent come out of
+the same family, and a session reads as one picture instead of seven colours
+competing with a button.
+
+**Two pieces of 014's reading move here**, because both are presentation and the
+theme would rewrite them anyway:
+
+- **The technique grouped into one line** with the names enumerated below, as he
+  writes it: `8×50 TEC E` and then the four exercises. "Leer tantas líneas hace
+  que uno abandone cuando ve tanto texto." This is done **at reading time, not in
+  the generator**: collapsing the four series into one would lose the Library's
+  exact names and break FR-004 of 002. The domain keeps the four, the screen
+  shows one line.
+- **The explanation as a dialog over the screen** instead of a drawer, "para que
+  la atención se centre sólo en leer la explicación", and written in more detail,
+  because some readers do not know what a term means and this is where they
+  should learn it.
+
+### 017 — The macrocycle from the generator
+
+**What it is.** The generator only lets him ask for two weeks. It should let him
+ask for the whole macrocycle and adjust its dates.
+
+**Why it is not a repair.** Feature 009 already builds macrocycles; this opens
+that capability from another door and makes phase length follow the competition
+date, which the methodology already discusses and the app already proposes.
+It touches `derivar_macrociclo`, the request screen and the phase durations.
+
+### 018 — The corrections batch
+
+Seven findings, all his, all from the PWA walk of 2026-12-09. The first four
+break his own journey.
+
+**His journey.**
+
+1. **A generated plan is never saved.** `_abrirGenerado` opens it in the editor
+   and nothing persists it, so it never appears in `Ver Plan` — and that is also
+   why it has no delete button: the button exists and is offered only to a saved
+   plan. One defect, not two. It is the fifth time this shape appears: a feature
+   adds a second source of plan and the paths that only knew the first are left
+   behind.
+2. **Diagnosis and limitations are free text.** The catalogue already exists —
+   every Library exercise carries its «error que corrige» field, with
+   `indice_terminos.dart` on top — so the screen should offer a list instead of
+   asking the engine to guess from prose.
+3. **An accepted swimmer is missing from the `Nadadores` tab** of `Ver Plan`,
+   though they appear in `Análisis`. Both screens read the same repository, so
+   this is a filter rather than a second source, and it needs a short diagnosis.
+4. **The coach's Home does not alert on a new join request.**
+
+**The swimmer's journey.**
+
+5. **The gate says the coach must complete her category when the category is
+   already set.** It requires category **and** target event; sign-up stores the
+   category and not the event, and the message blames both. Underneath it is a
+   question: who picks the target event, when principle IV says modelling the
+   event is his.
+
+**The demo month**, found by the controls while 014 was being closed, and
+assigned here by him on 2026-12-09.
+
+6. **Two of the three demo proposals are the same month** in Iniciación and
+   Tecnificación, series for series. It was invisible because the control
+   compared labels: the technical objective carried the accentuated component
+   inside it, so three identical plans with three different sentences passed as
+   three.
+7. **The accentuated component names the microcycle and changes nothing that is
+   swum.** Without ATR the zone split does not move with it.
+
+Both are honesty defects before they are anything else: offering a choice between
+three that train the same is the invented scarcity principle VI forbids. They are
+measured where they happen — `tres_propuestas_test.dart` and
+`determinista_test.dart` — each with a note saying what to raise the day they
+differ.
+
+### 019 — Video
 
 **What 012 hands it.** "Who may watch a swimmer's video" was a question with no
 place to get an answer; now it has one. A video belongs to a swimmer, a swimmer
@@ -379,13 +571,13 @@ already consented; it does not go back to the families.
 **It now also carries a price.** Basic includes one feedback video a month and
 Premium three, so what this feature builds is not a file upload — it is the
 unit the subscription sells. The count that does not roll over at the end of a
-month is a rule about a month, and it belongs with 016.
+month is a rule about a month, and it belongs with 020.
 
 What it still has to decide, and has not: where the files live, who pays for
 them, how long a minor's video is kept and what deleting it means — which is
 principle V's territory and the reason this is a feature and not a flag.
 
-### 016 — Subscription and payment
+### 020 — Subscription and payment
 
 **What it is not: a gateway integration.** A gateway tokenises a card and
 charges it, and that is the last and smallest part of this. Everything
@@ -412,7 +604,7 @@ paid for, whether a tier change takes effect at once or at renewal, and what
 happens to an unused video at the end of a month in which the swimmer was
 charged.
 
-### 017 — The virtual meeting
+### 021 — The virtual meeting
 
 Premium's live half, and the only thing on either tier that consumes a fixed
 hour of the coach's week. One a month, so this is a calendar with a single slot
@@ -428,7 +620,7 @@ here is not operations per day, it is one person's week. A tier that can be
 sold without bound and delivered only in person has to be capped, and the cap
 belongs in the same single source of truth as the prices.
 
-### 018 — The in-person session
+### 022 — The in-person session
 
 A single paid booking, not a subscription, priced from $80.000 COP upward by
 travel.
