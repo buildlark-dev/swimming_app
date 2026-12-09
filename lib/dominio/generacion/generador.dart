@@ -248,6 +248,8 @@ class Generador {
       partes[bloque.tipo]!.addAll(series);
     }
 
+    _conFinalFuerte(partes);
+
     final compuestas = [
       for (final tipo in TipoParte.values)
         Parte(
@@ -560,6 +562,88 @@ class Generador {
   /// **Con tope, y el tope es la mitad.** Una sesión entera de repeticiones
   /// partidas es el defecto de legibilidad que este proyecto ya entregó una vez.
   /// Él puede escribir las que quiera a mano; el motor se contiene.
+  /// El calentamiento acaba despertando el cuerpo, cuando hace falta.
+  ///
+  /// **La forma es la de su propia línea**: `4x50 (35N + 15A3)`. Setenta por
+  /// ciento nadando y treinta acelerando al final, así que el último largo de
+  /// la parte inicial deja a la nadadora lista para un bloque central que
+  /// aprieta en vez de entrar en frío.
+  ///
+  /// Y los 35 y los 15 no caen en ninguna pared de una piscina de 50 ni de 25.
+  /// Eso es a propósito y es suyo: el cambio de ritmo pasa a mitad de
+  /// piscina, donde él lo pone, no donde la pared obliga.
+  ///
+  /// **Solo cuando el bloque central lo pide** (FR-025). Si la sesión es toda
+  /// A1, forzar un final fuerte sería el motor decidiendo la intensidad de un
+  /// día que el entrenador dejó suave. Y **nunca más de uno** (FR-023a): una
+  /// sesión entera de repeticiones partidas es el defecto de legibilidad que
+  /// este proyecto ya entregó una vez.
+  void _conFinalFuerte(Map<TipoParte, List<Serie>> partes) {
+    final inicial = partes[TipoParte.inicial]!;
+    final central = partes[TipoParte.central]!;
+    if (inicial.isEmpty || central.isEmpty) return;
+
+    // ¿Aprieta el bloque central? Se lee de los tramos también, que si no la
+    // transferencia de la US3 escondería el A3 de una compuesta.
+    final umbral = ordenDeZonas.indexOf(Zona.a3);
+    Zona? laMasDura;
+    for (final serie in central) {
+      for (final aporte in serie.repartoPorZona) {
+        final zona = aporte.zona;
+        if (zona == null) continue;
+        final donde = ordenDeZonas.indexOf(zona);
+        if (donde < umbral) continue;
+        if (laMasDura == null || donde > ordenDeZonas.indexOf(laMasDura)) {
+          laMasDura = zona;
+        }
+      }
+    }
+    if (laMasDura == null) return;
+
+    // La última que se pueda partir, mirando hacia atrás: el estímulo va al
+    // final de la parte, que es donde enlaza con el bloque central.
+    for (var i = inicial.length - 1; i >= 0; i--) {
+      final serie = inicial[i];
+      if (serie.tramos.isNotEmpty) continue;
+      if (serie.esTecnica) continue;
+      if (serie.zona == null) continue;
+      // Tiene que abrir más suave de lo que cierra, o no hay estímulo.
+      if (ordenDeZonas.indexOf(serie.zona!) >=
+          ordenDeZonas.indexOf(laMasDura)) {
+        continue;
+      }
+
+      // El tramo fuerte es el 30% redondeado a cinco metros, que en un 50 da
+      // sus 15 exactos.
+      var fuerte = ((serie.distancia * 3) / 10).round();
+      fuerte = (fuerte / 5).round() * 5;
+      if (fuerte < 5 || fuerte >= serie.distancia) continue;
+      final suave = serie.distancia - fuerte;
+      if (suave < 5) continue;
+
+      inicial[i] = Serie(
+        repeticiones: serie.repeticiones,
+        distancia: serie.distancia,
+        tiempoSalida: serie.tiempoSalida,
+        implementos: serie.implementos,
+        modificadores: serie.modificadores,
+        estilo: serie.estilo,
+        bloqueTecnico: serie.bloqueTecnico,
+        respiracionCada: serie.respiracionCada,
+        origen: serie.origen,
+        camposCorregidos: serie.camposCorregidos,
+        textoOriginal: serie.textoOriginal,
+        tramos: [
+          // El primero nada completo y conserva la zona que la serie tenía, así
+          // que esos metros siguen contando donde contaban (T061).
+          Tramo(distancia: suave, esNormal: true, zona: serie.zona),
+          Tramo(distancia: fuerte, zona: laMasDura),
+        ],
+      );
+      return;
+    }
+  }
+
   List<Serie> _conTransferencias(List<Serie> series) {
     final tecnicos = series
         .where((serie) => serie.esTecnica)

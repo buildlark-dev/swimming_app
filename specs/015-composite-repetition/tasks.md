@@ -155,12 +155,12 @@ threshold work in the third.
 
 **Independent test**: generate sessions whose central block carries A3 or harder and confirm the ending, then confirm the distribution still holds.
 
-- [ ] T058 [US4] In `lib/dominio/generacion/generador.dart`, where a session's central block carries A3 or harder, end the initial part's last repetition on a stretch harder than the one it opens with — his `4x50 (25A3 + 25A1)` and `4x50 (35N + 15A3)` (FR-024)
-- [ ] T059 [US4] Force no stronger ending where the central block is entirely A1 (FR-025)
-- [ ] T060 [US4] Give a session at most one generated stronger ending (FR-023a, SC-008)
-- [ ] T061 [US4] Account for the metres the stronger ending moves, so the phase distribution still passes (US4 scenario 3)
-- [ ] T062 [P] [US4] Write `test/dominio/generacion/el_final_fuerte_test.dart`: 100% of sessions whose central block carries A3 or harder end stronger, 0% of the all-A1 ones do, and never more than one per session (SC-004)
-- [ ] T063 [US4] **EL CONTROL**: remove the central-block condition and assert an all-A1 session gets a stronger ending it should not have
+- [X] T058 [US4] In `lib/dominio/generacion/generador.dart`, where a session's central block carries A3 or harder, end the initial part's last repetition on a stretch harder than the one it opens with — his `4x50 (25A3 + 25A1)` and `4x50 (35N + 15A3)` (FR-024)
+- [X] T059 [US4] Force no stronger ending where the central block is entirely A1 (FR-025)
+- [X] T060 [US4] Give a session at most one generated stronger ending (FR-023a, SC-008)
+- [X] T061 [US4] Account for the metres the stronger ending moves, so the phase distribution still passes (US4 scenario 3)
+- [X] T062 [P] [US4] Write `test/dominio/generacion/el_final_fuerte_test.dart`: 100% of sessions whose central block carries A3 or harder end stronger, 0% of the all-A1 ones do, and never more than one per session (SC-004)
+- [X] T063 [US4] **EL CONTROL**: remove the central-block condition and assert an all-A1 session gets a stronger ending it should not have
 
 **Checkpoint**: all four stories delivered.
 

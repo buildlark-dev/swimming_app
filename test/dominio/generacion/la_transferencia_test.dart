@@ -14,6 +14,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/calculo/calculo_sesion.dart';
+import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/generacion/como_se_escribe_una_serie.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
@@ -24,6 +25,14 @@ import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 
 import '../notacion/ayuda_pruebas.dart';
+
+/// **Una compuesta ya no es una sola cosa.** Desde la US4 el motor escribe dos
+/// clases: la transferencia, que abre corrigiendo y cierra nadando, y el final
+/// fuerte, que abre nadando y cierra acelerando. `esCompuesta` las ve a las dos,
+/// así que estas pruebas tienen que decir cuál miran o acaban exigiéndole a una
+/// lo que es propio de la otra.
+bool esTransferencia(Serie serie) =>
+    serie.esCompuesta && serie.tramos.first.esTecnica;
 
 void main() {
   final biblioteca = cargarBibliotecaReal();
@@ -77,7 +86,7 @@ void main() {
     test('el motor escribe alguna: si no, la US3 no existe', () {
       final compuestas = todas()
           .expand((s) => s.todasLasSeries)
-          .where((x) => x.esCompuesta);
+          .where(esTransferencia);
 
       expect(
         compuestas,
@@ -89,7 +98,7 @@ void main() {
     test('cada una es un drill seguido de nado completo', () {
       for (final sesion in todas()) {
         for (final serie in sesion.todasLasSeries) {
-          if (!serie.esCompuesta) continue;
+          if (!esTransferencia(serie)) continue;
 
           expect(
             serie.tramos.length,
@@ -129,7 +138,7 @@ void main() {
               .where((x) => x.esTecnica)
               .fold(0, (total, x) => total + x.metros);
           final transferidos = parte.series
-              .where((x) => x.esCompuesta)
+              .where(esTransferencia)
               .fold(0, (total, x) => total + x.metros);
 
           if (tecnicos == 0) {
@@ -161,16 +170,14 @@ void main() {
             longitudPiscina: piscina,
           );
           conCompuesta.addAll(
-            sesiones.where((s) => s.todasLasSeries.any((x) => x.esCompuesta)),
+            sesiones.where((s) => s.todasLasSeries.any(esTransferencia)),
           );
         }
       }
       expect(conCompuesta, isNotEmpty, reason: 'nada que medir');
 
       for (final sesion in conCompuesta) {
-        final compuesta = sesion.todasLasSeries.firstWhere(
-          (x) => x.esCompuesta,
-        );
+        final compuesta = sesion.todasLasSeries.firstWhere(esTransferencia);
         final aportes = compuesta.repartoPorZona;
 
         // **Dos aportes, no dos bandas.** El drill lleva la zona de la serie y
@@ -217,6 +224,9 @@ void main() {
         for (final serie in sesion.todasLasSeries) {
           if (!serie.esCompuesta) continue;
           if (bandasQueAdmitenImpares.contains(serie.zona)) continue;
+          // El final fuerte no cambia la cuenta de repeticiones, así que la
+          // regla de pares la cumple por donde ya la cumplía.
+          if (!esTransferencia(serie)) continue;
           if (serie.repeticiones == 1) continue;
 
           expect(
