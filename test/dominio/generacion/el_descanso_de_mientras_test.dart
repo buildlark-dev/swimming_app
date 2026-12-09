@@ -129,7 +129,7 @@ void main() {
     });
 
     test('sin zona no hay descanso, porque la regla es por intensidad', () {
-      expect(descansoSugeridoDe(const Serie(distancia: 100)), isNull);
+      expect(descansoSugeridoDe(Serie(distancia: 100)), isNull);
     });
 
     test('EL CONTROL: el descanso no está en la notación', () {

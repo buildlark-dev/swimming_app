@@ -47,7 +47,7 @@ void main() {
           partes: [
             Parte(
               tipo: TipoParte.inicial,
-              series: const [
+              series: [
                 Serie(
                   repeticiones: 8,
                   distancia: 50,

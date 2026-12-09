@@ -105,18 +105,18 @@ class ConstructorPlanes {
       // A1: 1.100 m, de los cuales 840 técnicos y 360 de Espalda.
       _serieTecnica(640, Zona.a1, Estilo.libre),
       _serieTecnica(200, Zona.a1, Estilo.espalda),
-      const Serie(distancia: 100, zona: Zona.a1, estilo: Estilo.libre),
-      const Serie(distancia: 160, zona: Zona.a1, estilo: Estilo.espalda),
+      Serie(distancia: 100, zona: Zona.a1, estilo: Estilo.libre),
+      Serie(distancia: 160, zona: Zona.a1, estilo: Estilo.espalda),
       // A2: 460 m, 160 técnicos.
       _serieTecnica(160, Zona.a2, Estilo.libre),
-      const Serie(distancia: 300, zona: Zona.a2, estilo: Estilo.libre),
+      Serie(distancia: 300, zona: Zona.a2, estilo: Estilo.libre),
       // A3: 200 m.
-      const Serie(distancia: 200, zona: Zona.a3, estilo: Estilo.libre),
+      Serie(distancia: 200, zona: Zona.a3, estilo: Estilo.libre),
       // AT: 100 m.
-      const Serie(distancia: 100, zona: Zona.at, estilo: Estilo.libre),
+      Serie(distancia: 100, zona: Zona.at, estilo: Estilo.libre),
       // Resistencia intensiva: 140 m. Es el Z3 que el modelo piramidal exige y
       // que la tabla anterior no pedía en Acumulación.
-      const Serie(
+      Serie(
         distancia: 140,
         zona: Zona.resistenciaIntensiva,
         estilo: Estilo.libre,

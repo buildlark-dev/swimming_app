@@ -49,7 +49,7 @@ void main() {
           partes: [
             Parte(
               tipo: TipoParte.inicial,
-              series: const [
+              series: [
                 Serie(
                   repeticiones: 6,
                   distancia: 50,
@@ -58,8 +58,8 @@ void main() {
                 ),
               ],
             ),
-            const Parte(tipo: TipoParte.central),
-            const Parte(tipo: TipoParte.cierre),
+            Parte(tipo: TipoParte.central),
+            Parte(tipo: TipoParte.cierre),
           ],
         ),
     ],

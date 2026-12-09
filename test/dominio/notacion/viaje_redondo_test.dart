@@ -50,7 +50,7 @@ void main() {
 
   group('una serie renderizada se relee igual', () {
     test('nado completo con zona', () {
-      const serie = Serie(distancia: 300, estilo: Estilo.libre);
+      final serie = Serie(distancia: 300, estilo: Estilo.libre);
       final texto = renderizador.serie(serie);
       final leida = analizador.analizar(texto);
 
@@ -59,7 +59,7 @@ void main() {
     });
 
     test('repeticiones con implementos y tiempo', () {
-      const serie = Serie(
+      final serie = Serie(
         repeticiones: 4,
         distancia: 100,
         implementos: [Implemento.aletas, Implemento.snorkel],
@@ -84,7 +84,7 @@ void main() {
     });
 
     test('un tiempo con minutos y segundos', () {
-      const serie = Serie(
+      final serie = Serie(
         repeticiones: 6,
         distancia: 100,
         tiempoSalida: Duration(minutes: 1, seconds: 40),
@@ -100,7 +100,7 @@ void main() {
     });
 
     test('un hipóxico conserva cada cuántas brazadas', () {
-      const serie = Serie(
+      final serie = Serie(
         repeticiones: 4,
         distancia: 50,
         modificadores: [Modificador.hipoxico],
@@ -154,7 +154,7 @@ void main() {
     });
 
     test('una etiqueta de bloque técnico se relee como tal', () {
-      const serie = Serie(
+      final serie = Serie(
         distancia: 300,
         bloqueTecnico: Estilo.libre,
         estilo: Estilo.libre,
