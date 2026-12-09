@@ -613,11 +613,20 @@ class Generador {
       // corrigiendo y el siguiente nadando—. Los metros no cambian.
       final sePuedePartir =
           esCandidata && serie.distancia >= 50 && serie.distancia.isEven;
+      // **Emparejar no puede dejar una cuenta impar.** La regla de la 014 es
+      // física: en piscina de 50 un `7×50` deja a la nadadora en el extremo
+      // contrario al de su botella y sus aletas. Una compuesta no cambia nada
+      // de eso —las veces que se separa de la pared son las mismas—, así que un
+      // `6×25` no se puede emparejar: daría `3×50`. Hacen falta múltiplos de
+      // cuatro, salvo en las bandas donde él mismo admite impares porque entre
+      // sprint y sprint se vuelve andando.
+      final admiteImpares = bandasQueAdmitenImpares.contains(serie.zona);
       final sePuedeEmparejar =
           esCandidata &&
           serie.distancia < 50 &&
           serie.repeticiones >= 2 &&
-          serie.repeticiones.isEven;
+          serie.repeticiones.isEven &&
+          (admiteImpares || serie.repeticiones % 4 == 0);
 
       if (!sePuedePartir && !sePuedeEmparejar) {
         resultado.add(serie);

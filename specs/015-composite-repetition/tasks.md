@@ -138,12 +138,12 @@ threshold work in the third.
 - [X] T049 [US3] Resolve a generated `N` stretch against the softest zone the part carries, read from the part itself once built and never from what the phase would allow (FR-007, FR-007a, research Decision 4)
 - [X] T050 [US3] Leave a generated `N` stretch without a zone when its part holds no zone at all, so it counts toward the audit's unassigned metres rather than being given a zone by assumption (FR-007b)
 - [X] T051 [US3] Cap the transfer at half of a session's technical metres (FR-023a, SC-008) — a session of nothing but split repetitions is the readability defect this project has already shipped once
-- [ ] T052 [US3] Keep the even-repetition rule of feature 014 and its velocity-band exception holding over composites, since the rule is about how many times the swimmer leaves the wall and a composite changes nothing about that (FR-027)
-- [ ] T053 [P] [US3] Write `test/dominio/generacion/la_tecnica_sigue_la_piscina_test.dart`: no technique over a distance other than 50 m in a 50 m pool, across the five categories and the three phases (SC-003)
-- [ ] T054 [P] [US3] Write `test/dominio/generacion/la_transferencia_test.dart`: a generated transfer is one repetition with two stretches, and no session exceeds the half-of-technical cap
-- [ ] T055 [US3] **EL CONTROL**: remove the pool-length rule and assert a 50 m pool gets 25 m technique
-- [ ] T056 [US3] **EL CONTROL**: remove the transfer cap and assert a session appears whose technical metres are more than half transfers
-- [ ] T057 [US3] Verify every generated session still satisfies the audit **by construction** across five categories, three phases and both pool lengths, with the zone distribution matching the phase within the existing tolerance and counting each stretch in its own band (FR-026, SC-005, principle III)
+- [X] T052 [US3] Keep the even-repetition rule of feature 014 and its velocity-band exception holding over composites, since the rule is about how many times the swimmer leaves the wall and a composite changes nothing about that (FR-027)
+- [X] T053 [P] [US3] Write `test/dominio/generacion/la_tecnica_sigue_la_piscina_test.dart`: no technique over a distance other than 50 m in a 50 m pool, across the five categories and the three phases (SC-003)
+- [X] T054 [P] [US3] Write `test/dominio/generacion/la_transferencia_test.dart`: a generated transfer is one repetition with two stretches, and no session exceeds the half-of-technical cap
+- [X] T055 [US3] **EL CONTROL**: remove the pool-length rule and assert a 50 m pool gets 25 m technique
+- [X] T056 [US3] **EL CONTROL**: remove the transfer cap and assert a session appears whose technical metres are more than half transfers
+- [X] T057 [US3] Verify every generated session still satisfies the audit **by construction** across five categories, three phases and both pool lengths, with the zone distribution matching the phase within the existing tolerance and counting each stretch in its own band (FR-026, SC-005, principle III)
 
 **Checkpoint**: a swimmer who has no coach typing for her gets the transfer too.
 
