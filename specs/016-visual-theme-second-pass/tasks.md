@@ -71,10 +71,10 @@ followed.
 
 ### The theme's missing values
 
-- [ ] T007 [US1] In `lib/ui/tema/paleta.dart`, add `superficieDePagina` and `superficieDeTarjeta` for both modes, **derived from `Paleta.marino`** rather than picked by eye, so the identity does not change. This is the only file in the project allowed a colour literal and `frontera_tema_test.dart` enforces that by reading the source of `lib/`, so the values have exactly one home (data-model §1)
-- [ ] T008 [US1] In `lib/ui/tema/paleta.dart`, add `acentoTenue` as the accent at 12% — the value `FilaDeAjuste` already uses, inside his stated 10–15% — derived from `marino` and never written as a separate literal
-- [ ] T009 [P] [US1] In `lib/ui/tema/espaciado.dart`, add `anchoDeLectura` (the single reading-width cap) and `sombraDeTarjeta` (the one named "barely perceptible" value). `radioAmplio = 16` already exists and is inside his 16–20, so it is reused as the card radius rather than duplicated
-- [ ] T010 [US1] In `lib/ui/tema/tema.dart`, fix `cardTheme`: **drop the `BorderSide` and give it the shadow**. Today it is `elevation: 0` with a border — the exact opposite of «sombra apenas perceptible [...] sin bordes». Set the card colour to `superficieDeTarjeta` and the scaffold background to `superficieDePagina`, in both modes (FR-001, FR-002)
+- [X] T007 [US1] In `lib/ui/tema/paleta.dart`, add `superficieDePagina` and `superficieDeTarjeta` for both modes, **derived from `Paleta.marino`** rather than picked by eye, so the identity does not change. This is the only file in the project allowed a colour literal and `frontera_tema_test.dart` enforces that by reading the source of `lib/`, so the values have exactly one home (data-model §1)
+- [X] T008 [US1] In `lib/ui/tema/paleta.dart`, add `acentoTenue` as the accent at 12% — the value `FilaDeAjuste` already uses, inside his stated 10–15% — derived from `marino` and never written as a separate literal
+- [X] T009 [P] [US1] In `lib/ui/tema/espaciado.dart`, add `anchoDeLectura` (the single reading-width cap) and `sombraDeTarjeta` (the one named "barely perceptible" value). `radioAmplio = 16` already exists and is inside his 16–20, so it is reused as the card radius rather than duplicated
+- [X] T010 [US1] In `lib/ui/tema/tema.dart`, fix `cardTheme`: **drop the `BorderSide` and give it the shadow**. Today it is `elevation: 0` with a border — the exact opposite of «sombra apenas perceptible [...] sin bordes». Set the card colour to `superficieDeTarjeta` and the scaffold background to `superficieDePagina`, in both modes (FR-001, FR-002)
 
 ### The components
 

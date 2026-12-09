@@ -118,4 +118,43 @@ abstract final class Paleta {
   static const Color borradorOscuro = Color(0xFFA8B4BD);
   static const Color aprobadoOscuro = Color(0xFFE0B072);
   static const Color publicadoOscuro = Color(0xFF7FC8A0);
+
+  // --- Las dos superficies -------------------------------------------
+  //
+  // **Antes de la 016 había una sola, y eso es la causa mecánica de «casi todo
+  // es blanco y negro».** Con una superficie no hay figura ni fondo: cada
+  // pantalla es texto sobre un plano liso. Medido el 2026-12-09 sobre el banco,
+  // **cinco de las veintiuna pantallas no tenían ni una tarjeta** —el hub del
+  // entrenador, acceso, el alta y ajustes ponían el contenido directo sobre el
+  // Scaffold.
+  //
+  // La referencia es su otra app: fondo gris muy claro, tarjetas blancas encima.
+  // Lo que se transfiere es la relación, no los valores: aquí salen **del mismo
+  // azul marino de la semilla**, no elegidos a ojo, para que la identidad no
+  // cambie y la armonía que da la semilla se conserve.
+  //
+  // Decisión D2 de `specs/016-visual-theme-second-pass/research.md`.
+
+  /// El suelo de una pantalla. Gris muy claro, con una gota del marino dentro.
+  static const Color superficieDePagina = Color(0xFFF2F4F7);
+
+  /// Lo que lleva el contenido. Blanco, para que la tarjeta sea la figura.
+  static const Color superficieDeTarjeta = Color(0xFFFFFFFF);
+
+  /// En oscuro se invierte la relación, no las reglas.
+  ///
+  /// La página es casi negra y la tarjeta queda **un paso por encima**: en
+  /// oscuro lo que está más cerca es más claro, al contrario que en claro. Lo
+  /// que no cambia es que la tarjeta se distinga del suelo, porque una tarjeta
+  /// que no se ve no es una tarjeta.
+  static const Color superficieDePaginaOscuro = Color(0xFF101619);
+  static const Color superficieDeTarjetaOscuro = Color(0xFF1A2228);
+
+  /// El acento al 12%, para el cuadro que lleva un icono.
+  ///
+  /// **El 12 no lo elegí yo.** `FilaDeAjuste` ya lo usaba desde el hallazgo 3 de
+  /// la PWA, y cae dentro del 10-15% que él describió. Vive aquí, y no como un
+  /// `withValues` repetido por las pantallas, para que «un poco menos de tinte»
+  /// sea un cambio en un sitio.
+  static const double tinteDelAcento = 0.12;
 }
