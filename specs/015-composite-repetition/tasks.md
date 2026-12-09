@@ -64,45 +64,45 @@ threshold work in the third.
 
 ### Reading
 
-- [ ] T012 [US1] In `lib/dominio/notacion/analizador.dart`, detect a stretch group: a parenthesis group is a stretch list **only** when its content holds at least one distance — a number that is not a zone abbreviation. `(A1)` has none and stays a zone (research Decision 1)
-- [ ] T013 [US1] Parse a stretch inside the group: `<distance>` followed, in any order, by an optional zone, an optional Library exercise name, and optionally the letter `N` (contracts, Grammar)
-- [ ] T014 [US1] Resolve a stretch's exercise through the real Library, preserving the Library's exact spelling as FR-004 of feature 002 requires
-- [ ] T015 [US1] Report an unresolvable stretch as a `FragmentoPendiente` **from the stretch parser itself**, whatever the capitalisation — do not inherit the existing silent drop, which research Decision 6 measured and which belongs to feature 018
-- [ ] T016 [US1] Report a stretch group whose distances do not sum to the repetition as a `FragmentoPendiente` naming the sum and the distance (FR-002, contracts/Refuses)
-- [ ] T017 [US1] Report an unclosed stretch group as a `FragmentoPendiente`, never as a dropped stretch (FR-011)
-- [ ] T018 [US1] Leave `_partirPorMasDeNivelSuperior` alone and verify it already protects a `+` inside parentheses, so a stretch group is never split into two series
-- [ ] T019 [US1] Confirm every line that parses today still parses identically — `200 N (A1)`, `6x50 L (A2)` and the zone-in-parentheses form the parser comment at `analizador.dart:102` records (FR-028)
+- [X] T012 [US1] In `lib/dominio/notacion/analizador.dart`, detect a stretch group: a parenthesis group is a stretch list **only** when its content holds at least one distance — a number that is not a zone abbreviation. `(A1)` has none and stays a zone (research Decision 1)
+- [X] T013 [US1] Parse a stretch inside the group: `<distance>` followed, in any order, by an optional zone, an optional Library exercise name, and optionally the letter `N` (contracts, Grammar)
+- [X] T014 [US1] Resolve a stretch's exercise through the real Library, preserving the Library's exact spelling as FR-004 of feature 002 requires
+- [X] T015 [US1] Report an unresolvable stretch as a `FragmentoPendiente` **from the stretch parser itself**, whatever the capitalisation — do not inherit the existing silent drop, which research Decision 6 measured and which belongs to feature 018
+- [X] T016 [US1] Report a stretch group whose distances do not sum to the repetition as a `FragmentoPendiente` naming the sum and the distance (FR-002, contracts/Refuses)
+- [X] T017 [US1] Report an unclosed stretch group as a `FragmentoPendiente`, never as a dropped stretch (FR-011)
+- [X] T018 [US1] Leave `_partirPorMasDeNivelSuperior` alone and verify it already protects a `+` inside parentheses, so a stretch group is never split into two series
+- [X] T019 [US1] Confirm every line that parses today still parses identically — `200 N (A1)`, `6x50 L (A2)` and the zone-in-parentheses form the parser comment at `analizador.dart:102` records (FR-028)
 
 ### Writing
 
-- [ ] T020 [US1] In `lib/dominio/notacion/renderizador.dart`, render a composite series in his format: stretches inside parentheses, separated by ` + `, in swum order (FR-010)
-- [ ] T021 [US1] Render a stretch written `N` as `N`, never as the zone it resolved to — that is what makes the round trip his line and not ours
-- [ ] T022 [US1] Render a series with no stretches exactly as today, byte for byte (FR-003, FR-028)
+- [X] T020 [US1] In `lib/dominio/notacion/renderizador.dart`, render a composite series in his format: stretches inside parentheses, separated by ` + `, in swum order (FR-010)
+- [X] T021 [US1] Render a stretch written `N` as `N`, never as the zone it resolved to — that is what makes the round trip his line and not ours
+- [X] T022 [US1] Render a series with no stretches exactly as today, byte for byte (FR-003, FR-028)
 
 ### What the numbers must say
 
-- [ ] T023 [US1] Change `metrosPorZona` in `lib/dominio/calculo/agregacion_plan.dart` to read `repartoPorZona` instead of `serie.zona` and `serie.metros` (FR-012). This is the defect that makes `4x50 (25A3 + 25A1)` report 200 m of A3
-- [ ] T024 [US1] Change `metrosSinZona` to count the stretches that have no zone rather than whole series, so the audit's honesty about unassigned metres survives a composite (FR-014)
-- [ ] T025 [US1] Change the technical percentage in `lib/dominio/entidades/plan.dart` and `lib/dominio/calculo/calculo_sesion.dart` to count technical metres per stretch (FR-013) — `6x50 L (25 ROZAR SUPERFICIE + 25N)` is 150 m technical and 150 m full swimming
-- [ ] T026 [US1] Verify `lib/dominio/auditoria/criterios.dart` inherits the fix through the aggregation and that C11 reports **no** pending fragment for a well-formed composite (FR-011, FR-015)
+- [X] T023 [US1] Change `metrosPorZona` in `lib/dominio/calculo/agregacion_plan.dart` to read `repartoPorZona` instead of `serie.zona` and `serie.metros` (FR-012). This is the defect that makes `4x50 (25A3 + 25A1)` report 200 m of A3
+- [X] T024 [US1] Change `metrosSinZona` to count the stretches that have no zone rather than whole series, so the audit's honesty about unassigned metres survives a composite (FR-014)
+- [X] T025 [US1] Change the technical percentage in `lib/dominio/entidades/plan.dart` and `lib/dominio/calculo/calculo_sesion.dart` to count technical metres per stretch (FR-013) — `6x50 L (25 ROZAR SUPERFICIE + 25N)` is 150 m technical and 150 m full swimming
+- [X] T026 [US1] Verify `lib/dominio/auditoria/criterios.dart` inherits the fix through the aggregation and that C11 reports **no** pending fragment for a well-formed composite (FR-011, FR-015)
 - [ ] T027 [US1] Leave the nine readers of `serie.zona` that only label or filter untouched, as `data-model.md` §3 lists them, and add a short comment at each confirming it was considered rather than missed
 
 ### Storage
 
-- [ ] T028 [US1] Add an additive `tramos` key to `lib/datos/serializacion.dart`; an absent key reads as an empty list (research Decision 5)
-- [ ] T029 [US1] Round-trip a composite through serialisation and back with every stretch's distance, zone, exercise and `esNormal` intact
+- [X] T028 [US1] Add an additive `tramos` key to `lib/datos/serializacion.dart`; an absent key reads as an empty list (research Decision 5)
+- [X] T029 [US1] Round-trip a composite through serialisation and back with every stretch's distance, zone, exercise and `esNormal` intact
 
 ### Tests for US1
 
-- [ ] T030 [P] [US1] Write `test/dominio/notacion/los_tramos_se_leen_test.dart` implementing every row of the **Reads** table in `contracts/notacion-tramos.md`, including the three-stretch `4x100 (25 PN + 25 BR + 50N)` and the two unchanged lines
-- [ ] T031 [P] [US1] Write the **Refuses** table as tests in the same file: `25A3 + 20A1`, an unclosed group, an exercise absent from the Library **in mixed case and in capitals**, and a zero-metre stretch
-- [ ] T032 [P] [US1] Write `test/dominio/notacion/el_viaje_redondo_de_los_tramos_test.dart`: for every row of **Reads** and **Writes**, read → render → read returns an identical series (FR-009)
-- [ ] T033 [P] [US1] Write `test/dominio/calculo/los_metros_por_tramo_test.dart`: a plan holding `4x50 (25A3 + 25A1)` reports exactly 100 m of A3 and 100 m of A1, counted by hand, with zero discrepancy (SC-002)
-- [ ] T034 [P] [US1] Test the technical percentage against a by-hand count for a session mixing composites and simple series (FR-013)
-- [ ] T035 [US1] **EL CONTROL**: remove the stretch support from the parser and assert his first line loses its drill and the other two report 200 m of A3 — the behaviour measured on 2026-12-09. If this passes with the support removed, the test is not reading the parser
-- [ ] T036 [US1] **EL CONTROL**: make the aggregation read `serie.zona` again and assert the distribution over-reports the first zone of every composite
-- [ ] T037 [US1] **EL CONTROL**: remove invariant S1 and assert a series whose stretches do not sum becomes constructible, and that `metros` then lies
-- [ ] T038 [US1] Run `test/datos/` and `test/dominio/demostracion/` and confirm every plan and demo month composed before this feature renders byte-identically and audits identically (FR-028, FR-029, SC-006). A diff here is a broken promise to the swimmer, not a test to update
+- [X] T030 [P] [US1] Write `test/dominio/notacion/los_tramos_se_leen_test.dart` implementing every row of the **Reads** table in `contracts/notacion-tramos.md`, including the three-stretch `4x100 (25 PN + 25 BR + 50N)` and the two unchanged lines
+- [X] T031 [P] [US1] Write the **Refuses** table as tests in the same file: `25A3 + 20A1`, an unclosed group, an exercise absent from the Library **in mixed case and in capitals**, and a zero-metre stretch
+- [X] T032 [P] [US1] Write `test/dominio/notacion/el_viaje_redondo_de_los_tramos_test.dart`: for every row of **Reads** and **Writes**, read → render → read returns an identical series (FR-009)
+- [X] T033 [P] [US1] Write `test/dominio/calculo/los_metros_por_tramo_test.dart`: a plan holding `4x50 (25A3 + 25A1)` reports exactly 100 m of A3 and 100 m of A1, counted by hand, with zero discrepancy (SC-002)
+- [X] T034 [P] [US1] Test the technical percentage against a by-hand count for a session mixing composites and simple series (FR-013)
+- [X] T035 [US1] **EL CONTROL**: remove the stretch support from the parser and assert his first line loses its drill and the other two report 200 m of A3 — the behaviour measured on 2026-12-09. If this passes with the support removed, the test is not reading the parser
+- [X] T036 [US1] **EL CONTROL**: make the aggregation read `serie.zona` again and assert the distribution over-reports the first zone of every composite
+- [X] T037 [US1] **EL CONTROL**: remove invariant S1 and assert a series whose stretches do not sum becomes constructible, and that `metros` then lies
+- [X] T038 [US1] Run `test/datos/` and `test/dominio/demostracion/` and confirm every plan and demo month composed before this feature renders byte-identically and audits identically (FR-028, FR-029, SC-006). A diff here is a broken promise to the swimmer, not a test to update
 
 **Checkpoint**: US1 is shippable alone. The coach can type a composite, the app keeps it, and the audit tells the truth about it.
 

@@ -131,8 +131,16 @@ class Renderizador {
       trozos.add(tramo.estilo!.nombreDeNado);
     }
 
-    if (tramo.esNormal) trozos.add('N');
-    if (tramo.zona != null) trozos.add(tramo.zona!.abreviatura);
+    if (tramo.esNormal) {
+      // **La zona a la que `N` resolvió no se escribe.** Se guarda para contar
+      // metros, porque `todasLasSeries` aplana las partes y quien cuenta no
+      // puede preguntarle a la parte cuál es su zona más suave. Pero escribirla
+      // convertiría su `35N` en `35 N A1`, y el viaje redondo devolvería
+      // nuestra línea en lugar de la suya.
+      trozos.add('N');
+    } else if (tramo.zona != null) {
+      trozos.add(tramo.zona!.abreviatura);
+    }
 
     // `25N`, `15A3` y `25 ROZAR SUPERFICIE` — pegado cuando es una sola marca
     // corta, separado cuando lleva nombre, que es como él los escribe.

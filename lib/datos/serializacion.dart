@@ -17,6 +17,7 @@ import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
+import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
@@ -45,7 +46,60 @@ Map<String, dynamic> serieAJson(Serie serie) => <String, dynamic>{
   'origen': serie.origen.name,
   'camposCorregidos': serie.camposCorregidos.toList(),
   'textoOriginal': serie.textoOriginal,
+  // **Aditiva a propósito.** Si la clave no está, la serie no tiene tramos, que
+  // es exactamente lo que son todos los planes guardados antes del 2026-12-09.
+  // Así nada en Firestore hay que reescribir, y el mes de demostración sigue
+  // cumpliendo lo que la 013 le prometió a la nadadora: que no cambia solo.
+  if (serie.tramos.isNotEmpty) 'tramos': serie.tramos.map(tramoAJson).toList(),
 };
+
+Map<String, dynamic> tramoAJson(Tramo tramo) => <String, dynamic>{
+  'distancia': tramo.distancia,
+  if (tramo.zona != null) 'zona': tramo.zona!.abreviatura,
+  if (tramo.ejercicio != null) 'ejercicioNombre': tramo.ejercicio!.nombreBase,
+  if (tramo.ejercicio != null)
+    'ejercicioEstilo': tramo.ejercicio!.estilo.nombre,
+  if (tramo.estilo != null) 'estilo': tramo.estilo!.nombre,
+  if (tramo.modificadores.isNotEmpty)
+    'modificadores': tramo.modificadores.map((m) => m.name).toList(),
+  if (tramo.esNormal) 'esNormal': true,
+  'textoOriginal': tramo.textoOriginal,
+};
+
+Tramo tramoDesdeJson(Map<String, dynamic> json, Biblioteca biblioteca) {
+  final nombreEjercicio = json['ejercicioNombre'] as String?;
+  final estiloEjercicio = json['ejercicioEstilo'] as String?;
+
+  final ejercicio = nombreEjercicio == null
+      ? null
+      : switch (biblioteca.buscar(
+          nombreEjercicio,
+          estilo: estiloEjercicio == null
+              ? null
+              : Estilo.porNombre(estiloEjercicio),
+        )) {
+          EjercicioEncontrado(:final ejercicio) => ejercicio,
+          _ => null,
+        };
+
+  final estiloGuardado = json['estilo'] as String?;
+
+  return Tramo(
+    distancia: json['distancia'] as int? ?? 0,
+    zona: json['zona'] == null
+        ? null
+        : Zona.porAbreviatura(json['zona'] as String),
+    ejercicio: ejercicio,
+    estilo: estiloGuardado == null ? null : Estilo.porNombre(estiloGuardado),
+    modificadores: _porNombres(
+      json['modificadores'],
+      Modificador.values,
+      (m) => m.name,
+    ),
+    esNormal: json['esNormal'] as bool? ?? false,
+    textoOriginal: json['textoOriginal'] as String? ?? '',
+  );
+}
 
 Serie serieDesdeJson(Map<String, dynamic> json, Biblioteca biblioteca) {
   final nombreEjercicio = json['ejercicioNombre'] as String?;
@@ -63,7 +117,20 @@ Serie serieDesdeJson(Map<String, dynamic> json, Biblioteca biblioteca) {
           _ => null,
         };
 
+  final tramosGuardados = json['tramos'];
+
   return Serie(
+    tramos: tramosGuardados is List
+        ? List.unmodifiable(
+            tramosGuardados
+                .whereType<Map>()
+                .map(
+                  (t) =>
+                      tramoDesdeJson(Map<String, dynamic>.from(t), biblioteca),
+                )
+                .toList(),
+          )
+        : const <Tramo>[],
     repeticiones: json['repeticiones'] as int? ?? 1,
     distancia: json['distancia'] as int? ?? 0,
     tiempoSalida: json['tiempoSalidaSegundos'] == null

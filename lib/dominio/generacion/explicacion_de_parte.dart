@@ -79,9 +79,13 @@ ExplicacionDeParte explicarLaParte({
     );
   }
 
+  // Las zonas que la parte toca de verdad, tramo a tramo: en
+  // `4x50 (25A3 + 25A1)` la parte trabaja A3 **y** A1, y la explicación tenía
+  // que nombrar las dos o la nadadora leería una sesión que no es la suya.
   final zonas = <Zona>{
     for (final serie in parte.series)
-      if (serie.zona != null) serie.zona!,
+      for (final aporte in serie.repartoPorZona)
+        if (aporte.zona != null) aporte.zona!,
   };
 
   final porQue = <String>[];

@@ -336,6 +336,9 @@ class _FilaSerie extends StatelessWidget {
             // colores sigue leyendo `A1` o `Máx` igual que antes.
             child: DropdownButton<Zona>(
               isExpanded: true,
+              // La zona de la serie, no las de sus tramos: el desplegable
+              // corrige la banda de la serie y los tramos llevan la suya en la
+              // notación. Decidido el 2026-12-09, no omitido.
               value: serie.zona,
               hint: const Text('Zona'),
               items: [

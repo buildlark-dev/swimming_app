@@ -15,6 +15,9 @@ import 'package:natacion_app/ui/tema/dominio/escala_de_zonas.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 
 class EtiquetaDeZona extends StatelessWidget {
+  /// Lee la zona de la serie, y eso es correcto para una compuesta: la
+  /// etiqueta rotula la banda de la serie, no desglosa sus tramos. Decidido el
+  /// 2026-12-09, no omitido (`specs/015-composite-repetition/data-model.md` §3).
   const EtiquetaDeZona({super.key, required this.zona, this.alPulsar});
 
   final Zona zona;
