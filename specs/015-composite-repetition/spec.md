@@ -39,11 +39,17 @@ either wrong or unreadable.
 Technique following the pool length needs it, because in a 50 m pool a 25 m drill
 has to be half of a 50. And the stronger ending needs it by definition.
 
+**One correction, found while planning.** He wrote *"Rozando superficie"*; the
+Library spells that exercise `ROZAR SUPERFICIE`. FR-004 of feature 002 requires
+the Library’s own spelling, so this specification uses it. Whether the glossary
+should accept his inflection as a synonym is a question for him, not something to
+encode by guessing.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The coach writes a composite repetition and the app does not lose it (Priority: P1)
 
-The coach types `6x50 L (25 Rozando superficie + 25N)` into the editor. The app
+The coach types `6x50 L (25 ROZAR SUPERFICIE + 25N)` into the editor. The app
 reads it, shows it back exactly as he wrote it, counts its metres in the right
 zones, and when he reopens the plan tomorrow it still says the same thing.
 
@@ -60,13 +66,13 @@ display.
 
 **Acceptance Scenarios**:
 
-1. **Given** the coach types `6x50 L (25 Rozando superficie + 25N)`, **When** the
+1. **Given** the coach types `6x50 L (25 ROZAR SUPERFICIE + 25N)`, **When** the
    app reads it, **Then** it stores one series of 6 repetitions of 50 m with two
    stretches, and renders it back character-for-character as he typed it.
 2. **Given** a session holding `4x50 (25A3 + 25A1)`, **When** the audit measures
    the zone distribution, **Then** it reports 100 m of A3 and 100 m of A1, not
    200 m of either.
-3. **Given** a session holding `6x50 L (25 Rozando superficie + 25N)`, **When**
+3. **Given** a session holding `6x50 L (25 ROZAR SUPERFICIE + 25N)`, **When**
    the technical percentage is measured, **Then** 150 m count as technical work
    and 150 m as full swimming.
 4. **Given** a plan with composite repetitions, **When** it is saved and read
@@ -93,7 +99,7 @@ readable without expanding anything.
 
 **Acceptance Scenarios**:
 
-1. **Given** a session with `6x50 L (25 Rozando superficie + 25N)`, **When** the
+1. **Given** a session with `6x50 L (25 ROZAR SUPERFICIE + 25N)`, **When** the
    swimmer reads it, **Then** she sees the two stretches in order, the first
    naming the exercise and the second saying it is full swimming.
 2. **Given** a composite whose stretches are in different zones, **When** she
@@ -312,7 +318,7 @@ his. The answers have consequences worth stating in writing, where he can see
 them and say so if one is not what he meant.
 
 **`N` is full swimming at the softest zone of the part.** So in
-`6x50 L (25 Rozando superficie + 25N)` placed in a central block that is working
+`6x50 L (25 ROZAR SUPERFICIE + 25N)` placed in a central block that is working
 A2, the second 25 is **A1** — the drill's correction is carried at the part's
 gentlest effort, not at A2. That makes the transfer a recovery as much as a
 transfer, and it moves metres: a session with six of those moves 150 m out of A2
