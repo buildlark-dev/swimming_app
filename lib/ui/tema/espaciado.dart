@@ -89,4 +89,14 @@ abstract final class Espaciado {
   /// exactamente lo contrario. «Apenas» tiene que ser un número y vivir en un
   /// sitio, porque es un número que él va a pedir cambiar.
   static const double elevacionDeTarjeta = 1;
+
+  /// El acento al 12%, para el cuadro que lleva un icono.
+  ///
+  /// **El 12 no lo elegí yo.** La fila de Ajustes ya lo usaba desde el hallazgo
+  /// 3 de la PWA, y cae dentro del 10-15% que él describió al mostrar su otra
+  /// app. Vive aquí y no en la paleta porque **es una opacidad, no un color**:
+  /// la garantía V3 prohíbe que un componente conozca la paleta, y con razón —
+  /// los colores se leen del tema, que es lo que hace que el modo oscuro
+  /// funcione sin tocar un componente—. Una fracción no es un color.
+  static const double tinteDelAcento = 0.12;
 }

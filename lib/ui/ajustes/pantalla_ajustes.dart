@@ -12,7 +12,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/ajustes/un_ajuste.dart';
-import 'package:natacion_app/ui/componentes/fila_de_ajuste.dart';
+import 'package:natacion_app/ui/componentes/fila_con_icono.dart';
 import 'package:natacion_app/ui/ajustes/mi_comunidad.dart';
 import 'package:natacion_app/ui/comunidad/mi_pertenencia.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
@@ -225,7 +225,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         // el nombre. Así que no se pinta la fila en vez de pintarla y dejar
         // que termine en una pantalla vacía (H12).
         if (perfil != null) ...[
-          FilaDeAjuste(
+          FilaConIcono(
             key: const Key('ajustes-mis-datos'),
             icono: Icons.person_outline,
             titulo: 'Mis datos',
@@ -241,7 +241,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             ),
           ),
           const Divider(height: 1),
-          FilaDeAjuste(
+          FilaConIcono(
             key: const Key('ajustes-lo-que-acepte'),
             icono: Icons.shield_outlined,
             titulo: 'Lo que aceptaste',
@@ -259,7 +259,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         // nombrar, y que su `nadadorId` sea nulo es justo lo que distingue
         // la cuenta de él de la de ella en esta pantalla.
         if (widget.nadadorId == null) ...[
-          FilaDeAjuste(
+          FilaConIcono(
             key: const Key('ajustes-mi-comunidad'),
             icono: Icons.groups_outlined,
             titulo: 'Mi comunidad',
@@ -277,7 +277,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         ],
 
         // Y lo mismo por el otro lado: ella se va cuando quiera (FR-025).
-        FilaDeAjuste(
+        FilaConIcono(
           key: const Key('ajustes-mi-pertenencia'),
           icono: Icons.pool_outlined,
           titulo: 'Con quién entrenas',
@@ -297,7 +297,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         ),
         const Divider(height: 1),
 
-        FilaDeAjuste(
+        FilaConIcono(
           key: const Key('ajustes-mis-derechos'),
           icono: Icons.policy_outlined,
           titulo: 'Mis derechos',
@@ -313,7 +313,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         ),
         const Divider(height: 1),
 
-        FilaDeAjuste(
+        FilaConIcono(
           key: const Key('ajustes-apariencia'),
           icono: Icons.palette_outlined,
           titulo: 'Apariencia',
@@ -326,7 +326,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         ),
         const Divider(height: 1),
 
-        FilaDeAjuste(
+        FilaConIcono(
           key: const Key('ajustes-la-cuenta'),
           icono: Icons.lock_outline,
           titulo: 'Tu cuenta',
@@ -364,7 +364,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         // separan del resto sin reclamar la atención que merece un fallo, y
         // el rojo sigue significando una sola cosa en toda la app.
         const SizedBox(height: Espaciado.seccion),
-        FilaDeAjuste(
+        FilaConIcono(
           key: const Key('ajustes-borrar'),
           icono: Icons.delete_outline,
           tono: Theme.of(context).colorScheme.onSurfaceVariant,

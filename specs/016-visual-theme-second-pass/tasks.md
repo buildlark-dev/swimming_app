@@ -78,9 +78,9 @@ followed.
 
 ### The components
 
-- [ ] T011 [US1] Rename `lib/ui/componentes/fila_de_ajuste.dart` to `fila_con_icono.dart` and `FilaDeAjuste` to `FilaConIcono`, keeping its docstring and its reason intact. **The row pattern already exists** — tinted square at 12% of the accent, radius 12, icon, title, subtitle — built for `Ajustes` from finding 3 of the PWA walk. It is generalised, not invented, and the tint now comes from `acentoTenue` (FR-007, FR-014)
-- [ ] T012 [P] [US1] Create `lib/ui/componentes/cifra_protagonista.dart`: the hero figure with a smaller grey label above it. The figure must be the largest text in its card and must use the tabular figures `Tipografia.notacion` already provides, because a figure that is the subject of a screen is a figure somebody reads off a wet phone (FR-012)
-- [ ] T013 [P] [US1] Create `lib/ui/componentes/ancho_de_lectura.dart`: one wrapper that caps content at `anchoDeLectura` and centres it, leaving `superficieDePagina` visible on both sides (FR-015, FR-016)
+- [X] T011 [US1] Rename `lib/ui/componentes/fila_de_ajuste.dart` to `fila_con_icono.dart` and `FilaDeAjuste` to `FilaConIcono`, keeping its docstring and its reason intact. **The row pattern already exists** — tinted square at 12% of the accent, radius 12, icon, title, subtitle — built for `Ajustes` from finding 3 of the PWA walk. It is generalised, not invented, and the tint now comes from `acentoTenue` (FR-007, FR-014)
+- [X] T012 [P] [US1] Create `lib/ui/componentes/cifra_protagonista.dart`: the hero figure with a smaller grey label above it. The figure must be the largest text in its card and must use the tabular figures `Tipografia.notacion` already provides, because a figure that is the subject of a screen is a figure somebody reads off a wet phone (FR-012)
+- [X] T013 [P] [US1] Create `lib/ui/componentes/ancho_de_lectura.dart`: one wrapper that caps content at `anchoDeLectura` and centres it, leaving `superficieDePagina` visible on both sides (FR-015, FR-016)
 
 ### Adoption, screen by screen
 

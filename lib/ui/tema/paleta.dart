@@ -149,12 +149,4 @@ abstract final class Paleta {
   /// que no se ve no es una tarjeta.
   static const Color superficieDePaginaOscuro = Color(0xFF101619);
   static const Color superficieDeTarjetaOscuro = Color(0xFF1A2228);
-
-  /// El acento al 12%, para el cuadro que lleva un icono.
-  ///
-  /// **El 12 no lo elegí yo.** `FilaDeAjuste` ya lo usaba desde el hallazgo 3 de
-  /// la PWA, y cae dentro del 10-15% que él describió. Vive aquí, y no como un
-  /// `withValues` repetido por las pantallas, para que «un poco menos de tinte»
-  /// sea un cambio en un sitio.
-  static const double tinteDelAcento = 0.12;
 }

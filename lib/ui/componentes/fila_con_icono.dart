@@ -1,4 +1,15 @@
-/// Una entrada del índice de Ajustes: icono, qué es, y a dónde lleva.
+/// Una fila con su icono: qué es, qué hay dentro, y a dónde lleva.
+///
+/// **Era `FilaDeAjuste` y solo la usaba Ajustes. La 016 la generaliza porque
+/// medir el banco dijo que esto ya era el patrón que él pedía.** De las
+/// veintiuna pantallas, Ajustes es la única que mide **dos** tamaños de letra
+/// —las demás llegan a seis— y la única con topes de ancho en todas sus
+/// secciones. Es decir: la pantalla construida con esta fila es la que mejor
+/// mide de la app, y lo era antes de que nadie se lo propusiera.
+///
+/// Y el tinte del cuadro ya estaba en el 12%, dentro del 10-15% que él describió
+/// al mostrar su otra app. Ahora sale de `Espaciado.tinteDelAcento` en vez de estar
+/// escrito aquí, para que «un poco menos de tinte» se cambie en un sitio.
 ///
 /// **El entrenador pidió esta forma con una referencia a la vista** (hallazgo 3
 /// de la PWA). Ajustes era una pila de secciones abiertas: todo a la vez, en
@@ -19,8 +30,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 
-class FilaDeAjuste extends StatelessWidget {
-  const FilaDeAjuste({
+class FilaConIcono extends StatelessWidget {
+  const FilaConIcono({
     required this.icono,
     required this.titulo,
     required this.descripcion,
@@ -67,7 +78,7 @@ class FilaDeAjuste extends StatelessWidget {
                 width: Espaciado.areaPulsableMinima,
                 height: Espaciado.areaPulsableMinima,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: color.withValues(alpha: Espaciado.tinteDelAcento),
                   borderRadius: BorderRadius.circular(Espaciado.radioNormal),
                 ),
                 child: Icon(icono, color: color, size: Espaciado.iconoNormal),
