@@ -22,6 +22,7 @@ import 'package:natacion_app/dominio/consentimiento/constancia.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
 import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
+import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/cuentas/cuenta.dart';
 import 'package:natacion_app/ui/hub/hub.dart';
@@ -117,6 +118,56 @@ Sesion _sesion({required String id, required DateTime fecha}) => Sesion(
           distancia: 50,
           zona: Zona.resistenciaIntensiva,
           estilo: Estilo.libre,
+        ),
+
+        // **El bloque técnico que esta feature colapsa en una línea.**
+        //
+        // Lo pidió T034, con un motivo que resultó ser otro del escrito. La
+        // tarea decía que este fixture «no muestra ninguna línea de serie,
+        // están dentro de expansores cerrados». Medirlo dice que sí las
+        // muestra: dos, una por parte. Lo que no tenía era un caso que esta
+        // feature cambie — cada parte traía **una sola** serie, y el
+        // invariante L4 deja una serie como una línea sin lista de nombres.
+        //
+        // La conclusión de T034 se sostiene; el motivo era distinto. Un
+        // banco que no puede ver el comportamiento es cómo un control llega
+        // a medir cero.
+        //
+        // Cuatro series consecutivas con las mismas repeticiones, la misma
+        // distancia y la misma zona, cada una con el nombre de un ejercicio
+        // de la Biblioteca. Es como él las escribe: `8×50 TEC E` y debajo
+        // los cuatro ejercicios.
+        //
+        // **Y van detrás de una serie que NO comparte zona**, a propósito:
+        // así el invariante L3 tiene que decidir de verdad dónde empieza la
+        // tirada en vez de colapsar la parte entera.
+        Serie(
+          repeticiones: 8,
+          distancia: 50,
+          zona: Zona.a1,
+          estilo: Estilo.libre,
+          ejercicio: _deLaBiblioteca('PUNTO MUERTO'),
+        ),
+        Serie(
+          repeticiones: 8,
+          distancia: 50,
+          zona: Zona.a1,
+          estilo: Estilo.libre,
+          ejercicio: _deLaBiblioteca('TOCAR AXILA'),
+        ),
+        Serie(
+          repeticiones: 8,
+          distancia: 50,
+          zona: Zona.a1,
+          estilo: Estilo.libre,
+          ejercicio: _deLaBiblioteca('ROZAR SUPERFICIE'),
+        ),
+        Serie(
+          repeticiones: 8,
+          distancia: 50,
+          zona: Zona.a1,
+          estilo: Estilo.libre,
+          ejercicio: _deLaBiblioteca('PUÑOS'),
         ),
       ],
     ),
@@ -891,3 +942,36 @@ class _PeticionesDePrueba implements RepositorioPeticiones {
   @override
   Future<void> marcarEnRevision(String nadadorId) async {}
 }
+
+/// Un ejercicio de la Biblioteca **de verdad**, por su nombre exacto.
+///
+/// **No se inventan nombres aquí.** El FR-004 de la 002 exige los nombres de la
+/// Biblioteca carácter por carácter, y lo que US3 de la 016 promete es que
+/// colapsar cuatro series en una línea no pierde ninguno. Un fixture con
+/// nombres inventados mediría que no se pierden cuatro cadenas cualesquiera, no
+/// que no se pierde la Biblioteca.
+///
+/// Falla ruidosamente si el nombre no está: un banco que monta un ejercicio que
+/// no existe prueba algo que la app no hace.
+Ejercicio _deLaBiblioteca(String nombre) {
+  final resultado = _biblioteca().buscar(nombre, estilo: Estilo.libre);
+  return switch (resultado) {
+    EjercicioEncontrado(:final ejercicio) => ejercicio,
+    EjercicioAmbiguo() => throw StateError(
+      '«$nombre» es ambiguo en la Biblioteca: el banco tiene que decir el '
+      'estilo',
+    ),
+    EjercicioNoEncontrado() => throw StateError(
+      '«$nombre» no está en la Biblioteca. Un fixture que monta un ejercicio '
+      'inexistente mide algo que la app no hace',
+    ),
+  };
+}
+
+/// La sesión que monta el banco, para mirarla desde una prueba.
+///
+/// **Es la misma instancia de datos que la pantalla**, no una copia parecida:
+/// la promesa de US3 de la 016 es que la pantalla enseña una línea y el dominio
+/// conserva las cuatro series, y comprobar eso contra otra sesión no comprobaría
+/// nada.
+Sesion sesionDelBanco() => _sesion(id: 's1', fecha: _hoy);
