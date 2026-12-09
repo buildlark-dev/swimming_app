@@ -77,10 +77,23 @@ abstract final class Tema {
         ),
       ),
 
+      // **El secundario se delinea en el MISMO acento que rellena al
+      // primario** (FR-006). Era el defecto de Material: el borde salía de
+      // `outline`, que es gris, y la forma era una píldora mientras el
+      // primario llevaba `radioNormal`. Dos botones que son pareja no se
+      // parecían en nada salvo el texto.
+      //
+      // Él lo describió como una pareja —«botón primario relleno y secundario
+      // delineado en el mismo acento»—, y eso es lo que hace que se lean como
+      // dos opciones de lo mismo en vez de dos cosas distintas.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, Espaciado.areaPulsableMinima),
           textStyle: texto.labelLarge,
+          side: BorderSide(color: esquema.primary),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Espaciado.radioNormal),
+          ),
         ),
       ),
 

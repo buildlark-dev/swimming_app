@@ -113,14 +113,14 @@ meaning for training.
 **Independent test**: collect every coloured element on the twenty-one screens
 and name each one. Any colour that cannot be named a meaning is a failure.
 
-- [ ] T026 [US2] Write `test/ui/tema/el_color_significa_test.dart`: walk the widget tree of all twenty-one screens in both themes and collect every colour in use. Assert each is one of exactly six — `acento` on a primary button, active nav pill, icon or link; `acentoTenue` behind a row's icon; a zone colour on something with a zone; a plan-state colour; a notice colour; `exito`/`error` on a comparison in `Análisis` — and that the count of unnameable coloured elements is **zero** (FR-008, C3)
-- [ ] T027 [US2] Assert in the same file that a screen with no zones and no comparisons carries no colour beyond text, surfaces and the accent (FR-008)
-- [ ] T028 [US2] Assert that `Paleta.zonas`, `Paleta.zonasOscuro` and `Paleta.marino` are **byte-identical** to their values before this feature. The seven zone colours are a methodology fact (principle I), and this is the check that keeps a swimmer's zone readable (FR-009, SC-006, C3)
-- [ ] T029 [US2] Assert that `Paleta.exito` and `Paleta.error` appear **only** on comparisons in `Análisis` and nowhere else in the app (FR-010)
-- [ ] T030 [US2] Remove or re-point every colour T026 names as unnameable. Each removal gets a one-line comment saying what the colour used to claim, so nobody puts it back
-- [ ] T031 [US2] Confirm the primary button is filled with the accent and the secondary is outlined in it, in `lib/ui/componentes/boton.dart` (FR-005, FR-006)
-- [ ] T032 [US2] **EL CONTROL**: put the accent on something that is not interactive — a decorative divider — and assert T026 names it unnameable. If it passes, the test is listing allowed colours rather than checking what carries them
-- [ ] T033 [US2] **EL CONTROL**: change one zone colour by one unit and assert T028 fails
+- [X] T026 [US2] Write `test/ui/tema/el_color_significa_test.dart`: walk the widget tree of all twenty-one screens in both themes and collect every colour in use. Assert each is one of exactly six — `acento` on a primary button, active nav pill, icon or link; `acentoTenue` behind a row's icon; a zone colour on something with a zone; a plan-state colour; a notice colour; `exito`/`error` on a comparison in `Análisis` — and that the count of unnameable coloured elements is **zero** (FR-008, C3)
+- [X] T027 [US2] Assert in the same file that a screen with no zones and no comparisons carries no colour beyond text, surfaces and the accent (FR-008)
+- [X] T028 [US2] Assert that `Paleta.zonas`, `Paleta.zonasOscuro` and `Paleta.marino` are **byte-identical** to their values before this feature. The seven zone colours are a methodology fact (principle I), and this is the check that keeps a swimmer's zone readable (FR-009, SC-006, C3)
+- [X] T029 [US2] Assert that `Paleta.exito` and `Paleta.error` appear **only** on comparisons in `Análisis` and nowhere else in the app (FR-010)
+- [X] T030 [US2] Remove or re-point every colour T026 names as unnameable. Each removal gets a one-line comment saying what the colour used to claim, so nobody puts it back
+- [X] T031 [US2] Confirm the primary button is filled with the accent and the secondary is outlined in it, in `lib/ui/componentes/boton.dart` (FR-005, FR-006)
+- [X] T032 [US2] **EL CONTROL**: put the accent on something that is not interactive — a decorative divider — and assert T026 names it unnameable. If it passes, the test is listing allowed colours rather than checking what carries them
+- [X] T033 [US2] **EL CONTROL**: change one zone colour by one unit and assert T028 fails
 
 **Checkpoint**: a coloured thing on screen tells the swimmer something, or it is gone.
 
