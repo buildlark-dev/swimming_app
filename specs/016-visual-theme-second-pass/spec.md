@@ -46,7 +46,7 @@ titles sit outside the cards, so she can tell what a card is before reading it.
 sight of the text never reaches any other feature. Delivered alone, with no
 other story, the app already stops reading saturated.
 
-**Independent Test**: open the twenty benched screens in the light theme and
+**Independent Test**: open the twenty-one benched screens in the light theme and
 confirm the surface system, the row pattern, the hero number and the type scale
 hold on each. The coach judges whether it is pleasant; the tests judge whether
 the rules were followed.
@@ -81,7 +81,7 @@ methodology. If colour decorates, then a coloured thing on screen no longer
 tells the swimmer which zone she is in, and the zone ramp — the one piece of
 colour that carries meaning for training — stops being readable.
 
-**Independent Test**: collect every coloured element on the twenty screens and
+**Independent Test**: collect every coloured element on the twenty-one screens and
 check each against the list of meanings. Any colour that cannot be named a
 meaning is a failure.
 
@@ -170,6 +170,11 @@ and that a term a beginner would not know is explained rather than named.
 - **A screen with no figure to make the hero.** Not every screen has a number
   that is its subject. Those screens use the row pattern and the type scale and
   simply have no hero figure, rather than promoting something arbitrary.
+- **A style the app never filled in.** The theme's text scale left one style
+  unset, so the framework's own smaller default passed straight through it and
+  two screens render below the floor. The gap is closed by filling the scale and
+  by a test that fails on the next omission, not by fixing the two call sites —
+  the call sites did nothing wrong.
 - **The largest text size the reader can choose.** The app already honours the
   system text scale. A two-size type scale must not break when text is scaled up:
   the hero figure and the labels keep their relative order.
@@ -222,6 +227,15 @@ and that a term a beginner would not know is explained rather than named.
   be the largest text in its card, with a smaller grey label above it.
 - **FR-013**: A screen MUST use at most two type sizes for body content. Headings
   and the hero figure are not body content.
+- **FR-013a**: No text anywhere in the app MAY render below the floor feature 005
+  declared, and the theme's text scale MUST define **every** style, so that
+  asking for one the app never filled in cannot fall back to the framework's
+  smaller default. Two screens render at 11 px today for exactly that reason,
+  against a floor of 13 that exists because some readers are nine years old.
+- **FR-013b**: A test MUST fail when any style in the theme's text scale is left
+  unset, the same way the colour-literal lock already fails on a literal. A floor
+  that can be walked around by asking for an unfilled style is a convention, not
+  a floor.
 - **FR-014**: The row pattern — tinted icon square, title, subtitle — MUST be a
   single named component, so that a list of the same kind of thing looks the same
   on every screen.
@@ -294,17 +308,20 @@ and that a term a beginner would not know is explained rather than named.
 
 ### Measurable Outcomes
 
-- **SC-001**: All twenty screens in the existing bench render with the page and
+- **SC-001**: All twenty-one screens in the existing bench render with the page and
   card surfaces, in both light and dark mode, with no screen placing card
   content directly on the page.
-- **SC-002**: Every coloured element on all twenty screens can be named as one of
+- **SC-002**: Every coloured element on all twenty-one screens can be named as one of
   the five permitted meanings; the count of unnameable coloured elements is zero.
 - **SC-003**: No screen uses more than two type sizes for body content.
+- **SC-003a**: No screen renders any text below the declared floor — measured as
+  zero screens, down from the two measured before this feature — and leaving a
+  style out of the scale fails a test.
 - **SC-004**: A part holding four consecutive technical series of the same shape
   shows one line and four names, while the stored session still holds four series
   with their exact Library names — the metres of the line equal the metres of the
   four.
-- **SC-005**: On a viewport wide enough for it, content on all twenty screens is
+- **SC-005**: On a viewport wide enough for it, content on all twenty-one screens is
   capped at the single named reading width and centred.
 - **SC-006**: The seven zone colours and the accent are byte-identical to their
   values before this feature.
@@ -319,7 +336,7 @@ and that a term a beginner would not know is explained rather than named.
 
 ## Assumptions
 
-- **Scope is the twenty screens of the existing bench** — he chose this over a
+- **Scope is the twenty-one screens of the existing bench** — he chose this over a
   partial pass, so no screen is left with the old style beside a new one. The
   bench is `pantallasDeLaApp()`, which feature 005 built for exactly this kind of
   measurement.

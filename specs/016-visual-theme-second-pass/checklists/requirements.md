@@ -54,3 +54,21 @@ him.
 forbids rewording any copy except the explanation text, because he said the app
 is not offered to anyone outside yet and a visual pass is not a licence to
 rewrite what things say.
+
+## Corrected after Phase 0 measured the bench
+
+**The bench holds twenty-one screens, not twenty.** The first draft of this spec
+said twenty, from counting labels by eye. Mounting them counted twenty-one, and
+every figure in `research.md` is from the mounting.
+
+**And the measurement found a defect, which became FR-013a and FR-013b.** The
+theme's text scale leaves one style slot unset, so the framework's 11 px default
+passes straight through a floor of 13 px that `tipografia.dart` declares and
+explains: *«algunos de quienes leen esto tienen nueve años»*. Two screens render
+at 11 px today.
+
+That defect belongs to feature 005, and it is fixed here on purpose. The floor is
+a type rule, this is the type pass, and restyling everything around a known 11 px
+on a screen a nine-year-old reads would be indefensible. It is also the **seventh
+time** this project has produced the same shape: a rule stated in one place and a
+path that never heard of it — here the framework's own default scale.
