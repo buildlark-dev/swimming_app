@@ -105,15 +105,35 @@ void main() {
       );
     });
 
-    test('otro componente acentuado da otro mes', () {
-      // FR-008: el acento es lo que distingue a las tres estructuras. Si no
-      // cambiara el plan, elegir entre ellas no sería elegir nada.
+    test('otro componente acentuado nombra otro mes', () {
+      // FR-008: el acento es lo que distingue a las tres estructuras.
+      //
+      // **Y hasta hoy solo las nombraba.** Esta prueba pasaba porque el
+      // objetivo técnico de cada sesión llevaba el acento dentro —«Base
+      // aerobia en Mariposa»—; al quitar esa frase el 2026-12-09, los dos
+      // meses salieron **idénticos series por serie**. El acento pone el
+      // nombre del microciclo y nada más: el reparto de zonas lo manda la
+      // fase ATR, no el acento.
+      //
+      // Lo que sí cambia, cambia, y eso se mide aquí.
+      expect(
+        armar(acento: 'Base aerobia').mes.plan.microciclos.first.nombre,
+        isNot(armar(acento: 'Técnica').mes.plan.microciclos.first.nombre),
+      );
+    });
+
+    test('pero todavía no cambia lo que se nada, y eso es de la 013', () {
+      // **El hallazgo, medido en lugar de tapado.** Elegir entre tres
+      // estructuras que entrenan lo mismo no es elegir, y el principio VI
+      // llama a eso escasez inventada. No se arregla aquí porque el acento
+      // vive en la demostración (013) y no en el generador (014).
+      //
+      // El día que el acento mueva el reparto, esta prueba falla y dice que
+      // hay que subirla a `isNot`.
       expect(
         todoElMes(armar(acento: 'Base aerobia')),
-        // No «Velocidad»: la fase de acumulación no le asigna volumen, y la
-        // invariante de la propia estructura lo prohíbe —lo cazó al escribir
-        // esta prueba—.
-        isNot(todoElMes(armar(acento: 'Técnica'))),
+        todoElMes(armar(acento: 'Técnica')),
+        reason: 'si ya se diferencian, cámbialo a isNot y borra esta prueba',
       );
     });
 

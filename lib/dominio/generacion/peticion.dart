@@ -23,6 +23,9 @@ class PeticionGeneracion {
     this.diagnosticoTecnico = const <String>[],
     this.lesiones = const <String>[],
     this.nadadoresIds = const <String>[],
+    this.semanaDelMesociclo,
+    this.semanasDelMesociclo,
+    this.ritmoCriticoPor100,
   });
 
   final Categoria categoria;
@@ -59,6 +62,37 @@ class PeticionGeneracion {
 
   final List<String> nadadoresIds;
 
+  /// Qué semana de su mesociclo es este microciclo, contando desde 1.
+  ///
+  /// **Nulo es un microciclo suelto**, no la primera semana: el que compone el
+  /// editor, o uno escrito a mano, no pertenece a ningún mesociclo y no tiene
+  /// posición que declarar. Con nulo, el objetivo de la semana es el reparto
+  /// de la fase a secas, que es lo que el motor hacía antes de la feature 014.
+  ///
+  /// De aquí sale la progresión: cuánto volumen lleva esta semana y hasta qué
+  /// banda llega, según la regla de su fase.
+  final int? semanaDelMesociclo;
+
+  /// De cuántas semanas es el mesociclo. **Cuatro no es una constante**: la
+  /// duración de una fase sale de la fecha de competencia y de cuándo se pide
+  /// el macrociclo. Un mes de prueba es el caso de cuatro, no la regla.
+  final int? semanasDelMesociclo;
+
+  /// El ritmo por 100 que da su velocidad crítica, en segundos.
+  ///
+  /// **Nulo cuando no se ha medido**, y entonces los tiempos de salida se
+  /// estiman con descansos en lugar de calcularse. Una desconocida con mes de
+  /// prueba no tiene marcas de nada, así que siempre llega nulo: ese es su
+  /// caso, no un respaldo.
+  ///
+  /// Llega como valor y no como nadadora porque el motor es puro: quien lo
+  /// llama lo saca de `Nadador.marcas` con `ritmoPor100De`.
+  final double? ritmoCriticoPor100;
+
+  /// Si este microciclo sabe dónde cae dentro de su mesociclo.
+  bool get sabeDondeCae =>
+      semanaDelMesociclo != null && semanasDelMesociclo != null;
+
   /// Días que quedan tras descontar los festivos declarados.
   List<DateTime> get diasEfectivos {
     bool estaFuera(DateTime dia) => fechasSinServicio.any(
@@ -83,6 +117,10 @@ class PeticionGeneracion {
     longitudPiscina,
     duracionSesionMinutos,
     diagnosticoTecnico.join('|'),
+    // La posición entra en la huella: la semana 1 y la semana 3 del mismo
+    // mesociclo son peticiones distintas y componen semanas distintas.
+    semanaDelMesociclo ?? 'suelto',
+    semanasDelMesociclo ?? 'suelto',
   ].join('::');
 
   PeticionGeneracion copiarCon({
@@ -98,6 +136,9 @@ class PeticionGeneracion {
     List<String>? diagnosticoTecnico,
     List<String>? lesiones,
     List<String>? nadadoresIds,
+    int? semanaDelMesociclo,
+    int? semanasDelMesociclo,
+    double? ritmoCriticoPor100,
   }) {
     return PeticionGeneracion(
       categoria: categoria ?? this.categoria,
@@ -113,6 +154,9 @@ class PeticionGeneracion {
       diagnosticoTecnico: diagnosticoTecnico ?? this.diagnosticoTecnico,
       lesiones: lesiones ?? this.lesiones,
       nadadoresIds: nadadoresIds ?? this.nadadoresIds,
+      semanaDelMesociclo: semanaDelMesociclo ?? this.semanaDelMesociclo,
+      semanasDelMesociclo: semanasDelMesociclo ?? this.semanasDelMesociclo,
+      ritmoCriticoPor100: ritmoCriticoPor100 ?? this.ritmoCriticoPor100,
     );
   }
 
@@ -129,5 +173,8 @@ class PeticionGeneracion {
     diagnosticoTecnico: diagnosticoTecnico,
     lesiones: lesiones,
     nadadoresIds: nadadoresIds,
+    semanaDelMesociclo: semanaDelMesociclo,
+    semanasDelMesociclo: semanasDelMesociclo,
+    ritmoCriticoPor100: ritmoCriticoPor100,
   );
 }

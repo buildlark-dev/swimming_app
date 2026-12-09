@@ -124,6 +124,8 @@ class Plan {
     this.peticionId,
     this.macrocicloId,
     this.ordenEnElMacrociclo,
+    this.semanaDelMesociclo,
+    this.semanasDelMesociclo,
   });
 
   final String? id;
@@ -204,6 +206,22 @@ class Plan {
   /// lista es la que manda al leer el macrociclo, y este campo es lo que
   /// permite situar un mesociclo que se leyó solo.
   final int? ordenEnElMacrociclo;
+
+  /// Qué semana de su mesociclo es este microciclo, y de cuántas.
+  ///
+  /// **Nulos en un plan suelto** —el del editor, o uno escrito a mano— que no
+  /// pertenece a ningún mesociclo. Los lleva un microciclo generado desde la
+  /// feature 014, y lo que cambian es **contra qué lo mide la auditoría**: una
+  /// primera semana correcta de Acumulación es A1-A2 pura, así que su Z3 es 0%
+  /// contra un envolvente que pide 6-10%. Sin esto, `CriterioIntensidadesFase`
+  /// suspendería semanas correctas, y un criterio que suspende trabajo bueno
+  /// lo afloja el siguiente que se lo encuentra.
+  final int? semanaDelMesociclo;
+  final int? semanasDelMesociclo;
+
+  /// Si este plan sabe dónde cae dentro de un mesociclo.
+  bool get sabeDondeCae =>
+      semanaDelMesociclo != null && semanasDelMesociclo != null;
 
   int get metros => sesiones.fold(0, (total, sesion) => total + sesion.metros);
 
@@ -294,6 +312,8 @@ class Plan {
     String? peticionId,
     String? macrocicloId,
     int? ordenEnElMacrociclo,
+    int? semanaDelMesociclo,
+    int? semanasDelMesociclo,
   }) {
     return Plan(
       id: id ?? this.id,
@@ -316,6 +336,8 @@ class Plan {
       peticionId: peticionId ?? this.peticionId,
       macrocicloId: macrocicloId ?? this.macrocicloId,
       ordenEnElMacrociclo: ordenEnElMacrociclo ?? this.ordenEnElMacrociclo,
+      semanaDelMesociclo: semanaDelMesociclo ?? this.semanaDelMesociclo,
+      semanasDelMesociclo: semanasDelMesociclo ?? this.semanasDelMesociclo,
     );
   }
 }

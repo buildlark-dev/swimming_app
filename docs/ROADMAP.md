@@ -24,10 +24,11 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **011** Repairs to the swimmer's journey | The send that retries by itself, and the four defects the walks recorded | Merged |
 | **012** The coach → swimmer relation | Each coach reads only his own swimmers, which is the door into the community area | Merged |
 | **013** The demo month | A stranger gets one month of planning free: three structures offered for her category, she picks one, and it turns read-only when the month ends | Merged |
-| **014** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Next |
-| **015** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
-| **016** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
-| **017** The in-person session | A single paid booking, quoted by travel rather than listed | Planned |
+| **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | In review |
+| **015** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
+| **016** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
+| **017** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
+| **018** The in-person session | A single paid booking, quoted by travel rather than listed | Planned |
 
 ## What each of the later ones is waiting on
 
@@ -69,7 +70,7 @@ video, the rule refuses a create that carries the key, and the interface never
 mentions it — a test over every file in `lib/ui` keeps it that way. The reason is
 the comment feature 004 left beside the consent scopes: discovering later that
 video needs a scope of its own would mean asking every family again. That later
-feature is 014: it removes two refusals and nothing else has to change.
+feature is 015: it removes two refusals and nothing else has to change.
 
 **010 delivered the coach's side of the reading.** `Análisis` had carried a
 `TodaviaNo(feature: '010')` since feature 007 — a bounded promise with the number
@@ -145,7 +146,7 @@ tested, and **nothing in `lib/` listens to it**; and the probe behind it could
 not have fired anyway. Wiring it is a change with a decision inside it, so it
 was recorded rather than bolted on, and **it is now feature 011**. The checks
 themselves — T071 here, T088 and T089 of feature 004 — stay open until after
-feature 014, by the coach's decision: they are walked together, on a real device,
+feature 015, by the coach's decision: they are walked together, on a real device,
 once there is more to walk in one trip.
 
 ## What 011 onward carry
@@ -202,7 +203,7 @@ documentation three lines above it in the production file. Another asserted that
 principle V is stronger for it.
 
 **It removes the causes; it closes no scenario.** C1 and C2 of feature 003 and C7 and C8
-of feature 004 — T071, T088 and T089 — are walked together after feature 014, by the
+of feature 004 — T071, T088 and T089 — are walked together after feature 015, by the
 coach's decision. What a phone adds to C2 is the part no test reaches: a real radio, a
 real airplane mode, and a real walk out of a building.
 
@@ -307,7 +308,46 @@ Two of those three are decided in code and asserted in tests but **not yet
 walked on a device** — joining a coach mid-month is V9 of the quickstart, still
 pending with V6.
 
-### 014 — Video
+### 014 — The session generator
+
+**What the walk of 2026-12-07 found.** A stranger opened her trial month and read a
+session the app itself described as «Técnica y drills a muy baja intensidad;
+recuperación» with `25 Nado Libre (Máx)` inside it. Two causes, both located:
+the phase's intensity split is applied to **each session** instead of to the
+block, so every session of the week comes out alike and a technique session
+carries sprints; and a session is described by its dominant zone rather than by
+what it holds, so the label contradicts the content.
+
+**Why it goes before video and payment.** Both of those sell what this one
+produces. Video is feedback on a session; payment sells planning. Shipping
+either on top of an engine whose output contradicts itself would be selling the
+defect.
+
+**What he stated, on 2026-12-07.** How the weeks of a mesocycle progress, read
+out of his own `Macrociclo - Precompetitivo Agosto.xlsx` where it had been
+applied for fourteen weeks without being written down as a rule: Accumulation
+rises with a pull-back every fourth week and its ceiling rises with it,
+Transformation holds, Realisation tapers. A generated Accumulation month now
+reproduces his August weeks, down to holding no AT and no Máx at all.
+
+**What it is still waiting on, and neither part is code.** Two inputs, both
+his, both recorded rather than guessed:
+
+- **The rests.** A send-off is computed from critical velocity, which the
+  engine does not have and must not suppose. A rest needs no pace, and section
+  151 of the methodology explicitly allows declaring the format of rests as a
+  `[SUPUESTO]` — it just does not give the numbers. One line per zone.
+- **How a set is built.** The walk found the engine turning metres into
+  repetitions by arithmetic: `650 O. KICK`, `11×50`, `575`. His are `8×50 TEC E`
+  and `6×100 / 1'40"`, opened by a `300 Nado Libre`. That is the rest of
+  finding 7 and the natural next slice.
+
+**What it does not touch.** Nothing already composed. A demo month is born
+published and never rewritten, and feature 013 promised the swimmer that her
+month does not change by itself. The correction reaches what is composed from
+the moment it lands.
+
+### 015 — Video
 
 **What 012 hands it.** "Who may watch a swimmer's video" was a question with no
 place to get an answer; now it has one. A video belongs to a swimmer, a swimmer
@@ -339,13 +379,13 @@ already consented; it does not go back to the families.
 **It now also carries a price.** Basic includes one feedback video a month and
 Premium three, so what this feature builds is not a file upload — it is the
 unit the subscription sells. The count that does not roll over at the end of a
-month is a rule about a month, and it belongs with 015.
+month is a rule about a month, and it belongs with 016.
 
 What it still has to decide, and has not: where the files live, who pays for
 them, how long a minor's video is kept and what deleting it means — which is
 principle V's territory and the reason this is a feature and not a flag.
 
-### 015 — Subscription and payment
+### 016 — Subscription and payment
 
 **What it is not: a gateway integration.** A gateway tokenises a card and
 charges it, and that is the last and smallest part of this. Everything
@@ -372,7 +412,7 @@ paid for, whether a tier change takes effect at once or at renewal, and what
 happens to an unused video at the end of a month in which the swimmer was
 charged.
 
-### 016 — The virtual meeting
+### 017 — The virtual meeting
 
 Premium's live half, and the only thing on either tier that consumes a fixed
 hour of the coach's week. One a month, so this is a calendar with a single slot
@@ -388,7 +428,7 @@ here is not operations per day, it is one person's week. A tier that can be
 sold without bound and delivered only in person has to be capped, and the cap
 belongs in the same single source of truth as the prices.
 
-### 017 — The in-person session
+### 018 — The in-person session
 
 A single paid booking, not a subscription, priced from $80.000 COP upward by
 travel.

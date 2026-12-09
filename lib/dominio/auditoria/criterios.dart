@@ -286,12 +286,42 @@ class CriterioIntensidadesFase extends Criterio {
     final reales = agregacion.porcentajePorTid;
     final fuera = <String>[];
 
+    // **Una semana de un mesociclo se mide contra su propia semana.**
+    //
+    // Un plan generado *es* un microciclo, y desde la feature 014 las semanas
+    // de un mesociclo ya no son iguales: la primera de una Acumulación es
+    // A1-A2 pura —así son las del entrenador— de modo que su Z3 vale 0%
+    // contra un envolvente que pide 6-10%. Medirla así suspendería trabajo
+    // correcto, y un criterio que suspende trabajo correcto lo afloja el
+    // siguiente que se lo encuentra: así es como un control se convierte en
+    // un sello.
+    //
+    // Lo que cambia es **contra qué compara, no cuánto exige**. Para una
+    // semana el envolvente es un techo: pasarse es un fallo, quedarse corta
+    // es la rampa. Que el mesociclo entero sí cumpla el envolvente lo
+    // demuestra una prueba pura sobre todos los objetivos que el motor puede
+    // producir, que cubre más que auditar plan a plan.
+    //
+    // Un plan que no declara dónde cae —el del editor, o uno escrito a mano—
+    // se sigue midiendo contra el envolvente entero, exactamente como antes.
+    final esUnaSemanaDeUnMesociclo = plan.sabeDondeCae;
+
     for (final tid in ZonaTid.values) {
       final real = reales[tid] ?? 0;
       final rango = modelo.rangoDe(tid);
       if (rango.contiene(real)) continue;
 
       final desviacion = rango.desviacion(real);
+
+      // Para una semana: pasarse por arriba en lo duro es un fallo; quedarse
+      // corta es la rampa, y el Z1 que sobra es su consecuencia mecánica.
+      // Una semana con más trabajo suave del que el envolvente del mesociclo
+      // reparte no es un error de metodología — es lo que hace una primera
+      // semana de Acumulación. Una con más trabajo duro sí lo es, siempre.
+      if (esUnaSemanaDeUnMesociclo && (desviacion < 0 || tid == ZonaTid.z1)) {
+        continue;
+      }
+
       fuera.add(
         '${tid.abreviatura} ${real.toStringAsFixed(1)}% frente a $rango '
         '(${desviacion >= 0 ? '+' : ''}${desviacion.toStringAsFixed(1)} puntos)',

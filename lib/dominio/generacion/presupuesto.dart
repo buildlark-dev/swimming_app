@@ -4,9 +4,11 @@
 /// comprobar al final y volver a intentarlo.
 library;
 
+import 'package:natacion_app/dominio/generacion/objetivo_del_microciclo.dart';
+import 'package:natacion_app/dominio/generacion/papeles_de_la_semana.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/reparto.dart';
-import 'package:natacion_app/dominio/metodologia/categorias.dart';
+import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
@@ -21,6 +23,7 @@ class Presupuesto {
     required this.metrosPorEstilo,
     required this.metrosPorSesion,
     required this.porcentajesPorZona,
+    required this.papeles,
   });
 
   final int volumenTotal;
@@ -36,9 +39,17 @@ class Presupuesto {
   final Map<Estilo, int> metrosPorEstilo;
   final List<int> metrosPorSesion;
 
-  /// Porcentajes prescritos por zona, guardados para repartir cada sesión con
-  /// la misma distribución.
+  /// Porcentajes por zona que **la semana** persigue.
+  ///
+  /// Decían «guardados para repartir cada sesión con la misma distribución», y
+  /// ahí estaba el hallazgo 6 escrito como una intención: repartirlo dentro de
+  /// cada sesión hacía las tres sesiones idénticas y metía Máx en una sesión
+  /// de técnica. El reparto es de la semana; quién lleva qué dentro de ella lo
+  /// decide `papelesDeLaSemana`.
   final Map<Zona, int> porcentajesPorZona;
+
+  /// El papel de cada sesión de la semana, en orden de calendario.
+  final List<PapelDeSesion> papeles;
 
   double get porcentajeTecnico =>
       volumenTotal == 0 ? 0 : (metrosTecnicos * 100) / volumenTotal;
@@ -50,73 +61,97 @@ class Presupuesto {
       ? 0
       : ((metrosPorEstilo[estilo] ?? 0) * 100) / volumenTotal;
 
-  /// Porcentajes prescritos por zona, guardados para poder repartir cada
-  /// sesión con la misma distribución.
-  /// Metros por zona de una sesión concreta.
+  /// Metros por zona de una sesión concreta, **según su papel en la semana**.
   ///
-  /// Se derivan del **volumen de esa sesión**, no del total repartido entre
-  /// sesiones. Calcular ambas cosas por separado las hacía discrepar y el plan
-  /// perdía metros: el compositor pedía llenar bloques por un volumen y solo
-  /// tenía zonas por otro.
+  /// Aquí vivía el hallazgo 6. Esto repartía el objetivo de la fase dentro de
+  /// cada sesión con el mismo porcentaje, y su propio comentario lo decía:
+  /// «para poder repartir cada sesión con la misma distribución». De ahí
+  /// salían las dos cosas que el entrenador encontró en la PWA: las sesiones
+  /// de la semana todas iguales, y una sesión descrita como «técnica a muy
+  /// baja intensidad» con series a Máx dentro.
   ///
-  /// Así el volumen de cada sesión sale exacto —que es una restricción dura,
-  /// nivel 3— y la distribución de zonas queda dentro de la tolerancia, que es
-  /// lo que el nivel 5 admite.
-  Map<Zona, int> zonasDeSesion(int indiceSesion) {
-    final metrosSesion = metrosPorSesion[indiceSesion];
-    final unidadesSesion = aUnidades(metrosSesion, unidad);
+  /// Ahora cada sesión tiene un papel y el reparto es de la semana. El volumen
+  /// de cada sesión sigue saliendo exacto —restricción dura, nivel 3— y la
+  /// distribución queda dentro de la tolerancia del nivel 5.
+  Map<Zona, int> zonasDeSesion(int indiceSesion) =>
+      papeles[indiceSesion].metrosPorZona;
+}
 
-    final repartido = repartirZonas(
-      unidades: unidadesSesion,
-      porcentajes: porcentajesPorZona,
-    );
+/// Lo que sale de presupuestar: el presupuesto, o por qué no se pudo.
+sealed class ResultadoDelPresupuesto {
+  const ResultadoDelPresupuesto();
+}
 
-    return <Zona, int>{
-      for (final zona in ordenDeZonas)
-        zona: aMetros(repartido[zona] ?? 0, unidad),
-    };
-  }
+class PresupuestoListo extends ResultadoDelPresupuesto {
+  const PresupuestoListo(this.presupuesto);
+
+  final Presupuesto presupuesto;
+}
+
+class NoSePudoPresupuestar extends ResultadoDelPresupuesto {
+  const NoSePudoPresupuestar(this.impedimentos);
+
+  final List<Impedimento> impedimentos;
 }
 
 /// Calcula el presupuesto completo de un microciclo.
 ///
 /// El orden es el de la decisión D1: volumen, zonas, técnica, estilos y
 /// finalmente el reparto entre sesiones.
-Presupuesto calcularPresupuesto(PeticionGeneracion peticion) {
+///
+/// **Puede negarse desde la feature 014**: el objetivo de una semana depende
+/// de dónde cae en su mesociclo, y un escalón que saca el volumen del rango de
+/// la categoría es un impedimento y no un recorte.
+ResultadoDelPresupuesto calcularPresupuesto(PeticionGeneracion peticion) {
   final categoria = peticion.categoria;
   final unidad = peticion.longitudPiscina;
   final sesiones = categoria.sesionesPorSemana;
+  final fase = peticion.faseAtr;
 
-  // 1. Volumen por sesión: punto medio del rango, cuantizado a la piscina.
-  final rango = categoria.volumenPorSesion;
-  final medio = ((rango.minimo + rango.maximo) / 2).round();
-  final volumenPorSesion = _dentroDelRango(
-    cuantizar(medio, unidad),
-    rango,
-    unidad,
+  // 1. El objetivo de **esta semana**: cuánto volumen y hasta qué banda,
+  //    según dónde cae en su mesociclo. Sin posición declarada es el reparto
+  //    de la fase y el punto medio del rango, que es lo de siempre.
+  final resultado = objetivoDelMicrociclo(
+    categoria: categoria,
+    fase: fase,
+    longitudPiscina: unidad,
+    semana: peticion.semanaDelMesociclo,
+    deCuantas: peticion.semanasDelMesociclo,
   );
+
+  if (resultado is NoSePudoFijarElObjetivo) {
+    return NoSePudoPresupuestar([resultado.impedimento]);
+  }
+
+  final objetivo = (resultado as ObjetivoListo).objetivo;
+  final volumenPorSesion = objetivo.volumenPorSesion;
 
   final volumenTotal = volumenPorSesion * sesiones;
   final unidadesTotales = aUnidades(volumenTotal, unidad);
 
-  // 2. Reparto por zonas según la fase. Sin fase ATR, todo el volumen es A1:
-  //    las categorías que no usan ATR trabajan en aeróbico técnico.
-  final fase = peticion.faseAtr;
+  // 2. Reparto por zonas de la semana, del objetivo.
   final metrosPorZona = <Zona, int>{};
-
-  if (fase == null) {
-    for (final zona in ordenDeZonas) {
-      metrosPorZona[zona] = zona == Zona.a1 ? volumenTotal : 0;
-    }
-  } else {
-    final unidadesPorZona = repartirZonas(
-      unidades: unidadesTotales,
-      porcentajes: fase.distribucion,
-    );
-    for (final entrada in unidadesPorZona.entries) {
-      metrosPorZona[entrada.key] = aMetros(entrada.value, unidad);
-    }
+  final unidadesPorZona = repartirZonas(
+    unidades: unidadesTotales,
+    porcentajes: objetivo.porcentajesPorZona,
+  );
+  for (final entrada in unidadesPorZona.entries) {
+    metrosPorZona[entrada.key] = aMetros(entrada.value, unidad);
   }
+
+  // 2b. **Y el papel de cada sesión dentro de la semana** (feature 014). Es
+  //     lo que hace que no salgan todas iguales.
+  final repartoDePapeles = papelesDeLaSemana(
+    objetivo: objetivo,
+    sesiones: sesiones,
+    longitudPiscina: unidad,
+  );
+
+  if (repartoDePapeles is NoSePudoRepartir) {
+    return NoSePudoPresupuestar([repartoDePapeles.impedimento]);
+  }
+
+  final papeles = (repartoDePapeles as PapelesRepartidos).papeles;
 
   // 3. Presupuesto técnico. Sin fase ATR se usa el de Acumulación, que es el
   //    de mayor carga técnica: son categorías de perfeccionamiento.
@@ -133,44 +168,25 @@ Presupuesto calcularPresupuesto(PeticionGeneracion peticion) {
     unidad,
   );
 
-  // 5. Reparto entre sesiones.
-  final unidadesPorSesion = repartirPorRestoMayor(
-    unidades: unidadesTotales,
-    porcentajes: {
-      for (var i = 0; i < sesiones; i++) 'sesion$i': (100 / sesiones).floor(),
-    },
-    orden: [for (var i = 0; i < sesiones; i++) 'sesion$i'],
-  );
-  final metrosPorSesion = [
-    for (var i = 0; i < sesiones; i++)
-      aMetros(unidadesPorSesion['sesion$i'] ?? 0, unidad),
-  ];
+  // 5. Los metros de cada sesión salen de su papel: cada una lleva el volumen
+  //    por sesión de la semana, que es como él los escribe —«Vol/ses 1900»
+  //    para las tres sesiones del microciclo.
+  final metrosPorSesion = [for (final papel in papeles) papel.metros];
 
-  return Presupuesto(
-    volumenTotal: volumenTotal,
-    volumenPorSesion: volumenPorSesion,
-    unidad: unidad,
-    sesiones: sesiones,
-    metrosPorZona: metrosPorZona,
-    metrosTecnicos: metrosTecnicos,
-    metrosPorEstilo: metrosPorEstilo,
-    metrosPorSesion: metrosPorSesion,
-    porcentajesPorZona:
-        fase?.distribucion ??
-        <Zona, int>{
-          for (final zona in ordenDeZonas) zona: zona == Zona.a1 ? 100 : 0,
-        },
+  return PresupuestoListo(
+    Presupuesto(
+      volumenTotal: volumenTotal,
+      volumenPorSesion: volumenPorSesion,
+      unidad: unidad,
+      sesiones: sesiones,
+      metrosPorZona: metrosPorZona,
+      metrosTecnicos: metrosTecnicos,
+      metrosPorEstilo: metrosPorEstilo,
+      metrosPorSesion: metrosPorSesion,
+      porcentajesPorZona: objetivo.porcentajesPorZona,
+      papeles: papeles,
+    ),
   );
-}
-
-/// Ajusta el volumen cuantizado para que no se salga del rango de la categoría.
-///
-/// Cuantizar puede empujar el punto medio fuera del rango en categorías
-/// estrechas; el nivel 3 de la escala de precedencia no admite eso.
-int _dentroDelRango(int metros, RangoVolumen rango, int unidad) {
-  if (metros < rango.minimo) return metros + unidad;
-  if (metros > rango.maximo) return metros - unidad;
-  return metros;
 }
 
 Map<Estilo, int> _repartirEstilos(

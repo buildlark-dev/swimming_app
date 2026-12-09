@@ -20,7 +20,14 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/entidades/parte.dart';
+import 'package:natacion_app/dominio/generacion/explicacion_de_parte.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
+import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/dominio/generacion/descansos.dart';
+import 'package:natacion_app/dominio/generacion/esfuerzo_subjetivo.dart';
+import 'package:natacion_app/dominio/generacion/reparto.dart';
+import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/renderizador.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/margen_seguro.dart';
@@ -28,21 +35,39 @@ import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:natacion_app/ui/tema/tipografia.dart';
 
 class SesionEnLectura extends StatelessWidget {
-  const SesionEnLectura({super.key, required this.sesion, this.registro});
+  const SesionEnLectura({
+    super.key,
+    required this.sesion,
+    this.registro,
+    this.fase,
+    this.componenteAcentuado = '',
+  });
 
   final Sesion sesion;
 
   /// Lo que ella contestó de esta sesión, si contestó algo.
   final RegistroDeSesion? registro;
 
+  /// De qué plan viene, para que cada parte pueda explicarse. Son del plan y
+  /// no de la sesión, así que llegan desde quien la abre.
+  final FaseAtr? fase;
+  final String componenteAcentuado;
+
   /// La abre, con su propia vuelta.
   static Future<void> abrir(
     BuildContext context, {
     required Sesion sesion,
     RegistroDeSesion? registro,
+    FaseAtr? fase,
+    String componenteAcentuado = '',
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => SesionEnLectura(sesion: sesion, registro: registro),
+      builder: (_) => SesionEnLectura(
+        sesion: sesion,
+        registro: registro,
+        fase: fase,
+        componenteAcentuado: componenteAcentuado,
+      ),
     ),
   );
 
@@ -121,14 +146,53 @@ class SesionEnLectura extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Espaciado.normal),
+
+            // **La invitación al test, una vez y arriba.**
+            //
+            // Aparece solo cuando ninguna serie de la sesión lleva tiempo de
+            // salida, que es la señal de que no hay velocidad crítica medida.
+            // Dice qué le falta y qué gana, no que algo esté incompleto: el
+            // plan sirve tal como está, con sus descansos.
+            if (_sinTiemposDeSalida()) ...[
+              Card(
+                key: const Key('invitacion-al-test'),
+                color: esquema.surfaceContainerHighest,
+                child: Padding(
+                  padding: const EdgeInsets.all(Espaciado.normal),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Tus tiempos', style: textos.titleSmall),
+                      const SizedBox(height: Espaciado.minimo),
+                      Text(invitacionAlTest, style: textos.bodyMedium),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Espaciado.normal),
+            ],
+
             for (final tipo in TipoParte.values)
-              ParteDeSesion(sesion: sesion, tipo: tipo),
+              ParteDeSesion(
+                sesion: sesion,
+                tipo: tipo,
+                fase: fase,
+                componenteAcentuado: componenteAcentuado,
+              ),
             const SizedBox(height: Espaciado.generoso),
           ],
         ),
       ),
     );
   }
+
+  /// Si ninguna serie de la sesión lleva tiempo de salida.
+  ///
+  /// Es la señal de que no hay velocidad crítica medida, leída de la sesión
+  /// misma y no de un campo aparte que pudiera contradecirla.
+  bool _sinTiemposDeSalida() => sesion.partes
+      .expand((parte) => parte.series)
+      .every((serie) => serie.tiempoSalida == null);
 
   /// Carga interna, en palabras. Solo lee el registro.
   String _loQueContesto() {
@@ -149,10 +213,22 @@ class SesionEnLectura extends StatelessWidget {
 
 /// Una parte de la sesión, con sus series en la notación del entrenador.
 class ParteDeSesion extends StatelessWidget {
-  const ParteDeSesion({super.key, required this.sesion, required this.tipo});
+  const ParteDeSesion({
+    super.key,
+    required this.sesion,
+    required this.tipo,
+    this.fase,
+    this.componenteAcentuado = '',
+  });
 
   final Sesion sesion;
   final TipoParte tipo;
+
+  /// La fase del plan y lo que la semana acentúa. **Son del plan, no de la
+  /// sesión**, así que llegan desde fuera; sin ellos la explicación se compone
+  /// igual, con una frase menos.
+  final FaseAtr? fase;
+  final String componenteAcentuado;
 
   @override
   Widget build(BuildContext context) {
@@ -183,15 +259,167 @@ class ParteDeSesion extends StatelessWidget {
             // **instrucción**: si las columnas bailan de línea a línea, se lee
             // mal, y leer mal una cifra cambia lo que el nadador hace en el
             // agua. Es el sitio de la app donde esto más importa.
-            SelectableText(
-              renderizador.series(parte.series),
-              style: Tipografia.notacion(
-                Theme.of(context).textTheme.bodyLarge ?? const TextStyle(),
+            // **Con la altura mínima del tema**, y no por estética. El texto
+            // es seleccionable, así que responde a la pulsación larga, y una
+            // parte de una sola línea medía 44 contra los 48 que FR-006 pide.
+            // No se veía hasta que el reparto por papeles dejó partes de una
+            // línea: antes todas tenían dos o más.
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: Espaciado.areaPulsableMinima,
               ),
+              child: SelectableText(
+                renderizador.series(parte.series),
+                style: Tipografia.notacion(
+                  Theme.of(context).textTheme.bodyLarge ?? const TextStyle(),
+                ),
+              ),
+            ),
+
+            // **El descanso, cuando no hay salida que escribir.**
+            //
+            // Va debajo del bloque y no dentro de él a propósito: la
+            // notación de arriba es la del entrenador y el descanso sugerido
+            // no es suya, así que meterlo entre sus líneas la cambiaría. Solo
+            // aparecen las zonas que esta parte tiene.
+            _ElDescansoSugerido(parte: parte),
+
+            // **Qué es esta parte, para quien nunca ha tenido entrenador**
+            // (hallazgo 5). La notación de arriba es una instrucción perfecta
+            // para quien sabe leerla y ruido para quien no.
+            //
+            // Plegada: quien ya la entiende no tiene que esquivarla cada vez.
+            _LaExplicacion(
+              parte: parte,
+              fase: fase,
+              componenteAcentuado: componenteAcentuado,
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+/// Lo que la parte es, plegado detrás de «¿Qué es esta parte?».
+class _LaExplicacion extends StatelessWidget {
+  const _LaExplicacion({
+    required this.parte,
+    required this.fase,
+    required this.componenteAcentuado,
+  });
+
+  final Parte parte;
+  final FaseAtr? fase;
+  final String componenteAcentuado;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final esquema = Theme.of(context).colorScheme;
+
+    final explicacion = explicarLaParte(
+      parte: parte,
+      fase: fase,
+      componenteAcentuado: componenteAcentuado,
+    );
+
+    return ExpansionTile(
+      key: Key('explicar-${parte.tipo.name}'),
+      // **Sin líneas, y sin un color literal para quitarlas.** El cerrojo del
+      // tema no deja escribir colores fuera de `paleta.dart`, y un borde vacío
+      // hace lo mismo sin pedir ninguno: la tarjeta ya pone el suyo, y dos
+      // bordes seguidos es lo que el hallazgo 3 vino a quitar.
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: EdgeInsets.zero,
+      // El icono es pequeño; el área que responde, no (FR-006).
+      minTileHeight: Espaciado.areaPulsableMinima,
+      childrenPadding: const EdgeInsets.only(bottom: Espaciado.corto),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      title: Text('¿Qué es esta parte?', style: textos.labelLarge),
+      children: [
+        if (!explicacion.seExplica)
+          Text(
+            key: Key('sin-explicacion-${parte.tipo.name}'),
+            explicacion.noSePudoExplicar!,
+            style: textos.bodyMedium,
+          )
+        else ...[
+          Text(explicacion.paraQueEs, style: textos.bodyMedium),
+          if (explicacion.porQueEstaEsaSerie.isNotEmpty) ...[
+            const SizedBox(height: Espaciado.corto),
+            for (final linea in explicacion.porQueEstaEsaSerie)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Espaciado.minimo),
+                child: Text('· $linea', style: textos.bodySmall),
+              ),
+          ],
+          if (explicacion.comoSeSiente case final siente?) ...[
+            const SizedBox(height: Espaciado.corto),
+            Text(
+              siente,
+              style: textos.bodySmall?.copyWith(
+                color: esquema.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// El descanso entre repeticiones, por zona, cuando la serie no lleva salida.
+///
+/// **Es lo de mientras, no el destino.** Sin velocidad crítica medida no hay
+/// tiempo de salida que escribir, porque escribirlo exigiría suponer a qué
+/// velocidad nada; el descanso sí depende solo de la intensidad. La
+/// invitación al test va una vez por sesión, arriba, no en cada parte.
+class _ElDescansoSugerido extends StatelessWidget {
+  const _ElDescansoSugerido({required this.parte});
+
+  final Parte parte;
+
+  @override
+  Widget build(BuildContext context) {
+    // Una zona, una entrada, en el orden de la metodología y no en el de
+    // aparición: `A1 · A2 · AT` se lee; `AT · A1 · A2` no.
+    final porZona = <Zona, Duration>{};
+    for (final serie in parte.series) {
+      final descanso = descansoSugeridoDe(serie);
+      if (descanso != null) porZona[serie.zona!] = descanso;
+    }
+    if (porZona.isEmpty) return const SizedBox.shrink();
+
+    // **El descanso y el esfuerzo, juntos y en la misma línea.** Son las dos
+    // cosas que el entrenador dejó en pie el 2026-12-09 cuando cerró los
+    // ritmos por categoría: cuánto se para y a qué esfuerzo se hace. Una sin
+    // la otra no dice lo bastante — treinta segundos de pausa no significan
+    // nada si no se sabe de qué se descansa.
+    final enOrden = ordenDeZonas.where(porZona.containsKey);
+    final lineas = enOrden.map((zona) {
+      final esfuerzo = esfuerzoDe(zona);
+      return '${zona.abreviatura}: ${esfuerzo.comoSeLee}, '
+          'descansa ${_segundos(porZona[zona]!)}';
+    });
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final linea in lineas)
+            Text(linea, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+
+  /// `20"`, `1'30"`: como él los escribe.
+  static String _segundos(Duration d) {
+    if (d.inSeconds < 60) return '${d.inSeconds}"';
+    final resto = d.inSeconds % 60;
+    return resto == 0 ? "${d.inMinutes}'" : '${d.inMinutes}\'$resto"';
   }
 }

@@ -27,13 +27,17 @@
 /// —«qué días tiene piscina lo sabe usted»—. No preguntárselo a ella no la
 /// protegía de nada: le fechaba el mes en días consecutivos (hallazgo 10).
 ///
-/// **Los cuatro microciclos se distinguen por sus fechas y por nada más**, y eso
-/// también es deliberado. El motor compone un microciclo a partir de la
-/// estructura, y en la estructura no hay nada que varíe de una semana a otra:
-/// inventar aquí una progresión semanal sería escribir metodología que el motor
-/// no tiene, justo lo que el principio IV prohíbe. Si la metodología llega a
-/// decir cómo progresan cuatro microciclos de un mesociclo, eso entra en el
-/// motor y este mes lo hereda sin tocar nada de aquí.
+/// **Los cuatro microciclos progresan, y el mes no tiene regla propia.** Hasta
+/// la feature 014 se distinguían por sus fechas y por nada más, y este archivo
+/// explicaba por qué: inventar aquí una progresión semanal sería escribir
+/// metodología que el motor no tenía, justo lo que el principio IV prohíbe, y
+/// el día que la metodología dijera cómo progresan cuatro microciclos de un
+/// mesociclo, eso entraría en el motor y el mes lo heredaría sin tocar nada de
+/// aquí.
+///
+/// Eso es lo que pasó. El entrenador dictó la regla el 2026-12-07 desde su
+/// propio macrociclo, vive en `progresion_del_mesociclo.dart`, y lo único que
+/// cambia aquí es que cada semana dice cuál es: el mes la hereda.
 library;
 
 import 'package:natacion_app/dominio/auditoria/auditoria.dart';
@@ -202,6 +206,12 @@ ResultadoDelMes armarElMes({
       ),
       // El único dato de ella que entra: su piscina.
       longitudPiscina: longitudPiscina,
+      // **Qué semana del mes es esta** (feature 014). De aquí sale la
+      // progresión: el volumen sube tres semanas y recorta en la cuarta, y el
+      // techo de intensidad sube con ellas. El mes no tiene regla propia: la
+      // hereda, que es lo que el comentario de arriba dejó previsto.
+      semanaDelMesociclo: semana + 1,
+      semanasDelMesociclo: microciclosDeUnMes,
       // **Y nada más de ella.** Sin diagnóstico no se inventan errores
       // (sección 7 de la metodología), y sin lesiones no se simula criterio
       // clínico. Que no haya dónde ponerlos es lo que hace cierto el aviso de

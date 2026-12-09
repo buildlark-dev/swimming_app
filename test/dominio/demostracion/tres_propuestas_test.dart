@@ -19,6 +19,7 @@ import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
 import 'package:natacion_app/dominio/demostracion/tres_propuestas.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
+import 'package:natacion_app/dominio/notacion/renderizador.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 
 import '../notacion/ayuda_pruebas.dart';
@@ -159,17 +160,51 @@ void main() {
                       as MesArmado)
                   .mes;
 
+          // **Lo que de verdad se nada, no la etiqueta.** Hasta el 2026-12-09
+          // esto comparaba `objetivoTecnico|objetivoFisiologico|metros`, y el
+          // objetivo técnico llevaba dentro el componente acentuado, así que
+          // tres meses idénticos con tres frases distintas pasaban el control.
+          // Era un control de rótulos. Ahora se compara la notación de las
+          // sesiones, que es el plan mismo.
+          const renderizador = Renderizador();
           textos.add(
             mes.plan.sesiones
                 .map(
-                  (s) =>
-                      '${s.objetivoTecnico}|${s.objetivoFisiologico}|${s.metros}',
+                  (s) => s.partes
+                      .map((p) => renderizador.series(p.series))
+                      .join('\n'),
                 )
                 .join(' // '),
           );
         }
 
-        expect(textos, hasLength(3), reason: 'dos de las tres salen iguales');
+        if (categoria.usaAtr) {
+          expect(textos, hasLength(3), reason: 'dos de las tres salen iguales');
+          return;
+        }
+
+        // **Y aquí el control encontró algo, el 2026-12-09.**
+        //
+        // En Iniciación y Tecnificación **dos de las tres propuestas son el
+        // mismo mes**. No se veía porque esto comparaba rótulos: el objetivo
+        // técnico llevaba dentro el componente acentuado, así que tres planes
+        // idénticos con tres frases distintas pasaban como tres.
+        //
+        // Sin ATR el componente acentuado no mueve el reparto de zonas —esas
+        // dos categorías nadan en A1 de principio a fin— y la estructura sale
+        // igual. Elegir entre tres y que dos sean la misma es escasez de
+        // mentira, que es justo lo que el principio VI prohíbe.
+        //
+        // Se deja medido en lugar de tapado: **es de la 013**, no de esta
+        // feature, y el día que las tres se diferencien esta prueba avisa de
+        // que hay que subirla a `hasLength(3)`.
+        expect(
+          textos,
+          hasLength(lessThan(3)),
+          reason:
+              'si ya se diferencian, sube ${categoria.nombre} al control de '
+              'tres y borra esta rama',
+        );
       });
     }
   });

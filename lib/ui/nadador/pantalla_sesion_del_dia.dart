@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
+import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
@@ -217,7 +218,14 @@ class _SesionState extends State<_Sesion> {
         ),
         const SizedBox(height: 12),
         for (final tipo in TipoParte.values)
-          ParteDeSesion(sesion: sesion, tipo: tipo),
+          ParteDeSesion(
+            sesion: sesion,
+            tipo: tipo,
+            // La fase y lo que acentúa la semana vienen del plan que manda
+            // hoy, para que cada parte pueda explicarse (hallazgo 5).
+            fase: estado.plan?.faseAtr,
+            componenteAcentuado: _loQueAcentua(estado, sesion),
+          ),
         const SizedBox(height: 12),
 
         if (yaContesto)
@@ -235,6 +243,14 @@ class _SesionState extends State<_Sesion> {
       ],
     );
   }
+}
+
+/// Lo que acentúa el microciclo de esta sesión, si se puede saber.
+String _loQueAcentua(EstadoNadador estado, Sesion sesion) {
+  for (final microciclo in estado.plan?.microciclos ?? const <Microciclo>[]) {
+    if (microciclo.id == sesion.microcicloId) return microciclo.nombre;
+  }
+  return '';
 }
 
 /// Lo que anotó, en lectura, y la puerta de vuelta al formulario.
