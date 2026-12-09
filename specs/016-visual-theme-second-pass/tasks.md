@@ -93,12 +93,12 @@ followed.
 
 ### Tests and controls
 
-- [ ] T020 [P] [US1] Write `test/ui/tema/superficies_test.dart`: for all twenty-one screens in both themes, the page is `superficieDePagina`, every card is `superficieDeTarjeta`, the two differ, every card takes its radius and shadow from the theme, and **no card draws a border** (C1, C2)
-- [ ] T021 [P] [US1] Write `test/ui/tema/jerarquia_test.dart`: at most two body type sizes per screen; where a hero figure exists it is the largest text in its card with a smaller muted label above; at a viewport wider than `anchoDeLectura` content is capped and centred and **no screen declares a cap of its own** (C4, C6)
-- [ ] T022 [US1] Extend `superficies_test.dart` with the row pattern: every list of same-kind items uses `FilaConIcono`, and the count of hand-built duplicates is zero (C7)
-- [ ] T023 [US1] **EL CONTROL**: make `superficieDeTarjeta` equal `superficieDePagina` and assert the surface test fails **on every screen, not on some**. A control that fails on three screens out of twenty-one is reading three screens
-- [ ] T024 [US1] **EL CONTROL**: put back the `BorderSide` on `cardTheme` and assert the no-border check fails
-- [ ] T025 [US1] **EL CONTROL**: remove `AnchoDeLectura` from the wrapper and assert sixteen screens stretch again — the sixteen measured in [research.md](research.md) as having no width behaviour
+- [X] T020 [P] [US1] Write `test/ui/tema/superficies_test.dart`: for all twenty-one screens in both themes, the page is `superficieDePagina`, every card is `superficieDeTarjeta`, the two differ, every card takes its radius and shadow from the theme, and **no card draws a border** (C1, C2)
+- [X] T021 [P] [US1] Write `test/ui/tema/jerarquia_test.dart`: at most two body type sizes per screen; where a hero figure exists it is the largest text in its card with a smaller muted label above; at a viewport wider than `anchoDeLectura` content is capped and centred and **no screen declares a cap of its own** (C4, C6)
+- [X] T022 [US1] Extend `superficies_test.dart` with the row pattern: every list of same-kind items uses `FilaConIcono`, and the count of hand-built duplicates is zero (C7)
+- [X] T023 [US1] **EL CONTROL**: make `superficieDeTarjeta` equal `superficieDePagina` and assert the surface test fails **on every screen, not on some**. A control that fails on three screens out of twenty-one is reading three screens
+- [X] T024 [US1] **EL CONTROL**: put back the `BorderSide` on `cardTheme` and assert the no-border check fails
+- [X] T025 [US1] **EL CONTROL**: remove `AnchoDeLectura` from the wrapper and assert sixteen screens stretch again — the sixteen measured in [research.md](research.md) as having no width behaviour
 
 **Checkpoint**: delivered alone, with nothing else from this feature, the app stops reading saturated.
 

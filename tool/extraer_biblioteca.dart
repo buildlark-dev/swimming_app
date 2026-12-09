@@ -101,7 +101,7 @@ void main() {
       'generado': DateTime.now().toIso8601String().split('T').first,
       'advertencia':
           'Generado automáticamente. Requiere revisión manual del entrenador '
-              '(tarea T009) antes de darse por válido.',
+          '(tarea T009) antes de darse por válido.',
       'ejercicios': ejercicios,
     }),
   );
@@ -137,8 +137,9 @@ String _limpiar(String texto) => texto
 /// entrenador teclea; si ese nombre base existe en más de un estilo, usarlo sin
 /// indicar el estilo es ambiguo (sección 7 de la metodología).
 String _nombreBase(String nombre) {
-  final coincidencia =
-      RegExp(r'^(.*?)\s*\((Libre|Espalda|Pecho|Mariposa)\)\s*$').firstMatch(nombre);
+  final coincidencia = RegExp(
+    r'^(.*?)\s*\((Libre|Espalda|Pecho|Mariposa)\)\s*$',
+  ).firstMatch(nombre);
   return coincidencia != null ? coincidencia.group(1)!.trim() : nombre;
 }
 
@@ -174,9 +175,9 @@ void _informar(List<Map<String, dynamic>> ejercicios) {
   for (final ejercicio in ejercicios) {
     if (ejercicio['requiereDesambiguacion'] != true) continue;
     final base = ejercicio['nombreBase'] as String;
-    estilosPorBase.putIfAbsent(base, () => <String>[]).add(
-          ejercicio['estilo'] as String,
-        );
+    estilosPorBase
+        .putIfAbsent(base, () => <String>[])
+        .add(ejercicio['estilo'] as String);
   }
 
   stdout.writeln(
