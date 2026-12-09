@@ -53,7 +53,7 @@ flutter test test/dominio/generacion/
 ```
 
 **Expected**: generated sessions contain transfer repetitions and at most one
-stronger warm-up ending each; no generated session has more than half its
+stronger warm-up ending each; no generated session has more than a fifth of its
 technical metres written as transfers; the zone distribution still matches the
 phase within tolerance, counting each stretch in its own band.
 
@@ -75,12 +75,30 @@ flutter analyze; if ($?) { flutter test }
 ## Measuring the controls
 
 Every behaviour above needs a control that fails when the behaviour is removed,
-as principle III requires. The three that matter most:
+as principle III requires. **Each one below was measured by actually removing
+the behaviour and counting the failures**, not by reasoning that it would fail.
 
-- Remove the stretch list from the parser → his first line must lose its drill
-  and the other two must report 200 m of A3. This is the defect measured on
-  2026-12-09; if the control passes anyway, the test is not reading the parser.
-- Make the aggregation read `serie.zona` again → the zone distribution must
-  over-report the first zone of every composite.
-- Remove invariant S1 → a series whose stretches do not sum must be constructible,
-  and then `metros` lies.
+| Control | Behaviour removed | Failures |
+|---|---|---|
+| T035 | the parser stops reading stretch lists | **31** |
+| T036 | `repartoPorZona` ignores the stretches and reports the series zone | **35** |
+| T037 | invariant S1 stops refusing stretches that do not tile the distance | **4** |
+| T044 | the renderer stops writing the stretches, so the screen shows only the repetition | **2** |
+| T055 | `distanciasTecnicas` stops following the pool length | **1** |
+| T056 | the transfer cap is lifted | **2** |
+| T063 | the strong ending stops asking whether the central block presses | **1** |
+| T064 | `conLaZonaDeLosN` stops resolving a typed `N` | **4** |
+| T027a | the session's description reads `serie.zona` again | **1** |
+| T027b | the part's explanation asks the series instead of its stretches | **1** |
+
+**T055 measured zero the first time, and that was worth more than the number.**
+It was written as "remove the pool-length rule and a 50 m pool gets 25 m
+technique" — which cannot fail, because the general filter in
+`como_se_escribe_una_serie.dart` already discards any distance that is not a
+multiple of the length. What `distanciasTecnicas` actually decides is the short
+pool: before this feature it asked for `[50, 25]` and the engine took the longest
+that fit, so a drill ran two lengths. Re-aimed there, it measures 1.
+
+That is the same lesson as `sinTrozosRepetidos` in feature 014: a control that
+measures zero is not reassurance. It is a test pointed at somewhere the
+behaviour was never decided.

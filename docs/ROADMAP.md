@@ -28,7 +28,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | Planned |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | Planned |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
-| **018** The corrections batch | Eight findings — five of his journey, one of the notation, two of the demo month | Planned |
+| **018** The corrections batch | Nine findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -558,6 +558,16 @@ three that train the same is the invented scarcity principle VI forbids. They ar
 measured where they happen — `tres_propuestas_test.dart` and
 `determinista_test.dart` — each with a note saying what to raise the day they
 differ.
+
+9. **`ordenDeZonas` duplicates the `Zona` enum's own declaration order.** The
+   list in `lib/dominio/generacion/reparto.dart` repeats, by hand, the order in
+   which `lib/dominio/metodologia/zonas.dart` declares its seven zones. Today
+   the two agree exactly. Reordering or inserting a zone in the enum would make
+   them diverge with nothing failing, and the readers that compare hardness —
+   rest suggestion, the strong ending, the softest zone of a part — would
+   quietly disagree with the readers that use the enum's index. Found while
+   writing feature 015's `N` resolution, which uses the enum's order directly
+   because importing the generation layer into the entities would be backwards.
 
 ### 019 — Video
 

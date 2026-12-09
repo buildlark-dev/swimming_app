@@ -85,7 +85,7 @@ threshold work in the third.
 - [X] T024 [US1] Change `metrosSinZona` to count the stretches that have no zone rather than whole series, so the audit's honesty about unassigned metres survives a composite (FR-014)
 - [X] T025 [US1] Change the technical percentage in `lib/dominio/entidades/plan.dart` and `lib/dominio/calculo/calculo_sesion.dart` to count technical metres per stretch (FR-013) — `6x50 L (25 ROZAR SUPERFICIE + 25N)` is 150 m technical and 150 m full swimming
 - [X] T026 [US1] Verify `lib/dominio/auditoria/criterios.dart` inherits the fix through the aggregation and that C11 reports **no** pending fragment for a well-formed composite (FR-011, FR-015)
-- [ ] T027 [US1] Leave the nine readers of `serie.zona` that only label or filter untouched, as `data-model.md` §3 lists them, and add a short comment at each confirming it was considered rather than missed
+- [X] T027 [US1] Leave the nine readers of `serie.zona` that only label or filter untouched, as `data-model.md` §3 lists them, and add a short comment at each confirming it was considered rather than missed
 
 ### Storage
 
@@ -169,11 +169,11 @@ threshold work in the third.
 ## Phase 7: Polish & cross-cutting
 
 - [X] T064 Test the stale-`N` window research Decision 4 names: edit a part so its softest zone changes through a path that does not re-analyse the part, and assert what the stored zone says. The window is to be covered by a test, not assumed away
-- [ ] T065 `dart format lib test`, then `flutter analyze` with no new error or warning (principle VII)
-- [ ] T066 Full `flutter test` green. A task with red tests is not reported as complete (principle III)
-- [ ] T067 Walk the five checks of [quickstart.md](quickstart.md) and record each result
-- [ ] T068 Generate a week for the coach's own `Sem 04-08 Ago` conditions and put the composite repetitions beside his sheet in `docs/recorridos/`, as feature 014's T054 did — he judges, the engine does not grade itself
-- [ ] T069 Measure every control written above by actually removing the behaviour and counting the failures. A control that measures zero gets deleted or rewritten, as happened to `sinTrozosRepetidos` in feature 014
+- [X] T065 `dart format lib test`, then `flutter analyze` with no new error or warning (principle VII)
+- [X] T066 Full `flutter test` green. A task with red tests is not reported as complete (principle III)
+- [X] T067 Walk the five checks of [quickstart.md](quickstart.md) and record each result
+- [X] T068 Generate a week for the coach's own `Sem 04-08 Ago` conditions and put the composite repetitions beside his sheet in `docs/recorridos/`, as feature 014's T054 did — he judges, the engine does not grade itself
+- [X] T069 Measure every control written above by actually removing the behaviour and counting the failures. A control that measures zero gets deleted or rewritten, as happened to `sinTrozosRepetidos` in feature 014
 
 ---
 

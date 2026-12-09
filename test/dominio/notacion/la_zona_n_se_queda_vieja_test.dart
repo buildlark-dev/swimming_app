@@ -20,7 +20,6 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
-import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/analizador.dart';
