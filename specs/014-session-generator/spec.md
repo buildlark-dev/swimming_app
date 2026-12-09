@@ -190,9 +190,33 @@ The rule below is **an input to this feature and not an output of it**. The engi
 - **FR-036**: A trial month MUST keep being composed on the swimmer's own device, with no field of hers leaving it.
 - **FR-037**: Trial months and plans already composed MUST NOT be rewritten, recomposed or replaced. The correction reaches what is composed from the moment it lands, and nothing earlier.
 
-### Open input: the intervals
+### How the intervals are decided — settled 2026-12-08
 
-FR-019 cannot be built from what the engine knows, and the attempt is what showed it.
+**Two paths, and which one applies is a fact about the swimmer, not a setting.**
+
+- **She has a measured critical speed** → the send-off is computed from it. Nothing new is
+  stored: `Nadador.marcas` already holds distance, stroke, time and date, and section 9
+  estimates critical speed from maximal efforts at 200 and 400 m of her stroke (Scott 2024,
+  Dekerle 2010, Ginn 1993; CV < 4%). Each zone's `% de CS` then gives the pace, and the
+  interval follows.
+- **She does not** → the series carries a **rest**, expressed as a fraction of the time the
+  repetition takes, rising with intensity: little rest low down, close to 1:1 at Máx and
+  velocity. A fraction rather than a fixed count of seconds, because 20 seconds after a 50
+  and after a 200 are not the same stimulus. Declared as a `[SUPUESTO]` in every plan that
+  uses it, in one place and revisable in one go — which is what section 151 of the
+  methodology allows by name, and the same mechanism `ritmoMedioMetrosPorMinuto` already
+  uses.
+
+A stranger on a trial month never has the marks, so she always gets the second path. That
+is the honest answer and not a fallback.
+
+**The ratios come back to him before they are used.** The engine derives the seconds for
+real series and shows them; he corrects what does not sound right. His one written anchor
+is the `/ 20"` on technique fifties.
+
+### Why it could not be derived, and what that cost
+
+The first attempt is what showed the shape of the problem.
 
 A send-off — the `/ 1'40"` he writes — is computed from the swimmer's **critical
 velocity**, which is measured with two timed trials and is specific per stroke. The
@@ -207,13 +231,30 @@ methodology even sanctions inventing one, by name: section 151 allows declaring 
 *format of rests* as a `[SUPUESTO]`, the same mechanism the pace estimate already uses.
 What it does not give is the numbers.
 
-So what is needed from him is one short table: **how long she rests after each band**, or
-the rule he uses to decide. One line per zone is enough, and the engine will declare it
-as the assumption it is, in one place, revisable in one go — exactly like
-`ritmoMedioMetrosPorMinuto`.
+That is why the question went to him rather than being answered in code, and why the
+answer above has two paths instead of one.
 
-Until then, generated series carry no interval, which is what they carry today. Nothing
-regressed; one requirement is not built.
+### How a set is written — settled 2026-12-08
+
+The walk found the engine turning metres into repetitions by arithmetic — `650 O. KICK`,
+`11×50`, a lone `575` — where his are `8×50 TEC E` and `6×100 / 1'40"`, opened by a
+`300 Nado Libre`. Four decisions close it:
+
+- **The 40/50/10 is exact.** The warm-up and the close scale with the session instead of
+  being fixed at 300 and 200. His sheets hold them constant; the structure section 14
+  prescribes is a number, and that is what the engine honours.
+- **The repetition distance of the main set comes from the target event**, not from the
+  phase. Modelling the event is step 2 of section 4 and it is his; the distance a set is
+  written in follows from it.
+- **The repetition distance elsewhere is derived from the category and narrowed by the
+  phase.** A category's volume per session says what it can hold — an Iniciación of 600 m
+  does not sustain a 5×200, an Alto Rendimiento of 5 500 is not written in fifties — and
+  intensity shortens it: Accumulation leans long, Realisation short.
+- **A block that does not fit one clean set becomes a composite one**, longest first:
+  `400 + 4×100 + 8×50`, which is his own example.
+
+**The table that falls out of the 15 category × phase combinations comes back to him
+before it is used.** What is derived is the rule; what is confirmed is the result.
 
 ### One cell that disagrees, and is not blocking
 
