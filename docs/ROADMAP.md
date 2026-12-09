@@ -28,7 +28,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | Planned |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | Planned |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
-| **018** The corrections batch | Seven findings from the PWA walk of 2026-12-09 — five of his journey, two of the demo month | Planned |
+| **018** The corrections batch | Eight findings — five of his journey, one of the notation, two of the demo month | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -494,8 +494,9 @@ It touches `derivar_macrociclo`, the request screen and the phase durations.
 
 ### 018 — The corrections batch
 
-Seven findings, all his, all from the PWA walk of 2026-12-09. The first four
-break his own journey.
+Eight findings, all his. The first five come from the PWA walk of 2026-12-09 and
+the first four break his own journey; the sixth was found while planning 015 and
+the last two while closing 014.
 
 **His journey.**
 
@@ -522,15 +523,34 @@ break his own journey.
    question: who picks the target event, when principle IV says modelling the
    event is his.
 
+**The notation**, found while planning 015 and assigned here by him on
+2026-12-09.
+
+6. **The glossary must accept his synonyms.** He writes *"Rozando superficie"*;
+   the Library spells that exercise `ROZAR SUPERFICIE`. FR-004 of feature 002
+   requires the Library's own spelling to be preserved, and that stays — what
+   changes is that the glossary should **recognise** his inflection and resolve
+   it to the Library entry, rather than failing to match it. He decided this on
+   2026-12-09: *"El glosario debe aceptar los sinónimos."*
+
+   It travels with a second finding that makes it worse: **an exercise absent
+   from the Library is dropped in silence when written in mixed case**, and
+   reported only when written in capitals. The suspicious-word check at
+   `analizador.dart:565` only considers tokens that are entirely uppercase. So
+   today a near-miss spelling of a real exercise does not produce a correction
+   and does not produce a warning either — the drill simply vanishes from the
+   session. Synonyms fix the match; this fixes the silence, and neither is worth
+   doing without the other.
+
 **The demo month**, found by the controls while 014 was being closed, and
 assigned here by him on 2026-12-09.
 
-6. **Two of the three demo proposals are the same month** in Iniciación and
+7. **Two of the three demo proposals are the same month** in Iniciación and
    Tecnificación, series for series. It was invisible because the control
    compared labels: the technical objective carried the accentuated component
    inside it, so three identical plans with three different sentences passed as
    three.
-7. **The accentuated component names the microcycle and changes nothing that is
+8. **The accentuated component names the microcycle and changes nothing that is
    swum.** Without ATR the zone split does not move with it.
 
 Both are honesty defects before they are anything else: offering a choice between
