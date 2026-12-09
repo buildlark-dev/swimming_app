@@ -457,9 +457,16 @@ has to mean **zone**, and the methodology already has seven of those. And his
 screenshots are a phone: the PWA also runs on a desktop, so the system has to say
 what happens when there is width to spare.
 
-**One decision open before this starts.** Whether the accent stays his green or
-the app takes its own — blue was proposed for swimming, leaving green and red for
-"improved / got worse" in `Análisis`.
+**The accent is decided: it stays the blue the app already has.** He settled it
+on 2026-12-09. `Paleta.marino` — `#13395E` — is the accent, and nothing about the
+identity changes; what changes is how much of a screen it touches and where.
+Green and red keep the one job they have, which is "improved / got worse" in
+`Análisis`, and they never decorate.
+
+That also keeps the zone ramp intact. The seven zones are already one blue ramp
+from `#D8E6F0` at A1 to `#17405E` at Explosivo, so zone and accent come out of
+the same family, and a session reads as one picture instead of seven colours
+competing with a button.
 
 **Two pieces of 014's reading move here**, because both are presentation and the
 theme would rewrite them anyway:
