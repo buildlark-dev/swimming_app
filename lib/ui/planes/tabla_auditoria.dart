@@ -24,13 +24,21 @@ class TablaAuditoria extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // **El título cede y el resumen no.** Lo destapó poner el ancho de
+          // lectura de la 016: a 640 px el título y el resumen juntos no caben
+          // y la fila desbordaba 23 px, con lo que la cuenta de criterios en
+          // rojo quedaba fuera de la pantalla. De las dos cosas, la que se
+          // puede truncar es el título —se sabe lo que dice— y la que no es el
+          // número de criterios bloqueantes.
           Row(
             children: [
-              Text(
-                'Auditoría metodológica',
-                style: Theme.of(context).textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  'Auditoría metodológica',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: Espaciado.corto),
               _Resumen(resultado: resultado),
             ],
           ),

@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
@@ -43,21 +44,23 @@ class PantallaSesionDelDia extends StatelessWidget {
       // quien agranda la letra es precisamente quien necesita leer eso. Baja al
       // cuerpo, junto al aviso de sincronización, que es de lo que habla.
       appBar: AppBar(title: const Text('Mi entrenamiento')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (selector != null) ...[selector!, const SizedBox(height: 12)],
-          // FR-032, y aquí es donde más vale: es la pantalla a la que viene
-          // a ver qué le toca hoy, así que es donde se entera de que mañana
-          // ya no le toca nada.
-          const AvisoDelMesDePrueba(),
-          AvisoSincronizacion(estado: estado),
-          const SizedBox(height: Espaciado.minimo),
-          UltimaSincronizacion(estado: estado),
-          const SizedBox(height: 8),
-          _Hoy(estado: estado),
-          const SizedBox(height: 80),
-        ],
+      body: AnchoDeLectura(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (selector != null) ...[selector!, const SizedBox(height: 12)],
+            // FR-032, y aquí es donde más vale: es la pantalla a la que viene
+            // a ver qué le toca hoy, así que es donde se entera de que mañana
+            // ya no le toca nada.
+            const AvisoDelMesDePrueba(),
+            AvisoSincronizacion(estado: estado),
+            const SizedBox(height: Espaciado.minimo),
+            UltimaSincronizacion(estado: estado),
+            const SizedBox(height: 8),
+            _Hoy(estado: estado),
+            const SizedBox(height: 80),
+          ],
+        ),
       ),
     );
   }

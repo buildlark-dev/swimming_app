@@ -28,6 +28,9 @@ class TodaviaNoHay extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(Espaciado.amplio),
         child: ConstrainedBox(
+          // El único ancho propio que queda en la app, y con motivo: esto no
+          // es una pantalla de contenido sino un mensaje corto centrado, y a
+          // 640 una sola frase se estira hasta quedar incómoda de leer.
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,

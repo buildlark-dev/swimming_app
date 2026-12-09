@@ -10,6 +10,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/boton.dart';
 
 /// Qué hace el botón: entrar con una cuenta que ya existe, o crear una.
@@ -79,8 +80,7 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+          child: AnchoDeLectura(
             child: Form(
               key: _formulario,
               child: Column(

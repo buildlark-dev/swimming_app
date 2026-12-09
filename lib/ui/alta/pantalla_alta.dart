@@ -9,6 +9,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/paso_acudiente.dart';
@@ -66,52 +67,54 @@ class PantallaAlta extends StatelessWidget {
           ),
         ),
       ),
-      body: MargenSeguro(
-        child: Padding(
-          padding: const EdgeInsets.all(Espaciado.amplio),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Paso ${estado.numeroDePaso} de ${estado.totalDePasos}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: Espaciado.normal),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  child: switch (estado.pasoActual) {
-                    PasoDelAlta.nombre => const PasoNombre(),
-                    PasoDelAlta.nacimiento => const PasoNacimiento(),
-                    PasoDelAlta.categoria => const PasoCategoria(),
-                    PasoDelAlta.pais => const PasoPais(),
-                    PasoDelAlta.terminos => const PasoTerminos(),
-                    PasoDelAlta.acudiente => const PasoAcudiente(),
-                    PasoDelAlta.comunidad => const PasoComunidad(),
-                  },
+      body: AnchoDeLectura(
+        child: MargenSeguro(
+          child: Padding(
+            padding: const EdgeInsets.all(Espaciado.amplio),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Paso ${estado.numeroDePaso} de ${estado.totalDePasos}',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ),
-
-              if (estado.fallo != null) ...[
                 const SizedBox(height: Espaciado.normal),
-                Aviso(
-                  tono: TonoDeAviso.cuidado,
-                  mensaje: estado.fallo!,
-                  claveDelMensaje: const Key('alta-fallo'),
-                  acciones: [
-                    if (alEntrarIgual != null)
-                      TextButton(
-                        key: const Key('alta-entrar-igual'),
-                        onPressed: alEntrarIgual,
-                        child: const Text('Entrar de todos modos'),
-                      ),
-                  ],
-                ),
-              ],
 
-              const SizedBox(height: Espaciado.amplio),
-              _Siguiente(estado: estado, alTerminar: alTerminar),
-            ],
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: switch (estado.pasoActual) {
+                      PasoDelAlta.nombre => const PasoNombre(),
+                      PasoDelAlta.nacimiento => const PasoNacimiento(),
+                      PasoDelAlta.categoria => const PasoCategoria(),
+                      PasoDelAlta.pais => const PasoPais(),
+                      PasoDelAlta.terminos => const PasoTerminos(),
+                      PasoDelAlta.acudiente => const PasoAcudiente(),
+                      PasoDelAlta.comunidad => const PasoComunidad(),
+                    },
+                  ),
+                ),
+
+                if (estado.fallo != null) ...[
+                  const SizedBox(height: Espaciado.normal),
+                  Aviso(
+                    tono: TonoDeAviso.cuidado,
+                    mensaje: estado.fallo!,
+                    claveDelMensaje: const Key('alta-fallo'),
+                    acciones: [
+                      if (alEntrarIgual != null)
+                        TextButton(
+                          key: const Key('alta-entrar-igual'),
+                          onPressed: alEntrarIgual,
+                          child: const Text('Entrar de todos modos'),
+                        ),
+                    ],
+                  ),
+                ],
+
+                const SizedBox(height: Espaciado.amplio),
+                _Siguiente(estado: estado, alTerminar: alTerminar),
+              ],
+            ),
           ),
         ),
       ),

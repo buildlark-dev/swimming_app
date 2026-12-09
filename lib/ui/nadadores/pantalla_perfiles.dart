@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
@@ -99,29 +100,31 @@ class _PantallaPerfilesState extends State<PantallaPerfiles> {
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Nuevo perfil'),
       ),
-      body: _cargando
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (_nadadores.isEmpty)
-                  const EstadoVacio(
-                    icono: Icons.group_outlined,
-                    titulo: 'Todavía no hay perfiles',
-                    queHacer: 'Crea el primero con el botón «Nuevo perfil».',
-                  ),
-                for (final nadador in _nadadores)
-                  _TarjetaPerfil(
-                    nadador: nadador,
-                    alEmpezarUnMacrociclo: widget.alEmpezarUnMacrociclo,
-                    alVerSuMacrociclo:
-                        widget.quienTieneMacrociclo.contains(nadador.id)
-                        ? widget.alVerSuMacrociclo
-                        : null,
-                    alSacarDeLaComunidad: widget.alSacarDeLaComunidad,
-                  ),
-              ],
-            ),
+      body: AnchoDeLectura(
+        child: _cargando
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (_nadadores.isEmpty)
+                    const EstadoVacio(
+                      icono: Icons.group_outlined,
+                      titulo: 'Todavía no hay perfiles',
+                      queHacer: 'Crea el primero con el botón «Nuevo perfil».',
+                    ),
+                  for (final nadador in _nadadores)
+                    _TarjetaPerfil(
+                      nadador: nadador,
+                      alEmpezarUnMacrociclo: widget.alEmpezarUnMacrociclo,
+                      alVerSuMacrociclo:
+                          widget.quienTieneMacrociclo.contains(nadador.id)
+                          ? widget.alVerSuMacrociclo
+                          : null,
+                      alSacarDeLaComunidad: widget.alSacarDeLaComunidad,
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }

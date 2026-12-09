@@ -12,6 +12,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/boton.dart';
 
 /// Lo que el acudiente declara al confirmar.
@@ -114,8 +115,7 @@ class _PantallaConfirmacionState extends State<PantallaConfirmacion> {
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+          child: AnchoDeLectura(
             child: Form(
               key: _formulario,
               child: Column(
