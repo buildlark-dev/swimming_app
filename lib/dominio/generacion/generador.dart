@@ -600,6 +600,24 @@ class Generador {
     }
     if (laMasDura == null) return;
 
+    // **Por encima de A3 el calentamiento cierra con 25 m y una sola vez.**
+    //
+    // Él lo decidió el 2026-12-09 mirando `75 Nado Espalda (50N + 25Velocidad)`
+    // que el motor le puso delante: «25 Velocidad para cerrar un calentamiento
+    // no es mucho siempre y cuando sólo sea una repetición». Las dos mitades de
+    // esa frase son regla, y el 25 es la cifra que juzgó, no un ejemplo.
+    //
+    // La proporción del 30% no la respetaba: en un `200 Nado Libre` daba
+    // `140N + 60Velocidad`, sesenta metros de velocidad, más del doble de lo
+    // que él aprobó; y en un `25` daba `15N + 10Velocidad`, que no es ni su
+    // línea ni su cifra. Así que para esas bandas el tramo fuerte es 25 fijos
+    // y la repetición es una.
+    //
+    // En A2 y A3 sigue mandando la proporción, porque ahí la línea es suya:
+    // `4x50 (35N + 15A3)`, cuatro repeticiones y quince metros.
+    final pideMesura =
+        ordenDeZonas.indexOf(laMasDura) >= ordenDeZonas.indexOf(Zona.at);
+
     // La última que se pueda partir, mirando hacia atrás: el estímulo va al
     // final de la parte, que es donde enlaza con el bloque central.
     for (var i = inicial.length - 1; i >= 0; i--) {
@@ -612,14 +630,22 @@ class Generador {
           ordenDeZonas.indexOf(laMasDura)) {
         continue;
       }
+      if (pideMesura && serie.repeticiones != 1) continue;
 
       // El tramo fuerte es el 30% redondeado a cinco metros, que en un 50 da
-      // sus 15 exactos.
+      // sus 15 exactos. Salvo en las bandas que piden mesura: ahí son sus 25.
       var fuerte = ((serie.distancia * 3) / 10).round();
       fuerte = (fuerte / 5).round() * 5;
+      if (pideMesura) fuerte = 25;
       if (fuerte < 5 || fuerte >= serie.distancia) continue;
       final suave = serie.distancia - fuerte;
       if (suave < 5) continue;
+      // **Se acelera al final, no se nada medio rápido.** El tramo suave tiene
+      // que ser el más largo o esto deja de ser un cierre y pasa a ser otra
+      // serie. Con los 25 fijos de las bandas duras, eso quiere decir que el
+      // cierre no cabe por debajo de 75 m: un `50` daría `25N + 25Velocidad`,
+      // mitad y mitad. Y 75 es justo la repetición que él juzgó.
+      if (suave <= fuerte) continue;
 
       inicial[i] = Serie(
         repeticiones: serie.repeticiones,

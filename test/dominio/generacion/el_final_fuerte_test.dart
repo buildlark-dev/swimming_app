@@ -147,6 +147,46 @@ void main() {
       }
     });
 
+    // **Lo que él decidió el 2026-12-09 mirando lo que el motor le puso
+    // delante**: «25 Velocidad para cerrar un calentamiento no es mucho siempre
+    // y cuando sólo sea una repetición». Las dos mitades de la frase son regla,
+    // y el 25 es la cifra que juzgó, no un ejemplo: la proporción del 30% daba
+    // `140N + 60Velocidad` en un 200, más del doble.
+    test('por encima de A3 son 25 m y una sola repetición', () {
+      final duras = todas()
+          .expand((s) => s.todasLasSeries)
+          .where(
+            (x) =>
+                esFinalFuerte(x) &&
+                ordenDeZonas.indexOf(x.tramos.last.zona!) >=
+                    ordenDeZonas.indexOf(Zona.at),
+          )
+          .toList();
+
+      expect(duras, isNotEmpty, reason: 'nada que medir');
+      for (final serie in duras) {
+        expect(
+          serie.repeticiones,
+          1,
+          reason:
+              'una sola repetición: repetir velocidad en el calentamiento no '
+              'es cerrarlo, es otra serie',
+        );
+        expect(
+          serie.tramos.last.distancia,
+          25,
+          reason: 'los 25 son la cifra que él juzgó, no una proporción',
+        );
+        expect(
+          serie.distancia,
+          greaterThanOrEqualTo(75),
+          reason:
+              'por debajo de 75 los 25 duros serían la mitad o más de la '
+              'repetición, y eso no es acelerar al final',
+        );
+      }
+    });
+
     test('nunca más de uno por sesión (FR-023a, SC-008)', () {
       for (final sesion in todas()) {
         expect(
@@ -186,19 +226,55 @@ void main() {
       }
     });
 
-    test('en un 50 son sus 35 y sus 15 exactos', () {
-      final deCincuenta = todas()
+    test('en A2 y A3 manda la proporción, que es la forma de su línea', () {
+      final suaves = todas()
           .expand((s) => s.todasLasSeries)
-          .where((x) => esFinalFuerte(x) && x.distancia == 50);
+          .where(
+            (x) =>
+                esFinalFuerte(x) &&
+                ordenDeZonas.indexOf(x.tramos.last.zona!) <
+                    ordenDeZonas.indexOf(Zona.at),
+          );
 
-      expect(deCincuenta, isNotEmpty, reason: 'nada que medir');
-      for (final serie in deCincuenta) {
+      // Sin `isNotEmpty` a propósito: hoy el conjunto está vacío y la prueba
+      // de abajo lo mide. Esta dice qué forma tendrían si aparecieran.
+      for (final serie in suaves) {
+        final esperado = ((serie.distancia * 3) / 10).round();
         expect(
-          [serie.tramos.first.distancia, serie.tramos.last.distancia],
-          [35, 15],
-          reason: 'su línea es 4x50 (35N + 15A3)',
+          serie.tramos.last.distancia,
+          (esperado / 5).round() * 5,
+          reason: 'el 30% redondeado a cinco: en un 50, sus 15',
         );
       }
+    });
+
+    // **Un hecho medido, no una suposición.** Hoy ningún cierre generado cae en
+    // A2 ni en A3, así que el camino de la proporción —la forma de su propia
+    // línea `4x50 (35N + 15A3)`— no se alcanza nunca: el cierre se dispara
+    // cuando el bloque central lleva A3 **o más duro**, y toma la zona más dura
+    // que haya, así que donde hay velocidad gana la velocidad.
+    //
+    // Se mide aquí para que el día que cambie se lea esta nota en vez de
+    // descubrirlo por sorpresa. Si empieza a haber cierres en A3, no hay nada
+    // que arreglar: la prueba de arriba ya los cubre y esta sobra.
+    test('hoy todos los cierres generados caen en bandas duras', () {
+      final cierres = todas()
+          .expand((s) => s.todasLasSeries)
+          .where(esFinalFuerte)
+          .toList();
+
+      expect(cierres, isNotEmpty);
+      expect(
+        cierres.every(
+          (x) =>
+              ordenDeZonas.indexOf(x.tramos.last.zona!) >=
+              ordenDeZonas.indexOf(Zona.at),
+        ),
+        isTrue,
+        reason:
+            'si esto falla, apareció un cierre en A2/A3 y la nota de esta '
+            'prueba hay que releerla: no es un fallo, es un cambio',
+      );
     });
   });
 }

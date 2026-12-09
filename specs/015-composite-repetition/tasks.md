@@ -228,3 +228,12 @@ its content.
   that failure is silent — which is the fifth time this shape has appeared in
   this project and the reason T027 writes the decision down at each of the nine
   sites that stay.
+
+---
+
+## Phase 8: What he answered on 2026-12-09, reviewing the open PR
+
+- [X] T070 In `lib/dominio/generacion/generador.dart`, where the closing zone is AT or harder, the stronger ending MUST be a single repetition and its hard stretch MUST be 25 m — his answer, verbatim: «25 Velocidad para cerrar un calentamiento no es mucho siempre y cuando sólo sea una repetición». The 30% proportion wrote `140N + 60Velocidad` on a 200, more than double what he approved
+- [X] T071 The soft stretch MUST be the longer one, or the ending stops being a close and becomes another series. With the fixed 25 m that means no ending below 75 m — which is the repetition he actually judged
+- [X] T072 Write the two assertions in `test/dominio/generacion/el_final_fuerte_test.dart`, and **measure** that no generated ending today falls in A2 or A3, with a note saying what to read the day it changes rather than discovering it by surprise
+- [X] T073 **EL CONTROL**: drop his 25 m and his one repetition and assert the proportion comes back on a velocity band → 1 failure

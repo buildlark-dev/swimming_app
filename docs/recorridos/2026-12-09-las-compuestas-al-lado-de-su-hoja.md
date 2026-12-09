@@ -63,18 +63,44 @@ frase suya.
 
 ---
 
-## Las dos preguntas que son suyas
+## Las dos preguntas que eran suyas, y ya las contestó
 
-**1. ¿`25Velocidad` para cerrar un calentamiento es mucho?**
+**1. ¿`25Velocidad` para cerrar un calentamiento es mucho?** → *«No es mucho
+siempre y cuando sólo sea una repetición.»*
 
-Su línea es `4x50 (35N + 15A3)`: A3. El motor pone la zona **más dura que lleva
-el bloque central de esa sesión**, y en Realización eso llega a Velocidad. Es
-coherente con la regla que usted dio —«que la parte inicial acabe con un
-estímulo más fuerte A2/A3»— pero *A2/A3* puede haber sido el rango, no un
-ejemplo. Si lo que quiere es un techo en A3, es una línea de código y una
-prueba; dígamelo y lo pongo.
+Su respuesta era una regla, no un visto bueno, y las dos mitades de la frase
+están puestas en el motor:
 
-**2. ¿Una compuesta por sesión es poco?**
+- **Una sola repetición.** Nada lo impedía: que las cuatro que había salieran de
+  una era casualidad de cómo se escribe la parte inicial, no construcción.
+- **Y 25 metros, que es la cifra que usted juzgó.** La proporción del 30% no la
+  respetaba. Donde usted vio `75 Nado Espalda (50N + 25Velocidad)`, en un `200`
+  escribía `140N + 60Velocidad` —sesenta metros de velocidad, más del doble de
+  lo que aprobó— y en un `25` escribía `15N + 10Velocidad`, que no es ni su
+  línea ni su cifra.
+
+Y una regla general que faltaba y esto sacó: **el tramo suave tiene que ser el
+más largo**, o deja de ser un cierre y pasa a ser otra serie. Con los 25 fijos
+eso significa que el cierre no cabe por debajo de 75 m, que es justo la
+repetición que usted miró.
+
+Así queda ahora, en las cuatro que el motor produce:
+
+```
+Precompetitivo · Transformación · piscina 25   200 Nado Libre (175N + 25Velocidad)
+Precompetitivo · Transformación · piscina 50   200 Nado Libre (175N + 25Velocidad)
+Precompetitivo · Realización   · piscina 25    75 Nado Espalda (50N + 25Velocidad)
+Precompetitivo · Realización   · piscina 50   100 Nado Libre (75N + 25Velocidad)
+```
+
+En A2 y A3 sigue mandando la proporción, porque ahí la línea es suya: `4x50
+(35N + 15A3)`, cuatro repeticiones y quince metros. **Y aquí va un hecho medido
+que conviene que sepa**: hoy el motor no produce ningún cierre en A2 ni en A3.
+El cierre se dispara cuando el bloque central lleva A3 o más duro y toma la zona
+más dura que haya, así que donde hay velocidad gana la velocidad. Está medido en
+una prueba con su nota, para que el día que cambie se lea y no sorprenda.
+
+**2. ¿Una compuesta por sesión es poco?** → *«Está bien, por el momento.»*
 
 Ahora mismo el tope de transferencias es **un quinto de los metros técnicos**, y
 la cifra no la elegí yo: la puso su hoja. Cada metro transferido convierte medio
@@ -84,7 +110,8 @@ Agosto`, y la prueba que compara lo generado con su hoja lo cazó.
 
 Para tener más transferencias **sin** perder técnica habría que darle más metros
 al bloque técnico y compensar. Eso cambia el presupuesto de la sesión y es una
-decisión suya, no del motor, así que lo dejé como está y se lo cuento.
+decisión suya, no del motor. Queda como está, y el día que quiera subirlo es ahí
+donde hay que mirar.
 
 ---
 

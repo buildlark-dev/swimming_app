@@ -90,6 +90,7 @@ the behaviour and counting the failures**, not by reasoning that it would fail.
 | T064 | `conLaZonaDeLosN` stops resolving a typed `N` | **4** |
 | T027a | the session's description reads `serie.zona` again | **1** |
 | T027b | the part's explanation asks the series instead of its stretches | **1** |
+| T070 | the hard-band ending drops his 25 m and his one repetition | **1** |
 
 **T055 measured zero the first time, and that was worth more than the number.**
 It was written as "remove the pool-length rule and a 50 m pool gets 25 m
