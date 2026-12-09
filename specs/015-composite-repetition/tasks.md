@@ -114,12 +114,12 @@ threshold work in the third.
 
 **Independent test**: open a session holding each of the three real lines on a phone-sized screen and read it without expanding anything.
 
-- [ ] T039 [US2] In `lib/ui/nadador/sesion_en_lectura.dart`, show a composite as one line with its stretches in swum order, the first naming its exercise and a stretch written `N` saying it is full swimming (US2 scenario 1)
-- [ ] T040 [US2] State each stretch's effort in words using the zone's own RPE, as feature 014's `esfuerzo_subjetivo.dart` already does, not only the zone abbreviation (FR-018)
-- [ ] T041 [US2] Show one rest for the whole repetition and none between stretches (FR-016, US2 scenario 3)
-- [ ] T042 [US2] Where a send-off is computed from a measured critical speed, compute it over the repetition's full distance using each stretch's own zone for its own metres (FR-017)
-- [ ] T043 [P] [US2] Write `test/ui/nadador/los_tramos_se_leen_en_pantalla_test.dart`: each stretch's distance, effort in words and exercise are present, in order, with exactly one rest per repetition
-- [ ] T044 [US2] **EL CONTROL**: render a composite with the stretch display removed and assert the screen shows only the repetition, losing what she does in each half
+- [X] T039 [US2] In `lib/ui/nadador/sesion_en_lectura.dart`, show a composite as one line with its stretches in swum order, the first naming its exercise and a stretch written `N` saying it is full swimming (US2 scenario 1)
+- [X] T040 [US2] State each stretch's effort in words using the zone's own RPE, as feature 014's `esfuerzo_subjetivo.dart` already does, not only the zone abbreviation (FR-018)
+- [X] T041 [US2] Show one rest for the whole repetition and none between stretches (FR-016, US2 scenario 3)
+- [X] T042 [US2] Where a send-off is computed from a measured critical speed, compute it over the repetition's full distance using each stretch's own zone for its own metres (FR-017)
+- [X] T043 [P] [US2] Write `test/ui/nadador/los_tramos_se_leen_en_pantalla_test.dart`: each stretch's distance, effort in words and exercise are present, in order, with exactly one rest per repetition
+- [X] T044 [US2] **EL CONTROL**: render a composite with the stretch display removed and assert the screen shows only the repetition, losing what she does in each half
 
 **Checkpoint**: a swimmer with no coach can execute the transfer from the screen alone.
 

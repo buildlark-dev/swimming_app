@@ -388,7 +388,17 @@ class _ElDescansoSugerido extends StatelessWidget {
     final porZona = <Zona, Duration>{};
     for (final serie in parte.series) {
       final descanso = descansoSugeridoDe(serie);
-      if (descanso != null) porZona[serie.zona!] = descanso;
+      if (descanso == null) continue;
+
+      // **Las zonas de los tramos también.** Una compuesta puede no tener zona
+      // propia —`4x50 (25A3 + 25A1)` no la tiene— y con `serie.zona` sola esta
+      // parte se quedaba sin su línea de descanso y esfuerzo: la nadadora leía
+      // los metros y no a qué esfuerzo hacerlos, que es justo lo que él dejó en
+      // pie el 2026-12-09 al cerrar los ritmos.
+      for (final aporte in serie.repartoPorZona) {
+        final zona = aporte.zona;
+        if (zona != null) porZona[zona] = descanso;
+      }
     }
     if (porZona.isEmpty) return const SizedBox.shrink();
 

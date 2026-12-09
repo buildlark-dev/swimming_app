@@ -32,6 +32,7 @@
 library;
 
 import 'package:natacion_app/dominio/entidades/serie.dart';
+import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
 /// Lo que se descansa, como fracción del tiempo que dura la repetición.
@@ -84,10 +85,32 @@ const Map<Zona, Duration> descansoSugeridoPorZona = {
 Duration? descansoSugeridoDe(Serie serie) {
   if (serie.tiempoSalida != null) return null;
 
-  final zona = serie.zona;
+  final zona = _zonaQueManda(serie);
   if (zona == null) return null;
 
   return descansoSugeridoPorZona[zona];
+}
+
+/// La zona de la que depende el descanso de la serie.
+///
+/// **Un descanso por repetición, no por tramo** (FR-016): la transferencia
+/// funciona porque no hay pausa entre las dos mitades, así que lo que decide
+/// cuánto se para es el tramo **más duro**. En `4x50 (25A3 + 25A1)` se descansa
+/// de los 25 de A3, no de los suaves; descansar lo del A1 dejaría a la nadadora
+/// entrando al siguiente 50 sin recuperarse de lo de verdad.
+Zona? _zonaQueManda(Serie serie) {
+  if (serie.tramos.isEmpty) return serie.zona;
+
+  Zona? laMasDura;
+  for (final aporte in serie.repartoPorZona) {
+    final zona = aporte.zona;
+    if (zona == null) continue;
+    if (laMasDura == null ||
+        ordenDeZonas.indexOf(zona) > ordenDeZonas.indexOf(laMasDura)) {
+      laMasDura = zona;
+    }
+  }
+  return laMasDura;
 }
 
 /// Lo que se le dice al entrenador dentro del plan cuando se usa el camino sin
