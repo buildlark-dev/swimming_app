@@ -86,10 +86,10 @@ followed.
 
 - [X] T014 [US1] Put every one of the twenty-one benched screens through `AnchoDeLectura`, and **remove the three local caps**: the 420 of `lib/ui/acceso/pantalla_acceso.dart`, the 640 of `lib/ui/consentimiento/pantalla_confirmacion.dart`, and the seven finite constraints in `Ajustes`. One value, applied once (FR-016, C6)
 - [X] T015 [US1] Give a card to the five screens that have none — `hub — entrenador`, `acceso`, `alta — nombre` and `ajustes` — using the existing `Tarjeta`, so no screen puts card content directly on the page surface (FR-001, C1)
-- [ ] T016 [US1] Replace every hand-built row that duplicates the pattern with `FilaConIcono`, across the twenty-one screens (FR-014, C7)
-- [ ] T017 [US1] Apply `CifraProtagonista` where a screen has a figure that is its subject — session metres, weekly volume, the macrocycle's totals — and **leave screens that have no such figure without one**, rather than promoting something arbitrary (FR-012, edge case)
-- [ ] T018 [US1] Move every section heading outside the card it describes, using the existing `cabecera_seccion.dart` (FR-004)
-- [ ] T019 [US1] Reduce each screen to at most two body type sizes, starting with the six-size screens `mi progreso` and `plan` and the five-size screens. Headings and the hero figure are counted separately, because they are what the hierarchy is made of (FR-013)
+- [X] T016 [US1] Replace every hand-built row that duplicates the pattern with `FilaConIcono`, across the twenty-one screens (FR-014, C7)
+- [X] T017 [US1] Apply `CifraProtagonista` where a screen has a figure that is its subject — session metres, weekly volume, the macrocycle's totals — and **leave screens that have no such figure without one**, rather than promoting something arbitrary (FR-012, edge case)
+- [X] T018 [US1] Move every section heading outside the card it describes, using the existing `cabecera_seccion.dart` (FR-004)
+- [X] T019 [US1] Reduce each screen to at most two body type sizes, starting with the six-size screens `mi progreso` and `plan` and the five-size screens. Headings and the hero figure are counted separately, because they are what the hierarchy is made of (FR-013)
 
 ### Tests and controls
 

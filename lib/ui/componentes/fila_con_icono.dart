@@ -28,6 +28,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/cuadro_de_icono.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 
 class FilaConIcono extends StatelessWidget {
@@ -74,15 +75,7 @@ class FilaConIcono extends StatelessWidget {
           child: Row(
             spacing: Espaciado.amplio,
             children: [
-              Container(
-                width: Espaciado.areaPulsableMinima,
-                height: Espaciado.areaPulsableMinima,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: Espaciado.tinteDelAcento),
-                  borderRadius: BorderRadius.circular(Espaciado.radioNormal),
-                ),
-                child: Icon(icono, color: color, size: Espaciado.iconoNormal),
-              ),
+              CuadroDeIcono(icono: icono, tono: color),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

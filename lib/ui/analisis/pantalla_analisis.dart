@@ -22,6 +22,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/cuadro_de_icono.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
@@ -211,7 +212,7 @@ class _TarjetaDeNadador extends StatelessWidget {
       child: ListTile(
         key: Key('nadador-en-analisis-$id'),
         onTap: alAbrir,
-        leading: const Icon(Icons.person_outline),
+        leading: const CuadroDeIcono(icono: Icons.person_outline),
         title: Text(nadador.nombre.isEmpty ? 'Sin nombre' : nadador.nombre),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

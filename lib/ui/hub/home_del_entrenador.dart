@@ -8,6 +8,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/cuadro_de_icono.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
@@ -171,7 +172,7 @@ class _Numero extends StatelessWidget {
       alPulsar: valor == 0 || alMirar == null ? null : () => alMirar!(que),
       child: Row(
         children: [
-          Icon(icono, color: esquema.primary),
+          CuadroDeIcono(icono: icono),
           const SizedBox(width: Espaciado.amplio),
           Expanded(
             child: Column(

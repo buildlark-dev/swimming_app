@@ -18,6 +18,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/cifra_protagonista.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
@@ -123,19 +124,15 @@ class _Adherencia extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Sesiones completadas',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              delPlan.descripcion,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'en todo el plan',
-              style: Theme.of(context).textTheme.bodySmall,
+            // **La cifra que es el sujeto de la pantalla** (016). Esto ya
+            // tenía la forma —etiqueta encima, número grande, nota debajo— y
+            // la traía escrita a mano con un `headlineMedium` de 28 que no
+            // usaba ninguna otra pantalla. Era el sexto tamaño de letra de
+            // `mi progreso`, la pantalla que peor medía del banco.
+            CifraProtagonista(
+              etiqueta: 'Sesiones completadas',
+              cifra: delPlan.descripcion,
+              alPie: 'en todo el plan',
             ),
             if (progreso.adherenciaPorSemana.isNotEmpty) ...[
               const Divider(height: 24),

@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/cuadro_de_icono.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
@@ -151,9 +152,9 @@ class _TarjetaPerfil extends StatelessWidget {
         // **Informativo, no error.** Un perfil al que le falta la categoría
         // no es un fallo: es un perfil a medio llenar, que es como empiezan
         // todos. Lo que hace falta es que se vea, no que asuste (FR-016).
-        leading: Icon(
-          nadador.estaCompleto ? Icons.person : Icons.person_outline,
-          color: nadador.estaCompleto ? null : context.colores.informativo,
+        leading: CuadroDeIcono(
+          icono: nadador.estaCompleto ? Icons.person : Icons.person_outline,
+          tono: nadador.estaCompleto ? null : context.colores.informativo,
         ),
         title: Text(nadador.nombre.isEmpty ? 'Sin nombre' : nadador.nombre),
         subtitle: Column(

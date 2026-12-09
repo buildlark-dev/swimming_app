@@ -189,6 +189,16 @@ void main() {
     /// 016. Es la séptima vez en el proyecto que una regla vive en un sitio y
     /// un camino no se enteró; aquí la segunda fuente era la escala por defecto
     /// del framework.
+    ///
+    /// **Y la primera versión de este cerrojo tenía el mismo defecto que
+    /// perseguía.** La lista de ranuras la escribí a mano, y me dejé fuera
+    /// `titleSmall`, que `CabeceraSeccion` recibe como estilo en cinco
+    /// pantallas. Resultado: un 14 de Material en pantalla, invisible para un
+    /// cerrojo escrito para encontrar exactamente eso.
+    ///
+    /// Así que la lista ya no se escribe: **se lee de `lib/`**. Pedir una
+    /// ranura nueva sin darle valor en la escala es ahora una prueba roja, sin
+    /// que nadie tenga que acordarse de ampliar esta lista.
     test(
       'todo estilo que la app usa tiene tamaño, y ninguno baja del suelo',
       () {
@@ -200,13 +210,25 @@ void main() {
         for (final tema in temas.entries) {
           final escala = tema.value.textTheme;
 
-          // Los que la app usa de verdad. Los `display*` no aparecen en ninguna
-          // pantalla y se dejan fuera a propósito: exigirlos sería pedir valores
-          // que nadie lee, y una regla que nadie usa es ruido.
-          final losQueSeUsan = <String, TextStyle?>{
+          // Los que la app usa de verdad, **leídos de `lib/`**. Los `display*`
+          // no aparecen en ninguna pantalla y por eso no se exigen: no están
+          // en la lista porque el código no los pide, no porque yo los haya
+          // dejado fuera.
+          final usadas = ranurasQueUsaLaApp();
+          expect(
+            usadas,
+            contains('titleSmall'),
+            reason:
+                'Si `titleSmall` ya no se usa, bien; pero esta prueba se '
+                'escribió porque se usaba y no tenía valor, así que conviene '
+                'enterarse del cambio',
+          );
+
+          final todas = <String, TextStyle?>{
             'headlineSmall': escala.headlineSmall,
             'titleLarge': escala.titleLarge,
             'titleMedium': escala.titleMedium,
+            'titleSmall': escala.titleSmall,
             'bodyLarge': escala.bodyLarge,
             'bodyMedium': escala.bodyMedium,
             'bodySmall': escala.bodySmall,
@@ -214,6 +236,19 @@ void main() {
             'labelMedium': escala.labelMedium,
             'labelSmall': escala.labelSmall,
           };
+
+          // Solo las que el código pide. Si una ranura no se usa, exigirle
+          // valor sería pedir un número que nadie lee.
+          final losQueSeUsan = Map<String, TextStyle?>.fromEntries(
+            todas.entries.where((e) => usadas.contains(e.key)),
+          );
+          expect(
+            losQueSeUsan,
+            isNotEmpty,
+            reason:
+                'Si esto queda vacío, el lector de `lib/` dejó de encontrar '
+                'ranuras y el cerrojo pasa por vacío',
+          );
 
           for (final estilo in losQueSeUsan.entries) {
             expect(
@@ -268,4 +303,46 @@ void main() {
       );
     });
   });
+}
+
+/// Qué ranuras de `TextTheme` pide el código de verdad.
+///
+/// **Se lee de `lib/`, no se escribe a mano.** La primera versión del cerrojo
+/// V7 llevaba la lista escrita y se dejó fuera `titleSmall`, que es exactamente
+/// el defecto que el cerrojo busca. Una lista a mano caduca en silencio.
+Set<String> ranurasQueUsaLaApp() {
+  final ranuras = <String>{};
+  // Las que Material ofrece. Solo se exigen las que aparezcan en `lib/`.
+  const posibles = <String>[
+    'displayLarge',
+    'displayMedium',
+    'displaySmall',
+    'headlineLarge',
+    'headlineMedium',
+    'headlineSmall',
+    'titleLarge',
+    'titleMedium',
+    'titleSmall',
+    'bodyLarge',
+    'bodyMedium',
+    'bodySmall',
+    'labelLarge',
+    'labelMedium',
+    'labelSmall',
+  ];
+
+  for (final archivo in Directory('lib').listSync(recursive: true)) {
+    if (archivo is! File || !archivo.path.endsWith('.dart')) continue;
+    // La escala misma no cuenta: ahí se *definen*, no se piden.
+    if (archivo.path
+        .replaceAll(r'\', '/')
+        .endsWith('ui/tema/tipografia.dart')) {
+      continue;
+    }
+    final fuente = archivo.readAsStringSync();
+    for (final ranura in posibles) {
+      if (fuente.contains('.$ranura')) ranuras.add(ranura);
+    }
+  }
+  return ranuras;
 }
