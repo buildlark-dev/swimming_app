@@ -310,8 +310,56 @@ class Generador {
     var indiceEjercicio = 0;
 
     for (final zona in ordenDeZonas) {
-      final metros = bloque.metrosPorZona[zona] ?? 0;
+      var metros = bloque.metrosPorZona[zona] ?? 0;
       if (metros <= 0) continue;
+
+      // **El nado de apertura, y va primero.**
+      //
+      // Sus hojas empiezan la inicial nadando: `300 Nado Libre (A1)`, y solo
+      // después viene la técnica. El motor metía la técnica en la primera
+      // línea, así que la sesión arrancaba con un drill en frío. La metodología
+      // lo respalda —la parte inicial prepara antes de exigir—, y él eligió que
+      // la apertura sea **proporcional al volumen** y no una cifra fija, así
+      // que sale de los metros de A1 de esta parte y no de un 300 copiado.
+      //
+      // Solo en la inicial y solo en A1: un pre-set no abre nada, y abrir en AT
+      // es lo contrario de abrir.
+      if (bloque.tipo == TipoParte.inicial && zona == Zona.a1) {
+        // **Y sale del nado, no de la técnica.** Al principio la apertura se
+        // llevaba cuatro décimas de A1 sin mirar, y el trabajo técnico de la
+        // sesión cayó del 50% que él declara al 36%: la técnica cabía en A1 y
+        // la apertura la desalojaba. Su hoja abre nadando **y además** hace su
+        // técnica, así que la apertura solo puede ocupar los metros de A1 que
+        // la técnica no reclama.
+        final sinReclamar = metros - tecnicosRestantes;
+        final deseada = (metros * fraccionDeApertura).round();
+        final cabe = deseada < sinReclamar ? deseada : sinReclamar;
+
+        // **Un largo como mínimo, y de ahí no baja.** En Iniciación la técnica
+        // reclama toda la parte inicial —su sesión entera es técnica— y sin
+        // este mínimo la sesión de quien está aprendiendo a nadar arrancaba con
+        // un ejercicio en frío, que es justo a quien peor le sienta. Un largo
+        // es lo que cuesta, y lo paga la técnica solo en ese caso.
+        final apertura = cuantizar(cabe > unidad ? cabe : unidad, unidad);
+        if (apertura > 0) {
+          for (final escrita in comoSeEscribe(
+            metros: apertura,
+            distancias: distanciasDelNado,
+            unidad: unidad,
+          )) {
+            series.addAll(
+              _seriesDe(
+                escrita: escrita,
+                zona: zona,
+                estilo: estilo,
+                peticion: peticion,
+              ),
+            );
+          }
+          metros -= apertura;
+          if (metros <= 0) continue;
+        }
+      }
 
       // Parte de los metros de esta zona van al estilo complementario.
       final paraComplementario = complementario == null

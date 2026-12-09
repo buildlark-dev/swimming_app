@@ -269,3 +269,11 @@ int _laQueMejorEscribe(int pendientes, List<int> admisibles) {
 
   return admisibles.last;
 }
+
+/// Qué parte del A1 de la parte inicial se nada antes de tocar técnica.
+///
+/// **Sale de su propia hoja.** Su sesión de 1975 m abre con `300 Nado Libre
+/// (A1)` sobre una parte inicial de unos 800: cuatro décimas. Él eligió que la
+/// apertura fuera proporcional al volumen y no una cifra fija, así que lo que
+/// se guarda es la proporción y no el 300.
+const double fraccionDeApertura = 0.4;

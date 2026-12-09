@@ -24,6 +24,9 @@ import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/generacion/explicacion_de_parte.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/dominio/generacion/descansos.dart';
+import 'package:natacion_app/dominio/generacion/reparto.dart';
+import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/renderizador.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/margen_seguro.dart';
@@ -142,6 +145,32 @@ class SesionEnLectura extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Espaciado.normal),
+
+            // **La invitación al test, una vez y arriba.**
+            //
+            // Aparece solo cuando ninguna serie de la sesión lleva tiempo de
+            // salida, que es la señal de que no hay velocidad crítica medida.
+            // Dice qué le falta y qué gana, no que algo esté incompleto: el
+            // plan sirve tal como está, con sus descansos.
+            if (_sinTiemposDeSalida()) ...[
+              Card(
+                key: const Key('invitacion-al-test'),
+                color: esquema.surfaceContainerHighest,
+                child: Padding(
+                  padding: const EdgeInsets.all(Espaciado.normal),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Tus tiempos', style: textos.titleSmall),
+                      const SizedBox(height: Espaciado.minimo),
+                      Text(invitacionAlTest, style: textos.bodyMedium),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Espaciado.normal),
+            ],
+
             for (final tipo in TipoParte.values)
               ParteDeSesion(
                 sesion: sesion,
@@ -155,6 +184,14 @@ class SesionEnLectura extends StatelessWidget {
       ),
     );
   }
+
+  /// Si ninguna serie de la sesión lleva tiempo de salida.
+  ///
+  /// Es la señal de que no hay velocidad crítica medida, leída de la sesión
+  /// misma y no de un campo aparte que pudiera contradecirla.
+  bool _sinTiemposDeSalida() => sesion.partes
+      .expand((parte) => parte.series)
+      .every((serie) => serie.tiempoSalida == null);
 
   /// Carga interna, en palabras. Solo lee el registro.
   String _loQueContesto() {
@@ -237,6 +274,14 @@ class ParteDeSesion extends StatelessWidget {
                 ),
               ),
             ),
+
+            // **El descanso, cuando no hay salida que escribir.**
+            //
+            // Va debajo del bloque y no dentro de él a propósito: la
+            // notación de arriba es la del entrenador y el descanso sugerido
+            // no es suya, así que meterlo entre sus líneas la cambiaría. Solo
+            // aparecen las zonas que esta parte tiene.
+            _ElDescansoSugerido(parte: parte),
 
             // **Qué es esta parte, para quien nunca ha tenido entrenador**
             // (hallazgo 5). La notación de arriba es una instrucción perfecta
@@ -321,5 +366,49 @@ class _LaExplicacion extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+/// El descanso entre repeticiones, por zona, cuando la serie no lleva salida.
+///
+/// **Es lo de mientras, no el destino.** Sin velocidad crítica medida no hay
+/// tiempo de salida que escribir, porque escribirlo exigiría suponer a qué
+/// velocidad nada; el descanso sí depende solo de la intensidad. La
+/// invitación al test va una vez por sesión, arriba, no en cada parte.
+class _ElDescansoSugerido extends StatelessWidget {
+  const _ElDescansoSugerido({required this.parte});
+
+  final Parte parte;
+
+  @override
+  Widget build(BuildContext context) {
+    // Una zona, una entrada, en el orden de la metodología y no en el de
+    // aparición: `A1 · A2 · AT` se lee; `AT · A1 · A2` no.
+    final porZona = <Zona, Duration>{};
+    for (final serie in parte.series) {
+      final descanso = descansoSugeridoDe(serie);
+      if (descanso != null) porZona[serie.zona!] = descanso;
+    }
+    if (porZona.isEmpty) return const SizedBox.shrink();
+
+    final enOrden = ordenDeZonas.where(porZona.containsKey);
+    final texto = enOrden
+        .map((z) => '${z.abreviatura} ${_segundos(porZona[z]!)}')
+        .join('  ·  ');
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        'Descanso entre repeticiones:  $texto',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+
+  /// `20"`, `1'30"`: como él los escribe.
+  static String _segundos(Duration d) {
+    if (d.inSeconds < 60) return '${d.inSeconds}"';
+    final resto = d.inSeconds % 60;
+    return resto == 0 ? "${d.inMinutes}'" : '${d.inMinutes}\'$resto"';
   }
 }

@@ -187,9 +187,9 @@ before they are used, which is review and not a block.
 - [X] T058 [P] Test en el mismo archivo: **ninguna serie generada pasa de 12 repeticiones ni sale una repetición única de más de 400 m**. Es `650 O. KICK`, `11×50` y `575` convertidos en cerrojo
 - [X] T059 [P] Test en el mismo archivo: un bloque que no cabe en una serie limpia se parte en **compuesta, de mayor a menor** — su propio ejemplo, `400 + 4×100 + 8×50`
 - [X] T060 Crear `lib/dominio/generacion/como_se_escribe_una_serie.dart`: distancias admisibles por categoría, estrechadas por la fase; la de la serie principal sale de la prueba objetivo; y el reparto en compuesta. Puro y total
-- [ ] T061 Cambiar `lib/dominio/generacion/compositor_sesion.dart` para que la apertura y el cierre escalen y el 40/50/10 salga exacto
+- [X] T061 Cambiar `lib/dominio/generacion/compositor_sesion.dart` para que la apertura y el cierre escalen y el 40/50/10 salga exacto
 - [X] T062 Cambiar `_serie` en `lib/dominio/generacion/generador.dart` para que deje de emitir una repetición de todo cuando nada divide: usa `comoSeEscribeUnaSerie`
-- [ ] T063 Añadir el nado de apertura —su `300 Nado Libre (A1)`, escalado— antes del trabajo técnico de la parte inicial
+- [X] T063 Añadir el nado de apertura —su `300 Nado Libre (A1)`, escalado— antes del trabajo técnico de la parte inicial
 - [X] T064 Rotar los drills **dentro** de la serie técnica, dos repeticiones por drill, en lugar de repetir uno solo. Su `8×50 TEC E` recorre cuatro
 - [ ] T065 **Enseñarle la tabla de 15 celdas** que sale de categoría × fase, con una serie de ejemplo en cada una, y corregir lo que diga antes de dar la fase por cerrada
 - [X] T066 **Medir el control**: devolver `_serie` a la aritmética de hoy, contar y escribir el número
@@ -201,8 +201,8 @@ before they are used, which is review and not a block.
 - [X] T069 [P] Test en el mismo archivo: una nadadora con mes de prueba —sin marcas— nunca recibe un tiempo de salida calculado, y **sí** recibe descansos
 - [X] T070 Crear `lib/dominio/generacion/velocidad_critica.dart`: estimarla de `Nadador.marcas` con los esfuerzos máximos de 200 y 400 del estilo (sección 9). Nula cuando falten, sin aproximar
 - [X] T071 Crear `lib/dominio/generacion/descansos.dart`: el descanso como fracción del tiempo nadado, por zona, en un solo sitio y declarado como `Supuesto` en cada plan que lo use — igual que `ritmoMedioMetrosPorMinuto`
-- [ ] T072 Poner `Serie.tiempoSalida` en `generador.dart` por los dos caminos, y dejar dicho en el plan cuál se usó
-- [ ] T073 **Enseñarle los segundos** que salen de las proporciones para sus propias series —`8×50 TEC`, `6×100 A2`, `8×100 AT`— y corregir antes de cerrar
+- [X] T072 Poner `Serie.tiempoSalida` en `generador.dart` por los dos caminos, y dejar dicho en el plan cuál se usó
+- [X] T073 **Enseñarle los segundos** que salen de las proporciones para sus propias series —`8×50 TEC`, `6×100 A2`, `8×100 AT`— y corregir antes de cerrar
 - [X] T074 **Medir el control**: quitar los descansos, contar y escribir el número
 
 ---
