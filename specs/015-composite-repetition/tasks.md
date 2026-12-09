@@ -168,7 +168,7 @@ threshold work in the third.
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T064 Test the stale-`N` window research Decision 4 names: edit a part so its softest zone changes through a path that does not re-analyse the part, and assert what the stored zone says. The window is to be covered by a test, not assumed away
+- [X] T064 Test the stale-`N` window research Decision 4 names: edit a part so its softest zone changes through a path that does not re-analyse the part, and assert what the stored zone says. The window is to be covered by a test, not assumed away
 - [ ] T065 `dart format lib test`, then `flutter analyze` with no new error or warning (principle VII)
 - [ ] T066 Full `flutter test` green. A task with red tests is not reported as complete (principle III)
 - [ ] T067 Walk the five checks of [quickstart.md](quickstart.md) and record each result
