@@ -110,25 +110,82 @@ void main() {
     expect(repetidos, isEmpty);
   });
 
-  test('la mayoría de las líneas son series, no largos sueltos', () {
-    final series = [
-      for (final sesion in todasLasSesiones())
-        for (final parte in sesion.partes) ...parte.series,
-    ];
+  test('dos líneas seguidas no son el mismo nado partido', () {
+    // **Esta prueba midió lo contrario durante un rato, y estaba mal.**
+    // Contaba las líneas de una sola repetición y pedía que fueran pocas, como
+    // si un largo suelto fuera el defecto. El entrenador lo corrigió el
+    // 2026-12-09: un nado seguido se escribe cerrado, y `325` es una línea
+    // buena. Lo que sí es un defecto es la misma cosa escrita dos veces porque
+    // el corte cayó en medio: `5×50 Nado Libre (A1)` y debajo
+    // `3×25 Nado Libre (A1)` son un solo rato de nado partido en dos.
+    final partidos = <String>[];
 
-    expect(series, isNotEmpty);
+    for (final sesion in todasLasSesiones()) {
+      for (final parte in sesion.partes) {
+        Serie? anterior;
 
-    final sueltas = series.where((s) => s.repeticiones == 1).length;
-    final proporcion = sueltas * 100 / series.length;
+        for (final serie in parte.series) {
+          // Dos líneas del mismo nado **que cabrían en una**. La compuesta de
+          // distancias distintas sí se lee —`400 + 4×100 + 8×50` es su propio
+          // ejemplo— y un `12×50 + 50` tampoco se puede juntar, porque trece
+          // repeticiones no las escribe nadie. Lo que no tiene excusa es la
+          // misma distancia dos veces cuando la suma cabe en una serie.
+          final mismoNado =
+              anterior != null &&
+              anterior.ejercicio == null &&
+              serie.ejercicio == null &&
+              anterior.zona == serie.zona &&
+              anterior.estilo == serie.estilo &&
+              anterior.distancia == serie.distancia &&
+              anterior.repeticiones + serie.repeticiones <= 12;
 
-    // Antes del arreglo pasaban de la mitad. Alguna queda —el resto de la
-    // reserva que cada zona le deja al estilo objetivo— y eso está medido en
-    // `_reparteEnZonas`.
-    expect(
-      proporcion,
-      lessThan(35),
-      reason: '$sueltas de ${series.length} líneas son un largo suelto',
-    );
+          if (mismoNado) {
+            partidos.add(
+              '${parte.tipo.nombre}: ${anterior.repeticiones}×'
+              '${anterior.distancia} + ${serie.repeticiones}×'
+              '${serie.distancia} del mismo nado',
+            );
+          }
+
+          anterior = serie;
+        }
+      }
+    }
+
+    expect(partidos, isEmpty);
+  });
+
+  test('el cierre también se escribe cerrado', () {
+    // El cierre es nado continuo de recuperación: `175 REC Nado Libre` y no
+    // `7×25`.
+    for (final sesion in todasLasSesiones()) {
+      final cierre = sesion.parteDe(TipoParte.cierre);
+      if (cierre.series.isEmpty) continue;
+
+      expect(
+        cierre.series.first.repeticiones,
+        1,
+        reason: 'el cierre salió por repeticiones',
+      );
+    }
+  });
+
+  test('la apertura es una línea cerrada, no dos de repeticiones', () {
+    // Su ejemplo, literal: «si al inicio es 300 de Crol suave se escriben los
+    // 300 cerrados y no 6x50 o 5x50 y en otra línea 3x25».
+    for (final sesion in todasLasSesiones()) {
+      final inicial = sesion.parteDe(TipoParte.inicial);
+      if (inicial.series.isEmpty) continue;
+
+      final primera = inicial.series.first;
+      expect(
+        primera.repeticiones,
+        1,
+        reason:
+            'la apertura salió como ${primera.repeticiones}×'
+            '${primera.distancia} en lugar de cerrada',
+      );
+    }
   });
 
   test('los drills se reparten, con cuentas parecidas', () {

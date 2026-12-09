@@ -110,10 +110,10 @@ const String descripcionDelSupuestoDeDescanso =
 /// Es un test de la metodología —sección 9—, no un invento nuestro, y es el
 /// único camino desde «sin tiempos» hasta «tus tiempos».
 const String invitacionAlTest =
-    'Para darte tus tiempos de salida necesito dos marcas tuyas: un 200 y un '
-    '400 al máximo de tu estilo. Con esas dos salen los ritmos de cada zona, '
-    'y son tuyos. Mientras no las tengas, cada serie lleva el descanso que le '
-    'corresponde por su intensidad.';
+    'Cada serie lleva el descanso que le toca y el esfuerzo al que se hace: '
+    'eso no depende de tu velocidad. Si quieres además tiempos de salida, '
+    'necesito dos marcas tuyas: un 200 y un 400 al máximo de tu estilo. Con '
+    'esas dos salen los ritmos de cada zona, y son tuyos.';
 
 /// El tiempo de salida de una repetición: lo que se nada más lo que se
 /// descansa, redondeado a cinco segundos.

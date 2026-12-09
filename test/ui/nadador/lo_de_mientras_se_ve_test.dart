@@ -73,14 +73,17 @@ void main() {
       expect(find.textContaining('400'), findsWidgets);
     });
 
-    testWidgets('y el descanso sale por zona, en orden', (tester) async {
+    testWidgets('y cada zona dice su esfuerzo y su descanso', (tester) async {
       await abrir(tester);
 
-      // A2 antes que AT, como en la metodología: `AT · A2` no se lee.
+      // Las dos cosas que el entrenador dejó en pie el 2026-12-09 al cerrar
+      // los ritmos por categoría: a qué esfuerzo y cuánto se para. Una línea
+      // por zona, en el orden de la metodología.
       expect(
-        find.textContaining('Descanso entre repeticiones:  A2 20"  ·  AT 45"'),
+        find.text('A2: suave sostenido (2-4 de 10), descansa 20"'),
         findsOneWidget,
       );
+      expect(find.text('AT: fuerte (5-6 de 10), descansa 45"'), findsOneWidget);
     });
   });
 

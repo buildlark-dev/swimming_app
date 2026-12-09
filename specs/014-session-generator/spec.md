@@ -154,7 +154,7 @@ A swimmer in week three of her month can see that it is not week one again. The 
 
 #### The session's shape
 
-- **FR-019**: Every series in a generated session MUST state the interval it is swum on. **This one is waiting on the coach** — see *Open input: the intervals* below.
+- **FR-019**: Every series in a generated session MUST state the interval it is swum on, in whichever of the two forms applies to the swimmer — see *How the intervals are decided* below. Settled 2026-12-09: no input is pending.
 - **FR-020**: Each session of a microcycle MUST carry a technical focus of its own, distinct from its siblings in the same week.
 - **FR-021**: Styles MUST rotate across the sessions of a microcycle, within the prescribed style distribution.
 
@@ -199,20 +199,43 @@ The rule below is **an input to this feature and not an output of it**. The engi
   estimates critical speed from maximal efforts at 200 and 400 m of her stroke (Scott 2024,
   Dekerle 2010, Ginn 1993; CV < 4%). Each zone's `% de CS` then gives the pace, and the
   interval follows.
-- **She does not** → the series carries a **rest**, expressed as a fraction of the time the
-  repetition takes, rising with intensity: little rest low down, close to 1:1 at Máx and
-  velocity. A fraction rather than a fixed count of seconds, because 20 seconds after a 50
-  and after a 200 are not the same stimulus. Declared as a `[SUPUESTO]` in every plan that
-  uses it, in one place and revisable in one go — which is what section 151 of the
-  methodology allows by name, and the same mechanism `ritmoMedioMetrosPorMinuto` already
-  uses.
+- **She does not** → **no send-off is written at all**, and the series carries a **rest by
+  zone** plus the **subjective effort** it is to be swum at. The coach closed this on
+  2026-12-09: "Esos ritmos no estarán. Solo se trabajará con tiempos de descanso indicando
+  el esfuerzo (subjetivo) al que se debe realizar el ejercicio." So the five per-category
+  paces that would let a send-off be computed are **not going to exist**, and the question
+  is closed rather than pending.
+
+  The reason it has to be this way is his own: the `A2` on his sheet belongs to the few
+  swimmers it was written for, and every athlete must have their own. A rest and an effort
+  need no such pace — thirty seconds is thirty seconds for a fast swimmer and a slow one,
+  and the effort scale is the zones' own `rpeMinimo`/`rpeMaximo`, which is the same 1-to-10
+  she answers her session on. The rest is declared as a `[SUPUESTO]` in every plan that uses
+  it, in one place and revisable in one go — what section 151 allows by name, the same
+  mechanism `ritmoMedioMetrosPorMinuto` already uses.
 
 A stranger on a trial month never has the marks, so she always gets the second path. That
-is the honest answer and not a fallback.
+is the honest answer and not a fallback, and her screen invites her to the section 9 test so
+the first path is reachable rather than closed.
 
-**The ratios come back to him before they are used.** The engine derives the seconds for
-real series and shows them; he corrects what does not sound right. His one written anchor
-is the `/ 20"` on technique fifties.
+**The ratios came back to him before they were used**, and the table is what closed this:
+the only pace the engine had without critical speed was a session-wide average including the
+pauses, and it put a 50 of A1 on 2'25". His one written anchor is the `/ 20"` on technique
+fifties, and it is where the rest scale is anchored.
+
+### How a line is written — settled 2026-12-09
+
+- **FR-038**: A continuous swim MUST be written closed — one distance, with its intensity —
+  and not broken into repetitions. The coach's words: "no se tiene que leer todo por
+  repeticiones. Si al inicio es 300 de Crol suave se escriben los 300 cerrados y no 6x50 o
+  5x50 y en otra línea 3x25. […] El generador puede poner un 400 solo y marcar la intensidad
+  de ese 400."
+- **FR-039**: Repetitions MUST still be used where the repetition is the stimulus: technical
+  work, which is done in 25s and 50s, the main set, which is written in the target event's
+  distance, and the velocity and explosive bands, which live on what is rested between one
+  repetition and the next.
+- **FR-040**: A closed line MUST NOT exceed 400 m. Above that it is not a line, it is a
+  block, and `650 O. KICK` is what that produced.
 
 ### Why it could not be derived, and what that cost
 

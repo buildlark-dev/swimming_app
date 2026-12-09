@@ -25,6 +25,7 @@ import 'package:natacion_app/dominio/generacion/explicacion_de_parte.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/generacion/descansos.dart';
+import 'package:natacion_app/dominio/generacion/esfuerzo_subjetivo.dart';
 import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/renderizador.dart';
@@ -391,16 +392,26 @@ class _ElDescansoSugerido extends StatelessWidget {
     }
     if (porZona.isEmpty) return const SizedBox.shrink();
 
+    // **El descanso y el esfuerzo, juntos y en la misma línea.** Son las dos
+    // cosas que el entrenador dejó en pie el 2026-12-09 cuando cerró los
+    // ritmos por categoría: cuánto se para y a qué esfuerzo se hace. Una sin
+    // la otra no dice lo bastante — treinta segundos de pausa no significan
+    // nada si no se sabe de qué se descansa.
     final enOrden = ordenDeZonas.where(porZona.containsKey);
-    final texto = enOrden
-        .map((z) => '${z.abreviatura} ${_segundos(porZona[z]!)}')
-        .join('  ·  ');
+    final lineas = enOrden.map((zona) {
+      final esfuerzo = esfuerzoDe(zona);
+      return '${zona.abreviatura}: ${esfuerzo.comoSeLee}, '
+          'descansa ${_segundos(porZona[zona]!)}';
+    });
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Text(
-        'Descanso entre repeticiones:  $texto',
-        style: Theme.of(context).textTheme.bodySmall,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final linea in lineas)
+            Text(linea, style: Theme.of(context).textTheme.bodySmall),
+        ],
       ),
     );
   }

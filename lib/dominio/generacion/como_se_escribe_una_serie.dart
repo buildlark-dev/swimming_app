@@ -172,8 +172,32 @@ List<SerieEscrita> comoSeEscribe({
   required int metros,
   required List<int> distancias,
   required int unidad,
+  bool cerradoSiCabe = false,
 }) {
   if (metros <= 0) return const [];
+
+  // **Un nado continuo se escribe cerrado.** Lo pidió el entrenador el
+  // 2026-12-09, con su propio ejemplo:
+  //
+  // > Si al inicio es 300 de Crol suave se escriben los 300 cerrados y no
+  // > 6x50 o 5x50 y en otra línea 3x25. […] El generador puede poner un 400
+  // > solo y marcar la intensidad de ese 400.
+  //
+  // Y es lo contrario de lo que esta función hacía: buscaba repeticiones
+  // siempre, así que una apertura de 325 salía `5×50 + 3×25`, dos líneas para
+  // un rato de nado seguido. `325` es una sola instrucción y se lee de un
+  // golpe.
+  //
+  // No vale para todo, y por eso es una opción y no la regla: un drill se hace
+  // en 25 o en 50 y un `300 O. KICK` es el `650 O. KICK` del recorrido otra
+  // vez; y la serie principal son sus `6×100`, que es donde está el estímulo.
+  // El techo de 400 sigue en pie: por encima de eso ya no es una línea, es un
+  // bloque.
+  if (cerradoSiCabe &&
+      metros <= distanciaMaximaDeRepeticion &&
+      metros % unidad == 0) {
+    return List.unmodifiable([SerieEscrita(1, metros)]);
+  }
 
   final admisibles = <int>{
     for (final distancia in distancias)

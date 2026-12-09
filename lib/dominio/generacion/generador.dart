@@ -236,6 +236,7 @@ class Generador {
         unidad: unidad,
         ejercicios: seleccion.ejercicios,
         metrosTecnicosPendientes: faltanTecnicos,
+        esLaPrincipal: esLaPrincipal,
         esCierre: bloque.tipo == TipoParte.cierre,
       );
 
@@ -329,6 +330,7 @@ class Generador {
     required Categoria categoria,
     required List<int> distanciasDelNado,
     required PeticionGeneracion peticion,
+    required bool esLaPrincipal,
   }) {
     final series = <Serie>[];
 
@@ -398,6 +400,7 @@ class Generador {
             zona: laMasSuave,
             estilo: estilo,
             peticion: peticion,
+            cerradoSiCabe: true,
           ),
         );
         disponible[laMasSuave] = disponible[laMasSuave]! - apertura;
@@ -502,6 +505,14 @@ class Generador {
             yaPuesto: complementarioPuesto,
           );
 
+    // **La serie principal sí va por repeticiones, y solo ella.**
+    //
+    // Es la zona más dura del bloque central: ahí está el estímulo y sus hojas
+    // lo escriben `6×100 Nado Libre A2 / 1'40"`. Todo lo demás —el relleno
+    // suave del mismo bloque, el cierre, la apertura— es nado seguido y se
+    // escribe cerrado.
+    final laMasDura = disponible.keys.last;
+
     // Y el nado, por zonas, con lo que quedó.
     for (final zona in ordenDeZonas) {
       final metros = disponible[zona] ?? 0;
@@ -523,6 +534,7 @@ class Generador {
             zona: zona,
             estilo: tramo.$1,
             peticion: peticion,
+            cerradoSiCabe: !(esLaPrincipal && zona == laMasDura),
             modificadores: esCierre
                 ? const [Modificador.recuperacion]
                 : const [],
@@ -590,14 +602,23 @@ class Generador {
     required Zona zona,
     required Estilo estilo,
     required PeticionGeneracion peticion,
+    bool cerradoSiCabe = false,
     List<Modificador> modificadores = const [],
   }) {
     final series = <Serie>[];
+
+    // **Las bandas de velocidad no se cierran nunca.** Un nado seguido se
+    // escribe cerrado, pero un `100 (Vel)` continuo no existe: la velocidad y
+    // lo explosivo viven de la repetición y de lo que se para entre una y
+    // otra, y escribirlos de corrido los convertiría en otra cosa.
+    final sePuedeCerrar =
+        cerradoSiCabe && zona != Zona.velocidad && zona != Zona.explosivo;
 
     for (final escrita in comoSeEscribe(
       metros: metros,
       distancias: distancias,
       unidad: unidad,
+      cerradoSiCabe: sePuedeCerrar,
     )) {
       series.addAll(
         _seriesDe(
