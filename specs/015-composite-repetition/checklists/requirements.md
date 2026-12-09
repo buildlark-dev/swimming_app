@@ -38,7 +38,7 @@ than guesses. His standing instruction is the reason:
 > así que me debes preguntar.
 
 - **FR-006** — any number of stretches that sum to the distance.
-- **FR-007** —  is full swimming at the softest zone the part carries. The
+- **FR-007** — `N` is full swimming at the softest zone the part carries. The
   consequence is written into the spec rather than left in code: a transfer
   repetition inside an A2 block carries its second half at A1, which moves
   metres out of A2.
