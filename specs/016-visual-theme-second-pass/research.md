@@ -88,9 +88,13 @@ nothing wrong.
 ## Decision 2 — Two surfaces, derived once, named in the palette
 
 **Finding, measured**: there is no page surface and no card surface today. The
-whole scheme comes from `ColorScheme.fromSeed(Paleta.marino)`, and **five of the
+whole scheme comes from `ColorScheme.fromSeed(Paleta.marino)`, and **four of the
 twenty-one screens have no card at all** — `hub — entrenador`, `acceso`,
 `alta — nombre` and `ajustes` put content straight onto the scaffold.
+
+> **Corrected while implementing.** The first draft of this line said *five*,
+> which was a miscount of the four screens it then listed. The table above is
+> the measurement; the sentence was the mistake.
 
 That is the mechanical cause of "almost everything is black and white": with one
 surface there is no figure and no ground, so every screen is text on a flat
@@ -132,14 +136,31 @@ the reference.
 
 ## Decision 4 — The width cap is one named value, and it already exists three times
 
-**Finding, measured**: five screens constrain their width. `acceso` caps at
-**420**, `confirmación del acudiente` at **640**, and `ajustes` carries **seven**
-separate finite constraints. The other sixteen screens stretch to whatever the
-viewport gives them.
+**Finding, measured**: **two** screens cap their width deliberately — `acceso` at
+**420** and `confirmación del acudiente` at **640**. The other nineteen stretch
+to whatever the viewport gives them.
 
-So on his desktop browser, sixteen screens today put a single column of text
+> **Corrected while implementing, and the correction matters.** The first draft
+> of this line said *five* screens with *three different numbers*, counting seven
+> caps in `Ajustes`. That was reading the probe's "width caps" column as if it
+> meant deliberate caps. It does not: the probe counts **every**
+> finite-`maxWidth` constraint in the widget tree, including the ones Flutter and
+> the widgets create internally. Grepping the source for `maxWidth:` found two,
+> and `Ajustes` and `alta` have none of their own.
+>
+> The conclusion got stronger, not weaker: it was nineteen screens with no width
+> behaviour, not sixteen. But the number I published first was an artefact of my
+> instrument, and an instrument whose readings you do not understand is worse
+> than no instrument.
+
+So on his desktop browser, nineteen screens today put a single column of text
 across the full width of a monitor, which is the least readable thing a page can
-do — and two screens already solved it, with different numbers, locally.
+do — and two screens had already solved it, with different numbers, locally.
+
+**One exception, found while implementing**: the editor is not a reading screen.
+Above 900 px it already splits into two columns — what he types on the left, what
+the app read on the right — and that is what he uses the computer for. Its width
+behaviour is better than a centred column, so it keeps it.
 
 **Decision**: one named reading width, used by a single wrapper that every screen
 goes through. The three existing numbers come under it. The spare space shows the

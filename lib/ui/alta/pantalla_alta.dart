@@ -11,6 +11,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/margen_seguro.dart';
+import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/alta/estado_alta.dart';
 import 'package:natacion_app/ui/alta/paso_acudiente.dart';
 import 'package:natacion_app/ui/alta/paso_categoria.dart';
@@ -80,17 +81,26 @@ class PantallaAlta extends StatelessWidget {
                 ),
                 const SizedBox(height: Espaciado.normal),
 
+                // **Cada paso va dentro de una tarjeta** (016), y el «Paso N
+                // de M» se queda fuera. Es la regla de su referencia: el
+                // título de la sección fuera, lo que se rellena dentro. Aquí
+                // además dice algo útil —un paso es una cosa que se completa—,
+                // y los siete pasos lo heredan de un solo sitio en vez de que
+                // cada uno se acuerde.
                 Expanded(
                   child: SingleChildScrollView(
-                    child: switch (estado.pasoActual) {
-                      PasoDelAlta.nombre => const PasoNombre(),
-                      PasoDelAlta.nacimiento => const PasoNacimiento(),
-                      PasoDelAlta.categoria => const PasoCategoria(),
-                      PasoDelAlta.pais => const PasoPais(),
-                      PasoDelAlta.terminos => const PasoTerminos(),
-                      PasoDelAlta.acudiente => const PasoAcudiente(),
-                      PasoDelAlta.comunidad => const PasoComunidad(),
-                    },
+                    child: Tarjeta(
+                      holgada: true,
+                      child: switch (estado.pasoActual) {
+                        PasoDelAlta.nombre => const PasoNombre(),
+                        PasoDelAlta.nacimiento => const PasoNacimiento(),
+                        PasoDelAlta.categoria => const PasoCategoria(),
+                        PasoDelAlta.pais => const PasoPais(),
+                        PasoDelAlta.terminos => const PasoTerminos(),
+                        PasoDelAlta.acudiente => const PasoAcudiente(),
+                        PasoDelAlta.comunidad => const PasoComunidad(),
+                      },
+                    ),
                   ),
                 ),
 
