@@ -111,10 +111,17 @@ class Serie {
     // **S1, la invariante en la que descansa la feature entera.** Si se puede
     // romper, `metros` miente: la cabecera dice una distancia y los tramos
     // nadan otra.
+    //
+    // **El patrón embaldosa la distancia; no la parte.** Esto lo dictó su
+    // corpus el 2026-12-09, no el diseño: `400 AL (75 Estilo − 25 UW)` son 400
+    // metros repitiendo 75+25 cuatro veces —400 = 4×100 exacto—, mientras que
+    // en `4x50 (25A3 + 25A1)` el patrón cabe una sola vez. Exigir que los
+    // tramos sumaran la distancia habría rechazado una línea suya de verdad.
     final suma = tramos.fold(0, (total, tramo) => total + tramo.distancia);
-    if (suma != distancia) {
+    if (suma > distancia || distancia % suma != 0) {
       throw ArgumentError(
-        'los tramos suman $suma m y la repetición mide $distancia m',
+        'los tramos suman $suma m y no caben un número entero de veces '
+        'en los $distancia m de la repetición',
       );
     }
   }
@@ -158,6 +165,16 @@ class Serie {
 
   bool get esCompuesta => tramos.isNotEmpty;
 
+  /// Cuántas veces cabe el patrón de tramos dentro de una repetición.
+  ///
+  /// Uno en sus tres líneas de transferencia; cuatro en
+  /// `400 AL (75 Estilo − 25 UW)`. Cero tramos, cero ciclos.
+  int get ciclosPorRepeticion {
+    if (tramos.isEmpty) return 0;
+    final suma = tramos.fold(0, (total, tramo) => total + tramo.distancia);
+    return distancia ~/ suma;
+  }
+
   /// Metros de la serie: repeticiones por distancia.
   ///
   /// **No cambia con los tramos** (S3). Los tramos reparten este número; nunca
@@ -180,12 +197,16 @@ class Serie {
       ]);
     }
 
+    final ciclos = ciclosPorRepeticion;
+
     return List.unmodifiable([
       for (final tramo in tramos)
         AporteDeZona(
           zona: tramo.zona ?? zona,
-          metros: repeticiones * tramo.distancia,
-          metrosTecnicos: tramo.esTecnica ? repeticiones * tramo.distancia : 0,
+          metros: repeticiones * ciclos * tramo.distancia,
+          metrosTecnicos: tramo.esTecnica
+              ? repeticiones * ciclos * tramo.distancia
+              : 0,
         ),
     ]);
   }

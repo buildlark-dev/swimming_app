@@ -15,6 +15,8 @@
 library;
 
 import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
+import 'package:natacion_app/dominio/entidades/serie.dart' show Modificador;
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
 class Tramo {
@@ -22,6 +24,8 @@ class Tramo {
     required this.distancia,
     this.zona,
     this.ejercicio,
+    this.estilo,
+    this.modificadores = const <Modificador>[],
     this.esNormal = false,
     this.textoOriginal = '',
   }) {
@@ -58,6 +62,21 @@ class Tramo {
   /// 002). Nulo significa nado completo.
   final Ejercicio? ejercicio;
 
+  /// Estilo propio del tramo. Nulo significa el de la serie.
+  ///
+  /// **Lo pidió su propio corpus**, no un diseño: `400 AL (75 Estilo − 25 UW)`
+  /// nada 75 de estilos y 25 subacuático. La suposición de que un tramo no
+  /// llevaba nada propio salvo zona y ejercicio duró hasta que esa línea suya
+  /// falló en las pruebas.
+  final Estilo? estilo;
+
+  /// Modificadores propios del tramo —`UW`, `PN`, `BR`—, por lo mismo.
+  ///
+  /// Los implementos **no** están aquí: en todo su corpus no hay ninguno
+  /// puesto en una sola mitad, y en `400 AL (75 Estilo − 25 UW)` las aletas son
+  /// de la serie entera. Inventarlo sería adivinar.
+  final List<Modificador> modificadores;
+
   /// Verdadero cuando el entrenador escribió `N`.
   ///
   /// Decide cómo se escribe de vuelta; la banda a la que `N` resolvió vive en
@@ -78,6 +97,8 @@ class Tramo {
     int? distancia,
     Zona? zona,
     Ejercicio? ejercicio,
+    Estilo? estilo,
+    List<Modificador>? modificadores,
     bool? esNormal,
     String? textoOriginal,
   }) {
@@ -85,6 +106,8 @@ class Tramo {
       distancia: distancia ?? this.distancia,
       zona: zona ?? this.zona,
       ejercicio: ejercicio ?? this.ejercicio,
+      estilo: estilo ?? this.estilo,
+      modificadores: modificadores ?? this.modificadores,
       esNormal: esNormal ?? this.esNormal,
       textoOriginal: textoOriginal ?? this.textoOriginal,
     );
@@ -103,9 +126,17 @@ class Tramo {
       other.distancia == distancia &&
       other.zona == zona &&
       other.ejercicio?.nombreBase == ejercicio?.nombreBase &&
+      other.estilo == estilo &&
+      other.modificadores.join(',') == modificadores.join(',') &&
       other.esNormal == esNormal;
 
   @override
-  int get hashCode =>
-      Object.hash(distancia, zona, ejercicio?.nombreBase, esNormal);
+  int get hashCode => Object.hash(
+    distancia,
+    zona,
+    ejercicio?.nombreBase,
+    estilo,
+    modificadores.join(','),
+    esNormal,
+  );
 }

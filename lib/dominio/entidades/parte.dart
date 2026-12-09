@@ -64,9 +64,19 @@ class Parte {
   int get metros => series.fold(0, (total, serie) => total + serie.metros);
 
   /// Metros de trabajo técnico dentro de la parte.
-  int get metrosTecnicos => series
-      .where((serie) => serie.esTecnica)
-      .fold(0, (total, serie) => total + serie.metros);
+  ///
+  /// Sale del desglose de cada serie y no de `esTecnica`, porque una serie
+  /// compuesta puede ser técnica a medias: `6x50 L (25 ROZAR SUPERFICIE +
+  /// 25N)` son 150 m técnicos y 150 m de nado, no 300 de una cosa (FR-013).
+  int get metrosTecnicos => series.fold(
+    0,
+    (total, serie) =>
+        total +
+        serie.repartoPorZona.fold(
+          0,
+          (parcial, aporte) => parcial + aporte.metrosTecnicos,
+        ),
+  );
 
   bool get tienePendientes => fragmentosPendientes.isNotEmpty;
 

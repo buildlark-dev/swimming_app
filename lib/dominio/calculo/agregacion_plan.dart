@@ -45,7 +45,16 @@ class AgregacionPlan {
     final acumulado = <Zona?, int>{};
     for (final sesion in plan.sesiones) {
       for (final serie in sesion.todasLasSeries) {
-        acumulado[serie.zona] = (acumulado[serie.zona] ?? 0) + serie.metros;
+        // **Por tramo, no por serie.** Hasta el 2026-12-09 esto hacía
+        // `acumulado[serie.zona] += serie.metros`: una zona para todos los
+        // metros. Un `4x50 (35N + 15A3)` salía como 200 m de A3, con 140 m de
+        // nado suave contados como umbral, y la distribución de la fase
+        // sobreinformaba volumen duro. Eso se nota en las piernas de la
+        // nadadora, no en la pantalla.
+        for (final aporte in serie.repartoPorZona) {
+          acumulado[aporte.zona] =
+              (acumulado[aporte.zona] ?? 0) + aporte.metros;
+        }
       }
     }
     return acumulado;

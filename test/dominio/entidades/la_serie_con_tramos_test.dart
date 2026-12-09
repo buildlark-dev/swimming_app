@@ -249,9 +249,9 @@ void main() {
       expect(serie.copiarCon(repeticiones: 8).tramos, hasLength(2));
       expect(serie.copiarCon(repeticiones: 8).metros, 400);
 
-      // Cambiar la distancia sin cambiar los tramos rompe S1, y se rechaza.
+      // Cambiar la distancia a una donde el patrón no cabe entero rompe S1.
       expect(
-        () => serie.copiarCon(distancia: 100),
+        () => serie.copiarCon(distancia: 70),
         throwsA(isA<ArgumentError>()),
       );
     });

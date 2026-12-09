@@ -32,17 +32,17 @@ justification requirement does not arise. The existing tree is the tree.
 **Purpose**: the entity and the one place the metres get told the truth. No
 story can be built or tested before this phase is green.
 
-- [ ] T001 [P] Create `Tramo` in `lib/dominio/entidades/tramo.dart` with `distancia` (int, MUST be > 0), `zona` (`Zona?`, null means it takes the series' zone), `ejercicio` (`Ejercicio?`, null means full swimming), `esNormal` (bool, true when the coach wrote `N`) and `textoOriginal` (String)
-- [ ] T002 Add `esTecnica` to `Tramo` returning `ejercicio != null`, matching how a series defines technical work (FR-013)
-- [ ] T003 Enforce invariant T1 in `Tramo`'s constructor: `distancia > 0`, rejected with a message naming the value
-- [ ] T004 Enforce invariant T2 in `Tramo`'s constructor: a stretch with `esNormal == true` MUST have `ejercicio == null` — `N` means full swimming, so naming a drill and calling it normal is a contradiction
-- [ ] T005 [P] Write `test/dominio/entidades/el_tramo_test.dart` covering T1 (zero and negative distance refused), T2 (normal + exercise refused), `esTecnica` both ways, and the control: remove each guard and the refusal must stop happening
-- [ ] T006 Add `tramos` to `Serie` in `lib/dominio/entidades/serie.dart`, `List<Tramo>` defaulting to `const []`, and extend `copiarCon` to carry it
-- [ ] T007 Enforce invariant S1 in `Serie`'s constructor: `tramos` is either empty or its distances sum **exactly** to `distancia`; a violation is rejected with a message naming both the sum and the repetition distance (FR-002). This is the invariant the feature rests on — if it can be broken, `metros` lies
-- [ ] T008 Enforce invariant S2: `tramos.length` is never 1. A single stretch covering the whole distance collapses to the simple form, so `4x50 (50N)` is `4x50 N`
-- [ ] T009 Add `repartoPorZona` to `Serie`: for each zone present, the metres contributed and how many are technical. With no stretches it returns one entry — `zona`, `metros`, technical if `esTecnica` — which is today's behaviour through the new path. With stretches, one entry per stretch, metres `repeticiones * tramo.distancia`, a stretch's null zone falling back to the series' zone (data-model §2)
-- [ ] T010 [P] Write `test/dominio/entidades/la_serie_con_tramos_test.dart` covering S1 (sums refused: `25+20` inside a 50), S2 (one stretch collapses), S3 (`metros` still `repeticiones * distancia`), S4 (order preserved), and `repartoPorZona` for both forms
-- [ ] T011 [P] Confirm `lib/dominio/entidades/tramo.dart` and the `Serie` change import nothing from Flutter, keeping the domain pure Dart (principle II)
+- [X] T001 [P] Create `Tramo` in `lib/dominio/entidades/tramo.dart` with `distancia` (int, MUST be > 0), `zona` (`Zona?`, null means it takes the series' zone), `ejercicio` (`Ejercicio?`, null means full swimming), `esNormal` (bool, true when the coach wrote `N`) and `textoOriginal` (String)
+- [X] T002 Add `esTecnica` to `Tramo` returning `ejercicio != null`, matching how a series defines technical work (FR-013)
+- [X] T003 Enforce invariant T1 in `Tramo`'s constructor: `distancia > 0`, rejected with a message naming the value
+- [X] T004 Enforce invariant T2 in `Tramo`'s constructor: a stretch with `esNormal == true` MUST have `ejercicio == null` — `N` means full swimming, so naming a drill and calling it normal is a contradiction
+- [X] T005 [P] Write `test/dominio/entidades/el_tramo_test.dart` covering T1 (zero and negative distance refused), T2 (normal + exercise refused), `esTecnica` both ways, and the control: remove each guard and the refusal must stop happening
+- [X] T006 Add `tramos` to `Serie` in `lib/dominio/entidades/serie.dart`, `List<Tramo>` defaulting to `const []`, and extend `copiarCon` to carry it
+- [X] T007 Enforce invariant S1 in `Serie`'s constructor: `tramos` is either empty or its distances sum **exactly** to `distancia`; a violation is rejected with a message naming both the sum and the repetition distance (FR-002). This is the invariant the feature rests on — if it can be broken, `metros` lies
+- [X] T008 Enforce invariant S2: `tramos.length` is never 1. A single stretch covering the whole distance collapses to the simple form, so `4x50 (50N)` is `4x50 N`
+- [X] T009 Add `repartoPorZona` to `Serie`: for each zone present, the metres contributed and how many are technical. With no stretches it returns one entry — `zona`, `metros`, technical if `esTecnica` — which is today's behaviour through the new path. With stretches, one entry per stretch, metres `repeticiones * tramo.distancia`, a stretch's null zone falling back to the series' zone (data-model §2)
+- [X] T010 [P] Write `test/dominio/entidades/la_serie_con_tramos_test.dart` covering S1 (sums refused: `25+20` inside a 50), S2 (one stretch collapses), S3 (`metros` still `repeticiones * distancia`), S4 (order preserved), and `repartoPorZona` for both forms
+- [X] T011 [P] Confirm `lib/dominio/entidades/tramo.dart` and the `Serie` change import nothing from Flutter, keeping the domain pure Dart (principle II)
 
 **Checkpoint**: `Tramo` and `Serie` hold a composite and refuse a malformed one. Nothing reads it yet.
 

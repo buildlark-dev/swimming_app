@@ -13,6 +13,7 @@ import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
 import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
+import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/notacion/glosario.dart';
 import 'package:natacion_app/dominio/notacion/tokenizador.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
@@ -221,6 +222,14 @@ class Analizador {
     int? respiracionCada;
     final nombresCandidatos = <Token>[];
 
+    // Los tramos se recogen en crudo aquí y se resuelven **después** del bucle,
+    // cuando el estilo de la serie ya es definitivo: `6x50 L (...)` trae la `L`
+    // antes del paréntesis, pero no todas sus líneas lo hacen, y resolver un
+    // ejercicio sin saber el estilo lo deja ambiguo sin motivo.
+    List<_GrupoDeTramos>? grupoDeTramos;
+    var inicioDelGrupo = -1;
+    var finDelGrupo = -1;
+
     var i = 0;
 
     // Las series del entrenador suelen venir precedidas de una etiqueta:
@@ -370,8 +379,63 @@ class Analizador {
           i++;
           continue;
 
-        case TipoToken.numero:
         case TipoToken.abreParentesis:
+          // **Los paréntesis ya significaban «la zona»** desde la 001: `200 N
+          // (A1)`. Así que un grupo es una lista de tramos solo cuando su
+          // contenido lleva al menos una distancia —un número—, y `(A1)` no
+          // lleva ninguna. Se decide con el contenido, sin pedirle al
+          // entrenador puntuación nueva.
+          final cierre = _cierreDe(tokens, i);
+
+          if (cierre == null) {
+            // Un grupo sin cerrar no se traga: se reporta. Perder un tramo en
+            // silencio es justo lo que la app hacía antes del 2026-12-09.
+            pendientes.add(
+              FragmentoPendiente(
+                texto: texto.substring(token.inicio).trim(),
+                posicionInicio: desplazamiento + token.inicio,
+                posicionFin: desplazamiento + texto.length,
+                motivo: MotivoPendiente.estructuraNoReconocida,
+                detalle: 'falta cerrar el paréntesis de los tramos',
+              ),
+            );
+            // Se salta hasta el final: si no, lo que hay dentro del grupo roto
+            // se cuela como zona o estilo de la serie, y una línea mal escrita
+            // acabaría cambiando el plan en silencio.
+            i = tokens.length;
+            continue;
+          }
+
+          final dentro = tokens.sublist(i + 1, cierre);
+
+          // **Dos cosas, no una.** Un grupo es lista de tramos solo si lleva
+          // una distancia —un número— **y** un separador de tramos.
+          //
+          // Pedir solo el número no bastaba, y lo cazó su propio corpus:
+          // `8x50 (1L 1Estilo 1>4)` lleva tres números y no son metros, son
+          // largos de una rotación. Sin exigir el separador, esa línea suya se
+          // leía como tramos y el ejercicio inexistente «L Estilo >» quedaba
+          // pendiente. El `+` es lo que compone tramos —lo dice el propio
+          // tokenizador— y con dos tramos o más tiene que haber uno.
+          final llevaDistancia = dentro.any((t) => t.tipo == TipoToken.numero);
+          final llevaSeparador = dentro.any(
+            (t) => t.tipo == TipoToken.mas || t.tipo == TipoToken.guion,
+          );
+
+          if (!llevaDistancia || !llevaSeparador) {
+            // Es una zona entre paréntesis, o una rotación por largos. Se deja
+            // pasar para que el resto del bucle lo lea como siempre.
+            i++;
+            continue;
+          }
+
+          grupoDeTramos = _partirEnTramos(dentro);
+          inicioDelGrupo = token.inicio;
+          finDelGrupo = tokens[cierre].fin;
+          i = cierre + 1;
+          continue;
+
+        case TipoToken.numero:
         case TipoToken.cierraParentesis:
         case TipoToken.mas:
         case TipoToken.guion:
@@ -402,7 +466,22 @@ class Analizador {
     // tokenizador parte en pedazos: `3+3 PATADA LATERAL`, `BRAZA 1-2-3`,
     // `2-2-2`, `CLAVADO + SUB + 6 BRAZADAS`. Buscarlos por palabras sueltas
     // los daría por inexistentes.
-    var resolucion = _buscarEnTextoCrudo(texto, desplazamiento, estilo);
+    // **El grupo de tramos se tapa antes de buscar el ejercicio de la serie.**
+    // `_buscarEnTextoCrudo` barre la línea entera, así que en
+    // `6x50 L (25 ROZAR SUPERFICIE + 25N)` encontraba el ejercicio del tramo y
+    // lo ponía también en la serie: el nombre salía dos veces y el estilo `L`
+    // desaparecía debajo de él.
+    final textoParaElEjercicio = inicioDelGrupo < 0
+        ? texto
+        : texto.substring(0, inicioDelGrupo) +
+              ' ' * (finDelGrupo - inicioDelGrupo) +
+              texto.substring(finDelGrupo);
+
+    var resolucion = _buscarEnTextoCrudo(
+      textoParaElEjercicio,
+      desplazamiento,
+      estilo,
+    );
 
     // Si el texto crudo no dio nada, se intenta con las palabras sobrantes.
     resolucion ??= _resolverEjercicio(
@@ -434,6 +513,22 @@ class Analizador {
       );
     }
 
+    // Los tramos, ya con el estilo definitivo. Si algo en ellos no se puede
+    // resolver, la serie se queda en su forma simple y el problema se reporta:
+    // nunca se guarda una compuesta a medias.
+    var tramos = const <Tramo>[];
+    if (grupoDeTramos != null) {
+      final leidos = _resolverTramos(
+        grupos: grupoDeTramos,
+        texto: texto,
+        desplazamiento: desplazamiento,
+        estilo: estilo ?? resolucion.ejercicio?.estilo,
+        distanciaDeLaRepeticion: distancia,
+      );
+      pendientes.addAll(leidos.pendientes);
+      tramos = leidos.tramos;
+    }
+
     final serie = Serie(
       repeticiones: repeticiones,
       distancia: distancia,
@@ -446,6 +541,7 @@ class Analizador {
       zona: zona,
       respiracionCada: respiracionCada,
       textoOriginal: texto.trim(),
+      tramos: tramos,
     );
 
     return ResultadoAnalisis(
@@ -506,6 +602,277 @@ class Analizador {
     }
 
     return null;
+  }
+
+  /// Índice del `)` que cierra el `(` que está en [desde], o nulo si no cierra.
+  static int? _cierreDe(List<Token> tokens, int desde) {
+    var profundidad = 0;
+    for (var j = desde; j < tokens.length; j++) {
+      if (tokens[j].tipo == TipoToken.abreParentesis) profundidad++;
+      if (tokens[j].tipo == TipoToken.cierraParentesis) {
+        profundidad--;
+        if (profundidad == 0) return j;
+      }
+    }
+    return null;
+  }
+
+  /// Parte el contenido de un grupo por los separadores de tramo.
+  ///
+  /// El `+` es el suyo. El `-` lo admite el tokenizador como separador de
+  /// tramos y se acepta por lo mismo: leer su notación, no enseñarle la
+  /// nuestra.
+  static List<_GrupoDeTramos> _partirEnTramos(List<Token> dentro) {
+    final grupos = <_GrupoDeTramos>[];
+    var actual = <Token>[];
+
+    for (final token in dentro) {
+      if (token.tipo == TipoToken.mas || token.tipo == TipoToken.guion) {
+        grupos.add(_GrupoDeTramos(actual));
+        actual = <Token>[];
+        continue;
+      }
+      actual.add(token);
+    }
+    grupos.add(_GrupoDeTramos(actual));
+
+    return grupos;
+  }
+
+  /// Convierte los tramos en crudo en tramos de verdad.
+  ///
+  /// **Reporta sus propios fallos.** No se apoya en la comprobación de palabras
+  /// sospechosas de más abajo, que solo mira tokens enteramente en mayúsculas:
+  /// por eso `(25 Rozando superficie + 25N)` desaparecía sin aviso y
+  /// `(25 ROZANDO SUPERFICIE + 25N)` sí se reportaba. Ese defecto es de la 002
+  /// y está apuntado para el lote de correcciones; aquí no se hereda.
+  _TramosLeidos _resolverTramos({
+    required List<_GrupoDeTramos> grupos,
+    required String texto,
+    required int desplazamiento,
+    required Estilo? estilo,
+    required int distanciaDeLaRepeticion,
+  }) {
+    final pendientes = <FragmentoPendiente>[];
+    final tramos = <Tramo>[];
+
+    for (final grupo in grupos) {
+      if (grupo.tokens.isEmpty) {
+        pendientes.add(
+          FragmentoPendiente(
+            texto: texto.trim(),
+            posicionInicio: desplazamiento,
+            posicionFin: desplazamiento + texto.length,
+            motivo: MotivoPendiente.estructuraNoReconocida,
+            detalle: 'falta un tramo entre los separadores',
+          ),
+        );
+        return _TramosLeidos(const [], pendientes);
+      }
+
+      final desde = desplazamiento + grupo.tokens.first.inicio;
+      final hasta = desplazamiento + grupo.tokens.last.fin;
+      final suyo = texto.substring(
+        grupo.tokens.first.inicio,
+        grupo.tokens.last.fin,
+      );
+
+      final numero = grupo.tokens.firstWhere(
+        (t) => t.tipo == TipoToken.numero,
+        orElse: () => grupo.tokens.first,
+      );
+
+      if (numero.tipo != TipoToken.numero) {
+        pendientes.add(
+          FragmentoPendiente(
+            texto: suyo,
+            posicionInicio: desde,
+            posicionFin: hasta,
+            motivo: MotivoPendiente.estructuraNoReconocida,
+            detalle: 'un tramo empieza por sus metros',
+          ),
+        );
+        return _TramosLeidos(const [], pendientes);
+      }
+
+      Zona? zonaDelTramo;
+      Estilo? estiloDelTramo;
+      final modificadoresDelTramo = <Modificador>[];
+      var esNormal = false;
+      final candidatos = <Token>[];
+
+      // **«Nado» delante de un estilo es el prefijo del nado, no la marca `N`.**
+      // El renderizador escribe `75 Nado CI`, y al releerlo «Nado» se tomaba
+      // como `N` de nado completo: el tramo volvía con un `N` que él no había
+      // escrito y el viaje redondo dejaba de ser redondo.
+      final llevaEstiloEscrito = grupo.tokens.any(
+        (t) =>
+            t.tipo == TipoToken.palabra &&
+            glosario.estilo(t.texto) != null &&
+            !(t.texto.toUpperCase() == 'M' && t.inicio == numero.fin),
+      );
+
+      for (final token in grupo.tokens) {
+        if (token.tipo != TipoToken.palabra) continue;
+
+        final palabra = token.texto.toUpperCase();
+
+        // **La `m` de «25m» es la unidad, no mariposa.** En
+        // `200 AL (25m Pn E FLECHA + 75 N)` el tokenizador separa `25` de `m`,
+        // y `M` es mariposa en el glosario: sin esto, el tramo salía de
+        // mariposa por una letra que solo decía «metros». Se distingue por la
+        // posición: pegada al número, es unidad.
+        if (palabra == 'M' && token.inicio == numero.fin) continue;
+
+        if (palabra == 'N') {
+          esNormal = true;
+          continue;
+        }
+
+        if (palabra == 'NADO') {
+          if (!llevaEstiloEscrito) esNormal = true;
+          continue;
+        }
+
+        // Modificador propio del tramo: `UW`, `PN`, `BR`. Lo pidió su corpus,
+        // en `400 AL (75 Estilo − 25 UW)`.
+        final modificadorDelTramo = glosario.modificador(token.texto);
+        if (modificadorDelTramo != null) {
+          modificadoresDelTramo.add(modificadorDelTramo);
+          continue;
+        }
+
+        // Estilo propio del tramo, por lo mismo: los 75 de esa línea son de
+        // estilos y los 25 no.
+        final estiloDelTramoLeido = glosario.estilo(token.texto);
+        if (estiloDelTramoLeido != null) {
+          estiloDelTramo = estiloDelTramoLeido;
+          continue;
+        }
+
+        // **Un implemento sí se queda fuera.** En todo su corpus no hay ninguno
+        // puesto en una sola mitad, y en esa misma línea las aletas son de la
+        // serie entera. Pero tampoco se calla: decir que `AL` no está en la
+        // Biblioteca sería mentir, porque es notación suya —solo que no aquí.
+        if (glosario.implemento(token.texto) != null) {
+          pendientes.add(
+            FragmentoPendiente(
+              texto: token.texto,
+              posicionInicio: desde,
+              posicionFin: hasta,
+              motivo: MotivoPendiente.estructuraNoReconocida,
+              detalle:
+                  'un tramo no lleva implementos todavía: ponlo en la serie',
+            ),
+          );
+          return _TramosLeidos(const [], pendientes);
+        }
+
+        final zonaLeida = Zona.porAbreviatura(token.texto);
+        if (zonaLeida != null) {
+          zonaDelTramo = zonaLeida;
+          continue;
+        }
+
+        candidatos.add(token);
+      }
+
+      Ejercicio? ejercicio;
+      if (candidatos.isNotEmpty) {
+        final nombre = candidatos.map((t) => t.texto).join(' ');
+
+        // **Con el estilo del tramo primero.** En
+        // `200 AL (25m Pn E FLECHA + 75 N)` la `E` es del tramo y `FLECHA`
+        // existe en los cuatro estilos: buscarla con el estilo de la serie
+        // —que ahí no hay— la dejaba ambigua teniendo la respuesta al lado.
+        final resultado = biblioteca.buscar(
+          nombre,
+          estilo: estiloDelTramo ?? estilo,
+        );
+
+        if (resultado is EjercicioEncontrado) {
+          ejercicio = resultado.ejercicio;
+        } else if (resultado is EjercicioAmbiguo) {
+          pendientes.add(
+            FragmentoPendiente(
+              texto: nombre,
+              posicionInicio: desde,
+              posicionFin: hasta,
+              motivo: MotivoPendiente.ambiguo,
+              detalle:
+                  'Existe en '
+                  '${resultado.estilosPosibles.map((e) => e.nombre).join(', ')}. '
+                  'Indica el estilo del tramo.',
+            ),
+          );
+          return _TramosLeidos(const [], pendientes);
+        } else {
+          pendientes.add(
+            FragmentoPendiente(
+              texto: nombre,
+              posicionInicio: desde,
+              posicionFin: hasta,
+              motivo: MotivoPendiente.ejercicioFueraDeBiblioteca,
+              detalle: 'No está en la Biblioteca Oficial (sección 19)',
+            ),
+          );
+          return _TramosLeidos(const [], pendientes);
+        }
+      }
+
+      // `N` significa nado completo. Si además nombró un ejercicio, manda el
+      // ejercicio y la `N` sobra: es más probable que escribiera `N` de nado
+      // que que quisiera las dos cosas, y T2 prohíbe guardar ambas.
+      if (ejercicio != null) esNormal = false;
+
+      if (numero.valorNumerico == null || numero.valorNumerico! <= 0) {
+        pendientes.add(
+          FragmentoPendiente(
+            texto: suyo,
+            posicionInicio: desde,
+            posicionFin: hasta,
+            motivo: MotivoPendiente.estructuraNoReconocida,
+            detalle: 'un tramo mide más de cero metros',
+          ),
+        );
+        return _TramosLeidos(const [], pendientes);
+      }
+
+      tramos.add(
+        Tramo(
+          distancia: numero.valorNumerico!,
+          zona: zonaDelTramo,
+          ejercicio: ejercicio,
+          estilo: estiloDelTramo,
+          modificadores: List.unmodifiable(modificadoresDelTramo),
+          esNormal: esNormal,
+          textoOriginal: suyo.trim(),
+        ),
+      );
+    }
+
+    // S2: un tramo único es la forma simple, no una compuesta.
+    if (tramos.length < 2) return _TramosLeidos(const [], pendientes);
+
+    // S1: el patrón tiene que caber un número entero de veces. Si no cabe, la
+    // serie se queda simple y él ve qué número falla.
+    final suma = tramos.fold(0, (total, tramo) => total + tramo.distancia);
+    if (suma > distanciaDeLaRepeticion || distanciaDeLaRepeticion % suma != 0) {
+      pendientes.add(
+        FragmentoPendiente(
+          texto: texto.trim(),
+          posicionInicio: desplazamiento,
+          posicionFin: desplazamiento + texto.length,
+          motivo: MotivoPendiente.estructuraNoReconocida,
+          detalle:
+              'los tramos suman $suma m y no caben un número entero de '
+              'veces en los $distanciaDeLaRepeticion m de la repetición',
+        ),
+      );
+      return _TramosLeidos(const [], pendientes);
+    }
+
+    return _TramosLeidos(List.unmodifiable(tramos), pendientes);
   }
 
   static bool _tieneFronteraDePalabra(String texto, int inicio, int longitud) {
@@ -580,6 +947,21 @@ class Analizador {
 
     return const _Resolucion(null, []);
   }
+}
+
+/// Un tramo sin resolver: los tokens que lo escriben, tal como vinieron.
+class _GrupoDeTramos {
+  const _GrupoDeTramos(this.tokens);
+
+  final List<Token> tokens;
+}
+
+/// Lo que salió de leer un grupo de tramos.
+class _TramosLeidos {
+  const _TramosLeidos(this.tramos, this.pendientes);
+
+  final List<Tramo> tramos;
+  final List<FragmentoPendiente> pendientes;
 }
 
 class _Trozo {
