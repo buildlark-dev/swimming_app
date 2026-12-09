@@ -213,6 +213,27 @@ class Tokenizador {
         continue;
       }
 
+      // **Un `×` que no sigue a un número es texto.** La Biblioteca tiene un
+      // ejercicio llamado `MI × RESPIRACIÓN`, y ese signo es parte de su
+      // nombre: lo que él escribió es lo que ella lee (FR-004 de la 002).
+      //
+      // Caía en «carácter no reconocido» y el viaje redondo de un microciclo
+      // que lo incluyera se rompía. No se veía porque el motor escribía los
+      // ejercicios en series enormes de una sola repetición y ese nunca
+      // llegaba a salir; al escribirlas como series de verdad, salió.
+      if (caracter == '×') {
+        tokens.add(
+          Token(
+            tipo: TipoToken.palabra,
+            texto: caracter,
+            inicio: i,
+            fin: i + 1,
+          ),
+        );
+        i++;
+        continue;
+      }
+
       // Palabra: letras, dígitos internos, puntos y acentos.
       if (_esLetra(caracter)) {
         final inicio = i;

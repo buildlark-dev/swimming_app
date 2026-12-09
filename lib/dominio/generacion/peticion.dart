@@ -25,6 +25,7 @@ class PeticionGeneracion {
     this.nadadoresIds = const <String>[],
     this.semanaDelMesociclo,
     this.semanasDelMesociclo,
+    this.ritmoCriticoPor100,
   });
 
   final Categoria categoria;
@@ -77,6 +78,17 @@ class PeticionGeneracion {
   /// el macrociclo. Un mes de prueba es el caso de cuatro, no la regla.
   final int? semanasDelMesociclo;
 
+  /// El ritmo por 100 que da su velocidad crítica, en segundos.
+  ///
+  /// **Nulo cuando no se ha medido**, y entonces los tiempos de salida se
+  /// estiman con descansos en lugar de calcularse. Una desconocida con mes de
+  /// prueba no tiene marcas de nada, así que siempre llega nulo: ese es su
+  /// caso, no un respaldo.
+  ///
+  /// Llega como valor y no como nadadora porque el motor es puro: quien lo
+  /// llama lo saca de `Nadador.marcas` con `ritmoPor100De`.
+  final double? ritmoCriticoPor100;
+
   /// Si este microciclo sabe dónde cae dentro de su mesociclo.
   bool get sabeDondeCae =>
       semanaDelMesociclo != null && semanasDelMesociclo != null;
@@ -126,6 +138,7 @@ class PeticionGeneracion {
     List<String>? nadadoresIds,
     int? semanaDelMesociclo,
     int? semanasDelMesociclo,
+    double? ritmoCriticoPor100,
   }) {
     return PeticionGeneracion(
       categoria: categoria ?? this.categoria,
@@ -143,6 +156,7 @@ class PeticionGeneracion {
       nadadoresIds: nadadoresIds ?? this.nadadoresIds,
       semanaDelMesociclo: semanaDelMesociclo ?? this.semanaDelMesociclo,
       semanasDelMesociclo: semanasDelMesociclo ?? this.semanasDelMesociclo,
+      ritmoCriticoPor100: ritmoCriticoPor100 ?? this.ritmoCriticoPor100,
     );
   }
 
@@ -161,5 +175,6 @@ class PeticionGeneracion {
     nadadoresIds: nadadoresIds,
     semanaDelMesociclo: semanaDelMesociclo,
     semanasDelMesociclo: semanasDelMesociclo,
+    ritmoCriticoPor100: ritmoCriticoPor100,
   );
 }

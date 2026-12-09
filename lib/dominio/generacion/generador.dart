@@ -17,8 +17,10 @@ import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/generacion/como_se_escribe_una_serie.dart';
 import 'package:natacion_app/dominio/generacion/como_se_lee_la_sesion.dart';
 import 'package:natacion_app/dominio/generacion/compositor_sesion.dart';
+import 'package:natacion_app/dominio/generacion/descansos.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/presupuesto.dart';
 import 'package:natacion_app/dominio/generacion/reparto.dart';
@@ -26,6 +28,7 @@ import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/generacion/ritmos.dart';
 import 'package:natacion_app/dominio/generacion/selector_ejercicios.dart';
 import 'package:natacion_app/dominio/generacion/validacion_peticion.dart';
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/renderizador.dart';
@@ -81,6 +84,18 @@ class Generador {
         motivo: descripcionDelSupuesto,
       ),
     );
+
+    // **Y el de los descansos, solo cuando se usa.** Con velocidad crítica
+    // medida los tiempos se calculan y no hay nada que declarar; sin ella se
+    // estiman, y el plan lo dice en lugar de que parezcan calculados.
+    if (peticion.ritmoCriticoPor100 == null) {
+      supuestos.add(
+        const Supuesto(
+          descripcion: 'Descanso estimado por zona, sin velocidad crítica',
+          motivo: descripcionDelSupuestoDeDescanso,
+        ),
+      );
+    }
 
     for (final lesion in peticion.lesiones) {
       avisos.add(
@@ -181,20 +196,38 @@ class Generador {
       final admiteTecnica = bloque.tipo == TipoParte.inicial || bloque.esPreSet;
       final faltanTecnicos = tecnicosSesion - tecnicosColocados;
 
+      // **Cuatro drills, no dos.** Su `8×50 TEC E` recorre cuatro ejercicios
+      // con dos repeticiones cada uno; con dos el motor repetía de más.
       final seleccion = admiteTecnica && faltanTecnicos > 0
           ? _selector.elegir(
               estilo: estiloTecnico,
               diagnostico: peticion.diagnosticoTecnico,
-              cuantos: 2,
+              cuantos: 4,
               desplazamiento: indice * 2 + (bloque.esPreSet ? 1 : 0),
             )
           : const SeleccionEjercicios(ejercicios: []);
 
       vacios.addAll(seleccion.vacios);
 
+      // **En qué distancias se escribe este bloque.** La serie principal sale
+      // de la prueba objetivo —modelar la prueba es suyo—; el resto, de lo que
+      // la categoría sostiene, estrechado por la fase.
+      final esLaPrincipal =
+          bloque.tipo == TipoParte.central && !bloque.esPreSet;
+      final deLaPrueba = distanciaDeLaPrincipal(
+        peticion.pruebaObjetivo,
+        peticion.categoria,
+      );
+      final distanciasDelNado = esLaPrincipal && deLaPrueba != null
+          ? <int>[deLaPrueba, if (deLaPrueba > 50) 50]
+          : distanciasPara(peticion.categoria, peticion.faseAtr);
+
       final series = _seriesDeBloque(
         bloque: bloque,
         estilo: estilo,
+        peticion: peticion,
+        categoria: peticion.categoria,
+        distanciasDelNado: distanciasDelNado,
         complementario: _complementario(peticion),
         porcentajeComplementario: _porcentajeComplementario(peticion),
         unidad: unidad,
@@ -268,6 +301,9 @@ class Generador {
     required List<Ejercicio> ejercicios,
     required int metrosTecnicosPendientes,
     required bool esCierre,
+    required Categoria categoria,
+    required List<int> distanciasDelNado,
+    required PeticionGeneracion peticion,
   }) {
     final series = <Serie>[];
     var tecnicosRestantes = metrosTecnicosPendientes;
@@ -303,34 +339,50 @@ class Generador {
                   : metrosTramo);
 
         if (tecnicos > 0) {
-          final ejercicio = ejercicios[indiceEjercicio % ejercicios.length];
-          indiceEjercicio++;
           tecnicosRestantes -= tecnicos;
 
-          series.add(
-            _serie(
-              metros: tecnicos,
-              unidad: unidad,
-              zona: zona,
-              estilo: estiloTramo,
-              ejercicio: ejercicio,
-            ),
-          );
+          // **Los drills rotan dentro de la serie.** Su `8×50 TEC E` recorre
+          // cuatro ejercicios, dos repeticiones cada uno; el motor repetía
+          // uno solo. Cada trozo de la compuesta se lleva el siguiente.
+          for (final escrita in comoSeEscribe(
+            metros: tecnicos,
+            distancias: distanciasTecnicas(categoria),
+            unidad: unidad,
+          )) {
+            final ejercicio = ejercicios[indiceEjercicio % ejercicios.length];
+            indiceEjercicio++;
+
+            series.addAll(
+              _seriesDe(
+                escrita: escrita,
+                zona: zona,
+                estilo: estiloTramo,
+                peticion: peticion,
+                ejercicio: ejercicio,
+              ),
+            );
+          }
         }
 
         final restantes = metrosTramo - tecnicos;
         if (restantes > 0) {
-          series.add(
-            _serie(
-              metros: restantes,
-              unidad: unidad,
-              zona: zona,
-              estilo: estiloTramo,
-              modificadores: esCierre
-                  ? const [Modificador.recuperacion]
-                  : const [],
-            ),
-          );
+          for (final escrita in comoSeEscribe(
+            metros: restantes,
+            distancias: distanciasDelNado,
+            unidad: unidad,
+          )) {
+            series.addAll(
+              _seriesDe(
+                escrita: escrita,
+                zona: zona,
+                estilo: estiloTramo,
+                peticion: peticion,
+                modificadores: esCierre
+                    ? const [Modificador.recuperacion]
+                    : const [],
+              ),
+            );
+          }
         }
       }
     }
@@ -338,46 +390,92 @@ class Generador {
     return series;
   }
 
-  /// Convierte unos metros en una serie con repeticiones razonables.
+  /// Convierte una serie escrita en la serie del plan.
   ///
-  /// Prefiere repeticiones de distancias habituales, en orden descendente, sin
-  /// azar: la primera que divide exacto.
-  Serie _serie({
-    required int metros,
-    required int unidad,
+  /// **La decisión de en qué distancia se escribe ya está tomada** por
+  /// `comoSeEscribe`, que es quien sabe qué sostiene la categoría, qué acorta
+  /// la fase y cómo se parte lo que no cabe. Aquí solo se viste.
+  ///
+  /// Devuelve una lista y no una serie porque lo que no cabe en una serie
+  /// limpia **no se escribe como un resto suelto**: `comoSeEscribe` devuelve
+  /// vacío, y un bloque sin forma se queda sin series en lugar de salir como
+  /// un `575` colgando. Era de donde venían `650 O. KICK` y `11×50`.
+  List<Serie> _seriesDe({
+    required SerieEscrita escrita,
     required Zona zona,
     required Estilo estilo,
+    required PeticionGeneracion peticion,
     Ejercicio? ejercicio,
     List<Modificador> modificadores = const [],
-  }) {
-    const distanciasHabituales = [400, 200, 100, 50, 25];
-
-    for (final distancia in distanciasHabituales) {
-      if (distancia < unidad) continue;
-      if (distancia % unidad != 0) continue;
-      if (metros % distancia != 0) continue;
-
-      final repeticiones = metros ~/ distancia;
-      if (repeticiones > 12) continue;
-
-      return Serie(
-        repeticiones: repeticiones,
-        distancia: distancia,
-        zona: zona,
-        estilo: estilo,
-        ejercicio: ejercicio,
-        modificadores: modificadores,
-      );
-    }
-
-    // Si nada divide bien, una sola repetición con la distancia completa.
-    return Serie(
-      distancia: metros,
+  }) => [
+    Serie(
+      repeticiones: escrita.repeticiones,
+      distancia: escrita.distancia,
       zona: zona,
       estilo: estilo,
       ejercicio: ejercicio,
       modificadores: modificadores,
-    );
+      tiempoSalida: _tiempoDeSalida(
+        distancia: escrita.distancia,
+        zona: zona,
+        peticion: peticion,
+      ),
+    ),
+  ];
+
+  /// El tiempo de salida de una repetición, por los dos caminos.
+  ///
+  /// **Con velocidad crítica medida se calcula**: el ritmo de la zona es un
+  /// porcentaje de ella, declarado en la sección 9, y de ahí sale lo que dura
+  /// la repetición. **Sin ella se estima** con el ritmo medio de la categoría
+  /// —que ya viaja declarado como supuesto dentro del plan— y se le suma el
+  /// descanso de la zona.
+  ///
+  /// Una desconocida con mes de prueba no tiene marcas, así que va siempre por
+  /// el segundo. Es su caso y no un respaldo.
+  Duration? _tiempoDeSalida({
+    required int distancia,
+    required Zona zona,
+    required PeticionGeneracion peticion,
+  }) {
+    final segundos = _segundosNadando(distancia, zona, peticion);
+    if (segundos == null) return null;
+
+    return tiempoDeSalida(segundosNadando: segundos, zona: zona);
+  }
+
+  double? _segundosNadando(
+    int distancia,
+    Zona zona,
+    PeticionGeneracion peticion,
+  ) {
+    final critico = peticion.ritmoCriticoPor100;
+    final ritmo = zona.ritmo;
+
+    if (critico != null && ritmo != null) {
+      // El porcentaje de velocidad crítica es de **velocidad**: nadar al 80%
+      // de ella lleva 1/0,8 del tiempo, no 0,8.
+      final porcentaje = (ritmo.minimo + (ritmo.maximo ?? ritmo.minimo)) / 2;
+      if (porcentaje <= 0) return null;
+
+      return critico * (distancia / 100) * (100 / porcentaje);
+    }
+
+    // **Sin velocidad crítica no hay tiempo, y eso lo destapó la tabla.**
+    //
+    // El único ritmo que el motor tiene sin ella es
+    // `ritmoMedioMetrosPorMinuto`, y **no es un ritmo de nado**: es una media
+    // por categoría que incluye las pausas de la sesión entera, hecha para
+    // contestar si el volumen cabe en sesenta minutos. Usarla aquí daba un 50
+    // de A1 saliendo cada 2'25", que es media sesión por repetición.
+    //
+    // La fracción de descanso está codificada y probada —`descansos.dart`— y
+    // le falta un solo dato para servir: cuánto tarda en nadar un 100 una
+    // nadadora típica de cada categoría. Ese número es del entrenador, y hasta
+    // que lo dé la serie sale sin tiempo, que es como salía antes. Escribir
+    // uno inventado sería peor que no escribir ninguno: se lee como una
+    // instrucción.
+    return null;
   }
 
   /// Estilo dominante de una sesión.

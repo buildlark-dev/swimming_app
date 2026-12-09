@@ -1,0 +1,271 @@
+/// Cómo se escribe una serie: en qué distancia y en cuántas repeticiones.
+///
+/// ## Lo que esto viene a quitar
+///
+/// El motor convertía unos metros en repeticiones probando 400, 200, 100, 50 y
+/// 25, quedándose con la primera que dividiera exacto con doce repeticiones o
+/// menos, y **emitiendo una sola repetición de todo** cuando ninguna encajaba.
+/// De ahí salían las tres cosas que el recorrido del 2026-12-08 encontró con
+/// 2 850 pruebas en verde:
+///
+/// ```
+/// 650 O. KICK (A1)      ← un drill continuo de 650 metros
+/// 11×50 Nado Libre (A2) ← once cincuentas
+/// 575 Nado Libre (A2)   ← un 575 suelto
+/// ```
+///
+/// Las suyas se leen así:
+///
+/// ```
+/// 300 Nado Libre (A1)
+/// 8×50 TEC E / 20"  →  2×ROLIDO · 2×ROLIDO CON 1 BRAZO · 2×MANO AL CIELO · 2×TOCANDO FRENTE
+/// 6×100 Nado Libre A2 / 1'40"  +  2×50 Nado Espalda A1
+/// ```
+///
+/// ## Tres reglas, no una, y son del entrenador (2026-12-08)
+///
+/// 1. **La serie principal sale de la prueba objetivo.** Modelar la prueba es
+///    el paso 2 de la sección 4 y es suyo; la distancia en que se escribe el
+///    trabajo central se sigue de ella. Sus sesiones de 800 Libre se escriben
+///    en 100.
+/// 2. **El trabajo técnico se escribe corto, siempre.** Un drill se hace en 25
+///    o en 50; no existe un drill de 400. Eso no depende de la categoría más
+///    que en el extremo: Iniciación trabaja en 25.
+/// 3. **El resto sale de la categoría y lo estrecha la fase.** El volumen por
+///    sesión dice qué sostiene —una Iniciación de 600 m no aguanta un 5×200,
+///    un Alto Rendimiento de 5 500 no se escribe en cincuentas— y la
+///    intensidad acorta: Acumulación tira a lo largo, Realización a lo corto.
+///
+/// Y cuando los metros de un bloque no caben en una serie limpia, **se parte
+/// en compuesta, de mayor a menor**: `400 + 4×100 + 8×50`, que es su propio
+/// ejemplo.
+///
+/// Pura y total: ni reloj, ni azar, ni red.
+library;
+
+import 'package:natacion_app/dominio/metodologia/categorias.dart';
+import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+
+/// Una serie escrita: tantas repeticiones de tanta distancia.
+class SerieEscrita {
+  const SerieEscrita(this.repeticiones, this.distancia);
+
+  final int repeticiones;
+  final int distancia;
+
+  int get metros => repeticiones * distancia;
+
+  @override
+  String toString() =>
+      repeticiones == 1 ? '$distancia' : '$repeticiones×$distancia';
+}
+
+/// Lo más largo que se admite en una sola repetición. Más allá deja de ser una
+/// serie y pasa a ser un nado continuo, que se escribe de otra forma.
+const int distanciaMaximaDeRepeticion = 400;
+
+/// Y lo más que se repite una serie antes de partirla. Doce es lo que el motor
+/// ya usaba; nadie escribe un 17×50.
+const int repeticionesMaximas = 12;
+
+/// Las distancias en que una categoría escribe su nado.
+///
+/// De mayor a menor, que es el orden en que se intentan. Sale del volumen por
+/// sesión de la categoría: lo que una sesión de 600 m sostiene no es lo que
+/// sostiene una de 5 500.
+List<int> distanciasDeNado(Categoria categoria) => switch (categoria) {
+  Categoria.iniciacion => const [50, 25],
+  Categoria.tecnificacion => const [100, 50, 25],
+  Categoria.precompetitivo => const [200, 100, 50, 25],
+  Categoria.competitivo => const [400, 200, 100, 50],
+  Categoria.altoRendimiento => const [400, 200, 100, 50],
+};
+
+/// Las distancias del trabajo técnico. **Cortas siempre.**
+///
+/// Un drill se hace en 25 o en 50 y se cuenta por repeticiones, no por metros
+/// continuos: `8×50 TEC E`, nunca `650 O. KICK`.
+List<int> distanciasTecnicas(Categoria categoria) =>
+    categoria == Categoria.iniciacion ? const [25] : const [50, 25];
+
+/// Las distancias que quedan tras estrecharlas con la fase.
+///
+/// Acumulación tira a lo largo —es volumen—, Realización a lo corto —es
+/// calidad—, y Transformación se queda en medio. Sin fase ATR no se estrecha:
+/// las categorías que no la usan trabajan en aeróbico técnico y no tienen
+/// progresión de intensidad que seguir.
+List<int> distanciasPara(Categoria categoria, FaseAtr? fase) {
+  final todas = distanciasDeNado(categoria);
+  if (fase == null || todas.length < 3) return todas;
+
+  return switch (fase) {
+    // Lo largo: se cae la más corta.
+    FaseAtr.acumulacion => todas.sublist(0, todas.length - 1),
+    // Lo corto: se cae la más larga.
+    FaseAtr.realizacion => todas.sublist(1),
+    // En medio: se caen los dos extremos cuando hay de sobra.
+    FaseAtr.transformacion =>
+      todas.length >= 4 ? todas.sublist(1, todas.length - 1) : todas,
+  };
+}
+
+/// La distancia en que se escribe la serie principal, de la prueba objetivo.
+///
+/// Un octavo de la prueba, ajustado a una distancia que la categoría escriba.
+/// Sus sesiones de 800 Libre salen en 100, que es lo que sus hojas tienen en
+/// Acumulación, Transformación y Realización.
+///
+/// Nula cuando la prueba no se puede leer: entonces manda la categoría, y no
+/// se inventa una distancia a partir de un texto que no se entendió.
+int? distanciaDeLaPrincipal(String pruebaObjetivo, Categoria categoria) {
+  final laPrueba = _metrosDeLaPrueba(pruebaObjetivo);
+  if (laPrueba == null) return null;
+
+  final admisibles = distanciasDeNado(categoria);
+
+  // Un octavo de la prueba, **nunca por debajo de 50**. Sus sesiones de 800
+  // Libre salen en 100, que es lo que sus hojas tienen en las tres fases; un
+  // 200 saldría en 25 por la cuenta sola, y una serie principal de veinticinco
+  // metros no es una serie principal, es un sprint.
+  final buscada = laPrueba ~/ 8;
+  final minima = admisibles.contains(50) ? 50 : admisibles.last;
+  final objetivo = buscada < minima ? minima : buscada;
+
+  for (final distancia in admisibles) {
+    if (distancia <= objetivo) return distancia;
+  }
+  return admisibles.last;
+}
+
+/// Los metros de la prueba objetivo, si se pueden leer. `800 Libre` → 800.
+int? _metrosDeLaPrueba(String prueba) {
+  final numero = RegExp(r'\d+').firstMatch(prueba.trim());
+  if (numero == null) return null;
+
+  final metros = int.tryParse(numero.group(0)!);
+  if (metros == null || metros <= 0) return null;
+  return metros;
+}
+
+/// Lo que se considera una serie que alguien escribiría.
+///
+/// Menos de cuatro repeticiones no es una serie, es un trozo; más de doce
+/// nadie lo escribe. Entre esas dos se busca primero, y solo si no hay nada
+/// ahí se acepta lo que quepa.
+const int repeticionesMinimasDeUnaSerieLimpia = 4;
+
+/// Escribe [metros] como una serie, o como varias de mayor a menor.
+///
+/// Garantías:
+/// - lo escrito suma **exactamente** [metros]. El volumen es el nivel 3 de la
+///   escala de precedencia y no cede: la primera versión de esta función
+///   devolvía vacío cuando un resto no encajaba, y el microciclo perdía metros
+///   en silencio. Doce pruebas lo cazaron a la vez;
+/// - ninguna serie pasa de [repeticionesMaximas];
+/// - ninguna repetición pasa de [distanciaMaximaDeRepeticion];
+/// - las series salen de mayor a menor, que es como él escribe una compuesta.
+///
+/// Para que sumar exacto sea siempre posible, la longitud de la piscina entra
+/// como última distancia admisible: todo lo que el motor reparte viene
+/// cuantizado a ella, así que cualquier resto se puede escribir.
+List<SerieEscrita> comoSeEscribe({
+  required int metros,
+  required List<int> distancias,
+  required int unidad,
+}) {
+  if (metros <= 0) return const [];
+
+  final admisibles = <int>{
+    for (final distancia in distancias)
+      if (distancia % unidad == 0 && distancia <= distanciaMaximaDeRepeticion)
+        distancia,
+    // El último recurso, para que el resto siempre se pueda escribir.
+    unidad,
+  }.toList()..sort((a, b) => b.compareTo(a));
+
+  final escritas = <SerieEscrita>[];
+  var pendientes = metros;
+
+  while (pendientes > 0) {
+    final elegida = _laQueMejorEscribe(pendientes, admisibles);
+    final caben = pendientes ~/ elegida;
+    final repeticiones = caben > repeticionesMaximas
+        ? repeticionesMaximas
+        : caben;
+
+    escritas.add(SerieEscrita(repeticiones, elegida));
+    pendientes -= repeticiones * elegida;
+  }
+
+  return List.unmodifiable(_sinRestosDeUna(escritas));
+}
+
+/// Quita los restos de una sola repetición, pidiéndole prestado a la serie
+/// anterior.
+///
+/// `7×50 + 25` no es una compuesta: es una serie con un trozo pegado detrás.
+/// Se reescribe como `6×50 + 3×25`, que es la misma distancia y sí se lee.
+/// Cuando no hay de dónde prestar, el resto se queda: perder metros sería
+/// peor, y el volumen es el nivel 3 de la escala de precedencia.
+List<SerieEscrita> _sinRestosDeUna(List<SerieEscrita> escritas) {
+  if (escritas.length < 2) return escritas;
+
+  final arregladas = [...escritas];
+
+  for (var i = arregladas.length - 1; i > 0; i--) {
+    final resto = arregladas[i];
+    if (resto.repeticiones != 1) continue;
+
+    final anterior = arregladas[i - 1];
+    if (anterior.repeticiones <= 1) continue;
+
+    // Misma distancia: se juntan, si caben.
+    if (anterior.distancia == resto.distancia) {
+      final juntas = anterior.repeticiones + resto.repeticiones;
+      if (juntas <= repeticionesMaximas) {
+        arregladas[i - 1] = SerieEscrita(juntas, anterior.distancia);
+        arregladas.removeAt(i);
+      }
+      continue;
+    }
+
+    if (anterior.distancia < resto.distancia) continue;
+
+    final juntos = anterior.distancia + resto.metros;
+    if (juntos % resto.distancia != 0) continue;
+
+    final nuevas = juntos ~/ resto.distancia;
+    if (nuevas > repeticionesMaximas) continue;
+
+    arregladas[i - 1] = SerieEscrita(
+      anterior.repeticiones - 1,
+      anterior.distancia,
+    );
+    arregladas[i] = SerieEscrita(nuevas, resto.distancia);
+  }
+
+  return arregladas;
+}
+
+/// La distancia con la que se escribe el siguiente trozo.
+///
+/// Primero la más larga que dé una serie limpia —entre cuatro y doce
+/// repeticiones—; si ninguna la da, la más larga que quepa. Así `1 100 m` en
+/// `[200, 100, 50]` sale `5×200 + 100`, y no `12×50 + 10×50`.
+int _laQueMejorEscribe(int pendientes, List<int> admisibles) {
+  for (final distancia in admisibles) {
+    if (distancia > pendientes) continue;
+
+    final caben = pendientes ~/ distancia;
+    if (caben >= repeticionesMinimasDeUnaSerieLimpia &&
+        caben <= repeticionesMaximas) {
+      return distancia;
+    }
+  }
+
+  for (final distancia in admisibles) {
+    if (distancia <= pendientes) return distancia;
+  }
+
+  return admisibles.last;
+}

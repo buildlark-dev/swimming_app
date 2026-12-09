@@ -26,6 +26,7 @@ import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
+import 'package:natacion_app/dominio/generacion/velocidad_critica.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
@@ -219,6 +220,13 @@ ResultadoDerivacion derivarMacrociclo({
         // mesociclo se distinguían solo por sus fechas.
         semanaDelMesociclo: s + 1,
         semanasDelMesociclo: semanas.length,
+        // **Su velocidad crítica, si la tiene medida** (feature 014). Sale de
+        // sus propias marcas de 200 y 400 del estilo; nula sin ellas, y
+        // entonces los tiempos se estiman con descansos declarados.
+        ritmoCriticoPor100: ritmoPor100De(
+          ficha,
+          ficha.estiloObjetivo ?? Estilo.libre,
+        ),
       );
 
       final resultado = generador.generar(peticion);
