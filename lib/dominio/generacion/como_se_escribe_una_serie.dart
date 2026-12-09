@@ -82,12 +82,24 @@ List<int> distanciasDeNado(Categoria categoria) => switch (categoria) {
   Categoria.altoRendimiento => const [400, 200, 100, 50],
 };
 
-/// Las distancias del trabajo técnico. **Cortas siempre.**
+/// Las distancias del trabajo técnico. **Cortas siempre, y del largo de su
+/// piscina.**
 ///
 /// Un drill se hace en 25 o en 50 y se cuenta por repeticiones, no por metros
 /// continuos: `8×50 TEC E`, nunca `650 O. KICK`.
-List<int> distanciasTecnicas(Categoria categoria) =>
-    categoria == Categoria.iniciacion ? const [25] : const [50, 25];
+///
+/// Y la distancia la manda la piscina en la que nada, que él lo dijo el
+/// 2026-12-09: «Si nada en piscina de 50m la técnica será de 50m, pero si nada
+/// en piscina de 25m la técnica puede variar entre 2x25m y 25m».
+///
+/// **La razón es física antes que metodológica.** En una piscina de 50 metros no
+/// hay pared a los 25: un drill de 25 ahí no se puede terminar, y escribirlo
+/// sería escribir algo que no se puede nadar. Donde sí hace falta un drill corto
+/// en piscina larga, se escribe como repetición compuesta —`25 drill + 25 N`—,
+/// que es la otra mitad de esta feature y la razón de que él ligara las dos
+/// cosas.
+List<int> distanciasTecnicas(Categoria categoria, int longitudPiscina) =>
+    longitudPiscina >= 50 ? const [50] : const [25];
 
 /// Las distancias que quedan tras estrecharlas con la fase.
 ///

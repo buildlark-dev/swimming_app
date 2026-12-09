@@ -153,6 +153,52 @@ class Analizador {
     return protegidos;
   }
 
+  /// Posiciones de los caracteres que **parecen** separador de tramos pero
+  /// están dentro de un nombre de la Biblioteca.
+  ///
+  /// Los nombres de la Biblioteca llevan separadores dentro, y de tres clases
+  /// distintas: `CLAVADO + FLECHA ESTÁTICA` lleva un más,
+  /// `BRAZADA CORTA – CODOS JUNTOS` una raya corta y `COORD PL-BP` un guion. Si
+  /// alguno de ellos partiera el grupo, el ejercicio se perdería y sus trozos
+  /// se reportarían como términos desconocidos. Los tres los cazó el viaje
+  /// redondo de un microciclo entero, uno por pasada.
+  ///
+  /// Se protege por posición y no por carácter: así da igual qué signo use la
+  /// Biblioteca mañana.
+  Set<int> _separadoresProtegidos(String texto) {
+    final protegidos = <int>{};
+    final enMayusculas = texto.toUpperCase();
+
+    for (final nombre in _nombresConSeparador) {
+      var desde = 0;
+      while (true) {
+        final posicion = enMayusculas.indexOf(nombre, desde);
+        if (posicion == -1) break;
+        for (var i = posicion; i < posicion + nombre.length; i++) {
+          if (_pareceSeparador(texto[i])) protegidos.add(i);
+        }
+        desde = posicion + 1;
+      }
+    }
+
+    return protegidos;
+  }
+
+  static bool _pareceSeparador(String caracter) =>
+      caracter == '+' ||
+      caracter == '-' ||
+      caracter == '\u2013' ||
+      caracter == '\u2014' ||
+      caracter == '\u2212';
+
+  late final List<String> _nombresConSeparador =
+      biblioteca.todos
+          .map((e) => e.nombreBase.toUpperCase())
+          .where((nombre) => nombre.split('').any(_pareceSeparador))
+          .toSet()
+          .toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
+
   late final List<String> _nombresConMas =
       biblioteca.todos
           .map((e) => e.nombreBase.toUpperCase())
@@ -418,9 +464,7 @@ class Analizador {
           // pendiente. El `+` es lo que compone tramos —lo dice el propio
           // tokenizador— y con dos tramos o más tiene que haber uno.
           final llevaDistancia = dentro.any((t) => t.tipo == TipoToken.numero);
-          final llevaSeparador = dentro.any(
-            (t) => t.tipo == TipoToken.mas || t.tipo == TipoToken.guion,
-          );
+          final llevaSeparador = dentro.any(_separaTramos);
 
           if (!llevaDistancia || !llevaSeparador) {
             // Es una zona entre paréntesis, o una rotación por largos. Se deja
@@ -429,7 +473,15 @@ class Analizador {
             continue;
           }
 
-          grupoDeTramos = _partirEnTramos(dentro);
+          // **Los `+` que están dentro de un nombre de la Biblioteca no
+          // separan.** `CLAVADO + FLECHA ESTÁTICA` es un ejercicio, no dos
+          // tramos. El analizador de series ya protegía esas posiciones para no
+          // partir la línea; aquí hace falta por lo mismo, y lo cazó el viaje
+          // redondo de Alto Rendimiento.
+          grupoDeTramos = _partirEnTramos(
+            dentro,
+            _separadoresProtegidos(texto),
+          );
           inicioDelGrupo = token.inicio;
           finDelGrupo = tokens[cierre].fin;
           i = cierre + 1;
@@ -617,17 +669,33 @@ class Analizador {
     return null;
   }
 
-  /// Parte el contenido de un grupo por los separadores de tramo.
+  /// Verdadero si este token separa un tramo del siguiente.
   ///
-  /// El `+` es el suyo. El `-` lo admite el tokenizador como separador de
-  /// tramos y se acepta por lo mismo: leer su notación, no enseñarle la
-  /// nuestra.
-  static List<_GrupoDeTramos> _partirEnTramos(List<Token> dentro) {
+  /// El `+` es el suyo. El menos largo `−` también, y así escribió
+  /// `400 AL (75 Estilo − 25 UW)`.
+  ///
+  /// **El guion corto `-` no separa nada.** El tokenizador los mete a los dos
+  /// en `guion`, y tomarlo por separador partía los nombres de la Biblioteca
+  /// que lo llevan dentro: `25 COORD PL-BP + 25N` se leía como tres tramos
+  /// —`25 COORD PL`, `BP` y `25N`—, el ejercicio se perdía y `PL` acababa
+  /// reportado como implemento. Lo cazó el viaje redondo de un microciclo
+  /// entero.
+  static bool _separaTramos(Token token) {
+    if (token.tipo == TipoToken.mas) return true;
+    if (token.tipo != TipoToken.guion) return false;
+    return token.texto != '-';
+  }
+
+  /// Parte el contenido de un grupo por los separadores de tramo.
+  static List<_GrupoDeTramos> _partirEnTramos(
+    List<Token> dentro,
+    Set<int> masProtegidos,
+  ) {
     final grupos = <_GrupoDeTramos>[];
     var actual = <Token>[];
 
     for (final token in dentro) {
-      if (token.tipo == TipoToken.mas || token.tipo == TipoToken.guion) {
+      if (_separaTramos(token) && !masProtegidos.contains(token.inicio)) {
         grupos.add(_GrupoDeTramos(actual));
         actual = <Token>[];
         continue;
@@ -695,6 +763,16 @@ class Analizador {
         return _TramosLeidos(const [], pendientes);
       }
 
+      // **El nombre de la Biblioteca se busca en el texto crudo, primero.**
+      // `COORD PL-BP` lleva `PL` dentro, que es la abreviatura de las palas:
+      // partiendo en tokens, ese `PL` se leía como un implemento y el ejercicio
+      // se perdía. El analizador de series ya resolvía esto buscando los
+      // nombres completos antes de interpretar palabras sueltas, y aquí hace
+      // falta por lo mismo.
+      final enCrudo = _buscarEnTextoCrudo(suyo, desde, estilo);
+      final yaResuelto = enCrudo?.ejercicio;
+      final nombreYaResuelto = yaResuelto?.nombreBase.toUpperCase();
+
       Zona? zonaDelTramo;
       Estilo? estiloDelTramo;
       final modificadoresDelTramo = <Modificador>[];
@@ -723,6 +801,13 @@ class Analizador {
         // mariposa por una letra que solo decía «metros». Se distingue por la
         // posición: pegada al número, es unidad.
         if (palabra == 'M' && token.inicio == numero.fin) continue;
+
+        // Lo que ya forma parte del nombre resuelto no se vuelve a interpretar.
+        if (nombreYaResuelto != null &&
+            nombreYaResuelto.contains(palabra) &&
+            palabra.length > 1) {
+          continue;
+        }
 
         if (palabra == 'N') {
           esNormal = true;
@@ -777,8 +862,8 @@ class Analizador {
         candidatos.add(token);
       }
 
-      Ejercicio? ejercicio;
-      if (candidatos.isNotEmpty) {
+      Ejercicio? ejercicio = yaResuelto;
+      if (ejercicio == null && candidatos.isNotEmpty) {
         final nombre = candidatos.map((t) => t.texto).join(' ');
 
         // **Con el estilo del tramo primero.** En

@@ -131,13 +131,13 @@ threshold work in the third.
 
 **Independent test**: generate a week for both pool lengths in each category and check the technique distances and the transfers.
 
-- [ ] T045 [US3] In `lib/dominio/generacion/como_se_escribe_una_serie.dart`, write technique over 50 m for a swimmer training in a 50 m pool (FR-019)
-- [ ] T046 [US3] Write technique as `2×25` or `25` in a 25 m pool for Tecnificación, Precompetitivo, Competitivo and Alto rendimiento (FR-020)
-- [ ] T047 [US3] Allow 25 m technique for Iniciación in a 25 m pool (FR-021)
-- [ ] T048 [US3] In `lib/dominio/generacion/generador.dart`, write a drill-to-swim transfer as **one** composite repetition rather than two consecutive lines (FR-022)
-- [ ] T049 [US3] Resolve a generated `N` stretch against the softest zone the part carries, read from the part itself once built and never from what the phase would allow (FR-007, FR-007a, research Decision 4)
-- [ ] T050 [US3] Leave a generated `N` stretch without a zone when its part holds no zone at all, so it counts toward the audit's unassigned metres rather than being given a zone by assumption (FR-007b)
-- [ ] T051 [US3] Cap the transfer at half of a session's technical metres (FR-023a, SC-008) — a session of nothing but split repetitions is the readability defect this project has already shipped once
+- [X] T045 [US3] In `lib/dominio/generacion/como_se_escribe_una_serie.dart`, write technique over 50 m for a swimmer training in a 50 m pool (FR-019)
+- [X] T046 [US3] Write technique as `2×25` or `25` in a 25 m pool for Tecnificación, Precompetitivo, Competitivo and Alto rendimiento (FR-020)
+- [X] T047 [US3] Allow 25 m technique for Iniciación in a 25 m pool (FR-021)
+- [X] T048 [US3] In `lib/dominio/generacion/generador.dart`, write a drill-to-swim transfer as **one** composite repetition rather than two consecutive lines (FR-022)
+- [X] T049 [US3] Resolve a generated `N` stretch against the softest zone the part carries, read from the part itself once built and never from what the phase would allow (FR-007, FR-007a, research Decision 4)
+- [X] T050 [US3] Leave a generated `N` stretch without a zone when its part holds no zone at all, so it counts toward the audit's unassigned metres rather than being given a zone by assumption (FR-007b)
+- [X] T051 [US3] Cap the transfer at half of a session's technical metres (FR-023a, SC-008) — a session of nothing but split repetitions is the readability defect this project has already shipped once
 - [ ] T052 [US3] Keep the even-repetition rule of feature 014 and its velocity-band exception holding over composites, since the rule is about how many times the swimmer leaves the wall and a composite changes nothing about that (FR-027)
 - [ ] T053 [P] [US3] Write `test/dominio/generacion/la_tecnica_sigue_la_piscina_test.dart`: no technique over a distance other than 50 m in a 50 m pool, across the five categories and the three phases (SC-003)
 - [ ] T054 [P] [US3] Write `test/dominio/generacion/la_transferencia_test.dart`: a generated transfer is one repetition with two stretches, and no session exceeds the half-of-technical cap

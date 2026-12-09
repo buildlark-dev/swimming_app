@@ -16,6 +16,7 @@ import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
+import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/generacion/como_se_escribe_una_serie.dart';
 import 'package:natacion_app/dominio/generacion/como_se_lee_la_sesion.dart';
@@ -461,7 +462,7 @@ class Generador {
 
           for (final chunk in comoSeRepartenLosDrills(
             metros: metrosTramo,
-            distancias: distanciasTecnicas(categoria),
+            distancias: distanciasTecnicas(categoria, peticion.longitudPiscina),
             unidad: unidad,
             cuantos: ejercicios.length,
             repeticionesPares: !bandasQueAdmitenImpares.contains(entrada.key),
@@ -545,7 +546,125 @@ class Generador {
       }
     }
 
-    return series;
+    return _conTransferencias(series);
+  }
+
+  /// Convierte parte del trabajo técnico en repeticiones de transferencia.
+  ///
+  /// `6x50 L (25 ROZAR SUPERFICIE + 25N)`: la nadadora siente la corrección 25
+  /// metros y tiene otros 25 para mantenerla nadando normal, **sin pararse**. En
+  /// palabras del entrenador, *«esto lo utilizo mucho en transferencia de
+  /// ejercicios al nado completo»*. Escribirlo en dos líneas destruiría el
+  /// sentido: la transferencia ocurre porque no hay pausa.
+  ///
+  /// **Con tope, y el tope es la mitad.** Una sesión entera de repeticiones
+  /// partidas es el defecto de legibilidad que este proyecto ya entregó una vez.
+  /// Él puede escribir las que quiera a mano; el motor se contiene.
+  List<Serie> _conTransferencias(List<Serie> series) {
+    final tecnicos = series
+        .where((serie) => serie.esTecnica)
+        .fold(0, (total, serie) => total + serie.metros);
+    if (tecnicos == 0) return series;
+
+    // La zona más suave que la parte lleva de verdad, que es a la que resuelve
+    // un tramo escrito `N` (FR-007a). Se lee de la parte ya construida y nunca
+    // de lo que la fase permitiría.
+    Zona? laMasSuave;
+    for (final serie in series) {
+      for (final aporte in serie.repartoPorZona) {
+        final zona = aporte.zona;
+        if (zona == null) continue;
+        if (laMasSuave == null ||
+            ordenDeZonas.indexOf(zona) < ordenDeZonas.indexOf(laMasSuave)) {
+          laMasSuave = zona;
+        }
+      }
+    }
+
+    // **El tope es un quinto, y la cifra la decidió su hoja.**
+    //
+    // Una transferencia convierte la mitad de su drill en nado, así que cada
+    // metro transferido quita medio metro de técnica. Con el tope en la mitad
+    // de lo técnico, la técnica caía un 25% —del ~50% que él declara en su
+    // `Macrociclo - Precompetitivo Agosto` al 38,75%—, y la prueba que compara
+    // lo generado con su hoja lo cazó. Con un quinto, la técnica pierde un 10%
+    // y se queda dentro del margen que él mismo marca.
+    //
+    // La alternativa era repartir más metros al bloque técnico para compensar,
+    // y eso cambia el presupuesto de la sesión: es una decisión suya, no una
+    // que el motor pueda tomar solo.
+    final tope = tecnicos ~/ 5;
+    var convertidos = 0;
+    final resultado = <Serie>[];
+
+    for (final serie in series) {
+      final esCandidata =
+          serie.esTecnica &&
+          serie.tramos.isEmpty &&
+          serie.ejercicio != null &&
+          convertidos + serie.metros <= tope;
+
+      // Dos formas de llegar a una repetición de 50 con dos tramos de 25.
+      //
+      // En piscina larga el drill ya mide 50 y se parte por la mitad. En
+      // piscina de 25 el drill mide 25, así que se **emparejan dos**: un
+      // `4×25 DELFINEO` se convierte en `2×50 (25 DELFINEO + 25N)`, que es
+      // literalmente su `6x50 L (25 Rozando superficie + 25N)` —un largo
+      // corrigiendo y el siguiente nadando—. Los metros no cambian.
+      final sePuedePartir =
+          esCandidata && serie.distancia >= 50 && serie.distancia.isEven;
+      final sePuedeEmparejar =
+          esCandidata &&
+          serie.distancia < 50 &&
+          serie.repeticiones >= 2 &&
+          serie.repeticiones.isEven;
+
+      if (!sePuedePartir && !sePuedeEmparejar) {
+        resultado.add(serie);
+        continue;
+      }
+
+      final mitad = sePuedePartir ? serie.distancia ~/ 2 : serie.distancia;
+
+      // **El ejercicio se muda al tramo y sale de la serie.** Si se quedara en
+      // las dos, el renderizador escribiría
+      // `2×50 COORD PL-BP (25 COORD PL-BP + 25N)`: el mismo dato dos veces, y
+      // una línea que dice que los 50 son del drill cuando solo lo son 25.
+      resultado.add(
+        Serie(
+          repeticiones: sePuedePartir
+              ? serie.repeticiones
+              : serie.repeticiones ~/ 2,
+          distancia: sePuedePartir ? serie.distancia : serie.distancia * 2,
+          tiempoSalida: serie.tiempoSalida,
+          implementos: serie.implementos,
+          modificadores: serie.modificadores,
+          estilo: serie.estilo ?? serie.ejercicio?.estilo,
+          bloqueTecnico: serie.bloqueTecnico,
+          // **Sin zona de serie: las zonas de una compuesta viven en sus
+          // tramos.** El renderizador no escribe la zona de la serie cuando hay
+          // tramos —decir dos cifras sobre los mismos metros—, así que dejarla
+          // aquí la perdía al releer la línea. Lo cazó el viaje redondo de un
+          // microciclo entero: la serie volvía sin zona.
+          respiracionCada: serie.respiracionCada,
+          origen: serie.origen,
+          camposCorregidos: serie.camposCorregidos,
+          textoOriginal: serie.textoOriginal,
+          tramos: [
+            // El ejercicio primero: eso es lo que la hace transferencia.
+            Tramo(
+              distancia: mitad,
+              ejercicio: serie.ejercicio,
+              zona: serie.zona,
+            ),
+            Tramo(distancia: mitad, esNormal: true, zona: laMasSuave),
+          ],
+        ),
+      );
+      convertidos += serie.metros;
+    }
+
+    return resultado;
   }
 
   /// Reparte unos metros entre las zonas de un bloque, de suave a dura.
