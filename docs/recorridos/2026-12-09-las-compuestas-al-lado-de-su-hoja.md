@@ -115,6 +115,33 @@ donde hay que mirar.
 
 ---
 
+## Las dos lecturas que le pregunté, y ya están contestadas
+
+**1. ¿`400 AL (75 Estilo − 25 UW)` son 400 metros repitiendo el patrón cuatro
+veces?** → *«El 400 se lee así como lo dices, está bien.»*
+
+Queda escrito en `los_metros_por_tramo_test.dart`, al lado de la prueba, para
+que nadie se lo vuelva a preguntar. Era una suposición mía sobre su notación y
+ahora es una regla suya.
+
+**2. ¿Un tramo lleva implementos?** → *«Implementos se utilizan mucho: En
+ejercicios de solo patada el 90% de las veces es con aletas, lo mismo en
+ejercicios de solo brazada y lo demás se distribuye en el bloque central.»*
+
+Su respuesta va mucho más lejos que la pregunta, y lo que dice es que **hoy el
+motor está mal**: ninguna sesión generada lleva un solo implemento. El
+generador nunca escribe el campo.
+
+No lo metí en la 015 —los implementos viven en la serie y la repetición
+compuesta no los toca— y hay una razón para no improvisarlo: **lo que falta son
+datos, no código**. La Biblioteca no tiene ningún campo que diga si un ejercicio
+es de solo patada o de solo brazada, y el nombre no sirve de sustituto:
+`BRAZADA CORTA – CODOS JUNTOS` es nado completo con brazada corta, no solo
+brazos. Clasificar 70 ejercicios es juicio suyo, no del software.
+
+Está apuntado como hallazgo 10 del lote de correcciones, con sus palabras
+literales y con las tres cosas que hacen falta para construirlo.
+
 ## Lo que su propio material corrigió de mi diseño
 
 No son detalles de implementación: son tres veces que lo que yo había supuesto

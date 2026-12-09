@@ -84,6 +84,12 @@ void main() {
       expect(agregarDe([serie]).metrosSinZona, 140);
     });
 
+    // **Él confirmó esta lectura el 2026-12-09**, revisando el PR: «el 400 se
+    // lee así como lo dices, está bien». Importa dejarlo escrito porque era una
+    // suposición mía sobre su notación y no una regla que él hubiera dado: los
+    // tramos suman 100 y la repetición mide 400, así que el patrón se repite
+    // cuatro veces en vez de dejar 300 m colgando. Si alguien vuelve a dudarlo,
+    // la respuesta ya está dada y no hay que volver a preguntársela.
     test('400 AL (75 Estilo − 25 UW) son 300 y 100, con cuatro ciclos', () {
       final serie = analizador
           .analizar('400 AL (75 Estilo − 25 UW)')

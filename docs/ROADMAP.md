@@ -28,7 +28,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | In review — [PR #27](https://github.com/buildlark-dev/swimming_app/pull/27) |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | Planned |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
-| **018** The corrections batch | Nine findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering | Planned |
+| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -568,6 +568,28 @@ differ.
    quietly disagree with the readers that use the enum's index. Found while
    writing feature 015's `N` resolution, which uses the enum's order directly
    because importing the generation layer into the entities would be backwards.
+
+10. **The generator never writes an implement, and he uses them heavily.** Asked
+    on 2026-12-09 whether a stretch carries implements, he answered about where
+    implements go instead, and the answer reaches much further than the
+    question: *«Implementos se utilizan mucho: En ejercicios de solo patada el
+    90% de las veces es con aletas, lo mismo en ejercicios de solo brazada y lo
+    demás se distribuye en el bloque central.»* Every generated session today
+    carries zero implements — `generador.dart` never sets the field; the only two
+    places that touch it copy what was already there.
+
+    **What blocks it is data, not code, and the first step is his.** The Library
+    has no field saying whether an exercise is kick-only or arm-only, and the
+    name cannot stand in: `BRAZADA CORTA – CODOS JUNTOS` is full swimming with a
+    short stroke, not arms alone. Classifying 70 exercises is the coach's
+    judgement that principle IV reserves for him, so guessing it would be the
+    software deciding methodology. Two further things are underspecified and
+    also his: how a 90% rule reads in a deterministic generator, and which
+    implements «lo demás» means in the central block.
+
+    Not folded into feature 015: implements live at series level and the
+    composite repetition does not touch them. Recorded here so it is not lost.
+
 
 ### 019 — Video
 
