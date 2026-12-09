@@ -200,7 +200,7 @@ void main() {
       final explicacion = explicarLaParte(
         parte: Parte(
           tipo: TipoParte.central,
-          series: const [
+          series: [
             Serie(
               repeticiones: 4,
               distancia: 100,
@@ -228,7 +228,7 @@ void main() {
       final explicacion = explicarLaParte(
         parte: Parte(
           tipo: TipoParte.inicial,
-          series: const [
+          series: [
             Serie(
               repeticiones: 4,
               distancia: 100,

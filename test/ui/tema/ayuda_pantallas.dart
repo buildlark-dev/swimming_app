@@ -96,7 +96,7 @@ Sesion _sesion({required String id, required DateTime fecha}) => Sesion(
   objetivoTecnico: 'Técnica de eficiencia en Libre',
   objetivoFisiologico: 'Base aeróbica con énfasis en economía de nado',
   partes: [
-    const Parte(
+    Parte(
       tipo: TipoParte.inicial,
       textoOriginal: "4x100 AL / 2'",
       series: [
@@ -108,7 +108,7 @@ Sesion _sesion({required String id, required DateTime fecha}) => Sesion(
         ),
       ],
     ),
-    const Parte(
+    Parte(
       tipo: TipoParte.central,
       textoOriginal: '8x50 Libre máx / 1\'30"',
       series: [
@@ -120,7 +120,7 @@ Sesion _sesion({required String id, required DateTime fecha}) => Sesion(
         ),
       ],
     ),
-    const Parte(tipo: TipoParte.cierre),
+    Parte(tipo: TipoParte.cierre),
   ],
 );
 

@@ -147,10 +147,16 @@ void main() {
 
         for (final sesion in plan.sesiones) {
           for (final serie in sesion.todasLasSeries) {
+            // **La invariante es que los metros tengan zona, no que la lleve la
+            // serie.** Una repetición compuesta no tiene zona propia: las zonas
+            // de `4x50 (25A3 + 25A1)` viven en sus tramos, y escribir además
+            // una en la serie diría dos cifras sobre los mismos metros. El
+            // criterio 9 siempre midió `metrosSinZona`; esta prueba era más
+            // estricta que el criterio que decía comprobar.
             expect(
-              serie.zona,
-              isNotNull,
-              reason: '${categoria.nombre}: serie sin zona',
+              serie.repartoPorZona.every((aporte) => aporte.zona != null),
+              isTrue,
+              reason: '${categoria.nombre}: metros sin zona',
             );
           }
         }

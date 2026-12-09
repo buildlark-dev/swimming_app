@@ -16,6 +16,7 @@ import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
+import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/generacion/como_se_escribe_una_serie.dart';
 import 'package:natacion_app/dominio/generacion/como_se_lee_la_sesion.dart';
@@ -247,6 +248,8 @@ class Generador {
       partes[bloque.tipo]!.addAll(series);
     }
 
+    _conFinalFuerte(partes);
+
     final compuestas = [
       for (final tipo in TipoParte.values)
         Parte(
@@ -461,7 +464,7 @@ class Generador {
 
           for (final chunk in comoSeRepartenLosDrills(
             metros: metrosTramo,
-            distancias: distanciasTecnicas(categoria),
+            distancias: distanciasTecnicas(categoria, peticion.longitudPiscina),
             unidad: unidad,
             cuantos: ejercicios.length,
             repeticionesPares: !bandasQueAdmitenImpares.contains(entrada.key),
@@ -545,7 +548,242 @@ class Generador {
       }
     }
 
-    return series;
+    return _conTransferencias(series);
+  }
+
+  /// Convierte parte del trabajo técnico en repeticiones de transferencia.
+  ///
+  /// `6x50 L (25 ROZAR SUPERFICIE + 25N)`: la nadadora siente la corrección 25
+  /// metros y tiene otros 25 para mantenerla nadando normal, **sin pararse**. En
+  /// palabras del entrenador, *«esto lo utilizo mucho en transferencia de
+  /// ejercicios al nado completo»*. Escribirlo en dos líneas destruiría el
+  /// sentido: la transferencia ocurre porque no hay pausa.
+  ///
+  /// **Con tope, y el tope es la mitad.** Una sesión entera de repeticiones
+  /// partidas es el defecto de legibilidad que este proyecto ya entregó una vez.
+  /// Él puede escribir las que quiera a mano; el motor se contiene.
+  /// El calentamiento acaba despertando el cuerpo, cuando hace falta.
+  ///
+  /// **La forma es la de su propia línea**: `4x50 (35N + 15A3)`. Setenta por
+  /// ciento nadando y treinta acelerando al final, así que el último largo de
+  /// la parte inicial deja a la nadadora lista para un bloque central que
+  /// aprieta en vez de entrar en frío.
+  ///
+  /// Y los 35 y los 15 no caen en ninguna pared de una piscina de 50 ni de 25.
+  /// Eso es a propósito y es suyo: el cambio de ritmo pasa a mitad de
+  /// piscina, donde él lo pone, no donde la pared obliga.
+  ///
+  /// **Solo cuando el bloque central lo pide** (FR-025). Si la sesión es toda
+  /// A1, forzar un final fuerte sería el motor decidiendo la intensidad de un
+  /// día que el entrenador dejó suave. Y **nunca más de uno** (FR-023a): una
+  /// sesión entera de repeticiones partidas es el defecto de legibilidad que
+  /// este proyecto ya entregó una vez.
+  void _conFinalFuerte(Map<TipoParte, List<Serie>> partes) {
+    final inicial = partes[TipoParte.inicial]!;
+    final central = partes[TipoParte.central]!;
+    if (inicial.isEmpty || central.isEmpty) return;
+
+    // ¿Aprieta el bloque central? Se lee de los tramos también, que si no la
+    // transferencia de la US3 escondería el A3 de una compuesta.
+    final umbral = ordenDeZonas.indexOf(Zona.a3);
+    Zona? laMasDura;
+    for (final serie in central) {
+      for (final aporte in serie.repartoPorZona) {
+        final zona = aporte.zona;
+        if (zona == null) continue;
+        final donde = ordenDeZonas.indexOf(zona);
+        if (donde < umbral) continue;
+        if (laMasDura == null || donde > ordenDeZonas.indexOf(laMasDura)) {
+          laMasDura = zona;
+        }
+      }
+    }
+    if (laMasDura == null) return;
+
+    // **Por encima de A3 el calentamiento cierra con 25 m y una sola vez.**
+    //
+    // Él lo decidió el 2026-12-09 mirando `75 Nado Espalda (50N + 25Velocidad)`
+    // que el motor le puso delante: «25 Velocidad para cerrar un calentamiento
+    // no es mucho siempre y cuando sólo sea una repetición». Las dos mitades de
+    // esa frase son regla, y el 25 es la cifra que juzgó, no un ejemplo.
+    //
+    // La proporción del 30% no la respetaba: en un `200 Nado Libre` daba
+    // `140N + 60Velocidad`, sesenta metros de velocidad, más del doble de lo
+    // que él aprobó; y en un `25` daba `15N + 10Velocidad`, que no es ni su
+    // línea ni su cifra. Así que para esas bandas el tramo fuerte es 25 fijos
+    // y la repetición es una.
+    //
+    // En A2 y A3 sigue mandando la proporción, porque ahí la línea es suya:
+    // `4x50 (35N + 15A3)`, cuatro repeticiones y quince metros.
+    final pideMesura =
+        ordenDeZonas.indexOf(laMasDura) >= ordenDeZonas.indexOf(Zona.at);
+
+    // La última que se pueda partir, mirando hacia atrás: el estímulo va al
+    // final de la parte, que es donde enlaza con el bloque central.
+    for (var i = inicial.length - 1; i >= 0; i--) {
+      final serie = inicial[i];
+      if (serie.tramos.isNotEmpty) continue;
+      if (serie.esTecnica) continue;
+      if (serie.zona == null) continue;
+      // Tiene que abrir más suave de lo que cierra, o no hay estímulo.
+      if (ordenDeZonas.indexOf(serie.zona!) >=
+          ordenDeZonas.indexOf(laMasDura)) {
+        continue;
+      }
+      if (pideMesura && serie.repeticiones != 1) continue;
+
+      // El tramo fuerte es el 30% redondeado a cinco metros, que en un 50 da
+      // sus 15 exactos. Salvo en las bandas que piden mesura: ahí son sus 25.
+      var fuerte = ((serie.distancia * 3) / 10).round();
+      fuerte = (fuerte / 5).round() * 5;
+      if (pideMesura) fuerte = 25;
+      if (fuerte < 5 || fuerte >= serie.distancia) continue;
+      final suave = serie.distancia - fuerte;
+      if (suave < 5) continue;
+      // **Se acelera al final, no se nada medio rápido.** El tramo suave tiene
+      // que ser el más largo o esto deja de ser un cierre y pasa a ser otra
+      // serie. Con los 25 fijos de las bandas duras, eso quiere decir que el
+      // cierre no cabe por debajo de 75 m: un `50` daría `25N + 25Velocidad`,
+      // mitad y mitad. Y 75 es justo la repetición que él juzgó.
+      if (suave <= fuerte) continue;
+
+      inicial[i] = Serie(
+        repeticiones: serie.repeticiones,
+        distancia: serie.distancia,
+        tiempoSalida: serie.tiempoSalida,
+        implementos: serie.implementos,
+        modificadores: serie.modificadores,
+        estilo: serie.estilo,
+        bloqueTecnico: serie.bloqueTecnico,
+        respiracionCada: serie.respiracionCada,
+        origen: serie.origen,
+        camposCorregidos: serie.camposCorregidos,
+        textoOriginal: serie.textoOriginal,
+        tramos: [
+          // El primero nada completo y conserva la zona que la serie tenía, así
+          // que esos metros siguen contando donde contaban (T061).
+          Tramo(distancia: suave, esNormal: true, zona: serie.zona),
+          Tramo(distancia: fuerte, zona: laMasDura),
+        ],
+      );
+      return;
+    }
+  }
+
+  List<Serie> _conTransferencias(List<Serie> series) {
+    final tecnicos = series
+        .where((serie) => serie.esTecnica)
+        .fold(0, (total, serie) => total + serie.metros);
+    if (tecnicos == 0) return series;
+
+    // La zona más suave que la parte lleva de verdad, que es a la que resuelve
+    // un tramo escrito `N` (FR-007a). Se lee de la parte ya construida y nunca
+    // de lo que la fase permitiría.
+    Zona? laMasSuave;
+    for (final serie in series) {
+      for (final aporte in serie.repartoPorZona) {
+        final zona = aporte.zona;
+        if (zona == null) continue;
+        if (laMasSuave == null ||
+            ordenDeZonas.indexOf(zona) < ordenDeZonas.indexOf(laMasSuave)) {
+          laMasSuave = zona;
+        }
+      }
+    }
+
+    // **El tope es un quinto, y la cifra la decidió su hoja.**
+    //
+    // Una transferencia convierte la mitad de su drill en nado, así que cada
+    // metro transferido quita medio metro de técnica. Con el tope en la mitad
+    // de lo técnico, la técnica caía un 25% —del ~50% que él declara en su
+    // `Macrociclo - Precompetitivo Agosto` al 38,75%—, y la prueba que compara
+    // lo generado con su hoja lo cazó. Con un quinto, la técnica pierde un 10%
+    // y se queda dentro del margen que él mismo marca.
+    //
+    // La alternativa era repartir más metros al bloque técnico para compensar,
+    // y eso cambia el presupuesto de la sesión: es una decisión suya, no una
+    // que el motor pueda tomar solo.
+    final tope = tecnicos ~/ 5;
+    var convertidos = 0;
+    final resultado = <Serie>[];
+
+    for (final serie in series) {
+      final esCandidata =
+          serie.esTecnica &&
+          serie.tramos.isEmpty &&
+          serie.ejercicio != null &&
+          convertidos + serie.metros <= tope;
+
+      // Dos formas de llegar a una repetición de 50 con dos tramos de 25.
+      //
+      // En piscina larga el drill ya mide 50 y se parte por la mitad. En
+      // piscina de 25 el drill mide 25, así que se **emparejan dos**: un
+      // `4×25 DELFINEO` se convierte en `2×50 (25 DELFINEO + 25N)`, que es
+      // literalmente su `6x50 L (25 Rozando superficie + 25N)` —un largo
+      // corrigiendo y el siguiente nadando—. Los metros no cambian.
+      final sePuedePartir =
+          esCandidata && serie.distancia >= 50 && serie.distancia.isEven;
+      // **Emparejar no puede dejar una cuenta impar.** La regla de la 014 es
+      // física: en piscina de 50 un `7×50` deja a la nadadora en el extremo
+      // contrario al de su botella y sus aletas. Una compuesta no cambia nada
+      // de eso —las veces que se separa de la pared son las mismas—, así que un
+      // `6×25` no se puede emparejar: daría `3×50`. Hacen falta múltiplos de
+      // cuatro, salvo en las bandas donde él mismo admite impares porque entre
+      // sprint y sprint se vuelve andando.
+      final admiteImpares = bandasQueAdmitenImpares.contains(serie.zona);
+      final sePuedeEmparejar =
+          esCandidata &&
+          serie.distancia < 50 &&
+          serie.repeticiones >= 2 &&
+          serie.repeticiones.isEven &&
+          (admiteImpares || serie.repeticiones % 4 == 0);
+
+      if (!sePuedePartir && !sePuedeEmparejar) {
+        resultado.add(serie);
+        continue;
+      }
+
+      final mitad = sePuedePartir ? serie.distancia ~/ 2 : serie.distancia;
+
+      // **El ejercicio se muda al tramo y sale de la serie.** Si se quedara en
+      // las dos, el renderizador escribiría
+      // `2×50 COORD PL-BP (25 COORD PL-BP + 25N)`: el mismo dato dos veces, y
+      // una línea que dice que los 50 son del drill cuando solo lo son 25.
+      resultado.add(
+        Serie(
+          repeticiones: sePuedePartir
+              ? serie.repeticiones
+              : serie.repeticiones ~/ 2,
+          distancia: sePuedePartir ? serie.distancia : serie.distancia * 2,
+          tiempoSalida: serie.tiempoSalida,
+          implementos: serie.implementos,
+          modificadores: serie.modificadores,
+          estilo: serie.estilo ?? serie.ejercicio?.estilo,
+          bloqueTecnico: serie.bloqueTecnico,
+          // **Sin zona de serie: las zonas de una compuesta viven en sus
+          // tramos.** El renderizador no escribe la zona de la serie cuando hay
+          // tramos —decir dos cifras sobre los mismos metros—, así que dejarla
+          // aquí la perdía al releer la línea. Lo cazó el viaje redondo de un
+          // microciclo entero: la serie volvía sin zona.
+          respiracionCada: serie.respiracionCada,
+          origen: serie.origen,
+          camposCorregidos: serie.camposCorregidos,
+          textoOriginal: serie.textoOriginal,
+          tramos: [
+            // El ejercicio primero: eso es lo que la hace transferencia.
+            Tramo(
+              distancia: mitad,
+              ejercicio: serie.ejercicio,
+              zona: serie.zona,
+            ),
+            Tramo(distancia: mitad, esNormal: true, zona: laMasSuave),
+          ],
+        ),
+      );
+      convertidos += serie.metros;
+    }
+
+    return resultado;
   }
 
   /// Reparte unos metros entre las zonas de un bloque, de suave a dura.

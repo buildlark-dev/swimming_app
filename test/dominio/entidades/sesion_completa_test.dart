@@ -21,16 +21,16 @@ void main() {
       partes: [
         Parte(
           tipo: TipoParte.inicial,
-          series: conSeries ? const [Serie(distancia: 800)] : const [],
+          series: conSeries ? [Serie(distancia: 800)] : const [],
           fragmentosPendientes: pendientes,
         ),
         Parte(
           tipo: TipoParte.central,
-          series: conSeries ? const [Serie(distancia: 1000)] : const [],
+          series: conSeries ? [Serie(distancia: 1000)] : const [],
         ),
         Parte(
           tipo: TipoParte.cierre,
-          series: conSeries ? const [Serie(distancia: 200)] : const [],
+          series: conSeries ? [Serie(distancia: 200)] : const [],
         ),
       ],
     );
@@ -153,7 +153,7 @@ void main() {
     test('reemplazar una parte conserva las otras dos', () {
       final sesion = sesionCon();
       final nueva = sesion.conParte(
-        const Parte(tipo: TipoParte.cierre, series: [Serie(distancia: 500)]),
+        Parte(tipo: TipoParte.cierre, series: [Serie(distancia: 500)]),
       );
 
       expect(nueva.partes, hasLength(3));

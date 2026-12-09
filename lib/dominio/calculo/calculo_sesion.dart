@@ -101,7 +101,15 @@ class CalculoSesion {
   Map<Zona?, int> get metrosPorZona {
     final acumulado = <Zona?, int>{};
     for (final serie in sesion.todasLasSeries) {
-      acumulado[serie.zona] = (acumulado[serie.zona] ?? 0) + serie.metros;
+      // **Por tramo.** Este contador tenía el mismo defecto que el del plan y se
+      // me pasó al arreglar aquel: lo encontró la tarea de escribir, lector por
+      // lector, por qué cada uno se quedaba como estaba. Es la quinta vez que
+      // aparece esta forma —una feature añade una segunda fuente y los caminos
+      // que solo conocían la primera se quedan atrás— y la primera vez que se
+      // caza antes de llegar a una pantalla.
+      for (final aporte in serie.repartoPorZona) {
+        acumulado[aporte.zona] = (acumulado[aporte.zona] ?? 0) + aporte.metros;
+      }
     }
     return acumulado;
   }

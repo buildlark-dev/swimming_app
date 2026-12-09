@@ -10,7 +10,7 @@ import 'package:natacion_app/dominio/metodologia/zonas.dart';
 void main() {
   group('corrección de un campo', () {
     test('cambia el valor y marca la serie como corregida a mano', () {
-      const original = Serie(repeticiones: 4, distancia: 100);
+      final original = Serie(repeticiones: 4, distancia: 100);
       final corregida = original.corregir('distancia', valorEntero: 150);
 
       expect(corregida.distancia, 150);
@@ -18,7 +18,7 @@ void main() {
     });
 
     test('recalcula los metros con el valor corregido', () {
-      const original = Serie(repeticiones: 4, distancia: 100);
+      final original = Serie(repeticiones: 4, distancia: 100);
       expect(original.metros, 400);
 
       final corregida = original.corregir('distancia', valorEntero: 150);
@@ -26,7 +26,7 @@ void main() {
     });
 
     test('deja el campo protegido frente a reinterpretaciones', () {
-      const original = Serie(repeticiones: 4, distancia: 100);
+      final original = Serie(repeticiones: 4, distancia: 100);
       final corregida = original.corregir('distancia', valorEntero: 150);
 
       expect(corregida.estaProtegido('distancia'), isTrue);
@@ -34,7 +34,7 @@ void main() {
     });
 
     test('se pueden proteger varios campos', () {
-      const original = Serie(repeticiones: 4, distancia: 100);
+      final original = Serie(repeticiones: 4, distancia: 100);
       final corregida = original
           .corregir('distancia', valorEntero: 150)
           .corregir('repeticiones', valorEntero: 6);
@@ -45,7 +45,7 @@ void main() {
     });
 
     test('la zona corregida a mano queda protegida', () {
-      const original = Serie(distancia: 200);
+      final original = Serie(distancia: 200);
       final corregida = original.corregir('zona', zona: Zona.at);
 
       expect(corregida.zona, Zona.at);
@@ -53,7 +53,7 @@ void main() {
     });
 
     test('el estilo corregido a mano queda protegido', () {
-      const original = Serie(distancia: 200, estilo: Estilo.libre);
+      final original = Serie(distancia: 200, estilo: Estilo.libre);
       final corregida = original.corregir('estilo', estilo: Estilo.espalda);
 
       expect(corregida.estilo, Estilo.espalda);
@@ -63,13 +63,13 @@ void main() {
 
   group('una serie sin tocar', () {
     test('figura como interpretada automáticamente', () {
-      const serie = Serie(distancia: 200);
+      final serie = Serie(distancia: 200);
       expect(serie.origen, OrigenDato.interpretado);
       expect(serie.camposCorregidos, isEmpty);
     });
 
     test('no tiene ningún campo protegido', () {
-      const serie = Serie(distancia: 200);
+      final serie = Serie(distancia: 200);
       for (final campo in ['distancia', 'repeticiones', 'zona', 'estilo']) {
         expect(serie.estaProtegido(campo), isFalse);
       }

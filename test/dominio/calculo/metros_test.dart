@@ -47,24 +47,24 @@ void main() {
 
   group('metros de una serie', () {
     test('son repeticiones por distancia', () {
-      const serie = Serie(repeticiones: 4, distancia: 100);
+      final serie = Serie(repeticiones: 4, distancia: 100);
       expect(serie.metros, 400);
     });
 
     test('una serie sin repeticiones declaradas cuenta una vez', () {
-      const serie = Serie(distancia: 200);
+      final serie = Serie(distancia: 200);
       expect(serie.repeticiones, 1);
       expect(serie.metros, 200);
     });
 
     test('8x50 son 400 m', () {
-      expect(const Serie(repeticiones: 8, distancia: 50).metros, 400);
+      expect(Serie(repeticiones: 8, distancia: 50).metros, 400);
     });
   });
 
   group('metros de una parte', () {
     test('son la suma de sus series', () {
-      const parte = Parte(
+      final parte = Parte(
         tipo: TipoParte.central,
         series: [
           Serie(repeticiones: 4, distancia: 100),

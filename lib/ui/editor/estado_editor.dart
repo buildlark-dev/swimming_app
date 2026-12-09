@@ -79,10 +79,18 @@ class EstadoEditor extends ChangeNotifier {
 
     final fusionadas = _fusionarCorrecciones(anterior.series, resultado.series);
 
+    // **Los `N` se resuelven aquí, con la parte entera delante.** El analizador
+    // lee línea a línea y no puede saber cuál es la zona más suave de la parte,
+    // que es lo que `N` significa (FR-007). Este es el momento que la decisión 4
+    // de la investigación llama «cuando la parte se construye o se relee», y es
+    // también lo que cierra la ventana de la zona vieja: teclear en cualquier
+    // sitio de la parte pasa por aquí.
+    final conLosN = conLaZonaDeLosN(fusionadas);
+
     _sesion = _sesion.conParte(
       anterior.copiarCon(
         textoOriginal: texto,
-        series: fusionadas,
+        series: conLosN,
         fragmentosPendientes: resultado.pendientes,
       ),
     );

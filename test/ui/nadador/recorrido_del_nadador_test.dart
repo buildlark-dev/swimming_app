@@ -43,7 +43,7 @@ void main() {
       Parte(
         tipo: TipoParte.inicial,
         series: [
-          const Serie(
+          Serie(
             repeticiones: 4,
             distancia: 100,
             zona: Zona.a1,

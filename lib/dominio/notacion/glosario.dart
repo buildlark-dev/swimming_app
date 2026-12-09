@@ -73,6 +73,15 @@ class Glosario {
     'M': Estilo.mariposa,
     'MARIPOSA': Estilo.mariposa,
     'CI': Estilo.combinado,
+
+    // **«Estilo» y «Estilos» son su CI.** No estaban, y su propia línea
+    // `400 AL (75 Estilo − 25 UW)` no se podía leer: «Estilo» caía en la
+    // búsqueda de ejercicios, no aparecía en la Biblioteca, y la comprobación
+    // de palabras sospechosas solo mira tokens enteramente en mayúsculas, así
+    // que se perdía **sin aviso**. El corpus pasaba por ese silencio, no porque
+    // la línea se entendiera.
+    'ESTILO': Estilo.combinado,
+    'ESTILOS': Estilo.combinado,
   };
 
   /// Etiquetas de bloque técnico válidas (sección 8). Solo como etiqueta de un

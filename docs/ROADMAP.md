@@ -25,10 +25,10 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **012** The coach → swimmer relation | Each coach reads only his own swimmers, which is the door into the community area | Merged |
 | **013** The demo month | A stranger gets one month of planning free: three structures offered for her category, she picks one, and it turns read-only when the month ends | Merged |
 | **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
-| **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | Planned |
+| **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | In review — [PR #27](https://github.com/buildlark-dev/swimming_app/pull/27) |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | Planned |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
-| **018** The corrections batch | Seven findings from the PWA walk of 2026-12-09 — five of his journey, two of the demo month | Planned |
+| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -494,8 +494,9 @@ It touches `derivar_macrociclo`, the request screen and the phase durations.
 
 ### 018 — The corrections batch
 
-Seven findings, all his, all from the PWA walk of 2026-12-09. The first four
-break his own journey.
+Eight findings, all his. The first five come from the PWA walk of 2026-12-09 and
+the first four break his own journey; the sixth was found while planning 015 and
+the last two while closing 014.
 
 **His journey.**
 
@@ -522,15 +523,34 @@ break his own journey.
    question: who picks the target event, when principle IV says modelling the
    event is his.
 
+**The notation**, found while planning 015 and assigned here by him on
+2026-12-09.
+
+6. **The glossary must accept his synonyms.** He writes *"Rozando superficie"*;
+   the Library spells that exercise `ROZAR SUPERFICIE`. FR-004 of feature 002
+   requires the Library's own spelling to be preserved, and that stays — what
+   changes is that the glossary should **recognise** his inflection and resolve
+   it to the Library entry, rather than failing to match it. He decided this on
+   2026-12-09: *"El glosario debe aceptar los sinónimos."*
+
+   It travels with a second finding that makes it worse: **an exercise absent
+   from the Library is dropped in silence when written in mixed case**, and
+   reported only when written in capitals. The suspicious-word check at
+   `analizador.dart:565` only considers tokens that are entirely uppercase. So
+   today a near-miss spelling of a real exercise does not produce a correction
+   and does not produce a warning either — the drill simply vanishes from the
+   session. Synonyms fix the match; this fixes the silence, and neither is worth
+   doing without the other.
+
 **The demo month**, found by the controls while 014 was being closed, and
 assigned here by him on 2026-12-09.
 
-6. **Two of the three demo proposals are the same month** in Iniciación and
+7. **Two of the three demo proposals are the same month** in Iniciación and
    Tecnificación, series for series. It was invisible because the control
    compared labels: the technical objective carried the accentuated component
    inside it, so three identical plans with three different sentences passed as
    three.
-7. **The accentuated component names the microcycle and changes nothing that is
+8. **The accentuated component names the microcycle and changes nothing that is
    swum.** Without ATR the zone split does not move with it.
 
 Both are honesty defects before they are anything else: offering a choice between
@@ -538,6 +558,38 @@ three that train the same is the invented scarcity principle VI forbids. They ar
 measured where they happen — `tres_propuestas_test.dart` and
 `determinista_test.dart` — each with a note saying what to raise the day they
 differ.
+
+9. **`ordenDeZonas` duplicates the `Zona` enum's own declaration order.** The
+   list in `lib/dominio/generacion/reparto.dart` repeats, by hand, the order in
+   which `lib/dominio/metodologia/zonas.dart` declares its seven zones. Today
+   the two agree exactly. Reordering or inserting a zone in the enum would make
+   them diverge with nothing failing, and the readers that compare hardness —
+   rest suggestion, the strong ending, the softest zone of a part — would
+   quietly disagree with the readers that use the enum's index. Found while
+   writing feature 015's `N` resolution, which uses the enum's order directly
+   because importing the generation layer into the entities would be backwards.
+
+10. **The generator never writes an implement, and he uses them heavily.** Asked
+    on 2026-12-09 whether a stretch carries implements, he answered about where
+    implements go instead, and the answer reaches much further than the
+    question: *«Implementos se utilizan mucho: En ejercicios de solo patada el
+    90% de las veces es con aletas, lo mismo en ejercicios de solo brazada y lo
+    demás se distribuye en el bloque central.»* Every generated session today
+    carries zero implements — `generador.dart` never sets the field; the only two
+    places that touch it copy what was already there.
+
+    **What blocks it is data, not code, and the first step is his.** The Library
+    has no field saying whether an exercise is kick-only or arm-only, and the
+    name cannot stand in: `BRAZADA CORTA – CODOS JUNTOS` is full swimming with a
+    short stroke, not arms alone. Classifying 70 exercises is the coach's
+    judgement that principle IV reserves for him, so guessing it would be the
+    software deciding methodology. Two further things are underspecified and
+    also his: how a 90% rule reads in a deterministic generator, and which
+    implements «lo demás» means in the central block.
+
+    Not folded into feature 015: implements live at series level and the
+    composite repetition does not touch them. Recorded here so it is not lost.
+
 
 ### 019 — Video
 

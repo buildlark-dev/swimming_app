@@ -79,15 +79,30 @@ ExplicacionDeParte explicarLaParte({
     );
   }
 
+  // Las zonas que la parte toca de verdad, tramo a tramo: en
+  // `4x50 (25A3 + 25A1)` la parte trabaja A3 **y** A1, y la explicación tenía
+  // que nombrar las dos o la nadadora leería una sesión que no es la suya.
   final zonas = <Zona>{
     for (final serie in parte.series)
-      if (serie.zona != null) serie.zona!,
+      for (final aporte in serie.repartoPorZona)
+        if (aporte.zona != null) aporte.zona!,
   };
 
+  // **Una compuesta se explica por sus tramos.** El ejercicio y la zona de una
+  // transferencia viven dentro, así que preguntarle a la serie devolvía dos
+  // nulos y la línea se perdía: la nadadora veía `2×50 (25 DELFINEO A1 + 25N)`
+  // sin una palabra de para qué sirve el delfineo.
   final porQue = <String>[];
   for (final serie in parte.series) {
-    final linea = _porQueEstaSerie(serie.ejercicio, serie.zona);
-    if (linea != null) porQue.add(linea);
+    if (serie.tramos.isEmpty) {
+      final linea = _porQueEstaSerie(serie.ejercicio, serie.zona);
+      if (linea != null) porQue.add(linea);
+      continue;
+    }
+    for (final tramo in serie.tramos) {
+      final linea = _porQueEstaSerie(tramo.ejercicio, tramo.zona);
+      if (linea != null && !porQue.contains(linea)) porQue.add(linea);
+    }
   }
 
   return ExplicacionDeParte(

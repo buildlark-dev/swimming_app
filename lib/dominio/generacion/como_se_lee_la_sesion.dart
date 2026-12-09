@@ -56,12 +56,23 @@ class LecturaDeLaSesion {
 /// característica derivada del contenido. **Nunca decide la intensidad que se
 /// afirma**, que es justo lo que hacía antes por la vía de la zona dominante.
 LecturaDeLaSesion comoSeLeeLaSesion(Sesion sesion, {FaseAtr? fase}) {
+  // **El reparto, no `serie.zona`.** Esta es la sexta vez en el proyecto que una
+  // feature añade una segunda fuente y un lector que solo conocía la primera se
+  // queda atrás, y aquí la consecuencia era concreta: una repetición compuesta
+  // no tiene zona de serie, así que sus metros no contaban para la frase que
+  // describe la sesión. Una sesión cuyo único A3 estuviera dentro de una
+  // compuesta se habría descrito como si no tuviera A3 ninguno.
+  //
+  // Lo encontró terminar la T027 de verdad: escribir en cada lector por qué se
+  // queda es lo que obliga a mirarlo.
   final metros = <Zona, int>{};
   for (final parte in sesion.partes) {
     for (final serie in parte.series) {
-      final zona = serie.zona;
-      if (zona == null) continue;
-      metros[zona] = (metros[zona] ?? 0) + serie.metros;
+      for (final aporte in serie.repartoPorZona) {
+        final zona = aporte.zona;
+        if (zona == null) continue;
+        metros[zona] = (metros[zona] ?? 0) + aporte.metros;
+      }
     }
   }
 

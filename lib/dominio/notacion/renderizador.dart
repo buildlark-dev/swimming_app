@@ -10,6 +10,7 @@ library;
 
 import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
+import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 
 /// Orden fijo en que se escriben los implementos.
@@ -84,8 +85,18 @@ class Renderizador {
       partes.add(serie.estilo!.nombreDeNado);
     }
 
-    // Zona, si está asignada.
-    if (serie.zona != null) {
+    // Los tramos, entre paréntesis y en el orden en que se nadan.
+    //
+    // Van antes de la zona de la serie porque así los escribe él:
+    // `6x50 L (25 ROZAR SUPERFICIE + 25N)`. Y un tramo escrito `N` se escribe
+    // `N`, nunca la zona a la que resolvió: eso es lo que hace que el viaje
+    // redondo devuelva **su** línea y no la nuestra.
+    if (serie.tramos.isNotEmpty) {
+      partes.add('(${serie.tramos.map(_tramo).join(' + ')})');
+    } else if (serie.zona != null) {
+      // Zona, si está asignada. Una compuesta no la escribe: sus metros ya
+      // llevan la zona dentro de cada tramo, y escribir las dos cosas diría
+      // dos cifras distintas sobre los mismos metros.
       partes.add('(${serie.zona!.abreviatura})');
     }
 
@@ -103,6 +114,45 @@ class Renderizador {
 
   /// Escribe una lista de series, una por línea.
   String series(List<Serie> lista) => lista.map(serie).join('\n');
+
+  /// Un tramo: sus metros, y luego lo que lo distingue.
+  static String _tramo(Tramo tramo) {
+    final trozos = <String>['${tramo.distancia}'];
+
+    for (final modificador in ordenDeModificadores) {
+      if (tramo.modificadores.contains(modificador)) {
+        trozos.add(modificador.abreviatura);
+      }
+    }
+
+    if (tramo.ejercicio != null) {
+      trozos.add(tramo.ejercicio!.nombreParaPlan);
+    } else if (tramo.estilo != null) {
+      trozos.add(tramo.estilo!.nombreDeNado);
+    }
+
+    if (tramo.esNormal) {
+      // **La zona a la que `N` resolvió no se escribe.** Se guarda para contar
+      // metros, porque `todasLasSeries` aplana las partes y quien cuenta no
+      // puede preguntarle a la parte cuál es su zona más suave. Pero escribirla
+      // convertiría su `35N` en `35 N A1`, y el viaje redondo devolvería
+      // nuestra línea en lugar de la suya.
+      trozos.add('N');
+    } else if (tramo.zona != null) {
+      trozos.add(tramo.zona!.abreviatura);
+    }
+
+    // `25N`, `15A3` y `25 ROZAR SUPERFICIE` — pegado cuando es una sola marca
+    // corta, separado cuando lleva nombre, que es como él los escribe.
+    if (trozos.length == 2 &&
+        tramo.ejercicio == null &&
+        tramo.estilo == null &&
+        tramo.modificadores.isEmpty) {
+      return '${trozos.first}${trozos.last}';
+    }
+
+    return trozos.join(' ');
+  }
 
   static String _etiquetaTecnica(Estilo estilo) {
     const etiquetas = <Estilo, String>{
