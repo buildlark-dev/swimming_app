@@ -19,8 +19,26 @@ and 39 expanders; sixteen screens have no width behaviour on a desktop.
 The approach is therefore not "restyle the screens". It is: **give the theme the
 two or three things it is missing, then make every screen go through them.** Two
 surfaces where there is one, a completed type scale, one named reading width, one
-row component. Four of the five things this feature needs do not exist yet as
-named values, which is why twenty-one screens each invented their own.
+row component.
+
+**And reading the code before writing tasks changed what the work is.** Three of
+the pieces already exist and are in the wrong place rather than missing:
+
+- **The card's look is a theme setting, not a widget.** `Tarjeta` already
+  delegates radius, shadow and colour to Material's `Card`. The `cardTheme` in
+  `tema.dart` sets `elevation: 0` **and a `BorderSide`** — a border and no
+  shadow, which is exactly the opposite of what he asked for. That is three
+  lines in one file, not twenty-one screens of work.
+- **The row pattern already exists**, as `FilaDeAjuste`: a tinted square at 12%
+  of the accent — inside his 10–15% — with radius 12, the icon, a title and a
+  subtitle. It was built for `Ajustes` from finding 3 of the PWA walk. And
+  `Ajustes` is the single screen in the bench that measures **two** type sizes
+  and **seven** width caps. The pattern he is asking for is already here, on one
+  screen, and that screen is the one that measures best.
+- **`radioAmplio = 16` already exists** in `espaciado.dart`, inside his 16–20.
+
+So most of this feature is **generalising and adopting**, not inventing. That is
+why no new directory appears below.
 
 And Phase 0 found a defect rather than an improvement: the text scale leaves one
 style unset, so the framework's 11 px default passes through a declared floor of
@@ -135,12 +153,19 @@ lib/ui/tema/
 └── tema.dart                      # wires the above into both ThemeData
 
 lib/ui/componentes/
-├── tarjeta.dart                   # NEW — the card: surface, radius, shadow,
-│                                  #   no border, in one place
-├── fila_con_icono.dart            # NEW — the row pattern: tinted square,
-│                                  #   title, subtitle
+├── tarjeta.dart                   # EXISTS — already delegates radius, shadow
+│                                  #   and colour to Material's Card, so the
+│                                  #   card's look is `cardTheme` above, not a
+│                                  #   new widget. Only its padding is local.
+├── fila_con_icono.dart            # RENAMED from fila_de_ajuste.dart — the row
+│                                  #   pattern ALREADY EXISTS: tinted square at
+│                                  #   12% of the accent, radius 12, title and
+│                                  #   subtitle. Built for Ajustes from finding 3
+│                                  #   of the PWA walk. It is generalised and
+│                                  #   adopted, not invented.
 ├── cifra_protagonista.dart        # NEW — the hero figure with its grey label
-└── ancho_de_lectura.dart          # NEW — the single centred cap
+├── ancho_de_lectura.dart          # NEW — the single centred cap
+└── cabecera_seccion.dart          # EXISTS — the section title outside the card
 
 lib/ui/nadador/
 ├── lineas_de_parte.dart           # NEW — the collapsing, as a pure function
@@ -152,9 +177,14 @@ test/ui/tema/
 ├── ayuda_pantallas.dart           # + the fixture whose technical block is four
 │                                  #   series of the same shape, expander open
 ├── frontera_tema_test.dart        # + the text-scale completeness lock (C5)
-├── pantallas_en_el_banco_test.dart# + surfaces, hierarchy, width (C1,C2,C4,C6)
+├── pantallas_en_el_banco_test.dart# UNTOUCHED — it scans `lib/ui` for
+│                                  #   `class Pantalla*` and fails when one is
+│                                  #   missing from the bench. A coverage guard,
+│                                  #   not a measurement; it keeps working for
+│                                  #   free.
 ├── tamano_de_letra_test.dart      # + the floor over all 21 screens (C4)
-└── superficies_test.dart          # NEW — C1, C2, C7, C8
+├── superficies_test.dart          # NEW — C1, C2, C7, C8
+└── jerarquia_test.dart            # NEW — C4, C6
 
 test/ui/nadador/
 ├── las_lineas_de_una_parte_test.dart   # NEW — L1–L5, no screen mounted (C9)
