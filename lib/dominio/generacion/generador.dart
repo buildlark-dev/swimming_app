@@ -193,7 +193,10 @@ class Generador {
     };
 
     for (final bloque in bloques) {
-      final admiteTecnica = bloque.tipo == TipoParte.inicial || bloque.esPreSet;
+      final admiteTecnica =
+          bloque.tipo == TipoParte.inicial ||
+          bloque.esPreSet ||
+          _laPrincipalAdmiteTecnica(peticion.categoria);
       final faltanTecnicos = tecnicosSesion - tecnicosColocados;
 
       // **Cuatro drills, no dos.** Su `8×50 TEC E` recorre cuatro ejercicios
@@ -292,6 +295,28 @@ class Generador {
   /// sección 13 prescribe: el 82% de tres sesiones no es un número entero de
   /// sesiones, y salía el 100% del estilo objetivo. Sus propias sesiones
   /// mezclan los dos estilos en la misma serie central.
+  /// Escribe las series de un bloque.
+  ///
+  /// **El orden importa y es el de su hoja**: se abre nadando, luego el trabajo
+  /// técnico, y después el nado de la sesión.
+  ///
+  /// Lo que esto viene a quitar es la fragmentación de fondo. El bloque se
+  /// trocea por zona y por estilo antes de escribirse, y la técnica se repartía
+  /// **dentro de cada trozo**, así que la rotación de cuatro drills arrancaba de
+  /// nuevo en cada uno y salían líneas de 50 y de 25 del mismo ejercicio una
+  /// detrás de otra:
+  ///
+  /// ```
+  /// 50 BAND (A1)      ← el mismo ejercicio
+  /// 25 BAND (A1)      ← partido por dónde cayó el corte de zona
+  /// 50 RUT L (A1)
+  /// 25 RUT L (A1)
+  /// ```
+  ///
+  /// Ahora la técnica se reparte **una vez por bloque**, en la zona más suave y
+  /// en el estilo objetivo, que es donde un drill tiene sentido: un ejercicio
+  /// técnico en AT no es un ejercicio técnico. El nado se queda con lo que
+  /// sobra, y ese sí se trocea por zonas, porque las zonas son del nado.
   List<Serie> _seriesDeBloque({
     required ReparteParte bloque,
     required Estilo estilo,
@@ -306,133 +331,283 @@ class Generador {
     required PeticionGeneracion peticion,
   }) {
     final series = <Serie>[];
-    var tecnicosRestantes = metrosTecnicosPendientes;
-    var indiceEjercicio = 0;
 
+    // Lo que queda por repartir de cada zona. Se va gastando: primero la
+    // apertura, luego la técnica, y el nado se lleva el resto.
+    final disponible = <Zona, int>{};
     for (final zona in ordenDeZonas) {
-      var metros = bloque.metrosPorZona[zona] ?? 0;
-      if (metros <= 0) continue;
+      final metros = bloque.metrosPorZona[zona] ?? 0;
+      if (metros > 0) disponible[zona] = metros;
+    }
+    if (disponible.isEmpty) return series;
 
-      // **El nado de apertura, y va primero.**
-      //
-      // Sus hojas empiezan la inicial nadando: `300 Nado Libre (A1)`, y solo
-      // después viene la técnica. El motor metía la técnica en la primera
-      // línea, así que la sesión arrancaba con un drill en frío. La metodología
-      // lo respalda —la parte inicial prepara antes de exigir—, y él eligió que
-      // la apertura sea **proporcional al volumen** y no una cifra fija, así
-      // que sale de los metros de A1 de esta parte y no de un 300 copiado.
-      //
-      // Solo en la inicial y solo en A1: un pre-set no abre nada, y abrir en AT
-      // es lo contrario de abrir.
-      if (bloque.tipo == TipoParte.inicial && zona == Zona.a1) {
-        // **Y sale del nado, no de la técnica.** Al principio la apertura se
-        // llevaba cuatro décimas de A1 sin mirar, y el trabajo técnico de la
-        // sesión cayó del 50% que él declara al 36%: la técnica cabía en A1 y
-        // la apertura la desalojaba. Su hoja abre nadando **y además** hace su
-        // técnica, así que la apertura solo puede ocupar los metros de A1 que
-        // la técnica no reclama.
-        final sinReclamar = metros - tecnicosRestantes;
-        final deseada = (metros * fraccionDeApertura).round();
-        final cabe = deseada < sinReclamar ? deseada : sinReclamar;
+    // La zona más suave del bloque: donde van los drills y donde se abre.
+    final laMasSuave = disponible.keys.first;
 
-        // **Un largo como mínimo, y de ahí no baja.** En Iniciación la técnica
-        // reclama toda la parte inicial —su sesión entera es técnica— y sin
-        // este mínimo la sesión de quien está aprendiendo a nadar arrancaba con
-        // un ejercicio en frío, que es justo a quien peor le sienta. Un largo
-        // es lo que cuesta, y lo paga la técnica solo en ese caso.
-        final apertura = cuantizar(cabe > unidad ? cabe : unidad, unidad);
-        if (apertura > 0) {
-          for (final escrita in comoSeEscribe(
+    // **La apertura se reserva antes de repartir la técnica.**
+    //
+    // Al contrario daba un largo suelto: la técnica se quedaba con toda la zona
+    // más suave y a la apertura no le sobraba nada. Su hoja abre con 300 sobre
+    // una inicial de 800, así que esos metros no son de la técnica, y la que no
+    // cabe aquí se coloca en los otros bloques, que también la admiten.
+    final apertura = bloque.tipo == TipoParte.inicial
+        ? _laApertura(enLaZona: disponible[laMasSuave]!, unidad: unidad)
+        : 0;
+
+    // **Cuánta técnica lleva este bloque, y de qué zonas sale.**
+    //
+    // De la más suave primero, y de la siguiente solo cuando la primera se
+    // acaba. Con la técnica encerrada en A1 el trabajo técnico de la sesión se
+    // quedaba en el 41% frente al 50% que él declara: su A1 de Acumulación no
+    // da para la mitad de la sesión **y además** los 300 de apertura. Un drill
+    // en A2 se sostiene —su `8×50 TEC E / 20"` no es un paseo—; uno en AT no, y
+    // ahí no llega nunca porque las zonas se recorren de suave a dura.
+    final libreParaTecnica = <Zona, int>{
+      for (final entrada in disponible.entries)
+        entrada.key: entrada.key == laMasSuave
+            ? entrada.value - apertura
+            : entrada.value,
+    };
+    final tecnicosPorZona = ejercicios.isEmpty
+        ? const <Zona, int>{}
+        : _reparteEnZonas(
+            metros: metrosTecnicosPendientes,
+            disponible: libreParaTecnica,
+            unidad: unidad,
+          );
+    final tecnicos = tecnicosPorZona.values.fold(0, (a, b) => a + b);
+
+    // **El nado de apertura, y va primero.**
+    //
+    // Sus hojas empiezan la inicial nadando: `300 Nado Libre (A1)`, y solo
+    // después viene la técnica. El motor metía la técnica en la primera línea,
+    // así que la sesión arrancaba con un drill en frío. La metodología lo
+    // respalda —la parte inicial prepara antes de exigir— y él eligió que la
+    // apertura sea **proporcional al volumen** y no una cifra fija, así que
+    // sale de los metros de la zona más suave y no de un 300 copiado.
+    //
+    // Solo en la inicial: un pre-set no abre nada, y el bloque principal
+    // tampoco.
+    if (bloque.tipo == TipoParte.inicial) {
+      if (apertura > 0) {
+        series.addAll(
+          _escribir(
             metros: apertura,
             distancias: distanciasDelNado,
             unidad: unidad,
-          )) {
-            series.addAll(
-              _seriesDe(
-                escrita: escrita,
-                zona: zona,
-                estilo: estilo,
-                peticion: peticion,
-              ),
-            );
-          }
-          metros -= apertura;
-          if (metros <= 0) continue;
-        }
+            zona: laMasSuave,
+            estilo: estilo,
+            peticion: peticion,
+          ),
+        );
+        disponible[laMasSuave] = disponible[laMasSuave]! - apertura;
       }
+    }
 
-      // Parte de los metros de esta zona van al estilo complementario.
-      final paraComplementario = complementario == null
+    // Lo que la técnica ya nadó del estilo complementario. El nado se lleva lo
+    // que falte, y ni un largo más: el porcentaje es del bloque entero.
+    var complementarioPuesto = 0;
+
+    // **La técnica, una vez y con un ejercicio por trozo.**
+    //
+    // Su `8×50 TEC E` recorre cuatro ejercicios con dos repeticiones cada uno.
+    // El reparto va primero y la escritura después: a cada ejercicio le toca su
+    // trozo, y cada trozo se escribe entero.
+    if (tecnicos > 0) {
+      // **Y el estilo complementario también hace técnica.** Su `8×50 TEC E` en
+      // una sesión de Libre es exactamente eso: el trabajo técnico del estilo
+      // que acompaña. Así que el porcentaje del complementario se cobra aquí
+      // antes que del nado, en un tramo entero y no serie a serie, que era de
+      // donde salían las migas.
+      final deComplementario = complementario == null
           ? 0
           : cuantizar(
-              (metros * porcentajeComplementario / 100).round(),
+              (tecnicos * porcentajeComplementario / 100).round(),
               unidad,
             );
-      final paraObjetivo = metros - paraComplementario;
+      var indiceEjercicio = 0;
 
-      for (final tramo in [
-        (estilo, paraObjetivo),
-        if (paraComplementario > 0) (complementario!, paraComplementario),
-      ]) {
-        final estiloTramo = tramo.$1;
-        final metrosTramo = tramo.$2;
-        if (metrosTramo <= 0) continue;
+      // Lo del complementario se cobra de las zonas más duras de la técnica,
+      // que son las últimas, para que el estilo objetivo se quede con lo más
+      // suave y con lo primero que se nada.
+      // De las zonas más duras de la técnica, que son las últimas: el estilo
+      // objetivo se queda con lo más suave y con lo primero que se nada.
+      var faltaComplementario = deComplementario;
+      final delComplementarioPorZona = <Zona, int>{};
+      for (final entrada in tecnicosPorZona.entries.toList().reversed) {
+        if (faltaComplementario < unidad) break;
 
-        // Los metros técnicos se cubren con ejercicios de la Biblioteca; el
-        // resto es nado completo.
-        final tecnicos = ejercicios.isEmpty
-            ? 0
-            : (tecnicosRestantes < metrosTramo
-                  ? tecnicosRestantes
-                  : metrosTramo);
+        final toma = faltaComplementario < entrada.value
+            ? faltaComplementario
+            : entrada.value;
+        delComplementarioPorZona[entrada.key] = toma;
+        faltaComplementario -= toma;
+        complementarioPuesto += toma;
+      }
 
-        if (tecnicos > 0) {
-          tecnicosRestantes -= tecnicos;
+      for (final esDelComplementario in [false, true]) {
+        if (esDelComplementario && deComplementario <= 0) break;
 
-          // **Los drills rotan dentro de la serie.** Su `8×50 TEC E` recorre
-          // cuatro ejercicios, dos repeticiones cada uno; el motor repetía
-          // uno solo. Cada trozo de la compuesta se lleva el siguiente.
-          for (final escrita in comoSeEscribe(
-            metros: tecnicos,
+        for (final entrada in tecnicosPorZona.entries) {
+          final suyos = delComplementarioPorZona[entrada.key] ?? 0;
+          final metrosTramo = esDelComplementario
+              ? suyos
+              : entrada.value - suyos;
+          if (metrosTramo <= 0) continue;
+
+          for (final chunk in comoSeRepartenLosDrills(
+            metros: metrosTramo,
             distancias: distanciasTecnicas(categoria),
             unidad: unidad,
+            cuantos: ejercicios.length,
           )) {
             final ejercicio = ejercicios[indiceEjercicio % ejercicios.length];
             indiceEjercicio++;
 
-            series.addAll(
-              _seriesDe(
-                escrita: escrita,
-                zona: zona,
-                estilo: estiloTramo,
-                peticion: peticion,
-                ejercicio: ejercicio,
-              ),
-            );
-          }
-        }
-
-        final restantes = metrosTramo - tecnicos;
-        if (restantes > 0) {
-          for (final escrita in comoSeEscribe(
-            metros: restantes,
-            distancias: distanciasDelNado,
-            unidad: unidad,
-          )) {
-            series.addAll(
-              _seriesDe(
-                escrita: escrita,
-                zona: zona,
-                estilo: estiloTramo,
-                peticion: peticion,
-                modificadores: esCierre
-                    ? const [Modificador.recuperacion]
-                    : const [],
-              ),
-            );
+            for (final escrita in chunk) {
+              series.addAll(
+                _seriesDe(
+                  escrita: escrita,
+                  zona: entrada.key,
+                  estilo: esDelComplementario ? complementario! : estilo,
+                  peticion: peticion,
+                  ejercicio: ejercicio,
+                ),
+              );
+            }
           }
         }
       }
+
+      for (final entrada in tecnicosPorZona.entries) {
+        disponible[entrada.key] = disponible[entrada.key]! - entrada.value;
+      }
+    }
+
+    // **El estilo complementario, en un trozo y no en migas.**
+    //
+    // Antes se le quitaba su porcentaje a **cada zona**, así que de un bloque
+    // con tres zonas salían tres restos de espalda de 25 metros sueltos entre
+    // las series de libre. Su hoja lo escribe de una vez:
+    // `6×100 Nado Libre A2  +  2×50 Nado Espalda A1`. Así que se calcula sobre
+    // el bloque entero y se cobra de una sola zona, la más gruesa de las que
+    // le quedan al nado, que es la que lo absorbe sin deformarse.
+    final delComplementario = complementario == null
+        ? const <Zona, int>{}
+        : _reparteElComplementario(
+            bloque: bloque,
+            disponible: disponible,
+            porcentaje: porcentajeComplementario,
+            unidad: unidad,
+            yaPuesto: complementarioPuesto,
+          );
+
+    // Y el nado, por zonas, con lo que quedó.
+    for (final zona in ordenDeZonas) {
+      final metros = disponible[zona] ?? 0;
+      if (metros <= 0) continue;
+
+      final paraComplementario = delComplementario[zona] ?? 0;
+
+      for (final tramo in [
+        (estilo, metros - paraComplementario),
+        if (paraComplementario > 0) (complementario!, paraComplementario),
+      ]) {
+        if (tramo.$2 <= 0) continue;
+
+        series.addAll(
+          _escribir(
+            metros: tramo.$2,
+            distancias: distanciasDelNado,
+            unidad: unidad,
+            zona: zona,
+            estilo: tramo.$1,
+            peticion: peticion,
+            modificadores: esCierre
+                ? const [Modificador.recuperacion]
+                : const [],
+          ),
+        );
+      }
+    }
+
+    return series;
+  }
+
+  /// Reparte unos metros entre las zonas de un bloque, de suave a dura.
+  ///
+  /// A cada zona se le deja un largo, y no es estética: sin esa reserva la
+  /// técnica se queda zonas enteras, toda ella del estilo objetivo, y la
+  /// sesión se va por encima del 85% prescrito para el estilo de la prueba. La
+  /// puerta de aprobación lo mide y lo rechaza. El precio es algún largo
+  /// suelto detrás de los drills, que es el resto de la reserva.
+  Map<Zona, int> _reparteEnZonas({
+    required int metros,
+    required Map<Zona, int> disponible,
+    required int unidad,
+  }) {
+    if (metros <= 0) return const {};
+
+    var falta = metros;
+    final reparto = <Zona, int>{};
+
+    for (final zona in ordenDeZonas) {
+      if (falta < unidad) break;
+
+      final tope = (disponible[zona] ?? 0) - unidad;
+      if (tope < unidad) continue;
+
+      final toma = cuantizar(falta < tope ? falta : tope, unidad);
+      if (toma < unidad) continue;
+
+      reparto[zona] = toma;
+      falta -= toma;
+    }
+
+    return reparto;
+  }
+
+  /// Los metros de apertura: la fracción de la zona más suave de la inicial.
+  ///
+  /// La proporción sale de su hoja —300 sobre una inicial de 800— y él eligió
+  /// que fuera proporción y no cifra, así que lo que se guarda es la fracción.
+  ///
+  /// Nunca baja de un largo ni se lleva la zona entera: una inicial que solo
+  /// abre no prepara nada, y una que no abre arranca en frío.
+  int _laApertura({required int enLaZona, required int unidad}) {
+    final deseada = cuantizar((enLaZona * fraccionDeApertura).round(), unidad);
+    final apertura = deseada > unidad ? deseada : unidad;
+    final tope = enLaZona - unidad;
+
+    return apertura < tope ? apertura : (tope > 0 ? tope : 0);
+  }
+
+  /// Escribe unos metros de nado como las series que se leen.
+  List<Serie> _escribir({
+    required int metros,
+    required List<int> distancias,
+    required int unidad,
+    required Zona zona,
+    required Estilo estilo,
+    required PeticionGeneracion peticion,
+    List<Modificador> modificadores = const [],
+  }) {
+    final series = <Serie>[];
+
+    for (final escrita in comoSeEscribe(
+      metros: metros,
+      distancias: distancias,
+      unidad: unidad,
+    )) {
+      series.addAll(
+        _seriesDe(
+          escrita: escrita,
+          zona: zona,
+          estilo: estilo,
+          peticion: peticion,
+          modificadores: modificadores,
+        ),
+      );
     }
 
     return series;
@@ -608,6 +783,79 @@ class Generador {
   }
 
   /// Punto medio del rango complementario prescrito.
+  /// Si el bloque principal puede llevar trabajo técnico.
+  ///
+  /// **Lo decidió el entrenador el 2026-12-08**, y no es una decisión de
+  /// reparto sino de metodología: en Precompetitivo y por debajo, sí; en
+  /// Competitivo y Alto Rendimiento no hace falta.
+  ///
+  /// Tiene una consecuencia medible, y es la razón de que exista: con la
+  /// técnica encerrada en la inicial y el pre-set, las dos cosas que su propia
+  /// hoja hace —abrir nadando 300 y declarar la mitad de la sesión como
+  /// técnica— no caben juntas en un Precompetitivo. Abriendo el bloque
+  /// principal, caben.
+  ///
+  /// Iniciación y Tecnificación entran por el mismo lado y con más razón: su
+  /// sesión es técnica de principio a fin, y dejar el bloque central sin
+  /// técnica ahí sería lo contrario de lo que la categoría es.
+  bool _laPrincipalAdmiteTecnica(Categoria categoria) => switch (categoria) {
+    Categoria.iniciacion ||
+    Categoria.tecnificacion ||
+    Categoria.precompetitivo => true,
+    Categoria.competitivo || Categoria.altoRendimiento => false,
+  };
+
+  /// Cuántos metros de cada zona se nadan en el estilo complementario.
+  ///
+  /// **De las zonas más gruesas primero, y de las menos que se pueda.** El
+  /// porcentaje es del bloque entero —así lo dice la priorización de estilos y
+  /// la puerta de aprobación lo mide— pero de dónde sale no es indiferente:
+  /// repartirlo por igual entre todas daba migas de 25 metros sueltas entre las
+  /// series del estilo objetivo. Cobrándolo de la más gruesa sale una serie
+  /// sola, y solo cuando esa no llega se baja a la siguiente.
+  ///
+  /// A cada zona se le deja siempre un largo del estilo objetivo: dejar una
+  /// zona entera en el complementario sería cambiar de qué va el bloque.
+  Map<Zona, int> _reparteElComplementario({
+    required ReparteParte bloque,
+    required Map<Zona, int> disponible,
+    required int porcentaje,
+    required int unidad,
+    required int yaPuesto,
+  }) {
+    if (porcentaje <= 0) return const {};
+
+    // Lo que la técnica ya nadó de complementario no se cobra dos veces.
+    final delBloque = cuantizar(
+      (bloque.metros * porcentaje / 100).round(),
+      unidad,
+    );
+
+    var falta = delBloque - yaPuesto;
+    if (falta < unidad) return const {};
+
+    final deMasAMenos = disponible.keys.toList()
+      ..sort((a, b) => disponible[b]!.compareTo(disponible[a]!));
+
+    final reparto = <Zona, int>{};
+    for (final zona in deMasAMenos) {
+      if (falta < unidad) break;
+
+      // Sin reservarle un largo al estilo objetivo: el porcentaje del
+      // complementario es del bloque y la puerta de aprobación lo mide sobre
+      // la sesión. Reservando, una zona corta dejaba la sesión por debajo del
+      // 15% prescrito por un solo largo.
+      final tope = disponible[zona]!;
+      if (tope < unidad) continue;
+
+      final cobrados = falta < tope ? falta : tope;
+      reparto[zona] = cobrados;
+      falta -= cobrados;
+    }
+
+    return reparto;
+  }
+
   int _porcentajeComplementario(PeticionGeneracion peticion) {
     final prioridad = PriorizacionEstilos.para(peticion.estiloObjetivo);
     if (prioridad == null) return 0;

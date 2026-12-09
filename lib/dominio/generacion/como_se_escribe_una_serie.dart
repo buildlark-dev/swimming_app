@@ -263,6 +263,19 @@ int _laQueMejorEscribe(int pendientes, List<int> admisibles) {
     }
   }
 
+  // **Después, la más larga que divida exacto.** Antes se pasaba de aquí a la
+  // más larga que cupiera, y un resto de 75 con `[50, 25]` salía `50 + 25`:
+  // dos líneas del mismo ejercicio partidas por dónde cayó el corte. `3×25` es
+  // la misma distancia y es una sola instrucción.
+  for (final distancia in admisibles) {
+    if (distancia > pendientes) continue;
+
+    if (pendientes % distancia == 0 &&
+        pendientes ~/ distancia <= repeticionesMaximas) {
+      return distancia;
+    }
+  }
+
   for (final distancia in admisibles) {
     if (distancia <= pendientes) return distancia;
   }
@@ -277,3 +290,66 @@ int _laQueMejorEscribe(int pendientes, List<int> admisibles) {
 /// apertura fuera proporcional al volumen y no una cifra fija, así que lo que
 /// se guarda es la proporción y no el 300.
 const double fraccionDeApertura = 0.4;
+
+/// Reparte los metros técnicos de un bloque entre [cuantos] ejercicios.
+///
+/// **Esto es lo que quita la fragmentación de la técnica.** Antes el bloque
+/// entero se escribía de una vez y los trozos que salían se iban repartiendo
+/// entre los drills, así que un bloque de 775 m salía
+///
+/// ```
+/// 12×50 O. KICK (A1)
+/// 7×25 BAND (A1)
+/// ```
+///
+/// dos ejercicios de los cuatro elegidos, uno de ellos doce repeticiones
+/// seguidas y el otro un resto. La suya se escribe al contrario:
+///
+/// ```
+/// 8×50 TEC E / 20"  →  2×ROLIDO · 2×ROLIDO CON 1 BRAZO · 2×MANO AL CIELO · 2×TOCANDO FRENTE
+/// ```
+///
+/// **cuatro ejercicios con la misma cuenta cada uno.** Así que el reparto va
+/// primero y la escritura después: a cada ejercicio le toca su trozo, y cada
+/// trozo se escribe entero. De 775 entre cuatro salen 200, 200, 200 y 175, que
+/// se escriben `4×50`, `4×50`, `4×50` y `7×25`.
+///
+/// Devuelve una lista por ejercicio, en el mismo orden. Suma exactamente
+/// [metros]: lo que no reparte igual se lo queda el primero, porque el volumen
+/// es el nivel 3 de la escala de precedencia y no cede.
+List<List<SerieEscrita>> comoSeRepartenLosDrills({
+  required int metros,
+  required List<int> distancias,
+  required int unidad,
+  required int cuantos,
+}) {
+  if (metros <= 0 || cuantos <= 0) return const [];
+
+  // En unidades de piscina, para que ningún trozo salga a medio largo.
+  final unidades = metros ~/ unidad;
+  if (unidades <= 0) return const [];
+
+  // **A cada ejercicio, una serie que se lea.** Un trozo que no da para cuatro
+  // repeticiones sale como  suelto, y tres de esos seguidos son la
+  // fragmentación otra vez. Si no alcanza para cuatro a cada uno, se usan
+  // menos ejercicios y no trozos más finos.
+  final caben = unidades ~/ repeticionesMinimasDeUnaSerieLimpia;
+  final entre = caben < cuantos ? caben : cuantos;
+  if (entre <= 1) {
+    return [
+      comoSeEscribe(metros: metros, distancias: distancias, unidad: unidad),
+    ];
+  }
+
+  final base = unidades ~/ entre;
+  final sobran = unidades % entre;
+
+  return List.unmodifiable([
+    for (var i = 0; i < entre; i++)
+      comoSeEscribe(
+        metros: (base + (i < sobran ? 1 : 0)) * unidad,
+        distancias: distancias,
+        unidad: unidad,
+      ),
+  ]);
+}
