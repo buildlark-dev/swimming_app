@@ -25,7 +25,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **012** The coach → swimmer relation | Each coach reads only his own swimmers, which is the door into the community area | Merged |
 | **013** The demo month | A stranger gets one month of planning free: three structures offered for her category, she picks one, and it turns read-only when the month ends | Merged |
 | **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
-| **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | Planned |
+| **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | In review — [PR #27](https://github.com/buildlark-dev/swimming_app/pull/27) |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | Planned |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
 | **018** The corrections batch | Nine findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering | Planned |
