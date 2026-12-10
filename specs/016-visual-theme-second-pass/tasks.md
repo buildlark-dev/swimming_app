@@ -176,15 +176,15 @@ would not know is explained.
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T052 Turn T001's probe into an assertion: the numbers it reports must now satisfy C1, C4 and C6 on every screen. The instrument becomes the guard
-- [ ] T053 `dart format lib test`, then `flutter analyze` with no new error or warning. Suppressing a lint requires a comment saying why (principle VII)
-- [ ] T054 Full `flutter test` green. A task with red tests is not reported as complete (principle III)
-- [ ] T055 Confirm the contrast, touch-target and tabular-figure tests of feature 005 pass unchanged **in both modes** (FR-018, FR-029, SC-009)
-- [ ] T056 Confirm every plan and demo month that existed before this feature audits identically and renders the same text. A demo month is born published and feature 013 promised the swimmer it does not change by itself, so a diff here is a broken promise, not a test to update (FR-028, SC-007)
-- [ ] T057 Confirm no copy anywhere was reworded except the explanation text of FR-026, by diffing the user-facing strings. He said the app is not offered to anyone outside yet, and a visual pass is not a licence to rewrite what things say (FR-027)
-- [ ] T058 Walk the seven checks of [quickstart.md](quickstart.md) and record each result in the file
-- [ ] T059 **Measure every control written above** by actually removing the behaviour and counting the failures. Record the number next to each. A control that measures zero gets deleted or re-aimed, as happened to `sinTrozosRepetidos` in feature 014 and to T055 in feature 015
-- [ ] T060 Take screenshots of the restyled screens, in both modes and at both widths, and put them where he can look at them — and **ask him the question of SC-010**: are the three complaints of 2026-12-09 addressed? That is his answer and principle IV reserves it for him; no test in this list can close it
+- [X] T052 Turn T001's probe into an assertion: the numbers it reports must now satisfy C1, C4 and C6 on every screen. The instrument becomes the guard
+- [X] T053 `dart format lib test`, then `flutter analyze` with no new error or warning. Suppressing a lint requires a comment saying why (principle VII)
+- [X] T054 Full `flutter test` green. A task with red tests is not reported as complete (principle III)
+- [X] T055 Confirm the contrast, touch-target and tabular-figure tests of feature 005 pass unchanged **in both modes** (FR-018, FR-029, SC-009)
+- [X] T056 Confirm every plan and demo month that existed before this feature audits identically and renders the same text. A demo month is born published and feature 013 promised the swimmer it does not change by itself, so a diff here is a broken promise, not a test to update (FR-028, SC-007)
+- [X] T057 Confirm no copy anywhere was reworded except the explanation text of FR-026, by diffing the user-facing strings. He said the app is not offered to anyone outside yet, and a visual pass is not a licence to rewrite what things say (FR-027)
+- [X] T058 Walk the seven checks of [quickstart.md](quickstart.md) and record each result in the file
+- [X] T059 **Measure every control written above** by actually removing the behaviour and counting the failures. Record the number next to each. A control that measures zero gets deleted or re-aimed, as happened to `sinTrozosRepetidos` in feature 014 and to T055 in feature 015
+- [X] T060 Take screenshots of the restyled screens, in both modes and at both widths, and put them where he can look at them — and **ask him the question of SC-010**: are the three complaints of 2026-12-09 addressed? That is his answer and principle IV reserves it for him; no test in this list can close it
 
 ---
 

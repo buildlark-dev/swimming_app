@@ -197,7 +197,17 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     // y el contenido —los mismos widgets de siempre— vive detrás.
     return ListView(
       key: const Key('ajustes'),
-      padding: const EdgeInsets.symmetric(vertical: Espaciado.corto),
+      // **Margen a los lados para que el suelo de la pantalla se vea.** Lo
+      // encontraron las capturas de la 016: la tarjeta del índice iba de borde
+      // a borde y el gris solo asomaba por abajo, así que la pantalla volvía a
+      // leerse como un campo plano aunque el tema ya tuviera dos superficies.
+      //
+      // Una tarjeta que toca los bordes no es una tarjeta: es el fondo con
+      // otro color.
+      padding: const EdgeInsets.symmetric(
+        vertical: Espaciado.corto,
+        horizontal: Espaciado.amplio,
+      ),
       children: [
         if (_noSePudoLeer != null) ...[
           // **De cuidado, no de error.** No se perdió nada: hay algo que no

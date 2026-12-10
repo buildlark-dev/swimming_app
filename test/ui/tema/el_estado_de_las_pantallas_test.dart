@@ -49,6 +49,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
+import 'package:natacion_app/ui/tema/tipografia.dart';
 
 import 'ayuda_pantallas.dart';
 
@@ -143,13 +144,12 @@ void main() {
         await montar(tester, pantalla, Tema.claro());
         final medida = medir(tester, pantalla.nombre);
 
-        // La sonda no afirma todavía (T052 la convierte en guardia). Lo que sí
-        // exige es poder medir: una pantalla que no monta no se puede juzgar.
         expect(
           medida.textos,
           greaterThan(0),
           reason: 'una pantalla sin un solo texto no es una pantalla',
         );
+        _juzgar(medida, 'claro');
         // ignore: avoid_print
         print('MEDIDA claro  $medida');
       });
@@ -161,6 +161,7 @@ void main() {
         final medida = medir(tester, pantalla.nombre);
 
         expect(medida.textos, greaterThan(0));
+        _juzgar(medida, 'oscuro');
         // ignore: avoid_print
         print('MEDIDA oscuro $medida');
       });
@@ -177,3 +178,60 @@ void main() {
     });
   });
 }
+
+/// **A partir de la 016 el instrumento también juzga.**
+///
+/// Durante la fase 0 esto solo imprimía: era una sonda, y afirmar sobre números
+/// que nadie había decidido todavía habría sido inventar un criterio. Ahora los
+/// criterios existen —están en los contratos C1 y C4— y lo que medía el estado
+/// mide el cumplimiento.
+///
+/// Se queda en el mismo archivo a propósito. Las medidas que destaparon el
+/// problema y las que lo cierran son las mismas, y separarlas dejaría la tabla
+/// del encabezado como una curiosidad histórica en vez de como el cerrojo de lo
+/// que arregló.
+void _juzgar(MedidaDePantalla medida, String modo) {
+  // C4 — dos tamaños de cuerpo. Los títulos se cuentan aparte: son de lo que
+  // la jerarquía está hecha.
+  final deCuerpo =
+      medida.tamanos.where((t) => !_sonTitulos.contains(t)).toSet().toList()
+        ..sort();
+
+  expect(
+    deCuerpo.length,
+    lessThanOrEqualTo(2),
+    reason:
+        '${medida.nombre} ($modo): ${deCuerpo.length} tamaños de cuerpo '
+        '$deCuerpo. Antes de la 016 había pantallas con seis, y con seis nada '
+        'es más grande porque todo es de un tamaño distinto',
+  );
+
+  // C1 — una pantalla con contenido lleva al menos una tarjeta.
+  //
+  // `hub — entrenador` es la excepción **medida**: el banco no pasa de su
+  // spinner, así que su cero es del fixture y no de la pantalla. Está nombrado
+  // aquí y no excluido en silencio, para que el día que el banco lo cargue de
+  // verdad esta línea sobre y se vea.
+  if (medida.nombre != 'hub — entrenador') {
+    expect(
+      medida.tarjetas,
+      greaterThan(0),
+      reason:
+          '${medida.nombre} ($modo) no tiene ninguna tarjeta. Cuatro '
+          'pantallas estaban así antes de la 016, y poner el contenido sobre '
+          'el suelo de la pantalla es lo que la hace leerse como texto sobre '
+          'un campo plano',
+    );
+  }
+}
+
+/// Los tamaños que son título, no cuerpo.
+///
+/// Se leen de `Tipografia` y no se escriben aquí: la escala es el sitio donde
+/// se decide, y un número copiado aquí sería la segunda fuente de verdad que
+/// este proyecto ya ha pagado siete veces.
+final Set<double> _sonTitulos = <double>{
+  Tipografia.tituloPantalla,
+  Tipografia.tituloSeccion,
+  Tipografia.tituloElemento,
+};
