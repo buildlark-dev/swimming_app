@@ -95,22 +95,26 @@ artefacto de mi instrumento.
 
 ---
 
-## Una pregunta que es tuya
+## Una pregunta que era tuya
 
 La pantalla del macrociclo del nadador enseña **39 expansores y 120 textos**: más
 expansores que las otras veinte pantallas juntas. No los toqué, porque no son la
 explicación de la que hablaste y convertirlos en 39 diálogos sería peor.
 
-**¿Esa pantalla se lee bien como 39 cajones, o quiere otra forma?** Es una
-pregunta sobre cómo lees un macrociclo, no sobre estilo, así que la dejo aquí en
-vez de contestarla yo.
+**Contestada el 2026-12-09: se lee bien así.** Los 39 expansores se quedan como
+están, y no por falta de alternativa sino porque el entrenador, que es quien lee
+macrociclos, dice que esa pantalla se lee bien.
 
 ---
 
-## Y la que cierra la feature
+## Y la que cerraba la feature
 
 Las capturas están al lado de este documento. **¿Quedaron resueltas las tres
 cosas que dijiste?** Ninguna prueba de las 3 301 que corren puede contestar eso.
+
+**Contestada el 2026-12-09: las tres quedaron resueltas.** Con eso se cierra la
+SC-010 de la especificación, que estaba reservada para su juicio porque el
+principio IV de la constitución no delega esa clase de decisión a una prueba.
 
 ---
 
@@ -143,3 +147,7 @@ fondo con otro color. Arreglado.
 si alguien lo devuelve— y lo que se ve en el canto es la **sombra**, a elevación
 1. Si te parece demasiado marcada para lo que pediste («sombra apenas
 perceptible»), dímelo y la bajo: es un número en un sitio.
+
+Al cerrar la feature el 2026-12-09 dijo que el resultado se lee bien, así que la
+sombra se queda en elevación 1. Queda escrito aquí para que, si algún día chirría,
+se sepa que fue una decisión y no un olvido.

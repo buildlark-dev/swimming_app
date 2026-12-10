@@ -333,6 +333,9 @@ and that a term a beginner would not know is explained rather than named.
   pass unchanged in both modes.
 - **SC-010**: The coach, shown the result, says the three complaints of
   2026-12-09 are addressed. This one is his to answer and no test can close it.
+  **Met on 2026-12-09**: shown the 84 screenshots and the walk document, he said
+  all three are addressed and the result reads well. The macrocycle screen's 39
+  expanders, left open as his call, he also judged readable as they are.
 
 ## Assumptions
 
