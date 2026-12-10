@@ -44,13 +44,23 @@
 - **FR-014** — the classification of all seventy exercises is inside this
   feature. He marks them; his answers ship.
 
-**Two decisions of his remain open, and they are recorded unanswered rather than
-guessed.** Both block user story 8's code, not its data, and planning must put
-them to him:
+**The two that were open are closed too**, answered on 2026-12-09, and the 90%
+stopped being a percentage:
 
-1. How a 90% rule reads inside a deterministic generator. The same request must
-   produce the same session, so "90% of the time" cannot be a coin toss.
-2. Which implements «lo demás» means in the central block.
+1. **Fins on kick-only work, except breaststroke kick.** "90% of the time" was
+   "almost always", and the exception is a rule he stated, not a probability. So
+   nothing is rolled: the generator reads his classification and the style.
+2. **Paddles on arm-only work**, not fins — his "lo mismo" was the same pattern
+   with its own implement.
+3. **Nothing automatic in the central block.** Fins, paddles, small paddles, pull
+   buoy and snorkel belong there — fins included even in full stroke — and he
+   places them himself.
+
+No exception was stated for arm-only work, so none is applied, and FR-015b leaves
+room for one without a code change. One small reading is taken rather than asked:
+where a kick-only exercise's catalogue style is General, the style that decides
+the breaststroke exception is the one the series is swum in. It is the only
+reading under which his rule means what he said.
 
 **Three findings were not what the roadmap said they were**, and the spec states
 what the code does instead:

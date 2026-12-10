@@ -604,12 +604,21 @@ differ.
 
     **What blocks it is data, not code, and the first step is his.** The Library
     has no field saying whether an exercise is kick-only or arm-only, and the
-    name cannot stand in: `BRAZADA CORTA – CODOS JUNTOS` is full swimming with a
-    short stroke, not arms alone. Classifying 70 exercises is the coach's
-    judgement that principle IV reserves for him, so guessing it would be the
-    software deciding methodology. Two further things are underspecified and
-    also his: how a 90% rule reads in a deterministic generator, and which
-    implements «lo demás» means in the central block.
+    name cannot stand in — measured while 018 was specified: seven exercises
+    carry "PATADA" in the name, but `CLAVADO + SUB + 6 BRAZADAS` is not an arm
+    drill and `BRAZADA CORTA – CODOS JUNTOS` is full swimming with a short
+    stroke. Matching on names would both invent and miss. The generator writes
+    only `Modificador.recuperacion`, so there is nothing to deduce the family
+    from either. Classifying the **seventy** exercises is the coach's judgement
+    that principle IV reserves for him.
+
+    **He settled the rest on 2026-12-09, and the 90% stopped being a
+    percentage**: fins on kick-only work except breaststroke kick, where the fin
+    fights the kick; paddles on arm-only work, because his "lo mismo" was the
+    pattern and not the implement; and nothing automatic in the central block —
+    fins, paddles, small paddles, pull buoy and snorkel belong there, fins
+    included even in full stroke, and he places them himself. So the rule is
+    deterministic by construction, reading his classification and the style.
 
     Not folded into feature 015: implements live at series level and the
     composite repetition does not touch them. Recorded here so it is not lost.

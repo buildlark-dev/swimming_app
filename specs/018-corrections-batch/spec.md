@@ -294,11 +294,24 @@ Libre, 18 General, 10 Espalda, 10 Pecho, 9 Mariposa.
 is given the seventy to mark and his answers ship with it, so this story closes
 on real data rather than on an empty field.
 
-**Two things are still his and are not answered yet**, and both are needed before
-the generator can write a single implement: how a 90% rule reads inside a
-deterministic generator — the same inputs must give the same session, so "90% of
-the time" cannot mean a coin toss — and which implements «lo demás» means in the
-central block. They are recorded here, unanswered, rather than guessed.
+**He answered the rest on 2026-12-09, and the 90% stopped being a percentage.**
+
+- **Kick-only work carries fins, except breaststroke kick.** His "90% of the
+  time" was "almost always", and the exception is a rule he stated rather than a
+  probability: a fin fights the breaststroke kick. So the generator does not roll
+  anything — it reads the classification and the style.
+- **Arm-only work carries paddles, not fins.** His "lo mismo" meant the same
+  pattern with its own implement. No exception was stated for arm-only, so none
+  is applied; if one exists it will surface while he marks the seventy, and the
+  per-exercise marking can carry "no implement" for any exercise the rule does
+  not fit.
+- **Nothing in the central block is automatic.** Fins, paddles, small paddles,
+  pull buoy and snorkel are what belong there — fins included, even when the
+  swimming is full stroke — but he places them himself when he edits. The
+  generator writes implements on kick-only and arm-only work and nowhere else.
+
+That makes the whole rule deterministic by construction: it depends on his
+classification and on the style, never on a count or a position.
 
 **Why this priority**: It is the largest of the ten and the only one whose first
 step is not code. It is last so that the nine that can be finished are not held
@@ -310,12 +323,20 @@ same request generated twice gives the same implements.
 
 **Acceptance Scenarios**:
 
-1. **Given** the Library carries a classification for an exercise, **When** a
-   session is generated with it, **Then** the implement follows the written rule.
-2. **Given** an exercise has no classification, **When** a session is generated,
+1. **Given** a kick-only exercise in a style other than breaststroke, **When** a
+   session is generated with it, **Then** the series carries fins.
+2. **Given** a kick-only exercise swum in breaststroke, **When** a session is
+   generated with it, **Then** the series carries no fins.
+3. **Given** an arm-only exercise, **When** a session is generated with it,
+   **Then** the series carries paddles and not fins.
+4. **Given** an exercise classified as neither, **When** a session is generated,
    **Then** no implement is invented for it.
-3. **Given** the same inputs twice, **When** sessions are generated, **Then**
-   the implements are identical, because the generator stays deterministic.
+5. **Given** a series in the central block that is neither kick-only nor
+   arm-only, **When** a session is generated, **Then** it carries no implement,
+   and the coach can add one while editing.
+6. **Given** the same request twice, **When** sessions are generated, **Then**
+   the implements are identical, because nothing here depends on a count, a
+   position or chance.
 
 ---
 
@@ -388,9 +409,19 @@ same request generated twice gives the same implements.
   seventy** exercises of the packaged Library, by his decision of 2026-12-09. He
   is given the seventy to mark, and his answers are what ships — the feature does
   not close on an empty field.
-- **FR-015**: The generator MUST write an implement when the written rule says
-  so, MUST write none when the exercise is unclassified, and MUST remain
-  deterministic: same inputs, same implements.
+- **FR-015**: The generator MUST write fins on a kick-only series, MUST NOT write
+  fins when that series is swum in breaststroke, MUST write paddles on an
+  arm-only series, and MUST write no implement on anything else, by the coach's
+  decisions of 2026-12-09.
+- **FR-015a**: The generator MUST remain deterministic in this: the implement
+  follows the classification and the style, never a count, a position or chance.
+- **FR-015b**: The per-exercise marking MUST be able to say "no implement" for an
+  exercise the rule does not fit, so an exception the coach finds while marking
+  the seventy does not need a code change.
+- **FR-015c**: The implements of the central block MUST stay the coach's to
+  place. Fins, paddles, small paddles, pull buoy and snorkel are the ones that
+  belong there — fins included even in full stroke — and the generator MUST NOT
+  distribute them by itself.
 - **FR-016**: `docs/ROADMAP.md` MUST record that 018 was brought forward ahead of
   017 on 2026-12-09, and by whom, because principle VII requires the order to be
   declared there.
@@ -435,8 +466,12 @@ same request generated twice gives the same implements.
   month, measured series by series.
 - **SC-008**: Inserting a zone into the enum makes the suite fail.
 - **SC-009**: Generating the same session twice produces identical implements.
-- **SC-009a**: All seventy Library exercises carry a kick-only / arm-only / neither
-  classification that came from the coach, and none was inferred from a name.
+- **SC-009a**: All seventy Library exercises carry a kick-only / arm-only /
+  neither classification that came from the coach, and none was inferred from a
+  name.
+- **SC-009b**: A generated session carries fins on every kick-only series except
+  breaststroke kick, paddles on every arm-only series, and no implement anywhere
+  else.
 - **SC-010**: The ten findings of the roadmap's 018 section are each either
   closed or, where the coach's data is still needed, left with what is missing
   written down and nothing guessed in its place.
@@ -457,10 +492,16 @@ same request generated twice gives the same implements.
   asking it for a whole macrocycle stays 017's job. Moving the target event and
   style to the request does not need 017: the request screen asks both questions
   today.
-- **Two decisions of his are still open and block user story 8's code**, though
-  not its data: how a 90% rule reads in a deterministic generator, and which
-  implements «lo demás» means in the central block. Planning must put both to him
-  before that story is implemented. Nothing in this feature guesses either.
+- **The 90% is not a percentage in the code.** He settled it on 2026-12-09: fins
+  on kick-only work except breaststroke kick, paddles on arm-only work, nothing
+  automatic in the central block. One open detail is left for planning and it is
+  small: when a kick-only exercise's own Library style is General and the series
+  declares the style it is swum in, the style that decides the breaststroke
+  exception is the one the series is swum in, not the catalogue's. This is stated
+  as the reading rather than asked, because it is the only reading under which
+  his rule means what he said.
+- No exception was stated for arm-only work, so none is applied. FR-015b leaves
+  room for one without a code change.
 - Prices, tier quotas and the paid tiers stay out of the repository, as the
   constitution requires. Nothing here touches them.
 - The repository is public by the coach's decision, so no credential, key or
