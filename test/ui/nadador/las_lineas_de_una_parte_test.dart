@@ -12,6 +12,7 @@ import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
+import 'package:natacion_app/dominio/notacion/glosario.dart';
 import 'package:natacion_app/ui/nadador/lineas_de_parte.dart';
 
 /// Un ejercicio con el nombre exacto que se le pide.
@@ -353,6 +354,50 @@ void main() {
 
       expect(parte.series, hasLength(4));
       expect(lineasDe(parte), hasLength(1));
+    });
+  });
+
+  comprobarLaEtiquetaTecnica();
+}
+
+/// La etiqueta de bloque técnico lleva el ESTILO, no la zona.
+///
+/// **Esto lo corregí a mitad de la 016.** Escribí `8×50 TEC A1`, poniendo la
+/// zona donde su notación pone el estilo. El glosario de la 002 lo dice sin
+/// ambigüedad —`TEC L` es Libre, `TEC E` es Espalda— y el roadmap citaba
+/// `8×50 TEC E`, cuya E yo leí como una zona cuando es un estilo.
+///
+/// `8×50 TEC A1` no es algo que él escriba, y una pantalla que inventa notación
+/// es peor que una con demasiado texto: la segunda se lee mal, la primera se lee
+/// bien y dice otra cosa.
+void comprobarLaEtiquetaTecnica() {
+  group('la etiqueta TEC sale del glosario', () {
+    test('una tirada de Libre se etiqueta `TEC L`', () {
+      final parte = Parte(
+        tipo: TipoParte.central,
+        series: [_tecnica('PUNTO MUERTO'), _tecnica('TOCAR AXILA')],
+      );
+
+      expect(
+        lineasDe(parte).single.etiquetaTecnica,
+        'TEC L',
+        reason:
+            'La etiqueta tiene que salir de `Glosario.etiquetasTecnicas`, que '
+            'es la fuente única de qué etiquetas existen (sección 8)',
+      );
+    });
+
+    test('y la que escriba el glosario, no un mapa paralelo', () {
+      // Si alguien añade una etiqueta al glosario, esto la encuentra sin que
+      // haya que acordarse de tocar `lineas_de_parte.dart`. Es la séptima
+      // lección del proyecto: una regla, un sitio.
+      expect(
+        Glosario.etiquetasTecnicas.values,
+        contains(Estilo.libre),
+        reason:
+            'Si el glosario deja de mapear Libre, la prueba de arriba mide una '
+            'etiqueta que la app ya no usaría',
+      );
     });
   });
 }

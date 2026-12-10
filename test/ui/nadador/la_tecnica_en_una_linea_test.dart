@@ -52,7 +52,7 @@ void main() {
       expect(
         textos,
         contains(
-          '8×50 TEC A1\nPUNTO MUERTO · TOCAR AXILA · ROZAR SUPERFICIE · PUÑOS',
+          '8×50 TEC L (A1)\nPUNTO MUERTO · TOCAR AXILA · ROZAR SUPERFICIE · PUÑOS',
         ),
         reason: enfasis(textos),
       );
@@ -129,7 +129,7 @@ void main() {
 
 /// Un mensaje que enseña lo que sí había, para no adivinar al leer el fallo.
 String enfasis(List<String> textos) =>
-    'No apareció «8×50 TEC A1». Lo que hay en pantalla: $textos';
+    'No apareció «8×50 TEC L (A1)». Lo que hay en pantalla: $textos';
 
 // ---------------------------------------------------------------------------
 // T045 — la medición que justifica haber cambiado el banco, y lo que midió
@@ -140,7 +140,7 @@ String enfasis(List<String> textos) =>
 // 2026-12-09: **no pasa, falla 2 de 4.**
 //
 // El motivo es que las dos primeras pruebas afirman en positivo —que
-// «8×50 TEC A1» está, y que los cuatro nombres están—, y una afirmación en
+// «8×50 TEC L (A1)» está, y que los cuatro nombres están—, y una afirmación en
 // positivo sobre algo que no existe falla en vez de pasar.
 //
 // Pero la mitad a la que apuntaba la tarea sí era real, y sigue siéndolo: las

@@ -303,7 +303,17 @@ class ParteDeSesion extends StatelessWidget {
   }
 }
 
-/// Lo que la parte es, plegado detrás de «¿Qué es esta parte?».
+/// Lo que la parte es, detrás de «¿Qué es esta parte?».
+///
+/// **Un diálogo sobre la pantalla, no un cajón** (016, US4). Él lo pidió así y
+/// dio el motivo: «para que la atención se centre sólo en leer la explicación».
+/// Un `ExpansionTile` hacía lo contrario de eso dos veces: la explicación
+/// aparecía entre las demás partes, compitiendo con ellas, y la página crecía
+/// debajo de quien la abría, así que al cerrarla ya no estaba donde estaba.
+///
+/// El FR-025 pide conservar el sitio de lectura, y un diálogo lo conserva sin
+/// hacer nada: no cambia la altura de la página. Es la razón de forma, no solo
+/// de atención.
 class _LaExplicacion extends StatelessWidget {
   const _LaExplicacion({
     required this.parte,
@@ -318,56 +328,81 @@ class _LaExplicacion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
-    final esquema = Theme.of(context).colorScheme;
 
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: Key('explicar-${parte.tipo.name}'),
+        onPressed: () => _abrir(context),
+        icon: const Icon(Icons.help_outline),
+        label: Text('¿Qué es esta parte?', style: textos.labelLarge),
+      ),
+    );
+  }
+
+  void _abrir(BuildContext context) {
     final explicacion = explicarLaParte(
       parte: parte,
       fase: fase,
       componenteAcentuado: componenteAcentuado,
     );
 
-    return ExpansionTile(
-      key: Key('explicar-${parte.tipo.name}'),
-      // **Sin líneas, y sin un color literal para quitarlas.** El cerrojo del
-      // tema no deja escribir colores fuera de `paleta.dart`, y un borde vacío
-      // hace lo mismo sin pedir ninguno: la tarjeta ya pone el suyo, y dos
-      // bordes seguidos es lo que el hallazgo 3 vino a quitar.
-      shape: const Border(),
-      collapsedShape: const Border(),
-      tilePadding: EdgeInsets.zero,
-      // El icono es pequeño; el área que responde, no (FR-006).
-      minTileHeight: Espaciado.areaPulsableMinima,
-      childrenPadding: const EdgeInsets.only(bottom: Espaciado.corto),
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      title: Text('¿Qué es esta parte?', style: textos.labelLarge),
-      children: [
-        if (!explicacion.seExplica)
-          Text(
-            key: Key('sin-explicacion-${parte.tipo.name}'),
-            explicacion.noSePudoExplicar!,
-            style: textos.bodyMedium,
-          )
-        else ...[
-          Text(explicacion.paraQueEs, style: textos.bodyMedium),
-          if (explicacion.porQueEstaEsaSerie.isNotEmpty) ...[
-            const SizedBox(height: Espaciado.corto),
-            for (final linea in explicacion.porQueEstaEsaSerie)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Espaciado.minimo),
-                child: Text('· $linea', style: textos.bodySmall),
-              ),
-          ],
-          if (explicacion.comoSeSiente case final siente?) ...[
-            const SizedBox(height: Espaciado.corto),
-            Text(
-              siente,
-              style: textos.bodySmall?.copyWith(
-                color: esquema.onSurfaceVariant,
-              ),
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        final textos = Theme.of(context).textTheme;
+        final esquema = Theme.of(context).colorScheme;
+
+        return AlertDialog(
+          key: Key('dialogo-explicacion-${parte.tipo.name}'),
+          title: Text(parte.tipo.nombre, style: textos.titleLarge),
+          // **Desplazable.** La explicación se escribió con más detalle a
+          // propósito (FR-026): hay quien lee esto sin saber qué significa un
+          // término, y es aquí donde debería aprenderlo. Con más texto, un
+          // diálogo de altura fija lo cortaría.
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!explicacion.seExplica)
+                  Text(
+                    key: Key('sin-explicacion-${parte.tipo.name}'),
+                    explicacion.noSePudoExplicar!,
+                    style: textos.bodyMedium,
+                  )
+                else ...[
+                  Text(explicacion.paraQueEs, style: textos.bodyMedium),
+                  if (explicacion.porQueEstaEsaSerie.isNotEmpty) ...[
+                    const SizedBox(height: Espaciado.corto),
+                    for (final linea in explicacion.porQueEstaEsaSerie)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: Espaciado.minimo,
+                        ),
+                        child: Text('· $linea', style: textos.bodySmall),
+                      ),
+                  ],
+                  if (explicacion.comoSeSiente case final siente?) ...[
+                    const SizedBox(height: Espaciado.corto),
+                    Text(
+                      siente,
+                      style: textos.bodySmall?.copyWith(
+                        color: esquema.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Entendido'),
             ),
           ],
-        ],
-      ],
+        );
+      },
     );
   }
 }
@@ -506,9 +541,15 @@ class _UnaLinea extends StatelessWidget {
       constraints: const BoxConstraints(
         minHeight: Espaciado.areaPulsableMinima,
       ),
+      // **La etiqueta es la suya, y la zona va donde siempre: entre
+      // paréntesis.** Lo primero que escribí fue `8×50 TEC A1`, que pone la
+      // zona donde su notación pone el estilo; el glosario de la 002 dice que
+      // `TEC L` es Libre y `TEC E` Espalda. Una pantalla que inventa
+      // notación se lee bien y dice otra cosa.
       child: SelectableText(
-        '${linea.repeticiones}×${linea.distancia} TEC'
-        '${zona == null ? '' : ' ${zona.abreviatura}'}'
+        '${linea.repeticiones}×${linea.distancia} '
+        '${linea.etiquetaTecnica ?? 'TEC'}'
+        '${zona == null ? '' : ' (${zona.abreviatura})'}'
         '\n${linea.nombres.join(' · ')}',
         style: notacion,
       ),

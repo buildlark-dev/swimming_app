@@ -163,12 +163,12 @@ first-time reader learns the term rather than just seeing it.
 as a dialog, that the screen behind does not grow, and that a term a beginner
 would not know is explained.
 
-- [ ] T046 [US4] In `lib/ui/nadador/sesion_en_lectura.dart`, replace the `ExpansionTile` at the `¿Qué es esta parte?` trigger with a dialog over the screen (FR-024)
-- [ ] T047 [US4] Preserve the reader's scroll position across opening and dismissing, so a reader who opens three explanations does not end up on a page three screens taller than the one she started on (FR-025)
-- [ ] T048 [US4] Write the explanation with enough detail that a zone, an exercise or a methodological term is **explained in words**, not only named. The detail comes from the methodology documents already in the repository, whose checksums CI verifies — it is not new methodology and none of it is the coach's judgement being delegated (FR-026)
-- [ ] T049 [P] [US4] Write `test/ui/nadador/la_explicacion_es_un_dialogo_test.dart`: it opens as a dialog, the screen behind does not grow, dismissing returns the reader to the same place, and a named term carries its explanation (C10)
-- [ ] T050 [US4] **EL CONTROL**: put the `ExpansionTile` back and assert the dialog test fails
-- [ ] T051 [US4] Record, without acting on it, that `macrociclo — el del nadador` renders **39 expanders** and 120 texts. They are not the explanation and turning them into dialogs is not what he asked for, so the number is written down so the question can be asked rather than answered by me (research Decision 7)
+- [X] T046 [US4] In `lib/ui/nadador/sesion_en_lectura.dart`, replace the `ExpansionTile` at the `¿Qué es esta parte?` trigger with a dialog over the screen (FR-024)
+- [X] T047 [US4] Preserve the reader's scroll position across opening and dismissing, so a reader who opens three explanations does not end up on a page three screens taller than the one she started on (FR-025)
+- [X] T048 [US4] Write the explanation with enough detail that a zone, an exercise or a methodological term is **explained in words**, not only named. The detail comes from the methodology documents already in the repository, whose checksums CI verifies — it is not new methodology and none of it is the coach's judgement being delegated (FR-026)
+- [X] T049 [P] [US4] Write `test/ui/nadador/la_explicacion_es_un_dialogo_test.dart`: it opens as a dialog, the screen behind does not grow, dismissing returns the reader to the same place, and a named term carries its explanation (C10)
+- [X] T050 [US4] **EL CONTROL**: put the `ExpansionTile` back and assert the dialog test fails
+- [X] T051 [US4] Record, without acting on it, that `macrociclo — el del nadador` renders **39 expanders** and 120 texts. They are not the explanation and turning them into dialogs is not what he asked for, so the number is written down so the question can be asked rather than answered by me (research Decision 7)
 
 **Checkpoint**: all four stories delivered.
 

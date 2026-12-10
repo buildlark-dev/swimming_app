@@ -18,6 +18,7 @@ library;
 import 'package:natacion_app/dominio/entidades/parte.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
+import 'package:natacion_app/dominio/notacion/glosario.dart';
 
 /// Una línea de la lectura: puede valer por una serie o por varias.
 class LineaDeParte {
@@ -26,6 +27,7 @@ class LineaDeParte {
     required this.repeticiones,
     required this.distancia,
     required this.zona,
+    required this.etiquetaTecnica,
     required this.nombres,
     required this.metros,
   });
@@ -44,6 +46,21 @@ class LineaDeParte {
 
   /// Nula cuando la serie no declara zona.
   final Zona? zona;
+
+  /// La etiqueta de bloque técnico que **él** escribe: `TEC L`, `TEC E`...
+  ///
+  /// **Esto lo corregí a mitad de la 016, y era un error de verdad.** Escribí
+  /// `8×50 TEC A1`, poniendo la zona donde su notación pone el estilo. El
+  /// glosario de la 002 lo dice sin ambigüedad: `etiquetasTecnicas` mapea
+  /// `TEC L` → Libre, `TEC E` → Espalda, y así. El roadmap citaba
+  /// `8×50 TEC E` y yo leí esa E como una zona cuando es un estilo.
+  ///
+  /// `8×50 TEC A1` no es algo que él escriba, y una pantalla que inventa
+  /// notación es peor que una pantalla con demasiado texto: la segunda se lee
+  /// mal, la primera se lee bien y dice otra cosa.
+  ///
+  /// Nula cuando la tirada no tiene un estilo con etiqueta propia.
+  final String? etiquetaTecnica;
 
   /// Los nombres de los ejercicios, en el orden en que él los escribió.
   ///
@@ -102,6 +119,7 @@ List<LineaDeParte> lineasDe(Parte parte) {
         repeticiones: primera.repeticiones,
         distancia: primera.distancia,
         zona: primera.zona,
+        etiquetaTecnica: _etiquetaDe(primera),
         // **L4**: una sola serie no lleva lista. Y una tirada de varias solo
         // la lleva si todas tienen nombre: si falta uno, enumerar los demás
         // diría que esa repetición no tiene ejercicio, y no es verdad —es que
@@ -137,5 +155,20 @@ String? _nombreDe(Serie serie) {
   // Un bloque tecnico es un Estilo, no un nombre de ejercicio: es la etiqueta
   // del bloque (TEC L, TEC E). No se enumera, porque no nombra que hace ella
   // en cada repeticion.
+  return null;
+}
+
+/// La etiqueta de bloque técnico de una serie, con la abreviatura del glosario.
+///
+/// Se busca **en el glosario**, al revés: es la fuente única de qué etiquetas
+/// existen (sección 8 de la metodología), y escribir aquí un mapa paralelo sería
+/// la segunda fuente de verdad que este proyecto ya ha pagado siete veces.
+String? _etiquetaDe(Serie serie) {
+  final estilo = serie.estilo;
+  if (estilo == null) return null;
+
+  for (final entrada in Glosario.etiquetasTecnicas.entries) {
+    if (entrada.value == estilo) return entrada.key;
+  }
   return null;
 }

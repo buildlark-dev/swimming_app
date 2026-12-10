@@ -215,6 +215,27 @@ paid for with `sinTrozosRepetidos` and feature 015 paid for again with T055.
 
 ---
 
+## Decision 7 — measured again on 2026-12-09, after US4
+
+**The 39 expanders of `macrociclo — el del nadador` stay as they are, and this
+is the record that says so rather than a decision I made for him.**
+
+Measured: that screen renders **39 expanders and 120 texts** — more expanders
+than the other twenty screens together, and six times the text of the next
+busiest. US4 turned **one** expander into a dialog, the `¿Qué es esta parte?` of
+the reading screen, because that is the one he named and gave a reason for:
+«para que la atención se centre sólo en leer la explicación».
+
+The 39 are not that explanation. They are the mesocycles and their weeks, and an
+expander there is doing a different job: it is how a long structure gets browsed,
+not how a term gets taught. Turning them into dialogs would mean 39 dialogs to
+read one macrocycle, which is plainly worse, and turning them into anything else
+is a question about how he reads a macrocycle — not a styling question.
+
+So the number is written down and the question is his: **does the macrocycle
+screen read as 39 drawers, or does it want another shape?** Asked at the end of
+this feature with the measurement attached, instead of answered here.
+
 ## Decision 7 — The explanation is a dialog, and 39 expanders say why
 
 **Finding, measured**: `macrociclo — el del nadador` renders **39 expanders** and
