@@ -1,0 +1,21 @@
+# Configuración de `flutter test`.
+#
+# **La etiqueta `capturas` no corre por defecto, y el motivo es concreto.**
+#
+# `test/capturas/capturas_test.dart` no es una prueba: es la herramienta que
+# dibuja las veintiuna pantallas para que el entrenador las mire. Compara contra
+# imágenes guardadas, y una imagen guardada depende de cómo dibuja la máquina
+# que la generó —versión de Skia, suavizado de fuentes, sistema operativo—. En
+# CI fallaría por diferencias que no son defectos de la app, y una prueba que
+# falla sin que haya nada roto enseña a ignorar las pruebas.
+#
+# Lo que esta feature **afirma** sobre esas pantallas vive en pruebas de verdad,
+# que sí corren siempre: `superficies_test.dart`, `jerarquia_test.dart`,
+# `el_color_significa_test.dart` y `el_estado_de_las_pantallas_test.dart`.
+#
+# Para regenerar las capturas:
+#
+#     flutter test test/capturas/capturas_test.dart --update-goldens --run-skipped
+tags:
+  capturas:
+    skip: 'Herramienta de capturas: se corre a mano con --tags capturas'

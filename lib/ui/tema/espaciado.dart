@@ -66,4 +66,37 @@ abstract final class Espaciado {
 
   /// El icono de un estado vacío, que es la figura de la pantalla.
   static const double iconoGrande = 40;
+
+  // --- La 016: una sola anchura y una sola sombra ---------------------
+
+  /// Hasta dónde crece el contenido antes de centrarse.
+  ///
+  /// **Sus capturas son un teléfono, pero la PWA también corre en escritorio.**
+  /// Medido el 2026-12-09: de las veintiuna pantallas del banco, **dieciséis no
+  /// tenían ningún comportamiento al sobrar ancho** —una columna de texto de
+  /// lado a lado de un monitor, que es lo menos legible que puede hacer una
+  /// página—. Y las cinco que sí lo tenían usaban tres números distintos: 420 en
+  /// acceso, 640 en la confirmación del acudiente, y siete restricciones suyas
+  /// en Ajustes.
+  ///
+  /// 640 es el que él ya había aceptado para leer un texto largo, así que es el
+  /// que manda ahora para todas.
+  static const double anchoDeLectura = 640;
+
+  /// La sombra «apenas perceptible» que él pidió, como un número.
+  ///
+  /// **Antes de la 016 las tarjetas tenían borde y cero sombra**, que es
+  /// exactamente lo contrario. «Apenas» tiene que ser un número y vivir en un
+  /// sitio, porque es un número que él va a pedir cambiar.
+  static const double elevacionDeTarjeta = 1;
+
+  /// El acento al 12%, para el cuadro que lleva un icono.
+  ///
+  /// **El 12 no lo elegí yo.** La fila de Ajustes ya lo usaba desde el hallazgo
+  /// 3 de la PWA, y cae dentro del 10-15% que él describió al mostrar su otra
+  /// app. Vive aquí y no en la paleta porque **es una opacidad, no un color**:
+  /// la garantía V3 prohíbe que un componente conozca la paleta, y con razón —
+  /// los colores se leen del tema, que es lo que hace que el modo oscuro
+  /// funcione sin tocar un componente—. Una fracción no es un color.
+  static const double tinteDelAcento = 0.12;
 }

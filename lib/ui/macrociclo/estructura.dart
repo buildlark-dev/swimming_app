@@ -21,6 +21,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
@@ -298,184 +299,188 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
             ? null
             : BackButton(onPressed: widget.alVolver),
       ),
-      body: MargenSeguro(
-        abajo: false,
-        child: ListView(
-          padding: const EdgeInsets.all(Espaciado.amplio),
-          children: [
-            if (faltas.isNotEmpty) ...[
-              // M7, regla R3: se dice qué falta en lugar de proponer un
-              // esqueleto construido sobre huecos.
-              Aviso(
-                tono: TonoDeAviso.error,
-                titulo:
-                    'Falta completar la ficha de '
-                    '${widget.ficha.nombre.isEmpty ? 'este nadador' : widget.ficha.nombre}',
-                mensaje:
-                    'El macrociclo se construye con lo que usted ya observó. '
-                    'Sin esto no se propone nada.',
-                detalles: [
-                  for (final falta in faltas)
-                    LineaDeAviso(
-                      icono: Icons.error_outline,
-                      texto: falta.descripcion,
-                    ),
-                ],
-              ),
-              const SizedBox(height: Espaciado.seccion),
-            ],
-
-            if (faltas.isEmpty) ...[
-              _LaFecha(
-                competencia: _competencia,
-                hoy: widget.hoy,
-                alElegir: _elegirLaFecha,
-                alElegirSemanas: (semanas) => setState(() {
-                  _competencia = widget.hoy.add(
-                    Duration(days: semanas * 7 - 1),
-                  );
-                  _bloques = const [];
-                }),
-                porQue: _propuesto.porQue,
-              ),
-              const SizedBox(height: Espaciado.seccion),
-
-              if (_competencia != null) ...[
-                const CabeceraSeccion(
-                  titulo: 'El esqueleto que propone la app',
-                  icono: Icons.view_timeline_outlined,
+      body: AnchoDeLectura(
+        child: MargenSeguro(
+          abajo: false,
+          child: ListView(
+            padding: const EdgeInsets.all(Espaciado.amplio),
+            children: [
+              if (faltas.isNotEmpty) ...[
+                // M7, regla R3: se dice qué falta en lugar de proponer un
+                // esqueleto construido sobre huecos.
+                Aviso(
+                  tono: TonoDeAviso.error,
+                  titulo:
+                      'Falta completar la ficha de '
+                      '${widget.ficha.nombre.isEmpty ? 'este nadador' : widget.ficha.nombre}',
+                  mensaje:
+                      'El macrociclo se construye con lo que usted ya observó. '
+                      'Sin esto no se propone nada.',
+                  detalles: [
+                    for (final falta in faltas)
+                      LineaDeAviso(
+                        icono: Icons.error_outline,
+                        texto: falta.descripcion,
+                      ),
+                  ],
                 ),
-                const SizedBox(height: Espaciado.corto),
-                Text(
-                  'Son semanas contadas hacia atrás desde la competencia, con '
-                  'las duraciones que cita la sección 12. Cámbielas: cada '
-                  'bloque dice por qué salió así.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: Espaciado.normal),
+                const SizedBox(height: Espaciado.seccion),
+              ],
 
-                for (var i = 0; i < _bloquesActuales.length; i++)
-                  _BloqueEditable(
-                    key: ValueKey('bloque-$i'),
-                    indice: i,
-                    bloque: _bloquesActuales[i],
-                    usaAtr: _categoria.usaAtr,
-                    alCambiarLaFase: (fase) => setState(() {
-                      if (_bloques.isEmpty) _tomarLaPropuesta();
-                      _bloques = [..._bloques]
-                        ..[i] = (fase: fase, semanas: _bloques[i].semanas);
-                    }),
-                    alCambiarLasSemanas: (semanas) => setState(() {
-                      if (_bloques.isEmpty) _tomarLaPropuesta();
-                      _bloques = [..._bloques]
-                        ..[i] = (fase: _bloques[i].fase, semanas: semanas);
-                    }),
-                    alQuitar: _bloquesActuales.length <= 1
-                        ? null
-                        : () => setState(() {
-                            if (_bloques.isEmpty) _tomarLaPropuesta();
-                            _bloques = [..._bloques]..removeAt(i);
-                          }),
+              if (faltas.isEmpty) ...[
+                _LaFecha(
+                  competencia: _competencia,
+                  hoy: widget.hoy,
+                  alElegir: _elegirLaFecha,
+                  alElegirSemanas: (semanas) => setState(() {
+                    _competencia = widget.hoy.add(
+                      Duration(days: semanas * 7 - 1),
+                    );
+                    _bloques = const [];
+                  }),
+                  porQue: _propuesto.porQue,
+                ),
+                const SizedBox(height: Espaciado.seccion),
+
+                if (_competencia != null) ...[
+                  const CabeceraSeccion(
+                    titulo: 'El esqueleto que propone la app',
+                    icono: Icons.view_timeline_outlined,
                   ),
-
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const Key('anadir-bloque'),
-                    onPressed: () => setState(() {
-                      if (_bloques.isEmpty) _tomarLaPropuesta();
-                      _bloques = [
-                        (
-                          fase: _categoria.usaAtr ? FaseAtr.acumulacion : null,
-                          semanas: 4,
-                        ),
-                        ..._bloques,
-                      ];
-                    }),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Añadir un bloque al principio'),
+                  const SizedBox(height: Espaciado.corto),
+                  Text(
+                    'Son semanas contadas hacia atrás desde la competencia, con '
+                    'las duraciones que cita la sección 12. Cámbielas: cada '
+                    'bloque dice por qué salió así.',
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                ),
-
-                if (_avisos.isNotEmpty) ...[
                   const SizedBox(height: Espaciado.normal),
-                  Aviso(
-                    tono: TonoDeAviso.cuidado,
-                    titulo: 'Fuera de las duraciones publicadas',
-                    mensaje:
-                        'No impide generar. La metodología dice avisar, no '
-                        'suspender.',
-                    detalles: [
-                      for (final aviso in _avisos)
-                        LineaDeAviso(icono: Icons.info_outline, texto: aviso),
-                    ],
+
+                  for (var i = 0; i < _bloquesActuales.length; i++)
+                    _BloqueEditable(
+                      key: ValueKey('bloque-$i'),
+                      indice: i,
+                      bloque: _bloquesActuales[i],
+                      usaAtr: _categoria.usaAtr,
+                      alCambiarLaFase: (fase) => setState(() {
+                        if (_bloques.isEmpty) _tomarLaPropuesta();
+                        _bloques = [..._bloques]
+                          ..[i] = (fase: fase, semanas: _bloques[i].semanas);
+                      }),
+                      alCambiarLasSemanas: (semanas) => setState(() {
+                        if (_bloques.isEmpty) _tomarLaPropuesta();
+                        _bloques = [..._bloques]
+                          ..[i] = (fase: _bloques[i].fase, semanas: semanas);
+                      }),
+                      alQuitar: _bloquesActuales.length <= 1
+                          ? null
+                          : () => setState(() {
+                              if (_bloques.isEmpty) _tomarLaPropuesta();
+                              _bloques = [..._bloques]..removeAt(i);
+                            }),
+                    ),
+
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('anadir-bloque'),
+                      onPressed: () => setState(() {
+                        if (_bloques.isEmpty) _tomarLaPropuesta();
+                        _bloques = [
+                          (
+                            fase: _categoria.usaAtr
+                                ? FaseAtr.acumulacion
+                                : null,
+                            semanas: 4,
+                          ),
+                          ..._bloques,
+                        ];
+                      }),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Añadir un bloque al principio'),
+                    ),
                   ),
-                ],
 
-                const SizedBox(height: Espaciado.seccion),
-                _LosModelos(
-                  prueba: _modeloDeLaPrueba,
-                  nadador: _modeloDelNadador,
-                  alEscribir: () => setState(() {}),
-                ),
+                  if (_avisos.isNotEmpty) ...[
+                    const SizedBox(height: Espaciado.normal),
+                    Aviso(
+                      tono: TonoDeAviso.cuidado,
+                      titulo: 'Fuera de las duraciones publicadas',
+                      mensaje:
+                          'No impide generar. La metodología dice avisar, no '
+                          'suspender.',
+                      detalles: [
+                        for (final aviso in _avisos)
+                          LineaDeAviso(icono: Icons.info_outline, texto: aviso),
+                      ],
+                    ),
+                  ],
 
-                const SizedBox(height: Espaciado.seccion),
-                _ComoEntrena(
-                  dias: _diasPorSemana,
-                  duracion: _duracion,
-                  piscina: _piscina,
-                  sesionesQuePideLaCategoria: _categoria.sesionesPorSemana,
-                  alCambiarLosDias: (dias) =>
-                      setState(() => _diasPorSemana = dias),
-                  alCambiarLaDuracion: (minutos) =>
-                      setState(() => _duracion = minutos),
-                  alCambiarLaPiscina: (metros) =>
-                      setState(() => _piscina = metros),
-                ),
-
-                const SizedBox(height: Espaciado.seccion),
-                Campo(
-                  etiqueta: 'Nombre del macrociclo',
-                  controlador: _nombre,
-                  pista: 'Hacia el Departamental',
-                  alCambiar: (_) => setState(() {}),
-                ),
-
-                if (_problema != null) ...[
                   const SizedBox(height: Espaciado.seccion),
-                  Aviso(
-                    tono: TonoDeAviso.error,
-                    mensaje: _problema!,
-                    claveDelMensaje: const Key('problema-al-confirmar'),
-                    detalles: [
-                      for (final impedimento in _impedimentos)
-                        LineaDeAviso(
-                          icono: Icons.block_outlined,
-                          texto: impedimento.explicacion,
-                        ),
-                    ],
+                  _LosModelos(
+                    prueba: _modeloDeLaPrueba,
+                    nadador: _modeloDelNadador,
+                    alEscribir: () => setState(() {}),
                   ),
-                ],
 
-                const SizedBox(height: Espaciado.seccion),
-                Text(
-                  'Al confirmar se derivan los mesociclos, los microciclos y '
-                  'todas las sesiones de una vez. No se le pedirá nada más '
-                  'entre niveles. Hasta entonces no se ha guardado nada.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: Espaciado.normal),
-                BotonPrincipal(
-                  clave: const Key('confirmar-la-estructura'),
-                  etiqueta: 'Confirmar la estructura y generar',
-                  icono: Icons.check_circle_outline,
-                  trabajando: _trabajando,
-                  alPulsar: _sePuedeConfirmar ? _confirmar : null,
-                ),
-                const SizedBox(height: Espaciado.generoso),
+                  const SizedBox(height: Espaciado.seccion),
+                  _ComoEntrena(
+                    dias: _diasPorSemana,
+                    duracion: _duracion,
+                    piscina: _piscina,
+                    sesionesQuePideLaCategoria: _categoria.sesionesPorSemana,
+                    alCambiarLosDias: (dias) =>
+                        setState(() => _diasPorSemana = dias),
+                    alCambiarLaDuracion: (minutos) =>
+                        setState(() => _duracion = minutos),
+                    alCambiarLaPiscina: (metros) =>
+                        setState(() => _piscina = metros),
+                  ),
+
+                  const SizedBox(height: Espaciado.seccion),
+                  Campo(
+                    etiqueta: 'Nombre del macrociclo',
+                    controlador: _nombre,
+                    pista: 'Hacia el Departamental',
+                    alCambiar: (_) => setState(() {}),
+                  ),
+
+                  if (_problema != null) ...[
+                    const SizedBox(height: Espaciado.seccion),
+                    Aviso(
+                      tono: TonoDeAviso.error,
+                      mensaje: _problema!,
+                      claveDelMensaje: const Key('problema-al-confirmar'),
+                      detalles: [
+                        for (final impedimento in _impedimentos)
+                          LineaDeAviso(
+                            icono: Icons.block_outlined,
+                            texto: impedimento.explicacion,
+                          ),
+                      ],
+                    ),
+                  ],
+
+                  const SizedBox(height: Espaciado.seccion),
+                  Text(
+                    'Al confirmar se derivan los mesociclos, los microciclos y '
+                    'todas las sesiones de una vez. No se le pedirá nada más '
+                    'entre niveles. Hasta entonces no se ha guardado nada.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: Espaciado.normal),
+                  BotonPrincipal(
+                    clave: const Key('confirmar-la-estructura'),
+                    etiqueta: 'Confirmar la estructura y generar',
+                    icono: Icons.check_circle_outline,
+                    trabajando: _trabajando,
+                    alPulsar: _sePuedeConfirmar ? _confirmar : null,
+                  ),
+                  const SizedBox(height: Espaciado.generoso),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
     );

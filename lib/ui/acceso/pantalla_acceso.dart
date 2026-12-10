@@ -10,6 +10,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/tarjeta.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/boton.dart';
 
 /// Qué hace el botón: entrar con una cuenta que ya existe, o crear una.
@@ -79,88 +81,96 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Form(
-              key: _formulario,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    creando ? 'Crea tu cuenta' : 'Entra a tu entrenamiento',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  TextFormField(
-                    controller: _correo,
-                    key: const Key('campo-correo'),
-                    decoration: const InputDecoration(
-                      labelText: 'Correo',
-                      border: OutlineInputBorder(),
-                    ),
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    validator: (valor) {
-                      final texto = (valor ?? '').trim();
-                      if (texto.isEmpty) return 'Escribe tu correo';
-                      if (!texto.contains('@')) return 'Falta el @';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _clave,
-                    key: const Key('campo-clave'),
-                    decoration: const InputDecoration(
-                      labelText: 'Contraseña',
-                      border: OutlineInputBorder(),
-                    ),
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    validator: (valor) {
-                      if ((valor ?? '').isEmpty) return 'Escribe tu contraseña';
-                      if (creando && valor!.length < 8) {
-                        return 'Usa al menos 8 caracteres';
-                      }
-                      return null;
-                    },
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 16),
+          child: AnchoDeLectura(
+            // **El formulario va dentro de una tarjeta** (016). Un formulario
+            // sobre el suelo gris no tiene borde ni sombra que diga dónde
+            // empieza: en la referencia que él trajo, lo que se rellena vive
+            // en una tarjeta blanca y el título de la pantalla va fuera.
+            child: Tarjeta(
+              holgada: true,
+              child: Form(
+                key: _formulario,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      _error!,
-                      key: const Key('error-de-acceso'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                      creando ? 'Crea tu cuenta' : 'Entra a tu entrenamiento',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    TextFormField(
+                      controller: _correo,
+                      key: const Key('campo-correo'),
+                      decoration: const InputDecoration(
+                        labelText: 'Correo',
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      validator: (valor) {
+                        final texto = (valor ?? '').trim();
+                        if (texto.isEmpty) return 'Escribe tu correo';
+                        if (!texto.contains('@')) return 'Falta el @';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _clave,
+                      key: const Key('campo-clave'),
+                      decoration: const InputDecoration(
+                        labelText: 'Contraseña',
+                        border: OutlineInputBorder(),
+                      ),
+                      obscureText: true,
+                      autofillHints: const [AutofillHints.password],
+                      validator: (valor) {
+                        if ((valor ?? '').isEmpty) {
+                          return 'Escribe tu contraseña';
+                        }
+                        if (creando && valor!.length < 8) {
+                          return 'Usa al menos 8 caracteres';
+                        }
+                        return null;
+                      },
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        _error!,
+                        key: const Key('error-de-acceso'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    BotonPrincipal(
+                      clave: const Key('boton-acceso'),
+                      etiqueta: creando ? 'Crear cuenta' : 'Entrar',
+                      trabajando: _enviando,
+                      alPulsar: _enviar,
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _enviando
+                          ? null
+                          : () => setState(() {
+                              _modo = creando
+                                  ? ModoDeAcceso.entrar
+                                  : ModoDeAcceso.crear;
+                              _error = null;
+                            }),
+                      child: Text(
+                        creando
+                            ? '¿Ya tienes cuenta? Entra'
+                            : '¿No tienes cuenta? Créala',
                       ),
                     ),
                   ],
-                  const SizedBox(height: 24),
-                  BotonPrincipal(
-                    clave: const Key('boton-acceso'),
-                    etiqueta: creando ? 'Crear cuenta' : 'Entrar',
-                    trabajando: _enviando,
-                    alPulsar: _enviar,
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _enviando
-                        ? null
-                        : () => setState(() {
-                            _modo = creando
-                                ? ModoDeAcceso.entrar
-                                : ModoDeAcceso.crear;
-                            _error = null;
-                          }),
-                    child: Text(
-                      creando
-                          ? '¿Ya tienes cuenta? Entra'
-                          : '¿No tienes cuenta? Créala',
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

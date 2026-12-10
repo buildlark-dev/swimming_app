@@ -14,6 +14,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/auditoria/auditoria.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
@@ -206,235 +207,239 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
             ? null
             : BackButton(onPressed: widget.alVolver),
       ),
-      body: MargenSeguro(
-        abajo: false,
-        child: ListView(
-          padding: const EdgeInsets.all(Espaciado.amplio),
-          children: [
-            Tarjeta(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _macrociclo.nombre,
-                          style: texto.titleLarge,
+      body: AnchoDeLectura(
+        child: MargenSeguro(
+          abajo: false,
+          child: ListView(
+            padding: const EdgeInsets.all(Espaciado.amplio),
+            children: [
+              Tarjeta(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _macrociclo.nombre,
+                            style: texto.titleLarge,
+                          ),
                         ),
+                        EtiquetaDeEstado(estado: _macrociclo.estado),
+                      ],
+                    ),
+                    const SizedBox(height: Espaciado.corto),
+                    Text(
+                      '${_mesociclos.length} mesociclos · '
+                      '${_mesociclos.fold(0, (t, m) => t + m.microciclos.length)} '
+                      'microciclos · '
+                      '${_mesociclos.fold(0, (t, m) => t + m.sesiones.length)} '
+                      'sesiones',
+                      key: const Key('resumen-del-macrociclo'),
+                      style: texto.bodyMedium,
+                    ),
+                    const SizedBox(height: Espaciado.minimo),
+                    Text(
+                      'Competencia el '
+                      '${_macrociclo.fechaDeCompetencia.day}/'
+                      '${_macrociclo.fechaDeCompetencia.month}/'
+                      '${_macrociclo.fechaDeCompetencia.year}',
+                      style: texto.bodySmall,
+                    ),
+                    // FR-013: cada nivel registra bajo qué metodología se
+                    // construyó, y se puede ver sin abrir la base de datos.
+                    Text(
+                      'Metodología ${_macrociclo.versionMetodologia}',
+                      key: const Key('version-del-macrociclo'),
+                      style: texto.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: Espaciado.seccion),
+              const CabeceraSeccion(
+                titulo: 'Lo que usted confirmó',
+                icono: Icons.edit_note_outlined,
+              ),
+              const SizedBox(height: Espaciado.corto),
+              Tarjeta(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Modelo de la prueba', style: texto.titleSmall),
+                    Text(
+                      _macrociclo.estructura.modeloDeLaPrueba,
+                      key: const Key('modelo-de-la-prueba'),
+                      style: texto.bodyMedium,
+                    ),
+                    const SizedBox(height: Espaciado.normal),
+                    Text('Modelo del nadador', style: texto.titleSmall),
+                    Text(
+                      _macrociclo.estructura.modeloDelNadador,
+                      key: const Key('modelo-del-nadador'),
+                      style: texto.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: Espaciado.seccion),
+              CabeceraSeccion(
+                titulo: 'Los mesociclos',
+                icono: Icons.layers_outlined,
+                cifra: '${_mesociclos.length}',
+              ),
+              const SizedBox(height: Espaciado.corto),
+
+              for (var i = 0; i < _mesociclos.length; i++)
+                _Mesociclo(
+                  key: ValueKey('mesociclo-$i'),
+                  indice: i,
+                  plan: _mesociclos[i],
+                  auditoria: revision.porMesociclo[i],
+                ),
+
+              if (_problema != null) ...[
+                const SizedBox(height: Espaciado.seccion),
+                Aviso(
+                  tono: TonoDeAviso.error,
+                  mensaje: _problema!,
+                  claveDelMensaje: const Key('problema-al-firmar'),
+                ),
+              ],
+
+              if (!revision.sePuedeFirmar && sinFirmar) ...[
+                const SizedBox(height: Espaciado.seccion),
+                Aviso(
+                  tono: TonoDeAviso.error,
+                  titulo: 'Todavía no se puede firmar',
+                  mensaje:
+                      'Hay mesociclos que no pasan la auditoría de la sección '
+                      '16. El macrociclo no se firma a medias.',
+                  detalles: [
+                    for (final impedimento in revision.impedimentos)
+                      LineaDeAviso(
+                        icono: Icons.block_outlined,
+                        texto: impedimento.toString(),
                       ),
-                      EtiquetaDeEstado(estado: _macrociclo.estado),
-                    ],
-                  ),
-                  const SizedBox(height: Espaciado.corto),
-                  Text(
-                    '${_mesociclos.length} mesociclos · '
-                    '${_mesociclos.fold(0, (t, m) => t + m.microciclos.length)} '
-                    'microciclos · '
-                    '${_mesociclos.fold(0, (t, m) => t + m.sesiones.length)} '
-                    'sesiones',
-                    key: const Key('resumen-del-macrociclo'),
-                    style: texto.bodyMedium,
-                  ),
-                  const SizedBox(height: Espaciado.minimo),
-                  Text(
-                    'Competencia el '
-                    '${_macrociclo.fechaDeCompetencia.day}/'
-                    '${_macrociclo.fechaDeCompetencia.month}/'
-                    '${_macrociclo.fechaDeCompetencia.year}',
-                    style: texto.bodySmall,
-                  ),
-                  // FR-013: cada nivel registra bajo qué metodología se
-                  // construyó, y se puede ver sin abrir la base de datos.
-                  Text(
-                    'Metodología ${_macrociclo.versionMetodologia}',
-                    key: const Key('version-del-macrociclo'),
-                    style: texto.bodySmall,
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              ],
 
-            const SizedBox(height: Espaciado.seccion),
-            const CabeceraSeccion(
-              titulo: 'Lo que usted confirmó',
-              icono: Icons.edit_note_outlined,
-            ),
-            const SizedBox(height: Espaciado.corto),
-            Tarjeta(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Modelo de la prueba', style: texto.titleSmall),
-                  Text(
-                    _macrociclo.estructura.modeloDeLaPrueba,
-                    key: const Key('modelo-de-la-prueba'),
-                    style: texto.bodyMedium,
-                  ),
-                  const SizedBox(height: Espaciado.normal),
-                  Text('Modelo del nadador', style: texto.titleSmall),
-                  Text(
-                    _macrociclo.estructura.modeloDelNadador,
-                    key: const Key('modelo-del-nadador'),
-                    style: texto.bodyMedium,
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: Espaciado.seccion),
-            CabeceraSeccion(
-              titulo: 'Los mesociclos',
-              icono: Icons.layers_outlined,
-              cifra: '${_mesociclos.length}',
-            ),
-            const SizedBox(height: Espaciado.corto),
-
-            for (var i = 0; i < _mesociclos.length; i++)
-              _Mesociclo(
-                key: ValueKey('mesociclo-$i'),
-                indice: i,
-                plan: _mesociclos[i],
-                auditoria: revision.porMesociclo[i],
-              ),
-
-            if (_problema != null) ...[
               const SizedBox(height: Espaciado.seccion),
-              Aviso(
-                tono: TonoDeAviso.error,
-                mensaje: _problema!,
-                claveDelMensaje: const Key('problema-al-firmar'),
-              ),
-            ],
 
-            if (!revision.sePuedeFirmar && sinFirmar) ...[
-              const SizedBox(height: Espaciado.seccion),
-              Aviso(
-                tono: TonoDeAviso.error,
-                titulo: 'Todavía no se puede firmar',
-                mensaje:
-                    'Hay mesociclos que no pasan la auditoría de la sección '
-                    '16. El macrociclo no se firma a medias.',
-                detalles: [
-                  for (final impedimento in revision.impedimentos)
-                    LineaDeAviso(
-                      icono: Icons.block_outlined,
-                      texto: impedimento.toString(),
+              if (sinFirmar)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Firmar mueve los ${_mesociclos.length} mesociclos a '
+                      'aprobado. Es un solo acto. Firmar no es entregar: el '
+                      'nadador no verá nada hasta que lo entregue.',
+                      style: texto.bodySmall,
                     ),
-                ],
-              ),
-            ],
+                    const SizedBox(height: Espaciado.normal),
+                    BotonPrincipal(
+                      clave: const Key('firmar-el-macrociclo'),
+                      etiqueta: 'Firmar el macrociclo',
+                      icono: Icons.draw_outlined,
+                      trabajando: _trabajando,
+                      alPulsar: revision.sePuedeFirmar && !_trabajando
+                          ? _firmar
+                          : null,
+                    ),
+                  ],
+                )
+              else if (firmado)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Firmado. Entregar lo publica y lo asigna completo: o '
+                      'llegan los ${_mesociclos.length} mesociclos o no llega '
+                      'ninguno.',
+                      style: texto.bodySmall,
+                    ),
+                    const SizedBox(height: Espaciado.normal),
+                    BotonPrincipal(
+                      clave: const Key('entregar-el-macrociclo'),
+                      etiqueta: 'Entregar al nadador',
+                      icono: Icons.send_outlined,
+                      trabajando: _trabajando,
+                      alPulsar: _trabajando ? null : _entregar,
+                    ),
+                  ],
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Aviso(
+                      tono: TonoDeAviso.exito,
+                      mensaje:
+                          'Entregado. El nadador ya ve el camino completo en '
+                          'Ver Plan.',
+                      claveDelMensaje: const Key('ya-entregado'),
+                    ),
 
-            const SizedBox(height: Espaciado.seccion),
+                    // El reajuste (M30, sección 4 paso 8). **Se entra por aquí
+                    // y por ningún disparador automático**: la app no reajusta
+                    // por clara que parezca la adherencia.
+                    const SizedBox(height: Espaciado.seccion),
+                    const CabeceraSeccion(
+                      titulo: 'Reajustar',
+                      icono: Icons.tune_outlined,
+                    ),
+                    const SizedBox(height: Espaciado.corto),
+                    Text(
+                      'Marque los bloques que quiere volver a generar con lo '
+                      'que ha visto. Cada uno recibe una versión nueva; lo que '
+                      'el nadador ya anotó no se toca, y se le avisa una vez.',
+                      style: texto.bodySmall,
+                    ),
+                    const SizedBox(height: Espaciado.normal),
 
-            if (sinFirmar)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Firmar mueve los ${_mesociclos.length} mesociclos a '
-                    'aprobado. Es un solo acto. Firmar no es entregar: el '
-                    'nadador no verá nada hasta que lo entregue.',
-                    style: texto.bodySmall,
-                  ),
-                  const SizedBox(height: Espaciado.normal),
-                  BotonPrincipal(
-                    clave: const Key('firmar-el-macrociclo'),
-                    etiqueta: 'Firmar el macrociclo',
-                    icono: Icons.draw_outlined,
-                    trabajando: _trabajando,
-                    alPulsar: revision.sePuedeFirmar && !_trabajando
-                        ? _firmar
-                        : null,
-                  ),
-                ],
-              )
-            else if (firmado)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Firmado. Entregar lo publica y lo asigna completo: o '
-                    'llegan los ${_mesociclos.length} mesociclos o no llega '
-                    'ninguno.',
-                    style: texto.bodySmall,
-                  ),
-                  const SizedBox(height: Espaciado.normal),
-                  BotonPrincipal(
-                    clave: const Key('entregar-el-macrociclo'),
-                    etiqueta: 'Entregar al nadador',
-                    icono: Icons.send_outlined,
-                    trabajando: _trabajando,
-                    alPulsar: _trabajando ? null : _entregar,
-                  ),
-                ],
-              )
-            else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Aviso(
-                    tono: TonoDeAviso.exito,
-                    mensaje:
-                        'Entregado. El nadador ya ve el camino completo en '
-                        'Ver Plan.',
-                    claveDelMensaje: const Key('ya-entregado'),
-                  ),
+                    for (var i = 0; i < _mesociclos.length; i++)
+                      CheckboxListTile(
+                        key: Key('reajustar-$i'),
+                        value: _aReajustar.contains(_mesociclos[i].id),
+                        onChanged: _trabajando
+                            ? null
+                            : (marcado) => setState(() {
+                                final id = _mesociclos[i].id;
+                                if (id == null) return;
+                                if (marcado ?? false) {
+                                  _aReajustar.add(id);
+                                } else {
+                                  _aReajustar.remove(id);
+                                }
+                              }),
+                        title: Text(
+                          'Bloque ${i + 1}: ${_mesociclos[i].nombre}',
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                      ),
 
-                  // El reajuste (M30, sección 4 paso 8). **Se entra por aquí
-                  // y por ningún disparador automático**: la app no reajusta
-                  // por clara que parezca la adherencia.
-                  const SizedBox(height: Espaciado.seccion),
-                  const CabeceraSeccion(
-                    titulo: 'Reajustar',
-                    icono: Icons.tune_outlined,
-                  ),
-                  const SizedBox(height: Espaciado.corto),
-                  Text(
-                    'Marque los bloques que quiere volver a generar con lo '
-                    'que ha visto. Cada uno recibe una versión nueva; lo que '
-                    'el nadador ya anotó no se toca, y se le avisa una vez.',
-                    style: texto.bodySmall,
-                  ),
-                  const SizedBox(height: Espaciado.normal),
-
-                  for (var i = 0; i < _mesociclos.length; i++)
-                    CheckboxListTile(
-                      key: Key('reajustar-$i'),
-                      value: _aReajustar.contains(_mesociclos[i].id),
-                      onChanged: _trabajando
+                    const SizedBox(height: Espaciado.normal),
+                    BotonPrincipal(
+                      clave: const Key('reajustar-el-macrociclo'),
+                      etiqueta: _aReajustar.length <= 1
+                          ? 'Reajustar el bloque marcado'
+                          : 'Reajustar los ${_aReajustar.length} bloques '
+                                'marcados',
+                      icono: Icons.tune_outlined,
+                      trabajando: _trabajando,
+                      alPulsar: _aReajustar.isEmpty || _trabajando
                           ? null
-                          : (marcado) => setState(() {
-                              final id = _mesociclos[i].id;
-                              if (id == null) return;
-                              if (marcado ?? false) {
-                                _aReajustar.add(id);
-                              } else {
-                                _aReajustar.remove(id);
-                              }
-                            }),
-                      title: Text('Bloque ${i + 1}: ${_mesociclos[i].nombre}'),
-                      contentPadding: EdgeInsets.zero,
+                          : _reajustar,
                     ),
+                  ],
+                ),
 
-                  const SizedBox(height: Espaciado.normal),
-                  BotonPrincipal(
-                    clave: const Key('reajustar-el-macrociclo'),
-                    etiqueta: _aReajustar.length <= 1
-                        ? 'Reajustar el bloque marcado'
-                        : 'Reajustar los ${_aReajustar.length} bloques '
-                              'marcados',
-                    icono: Icons.tune_outlined,
-                    trabajando: _trabajando,
-                    alPulsar: _aReajustar.isEmpty || _trabajando
-                        ? null
-                        : _reajustar,
-                  ),
-                ],
-              ),
-
-            const SizedBox(height: Espaciado.generoso),
-          ],
+              const SizedBox(height: Espaciado.generoso),
+            ],
+          ),
         ),
       ),
     );

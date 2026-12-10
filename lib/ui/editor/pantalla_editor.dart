@@ -62,6 +62,17 @@ class PantallaEditor extends StatelessWidget {
             ),
         ],
       ),
+      // **El editor es la excepción al ancho de lectura de la 016, y lo es a
+      // propósito.**
+      //
+      // El FR-015 pide que el contenido se tope y se centre cuando sobra ancho.
+      // Aquí el ancho ya está respondido, y mejor: por encima de 900 px se
+      // parte en dos columnas —lo que escribe a la izquierda, lo que la app
+      // interpretó a la derecha— y eso es exactamente para lo que él usa el
+      // computador. Topar esto a 640 destruiría una pieza que usa.
+      //
+      // Una columna centrada es la respuesta correcta para **leer**. Esta es
+      // una pantalla de **trabajo**, y el ancho es la herramienta.
       body: LayoutBuilder(
         builder: (context, restricciones) {
           final enColumna = restricciones.maxWidth < 900;

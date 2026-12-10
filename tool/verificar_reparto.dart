@@ -13,7 +13,9 @@ import 'dart:io';
 
 class Cat {
   const Cat(this.nombre, this.min, this.max, this.sesiones, this.atr);
-  final String nombre; final int min, max, sesiones; final bool atr;
+  final String nombre;
+  final int min, max, sesiones;
+  final bool atr;
 }
 
 const cats = [
@@ -27,13 +29,41 @@ const cats = [
 const zonas = ['A1', 'A2', 'A3', 'AT', 'Max', 'Vel'];
 
 const fases = {
-  'Acumulacion':    {'A1': 60, 'A2': 25, 'A3': 10, 'AT': 5,  'Max': 0,  'Vel': 0,  'tec': 50},
-  'Transformacion': {'A1': 30, 'A2': 35, 'A3': 15, 'AT': 15, 'Max': 5,  'Vel': 0,  'tec': 30},
-  'Realizacion':    {'A1': 25, 'A2': 25, 'A3': 15, 'AT': 10, 'Max': 15, 'Vel': 10, 'tec': 20},
+  'Acumulacion': {
+    'A1': 60,
+    'A2': 25,
+    'A3': 10,
+    'AT': 5,
+    'Max': 0,
+    'Vel': 0,
+    'tec': 50,
+  },
+  'Transformacion': {
+    'A1': 30,
+    'A2': 35,
+    'A3': 15,
+    'AT': 15,
+    'Max': 5,
+    'Vel': 0,
+    'tec': 30,
+  },
+  'Realizacion': {
+    'A1': 25,
+    'A2': 25,
+    'A3': 15,
+    'AT': 10,
+    'Max': 15,
+    'Vel': 10,
+    'tec': 20,
+  },
 };
 
 /// Reparto por resto mayor sobre unidades enteras. Empates por orden fijo.
-Map<String, int> repartir(int unidades, Map<String, int> pct, List<String> orden) {
+Map<String, int> repartir(
+  int unidades,
+  Map<String, int> pct,
+  List<String> orden,
+) {
   final base = <String, int>{};
   final resto = <String, double>{};
   var asignadas = 0;
@@ -51,8 +81,10 @@ Map<String, int> repartir(int unidades, Map<String, int> pct, List<String> orden
     });
   var i = 0;
   while (sobran > 0) {
-    base[porResto[i % porResto.length]] = base[porResto[i % porResto.length]]! + 1;
-    sobran--; i++;
+    base[porResto[i % porResto.length]] =
+        base[porResto[i % porResto.length]]! + 1;
+    sobran--;
+    i++;
   }
   return base;
 }
@@ -72,8 +104,10 @@ void main() {
       for (final fase in listaFases) {
         if (!cat.atr) {
           final ok = porSesion >= cat.min && porSesion <= cat.max;
-          stdout.writeln('${cat.nombre} p$piscina: $porSesion m/ses x${cat.sesiones} = $total m  '
-              '${ok ? "OK" : "FUERA DE RANGO"}');
+          stdout.writeln(
+            '${cat.nombre} p$piscina: $porSesion m/ses x${cat.sesiones} = $total m  '
+            '${ok ? "OK" : "FUERA DE RANGO"}',
+          );
           if (!ok) fallos++;
           continue;
         }
@@ -89,9 +123,11 @@ void main() {
         final okVol = porSesion >= cat.min && porSesion <= cat.max;
         final okSuma = suma == unidades;
         if (desv.isNotEmpty || !okVol || !okSuma) fallos++;
-        stdout.writeln('${cat.nombre} p$piscina $fase: $porSesion m/ses, total $total m, '
-            '${unidades}u  vol=${okVol ? "ok" : "FUERA"} suma=${okSuma ? "ok" : "MAL"} '
-            '${desv.isEmpty ? "dentro de tolerancia" : "DESVIA: ${desv.join(", ")}"}');
+        stdout.writeln(
+          '${cat.nombre} p$piscina $fase: $porSesion m/ses, total $total m, '
+          '${unidades}u  vol=${okVol ? "ok" : "FUERA"} suma=${okSuma ? "ok" : "MAL"} '
+          '${desv.isEmpty ? "dentro de tolerancia" : "DESVIA: ${desv.join(", ")}"}',
+        );
       }
     }
   }

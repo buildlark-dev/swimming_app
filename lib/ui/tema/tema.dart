@@ -29,6 +29,17 @@ abstract final class Tema {
       // El rojo de error sale de la paleta, no de lo que Material derive: es
       // uno de los cuatro tonos y tiene que ser el mismo en los dos sitios.
       error: esClaro ? Paleta.error : Paleta.errorOscuro,
+      // **Las dos superficies de la 016, y por lo mismo que el error.** La
+      // relación entre el suelo de la pantalla y la tarjeta que lleva el
+      // contenido es una decisión de esta app, no de lo que Material derive de
+      // la semilla: «apenas se distingue» y «se distingue apenas» son la misma
+      // frase y valores distintos, y es él quien va a pedir mover ese valor.
+      surface: esClaro
+          ? Paleta.superficieDePagina
+          : Paleta.superficieDePaginaOscuro,
+      surfaceContainerLow: esClaro
+          ? Paleta.superficieDeTarjeta
+          : Paleta.superficieDeTarjetaOscuro,
     );
 
     final texto = Tipografia.escala(esquema);
@@ -66,10 +77,23 @@ abstract final class Tema {
         ),
       ),
 
+      // **El secundario se delinea en el MISMO acento que rellena al
+      // primario** (FR-006). Era el defecto de Material: el borde salía de
+      // `outline`, que es gris, y la forma era una píldora mientras el
+      // primario llevaba `radioNormal`. Dos botones que son pareja no se
+      // parecían en nada salvo el texto.
+      //
+      // Él lo describió como una pareja —«botón primario relleno y secundario
+      // delineado en el mismo acento»—, y eso es lo que hace que se lean como
+      // dos opciones de lo mismo en vez de dos cosas distintas.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, Espaciado.areaPulsableMinima),
           textStyle: texto.labelLarge,
+          side: BorderSide(color: esquema.primary),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Espaciado.radioNormal),
+          ),
         ),
       ),
 
@@ -83,13 +107,23 @@ abstract final class Tema {
       ),
 
       // --- Superficies -------------------------------------------------
+      // **La tarjeta: sombra apenas perceptible y sin bordes.**
+      //
+      // Tenía `elevation: 0` y un `BorderSide`, que es exactamente lo contrario
+      // de lo que él pidió. Un borde dibuja una línea alrededor del contenido;
+      // una sombra lo levanta del fondo. La primera suma un trazo más a una
+      // pantalla que ya le parecía saturada, la segunda crea la figura que
+      // faltaba.
+      //
+      // Y el radio no es nuevo: `radioAmplio` ya era 16, dentro del 16-20 que
+      // él describió.
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: Espaciado.elevacionDeTarjeta,
         margin: EdgeInsets.zero,
         color: esquema.surfaceContainerLow,
+        shadowColor: esquema.shadow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Espaciado.radioAmplio),
-          side: BorderSide(color: esquema.outlineVariant),
         ),
       ),
 

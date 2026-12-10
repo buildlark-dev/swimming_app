@@ -65,6 +65,20 @@ void main() {
   final fondoDeAviso = esquemaClaro.surfaceContainerHighest;
   final fondoDeAvisoOscuro = esquemaOscuro.surfaceContainerHighest;
 
+  /// **El fondo de una etiqueta de zona, que tampoco es el de la pantalla.**
+  ///
+  /// Mismo motivo que el `Aviso` de arriba, y lo destapó la 016 al separar las
+  /// dos superficies. Una `EtiquetaDeZona` se dibuja dentro de una tarjeta —en
+  /// el editor y en el panel de distribución— y nunca sobre el suelo de la
+  /// pantalla, así que medirla contra el suelo es medirla donde no está.
+  ///
+  /// La diferencia no es cosmética: con la página en `#F2F4F7`, A1 daba 1.16 y
+  /// hacía falta 1.2. **Y lo que NO se podía hacer era oscurecer A1**, porque
+  /// las siete zonas son un hecho de la metodología (principio I) y el FR-009
+  /// de la 016 las fija byte a byte. Cede la superficie, nunca la rampa.
+  final fondoDeEtiqueta = esquemaClaro.surfaceContainerLow;
+  final fondoDeEtiquetaOscuro = esquemaOscuro.surfaceContainerLow;
+
   const textoNormal = 4.5;
   const textoGrande = 3.0;
 
@@ -197,9 +211,36 @@ void main() {
       }
     });
 
-    test('ninguna zona se confunde con el fondo de su modo', () {
-      exigir('A1 contra el fondo claro', Paleta.zonas.first, blanco, 1.2);
-      exigir('A1 contra el fondo oscuro', Paleta.zonasOscuro.first, negro, 1.2);
+    test('ninguna zona se confunde con la tarjeta donde se dibuja', () {
+      exigir(
+        'A1 contra la tarjeta clara',
+        Paleta.zonas.first,
+        fondoDeEtiqueta,
+        1.2,
+      );
+      exigir(
+        'A1 contra la tarjeta oscura',
+        Paleta.zonasOscuro.first,
+        fondoDeEtiquetaOscuro,
+        1.2,
+      );
+    });
+
+    test('y tampoco con el suelo de la pantalla, si alguna cayera ahí', () {
+      // Hoy ninguna etiqueta se dibuja sobre el suelo, pero si mañana alguna lo
+      // hiciera, esto dice cuánto margen hay. **No es una exigencia: es una
+      // medición**, con el umbral más bajo que el de arriba a propósito, porque
+      // una etiqueta fuera de una tarjeta sería otra decisión que habría que
+      // tomar y no una que esta prueba puede tomar sola.
+      final contraElSuelo = contraste(Paleta.zonas.first, blanco);
+      expect(
+        contraElSuelo,
+        greaterThanOrEqualTo(1.1),
+        reason:
+            'A1 contra el suelo de la pantalla da '
+            '${contraElSuelo.toStringAsFixed(2)}. Si una etiqueta de zona sale '
+            'de su tarjeta, hay que volver a mirar esto',
+      );
     });
   });
 

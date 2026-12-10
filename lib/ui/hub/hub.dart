@@ -16,6 +16,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/hub/cola_del_entrenador.dart';
 import 'package:natacion_app/ui/comunidad/elegir_comunidad.dart';
@@ -1088,27 +1089,29 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         // `bottom: false` porque abajo ya se encarga `NavigationBar`, que
         // añade el hueco de la barra de gestos él mismo; duplicarlo dejaría
         // una franja vacía.
-        body: MargenSeguro(
-          abajo: false,
-          child: Column(
-            children: [
-              _BarraDeSesion(
-                cuenta: widget.cuenta,
-                modoLocal: widget.modoLocal,
-              ),
-              // El nombre del destino, cuando la barra no puede mostrarlo.
-              // Nadie se queda sin saber dónde está.
-              _TituloDelDestino(destino: _destino),
-              Expanded(
-                child: IndexedStack(
-                  index: _destino.posicion,
-                  children: [
-                    for (final destino in Destino.values)
-                      contenidoDe(destino, rol, ctx),
-                  ],
+        body: AnchoDeLectura(
+          child: MargenSeguro(
+            abajo: false,
+            child: Column(
+              children: [
+                _BarraDeSesion(
+                  cuenta: widget.cuenta,
+                  modoLocal: widget.modoLocal,
                 ),
-              ),
-            ],
+                // El nombre del destino, cuando la barra no puede mostrarlo.
+                // Nadie se queda sin saber dónde está.
+                _TituloDelDestino(destino: _destino),
+                Expanded(
+                  child: IndexedStack(
+                    index: _destino.posicion,
+                    children: [
+                      for (final destino in Destino.values)
+                        contenidoDe(destino, rol, ctx),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         // **Y aire bajo la barra.** En un teléfono `NavigationBar` reserva

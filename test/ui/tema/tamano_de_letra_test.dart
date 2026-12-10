@@ -17,6 +17,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
+import 'package:natacion_app/ui/tema/tipografia.dart';
 
 import 'ayuda_pantallas.dart';
 
@@ -114,5 +115,52 @@ void main() {
     test('se mide algo, y son todas las pantallas', () {
       expect(pantallasDeLaApp().length, greaterThanOrEqualTo(7));
     });
+  });
+
+  group('V7 — y nada baja del suelo de la letra', () {
+    /// **El suelo es 13 y la razón está escrita en `tipografia.dart`**: «No baja
+    /// de aquí [...] algunos de quienes leen esto tienen nueve años».
+    ///
+    /// Medir las veintiuna pantallas del banco en la fase 0 de la 016 encontró
+    /// **dos que renderizaban a 11 px** — `plan` y `análisis — la lectura de
+    /// una nadadora`— sin que nadie hubiera escrito un número. Pedían
+    /// `labelSmall`, que la escala de la app no definía, así que lo definía
+    /// `Typography` y ponía su 11.
+    ///
+    /// Esta prueba mira las pantallas; el cerrojo de `frontera_tema_test.dart`
+    /// mira la escala. Las dos hacen falta: una dice que hoy no pasa, la otra
+    /// que mañana tampoco podrá.
+    for (final tema in <String, ThemeData Function()>{
+      'claro': Tema.claro,
+      'oscuro': Tema.oscuro,
+    }.entries) {
+      for (final pantalla in pantallasDeLaApp()) {
+        testWidgets('${pantalla.nombre}, en ${tema.key}', (tester) async {
+          await montar(tester, pantalla, escala: 1, tema: tema.value());
+
+          final porDebajo = <String>[];
+          for (final texto in tester.widgetList<Text>(find.byType(Text))) {
+            final propio = texto.style?.fontSize;
+            final tamano =
+                propio ??
+                DefaultTextStyle.of(
+                  tester.element(find.byWidget(texto)),
+                ).style.fontSize;
+
+            if (tamano != null && tamano < Tipografia.menor) {
+              porDebajo.add('${texto.data ?? "(sin data)"} → $tamano px');
+            }
+          }
+
+          expect(
+            porDebajo,
+            isEmpty,
+            reason:
+                '${porDebajo.length} textos por debajo de '
+                '${Tipografia.menor} px:\n  ${porDebajo.take(5).join("\n  ")}',
+          );
+        });
+      }
+    }
   });
 }

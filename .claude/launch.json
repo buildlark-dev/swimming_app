@@ -15,6 +15,20 @@
         "--dart-define=USAR_EMULADORES=true"
       ],
       "port": 5599
+    },
+    {
+      "name": "app-web-capturas",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": [
+        "run",
+        "-d",
+        "web-server",
+        "--web-port",
+        "5600",
+        "--web-hostname",
+        "localhost"
+      ],
+      "port": 5600
     }
   ]
 }

@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
@@ -120,151 +121,155 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
         icon: const Icon(Icons.auto_awesome_outlined),
         label: const Text('Generar la semana'),
       ),
-      body: ListView(
-        // **Sitio abajo para que el último campo salga de debajo del botón.**
-        //
-        // Un `FloatingActionButton.extended` no empuja nada: flota sobre el
-        // `body`. Con el relleno igual por los cuatro lados, «Generar la
-        // semana» tapaba parte de «Longitud de piscina», el último campo de la
-        // lista. Los 96 px son los 56 del botón más sus 16 de margen y aire.
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-        children: [
-          PanelImpedimentos(impedimentos: _impedimentos),
-          if (_impedimentos.isNotEmpty) const SizedBox(height: 16),
+      body: AnchoDeLectura(
+        child: ListView(
+          // **Sitio abajo para que el último campo salga de debajo del botón.**
+          //
+          // Un `FloatingActionButton.extended` no empuja nada: flota sobre el
+          // `body`. Con el relleno igual por los cuatro lados, «Generar la
+          // semana» tapaba parte de «Longitud de piscina», el último campo de la
+          // lista. Los 96 px son los 56 del botón más sus 16 de margen y aire.
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: [
+            PanelImpedimentos(impedimentos: _impedimentos),
+            if (_impedimentos.isNotEmpty) const SizedBox(height: 16),
 
-          if (_ultimoGenerado != null) ...[
-            PanelAvisosGeneracion(resultado: _ultimoGenerado!),
-            const SizedBox(height: 16),
+            if (_ultimoGenerado != null) ...[
+              PanelAvisosGeneracion(resultado: _ultimoGenerado!),
+              const SizedBox(height: 16),
+            ],
+
+            _Bloque(
+              titulo: 'El nadador o el grupo',
+              children: [
+                CampoDeOpciones<Categoria>(
+                  etiqueta: 'Categoría',
+                  valor: _categoria,
+                  opciones: Categoria.values,
+                  nombreDe: (c) =>
+                      '${c.nombre} · ${c.volumenPorSesion} · '
+                      '${c.sesionesPorSemana} sesiones',
+                  alCambiar: (valor) => setState(() {
+                    if (valor == null) return;
+                    _categoria = valor;
+                    _fase = valor.usaAtr
+                        ? (_fase ?? FaseAtr.acumulacion)
+                        : null;
+                    _dias = valor.sesionesPorSemana > 7
+                        ? (valor.sesionesPorSemana / 2).ceil()
+                        : valor.sesionesPorSemana;
+                  }),
+                ),
+                CampoDeOpciones<Estilo>(
+                  etiqueta: 'Estilo objetivo',
+                  valor: _estilo,
+                  opciones: const [
+                    Estilo.libre,
+                    Estilo.espalda,
+                    Estilo.pecho,
+                    Estilo.mariposa,
+                  ],
+                  nombreDe: (e) => e.nombre,
+                  alCambiar: (valor) =>
+                      setState(() => _estilo = valor ?? _estilo),
+                ),
+                TextField(
+                  controller: _prueba,
+                  decoration: const InputDecoration(
+                    labelText: 'Prueba objetivo',
+                    hintText: '100 Libre',
+                  ),
+                ),
+              ],
+            ),
+
+            _Bloque(
+              titulo: 'La semana',
+              children: [
+                if (_categoria.usaAtr)
+                  CampoDeOpciones<FaseAtr>(
+                    etiqueta: 'Fase ATR',
+                    valor: _fase,
+                    opciones: FaseAtr.values,
+                    nombreDe: (f) =>
+                        '${f.nombre} · ${f.porcentajeTecnico}% técnico',
+                    alCambiar: (valor) => setState(() => _fase = valor),
+                  )
+                else
+                  const ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.info_outline),
+                    title: Text('Esta categoría no usa el modelo ATR'),
+                  ),
+                TextField(
+                  controller: _componente,
+                  decoration: const InputDecoration(
+                    labelText: 'Componente acentuado de la semana',
+                    hintText: 'Técnica de eficiencia, ritmo competitivo…',
+                    helperText:
+                        'Da nombre al microciclo. Cambiarlo cambia el '
+                        'plan: es lo que hace que dos semanas no salgan iguales.',
+                  ),
+                  maxLines: 2,
+                ),
+                _Numero(
+                  etiqueta: 'Días disponibles',
+                  valor: _dias,
+                  minimo: 1,
+                  maximo: 7,
+                  alCambiar: (v) => setState(() => _dias = v),
+                ),
+                _Numero(
+                  etiqueta: 'Duración de sesión (minutos)',
+                  valor: _duracion,
+                  minimo: 15,
+                  maximo: 240,
+                  paso: 15,
+                  alCambiar: (v) => setState(() => _duracion = v),
+                ),
+                CampoDeOpciones<int>(
+                  etiqueta: 'Longitud de piscina',
+                  valor: _piscina,
+                  opciones: const [25, 50],
+                  nombreDe: (m) => '$m m',
+                  alCambiar: (valor) =>
+                      setState(() => _piscina = valor ?? _piscina),
+                ),
+              ],
+            ),
+
+            _Bloque(
+              titulo: 'Diagnóstico y limitaciones',
+              children: [
+                TextField(
+                  controller: _diagnostico,
+                  decoration: const InputDecoration(
+                    labelText: 'Errores técnicos observados, uno por línea',
+                    helperText:
+                        'Sin diagnóstico se sigue la progresión técnica '
+                        'estándar. No se inventan errores.',
+                  ),
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _lesiones,
+                  decoration: const InputDecoration(
+                    labelText: 'Lesiones o limitaciones, una por línea',
+                    helperText:
+                        'Se registran y se avisan, pero NO modifican el '
+                        'plan: la Biblioteca declara qué corrige cada ejercicio, '
+                        'no qué está contraindicado. Adaptarlo es tu criterio.',
+                  ),
+                  maxLines: 3,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 80),
           ],
-
-          _Bloque(
-            titulo: 'El nadador o el grupo',
-            children: [
-              CampoDeOpciones<Categoria>(
-                etiqueta: 'Categoría',
-                valor: _categoria,
-                opciones: Categoria.values,
-                nombreDe: (c) =>
-                    '${c.nombre} · ${c.volumenPorSesion} · '
-                    '${c.sesionesPorSemana} sesiones',
-                alCambiar: (valor) => setState(() {
-                  if (valor == null) return;
-                  _categoria = valor;
-                  _fase = valor.usaAtr ? (_fase ?? FaseAtr.acumulacion) : null;
-                  _dias = valor.sesionesPorSemana > 7
-                      ? (valor.sesionesPorSemana / 2).ceil()
-                      : valor.sesionesPorSemana;
-                }),
-              ),
-              CampoDeOpciones<Estilo>(
-                etiqueta: 'Estilo objetivo',
-                valor: _estilo,
-                opciones: const [
-                  Estilo.libre,
-                  Estilo.espalda,
-                  Estilo.pecho,
-                  Estilo.mariposa,
-                ],
-                nombreDe: (e) => e.nombre,
-                alCambiar: (valor) =>
-                    setState(() => _estilo = valor ?? _estilo),
-              ),
-              TextField(
-                controller: _prueba,
-                decoration: const InputDecoration(
-                  labelText: 'Prueba objetivo',
-                  hintText: '100 Libre',
-                ),
-              ),
-            ],
-          ),
-
-          _Bloque(
-            titulo: 'La semana',
-            children: [
-              if (_categoria.usaAtr)
-                CampoDeOpciones<FaseAtr>(
-                  etiqueta: 'Fase ATR',
-                  valor: _fase,
-                  opciones: FaseAtr.values,
-                  nombreDe: (f) =>
-                      '${f.nombre} · ${f.porcentajeTecnico}% técnico',
-                  alCambiar: (valor) => setState(() => _fase = valor),
-                )
-              else
-                const ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.info_outline),
-                  title: Text('Esta categoría no usa el modelo ATR'),
-                ),
-              TextField(
-                controller: _componente,
-                decoration: const InputDecoration(
-                  labelText: 'Componente acentuado de la semana',
-                  hintText: 'Técnica de eficiencia, ritmo competitivo…',
-                  helperText:
-                      'Da nombre al microciclo. Cambiarlo cambia el '
-                      'plan: es lo que hace que dos semanas no salgan iguales.',
-                ),
-                maxLines: 2,
-              ),
-              _Numero(
-                etiqueta: 'Días disponibles',
-                valor: _dias,
-                minimo: 1,
-                maximo: 7,
-                alCambiar: (v) => setState(() => _dias = v),
-              ),
-              _Numero(
-                etiqueta: 'Duración de sesión (minutos)',
-                valor: _duracion,
-                minimo: 15,
-                maximo: 240,
-                paso: 15,
-                alCambiar: (v) => setState(() => _duracion = v),
-              ),
-              CampoDeOpciones<int>(
-                etiqueta: 'Longitud de piscina',
-                valor: _piscina,
-                opciones: const [25, 50],
-                nombreDe: (m) => '$m m',
-                alCambiar: (valor) =>
-                    setState(() => _piscina = valor ?? _piscina),
-              ),
-            ],
-          ),
-
-          _Bloque(
-            titulo: 'Diagnóstico y limitaciones',
-            children: [
-              TextField(
-                controller: _diagnostico,
-                decoration: const InputDecoration(
-                  labelText: 'Errores técnicos observados, uno por línea',
-                  helperText:
-                      'Sin diagnóstico se sigue la progresión técnica '
-                      'estándar. No se inventan errores.',
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _lesiones,
-                decoration: const InputDecoration(
-                  labelText: 'Lesiones o limitaciones, una por línea',
-                  helperText:
-                      'Se registran y se avisan, pero NO modifican el '
-                      'plan: la Biblioteca declara qué corrige cada ejercicio, '
-                      'no qué está contraindicado. Adaptarlo es tu criterio.',
-                ),
-                maxLines: 3,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 80),
-        ],
+        ),
       ),
     );
   }

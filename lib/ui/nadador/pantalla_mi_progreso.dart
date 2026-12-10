@@ -18,6 +18,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/cifra_protagonista.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/dominio/analisis/peticion_de_feedback.dart';
@@ -50,57 +52,59 @@ class PantallaMiProgreso extends StatelessWidget {
       // a la vez «todavía no ha llegado» y «no hay». La nadadora leía que no
       // tenía plan asignado durante los veinte segundos que tardaba en cargar
       // el que sí tiene (feature 011, D4).
-      body: switch (progreso) {
-        Cargando() => const Center(child: CircularProgressIndicator()),
-        NoSePudo() => const Padding(
-          padding: EdgeInsets.all(Espaciado.amplio),
-          // **No dice que no haya**: dice que no se pudo mirar. Y no enseña
-          // el motivo, que habla de red y de servidores (FR-008).
-          child: EstadoVacio(
-            icono: Icons.cloud_off_outlined,
-            titulo: 'No se pudo cargar tu progreso',
-            queHacer:
-                'Vuelve a entrar en un momento. Lo que anotaste sigue '
-                'guardado en el teléfono.',
+      body: AnchoDeLectura(
+        child: switch (progreso) {
+          Cargando() => const Center(child: CircularProgressIndicator()),
+          NoSePudo() => const Padding(
+            padding: EdgeInsets.all(Espaciado.amplio),
+            // **No dice que no haya**: dice que no se pudo mirar. Y no enseña
+            // el motivo, que habla de red y de servidores (FR-008).
+            child: EstadoVacio(
+              icono: Icons.cloud_off_outlined,
+              titulo: 'No se pudo cargar tu progreso',
+              queHacer:
+                  'Vuelve a entrar en un momento. Lo que anotaste sigue '
+                  'guardado en el teléfono.',
+            ),
           ),
-        ),
-        // **No hay plan, y por qué no lo hay son dos cosas** (feature 012).
-        // La respuesta depende de si pertenece a alguna comunidad, y decidirlo
-        // aquí dentro habría dejado la misma frase copiada en las tres
-        // pantallas que la cargan.
-        // **Y desde la feature 013, aquí también se le ofrece un mes.** La
-        // decisión sigue siendo una y en el mismo sitio; lo que cambia es que
-        // una de las cuatro respuestas ya no es un cartel, es la oferta.
-        //
-        // Desplazable, y no un `Padding`: el selector de las tres estructuras
-        // no cabe en una pantalla de teléfono, y un `Column` que no cabe es un
-        // desbordamiento con contenido que ella no puede ver.
-        NoHay() => SingleChildScrollView(
-          padding: const EdgeInsets.all(Espaciado.amplio),
-          child: SinPlanTodavia(
-            dondeEsta: estado.dondeEsta,
-            terminadaEn: estado.pertenenciaTerminadaEn,
-            ofrecerElMes: estado.sePuedeOfrecerElMes,
+          // **No hay plan, y por qué no lo hay son dos cosas** (feature 012).
+          // La respuesta depende de si pertenece a alguna comunidad, y decidirlo
+          // aquí dentro habría dejado la misma frase copiada en las tres
+          // pantallas que la cargan.
+          // **Y desde la feature 013, aquí también se le ofrece un mes.** La
+          // decisión sigue siendo una y en el mismo sitio; lo que cambia es que
+          // una de las cuatro respuestas ya no es un cartel, es la oferta.
+          //
+          // Desplazable, y no un `Padding`: el selector de las tres estructuras
+          // no cabe en una pantalla de teléfono, y un `Column` que no cabe es un
+          // desbordamiento con contenido que ella no puede ver.
+          NoHay() => SingleChildScrollView(
+            padding: const EdgeInsets.all(Espaciado.amplio),
+            child: SinPlanTodavia(
+              dondeEsta: estado.dondeEsta,
+              terminadaEn: estado.pertenenciaTerminadaEn,
+              ofrecerElMes: estado.sePuedeOfrecerElMes,
+            ),
           ),
-        ),
-        Hay(valor: final progreso) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Lo que se le dice de su mes de prueba: se va a acabar, o ya se
-            // acabó y esto puede hacer (FR-032). Calla el resto del mes.
-            const AvisoDelMesDePrueba(),
-            AvisoSincronizacion(estado: estado),
-            const SizedBox(height: 8),
-            _Adherencia(progreso: progreso),
-            const SizedBox(height: 16),
-            Text('Historial', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            for (final entrada in progreso.historial)
-              _Entrada(entrada: entrada, plan: progreso.plan),
-            const SizedBox(height: 60),
-          ],
-        ),
-      },
+          Hay(valor: final progreso) => ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Lo que se le dice de su mes de prueba: se va a acabar, o ya se
+              // acabó y esto puede hacer (FR-032). Calla el resto del mes.
+              const AvisoDelMesDePrueba(),
+              AvisoSincronizacion(estado: estado),
+              const SizedBox(height: 8),
+              _Adherencia(progreso: progreso),
+              const SizedBox(height: 16),
+              Text('Historial', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final entrada in progreso.historial)
+                _Entrada(entrada: entrada, plan: progreso.plan),
+              const SizedBox(height: 60),
+            ],
+          ),
+        },
+      ),
     );
   }
 }
@@ -120,19 +124,15 @@ class _Adherencia extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Sesiones completadas',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              delPlan.descripcion,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'en todo el plan',
-              style: Theme.of(context).textTheme.bodySmall,
+            // **La cifra que es el sujeto de la pantalla** (016). Esto ya
+            // tenía la forma —etiqueta encima, número grande, nota debajo— y
+            // la traía escrita a mano con un `headlineMedium` de 28 que no
+            // usaba ninguna otra pantalla. Era el sexto tamaño de letra de
+            // `mi progreso`, la pantalla que peor medía del banco.
+            CifraProtagonista(
+              etiqueta: 'Sesiones completadas',
+              cifra: delPlan.descripcion,
+              alPie: 'en todo el plan',
             ),
             if (progreso.adherenciaPorSemana.isNotEmpty) ...[
               const Divider(height: 24),

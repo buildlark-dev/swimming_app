@@ -135,13 +135,16 @@ void _mostrarVocabulario(Biblioteca biblioteca) {
   );
 
   for (final estilo in Estilo.values) {
-    final delEstilo =
-        biblioteca.todos.where((e) => e.estilo == estilo).toList();
+    final delEstilo = biblioteca.todos
+        .where((e) => e.estilo == estilo)
+        .toList();
     if (delEstilo.isEmpty) continue;
 
     stdout.writeln('');
-    stdout.writeln('── ${estilo.nombre.toUpperCase()} '
-        '(${delEstilo.length}) ${'─' * 40}');
+    stdout.writeln(
+      '── ${estilo.nombre.toUpperCase()} '
+      '(${delEstilo.length}) ${'─' * 40}',
+    );
     for (final ejercicio in delEstilo) {
       stdout.writeln('  ${ejercicio.nombre}');
       stdout.writeln('    ${ejercicio.errorQueCorrige}');

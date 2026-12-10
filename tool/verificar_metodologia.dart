@@ -127,7 +127,9 @@ void main() {
   stdout.writeln('     metodológica: 3.5.1 frente a 3.6.');
   stdout.writeln('  2. Subir "version" en el manifiesto y anotar el cambio.');
   stdout.writeln('  3. Actualizar la huella con el valor real de arriba.');
-  stdout.writeln('  4. Revisar las pruebas que fijan las constantes afectadas.');
+  stdout.writeln(
+    '  4. Revisar las pruebas que fijan las constantes afectadas.',
+  );
   stdout.writeln('');
   stdout.writeln(
     'No actualices solo la huella: eso oculta que una regla de entrenamiento '

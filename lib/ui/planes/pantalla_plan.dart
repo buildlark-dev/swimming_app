@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/dominio/auditoria/auditoria.dart';
@@ -202,24 +203,26 @@ class _PantallaPlanState extends State<PantallaPlan> {
         ),
         EstadoPlan.publicado => null,
       },
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _Cabecera(plan: _plan),
-          if (!fase.valida) _Advertencia(texto: fase.motivo),
-          if (!alternancia.valida) _Advertencia(texto: alternancia.motivo),
-          // La duración de bloque avisa en tono neutro, no en rojo: los rangos
-          // de Issurin son de otros deportes y la literatura de natación usa
-          // fases más largas.
-          if (!duracion.valida) _Aviso(texto: duracion.motivo),
-          const SizedBox(height: 12),
-          PanelDistribucion(plan: _plan),
-          const SizedBox(height: 12),
-          _Microciclos(plan: _plan),
-          const SizedBox(height: 12),
-          TablaAuditoria(resultado: resultado),
-          const SizedBox(height: 80),
-        ],
+      body: AnchoDeLectura(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _Cabecera(plan: _plan),
+            if (!fase.valida) _Advertencia(texto: fase.motivo),
+            if (!alternancia.valida) _Advertencia(texto: alternancia.motivo),
+            // La duración de bloque avisa en tono neutro, no en rojo: los rangos
+            // de Issurin son de otros deportes y la literatura de natación usa
+            // fases más largas.
+            if (!duracion.valida) _Aviso(texto: duracion.motivo),
+            const SizedBox(height: 12),
+            PanelDistribucion(plan: _plan),
+            const SizedBox(height: 12),
+            _Microciclos(plan: _plan),
+            const SizedBox(height: 12),
+            TablaAuditoria(resultado: resultado),
+            const SizedBox(height: 80),
+          ],
+        ),
       ),
     );
   }
