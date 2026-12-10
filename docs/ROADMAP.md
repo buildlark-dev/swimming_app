@@ -27,8 +27,8 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | **Merged** |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
+| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | Specified |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
-| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -42,6 +42,14 @@ above: grouping the technique into a line and the explanation dialog both have t
 read a repetition made of stretches, so building them before 015 is building them
 twice. He was told explicitly that **018 is what breaks his own walk in the PWA**
 and chose this order anyway.
+
+**On 2026-12-09, after 016 was merged, he brought 018 forward ahead of 017.** The
+rows above are in the order they will be built, so 018 now sits before 017 and
+the numbers no longer run in sequence. He had been told from the start that 018
+is what breaks his own walk in the PWA, chose hardest-first for 015 and 016
+anyway, and once those were done chose to repair his own journey before widening
+the generator. Principle VII asks for the order to be declared here rather than
+agreed in a conversation, which is why this paragraph exists at all.
 
 A number is only a position. The prices and tier quotas the constitution forbids
 this repository from holding now wait for **020**, not 015.
@@ -519,17 +527,25 @@ second place to read a fact, and the first one left behind.
    `indice_terminos.dart` on top — so the screen should offer a list instead of
    asking the engine to guess from prose.
 3. **An accepted swimmer is missing from the `Nadadores` tab** of `Ver Plan`,
-   though they appear in `Análisis`. Both screens read the same repository, so
-   this is a filter rather than a second source, and it needs a short diagnosis.
+   though they appear in `Análisis`. **Diagnosed while 018 was specified, and it
+   is not a filter.** Both screens run the same query; what differs is when. The
+   HUB keeps every destination alive in an `IndexedStack`, and each reads its
+   list once, in `initState`, with no stream and no re-read — so a destination
+   visited before the change holds the old list and one opened afterwards does
+   not. It is every kept-alive list, not one tab's filter.
 4. **The coach's Home does not alert on a new join request.**
 
 **The swimmer's journey.**
 
 5. **The gate says the coach must complete her category when the category is
    already set.** It requires category **and** target event; sign-up stores the
-   category and not the event, and the message blames both. Underneath it is a
-   question: who picks the target event, when principle IV says modelling the
-   event is his.
+   category and not the event, and the message blames both. **And the gate is
+   circular**, found while 018 was specified: the screen it guards asks her, as
+   its own first two questions, the target style and the target event. It refuses
+   her entry to the screen that would fill the field it is waiting for, and
+   blames the coach for it. **He settled it on 2026-12-09**: a complete profile
+   is name and category, and both the event and the style belong to the request
+   she answers.
 
 **The notation**, found while planning 015 and assigned here by him on
 2026-12-09.
