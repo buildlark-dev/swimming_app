@@ -322,3 +322,101 @@ llega a la portada. Hay que romper solo la lectura de solicitudes.
   Precompetitivo ofrece tres meses distintos —técnica, fondo y ritmo, uno por
   fase ATR— y es en Iniciación y Tecnificación donde las tres salen de la misma
   fase con `fase: null`.
+
+---
+
+# El recorrido del Pixel 7
+
+Hecho sobre el AVD `Pixel_7` (1080×2400, densidad 420), con la app corriendo
+por `flutter run --dart-define=USAR_EMULADORES=true` contra los mismos
+emuladores, y manejada por `adb` —toques, texto y capturas—. Arrancó en **tema
+claro**, así que esta es la primera vez que se ve el tema de la 016 en un
+teléfono: fondo gris muy claro, tarjetas blancas con sombra apenas perceptible,
+el icono teñido dentro de su cuadrado redondeado, el número grande como sujeto,
+y el marino solo en el botón primario, la pastilla activa y los enlaces. Las
+cinco etiquetas del HUB caben.
+
+## Lo que confirmó
+
+**V1.** Generé desde el teléfono, salí del editor sin firmar, y en `Ver Plan`
+estaba «Microciclo: Técnica de eficiencia», Borrador, con su botón de borrar.
+La lista se reacomoda bien a lo estrecho: el nombre se parte en dos líneas y la
+píldora de estado no se come el texto.
+
+**V2.** Hice que la nadadora pidiera entrar **desde la web**, contra el mismo
+servidor, y la portada del teléfono anunció «Alguien quiere entrar en tu
+comunidad / Verlas». El enlace llevó a `Generar` → `Solicitudes`; la acepté y
+apareció en `Nadadores` y en `Análisis` **sin reiniciar**.
+
+**V4.** `8x50 Rozando superficie` resolvió —400 m, 25%, 59% técnico, las mismas
+cifras que la web— y `25 Rozandu superficie` dio el mismo aviso con las mismas
+palabras: «Sin interpretar (1) — "Rozandu superficie" — Ejercicio fuera de la
+Biblioteca Oficial (sección 19)».
+
+**V6.** El catálogo se abre y se lee bien en pantalla estrecha; buscando
+`cabeza` salen los cuatro términos declarados y después la prosa de la
+Biblioteca. Elegí «cabeza alta» y el plan guardado llegó con
+`objetivoTecnico: "Corregir cabeza alta en Libre"`.
+
+**V8.** El plan que generó el teléfono trae **14 de 64 series con aletas, cero
+en el bloque central**, sobre `PATADA MIRANDO EL FONDO` y `FLECHA` — idéntico a
+lo que generó la web.
+
+## Lo que solo se ve en el teléfono
+
+**1. Las tiras de subpestañas se desplazan de lado y nada lo anuncia.** Al
+abrir `Generar`, la tira muestra `Generador | Editor | Solicitudes` y
+**«Demostración» no está**. Sí se llega: la tira se arrastra. Pero no hay
+flecha, ni degradado, ni corte visible que lo sugiera, y al arrastrarla la
+pestaña seleccionada se va fuera de la pantalla, así que tampoco se ve en cuál
+estás. Pasa tres veces: en las cuatro de `Generar`, en `Sesión 1 | 2 | 3` —la 3
+sale cortada—, y al llegar desde «Verlas», donde la propia «Solicitudes»
+seleccionada queda cortada contra el borde.
+
+Lo que cuesta: **confirmar las estructuras del mes de demostración es lo que
+vive en esa cuarta pestaña**, y es un acto suyo que el principio IV le reserva.
+Desde el teléfono no aparece.
+
+**2. Los botones flotantes tapan contenido.** «Generar la semana» cubre la
+mitad derecha del campo «Lesiones o limitaciones» y su texto de ayuda;
+«Nuevo perfil» cubre una fila de nadadora en `Ver Plan`; y «Generar la semana»
+se pinta **por encima del velo del diálogo** del catálogo, que es un botón
+flotando sobre una modal. En la web, con 800 px de ancho, sobraba sitio y no se
+veía.
+
+**3. La cuenta de solicitudes se lee al cargar, no en vivo.** Medido en los dos
+sentidos: con la app abierta, la solicitud llegó y la portada **no la anunció**;
+reiniciando la app, el aviso salió. `_contarLosIngresos()` corre en `_cargar` y
+después de resolver una, y nada más. No contradice a US2 —lo que US2 arregló es
+que el aviso exista y que aceptar despierte a todas las listas— pero el
+`quickstart` da a entender que se anuncia sin más, y no es así.
+
+**4. Un `INVALID_REFRESH_TOKEN` sin capturar al arrancar.** La sesión guardada
+apuntaba a un usuario que el emulador de identidad ya no tenía —resembrar cambia
+los uid— y salió una `Unhandled Exception` en el log. La app se recupera sola y
+muestra la entrada, así que no se ve nada roto; pero es una excepción sin
+capturar, no un fallo tratado. La misma forma se daría con una cuenta borrada en
+el servidor.
+
+**5. La repetición compuesta se lleva el implemento a la mitad llana.** Esta es
+la que vale la pena mirar. Una serie generada así:
+
+    2x50, tramos: [25 m FLECHA (Libre), 25 m nado normal], implementos: [aletas]
+
+La feature 015 parte la serie en tramos y copia `serie.implementos` tal cual
+(`generador.dart:657`). El ejercicio se va al tramo; el implemento se queda en
+toda la serie. Resultado: lleva aletas también en los 25 m que no son el
+ejercicio.
+
+Se puede defender —nadie se quita las aletas a mitad de repetición— pero
+**nadie lo decidió**: la 015 construyó la transformación, la 018 añadió el
+hecho, y la transformación lo arrastra sin preguntar si sigue valiendo. Con
+palas y un tramo de velocidad la pregunta pesa más que con aletas.
+
+## Lo que este recorrido NO probó
+
+- **El teclado del teléfono.** Metí el texto con `adb input text`, que lo
+  inyecta sin abrir el teclado. Que el editor aguante el teclado encima sin
+  tapar el campo **está sin medir**.
+- **V3 y V5** no se repitieron aquí: la 3 es el mismo código ya caminado en la
+  web, y la 5 sigue bloqueada en su decisión.

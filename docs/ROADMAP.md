@@ -706,6 +706,51 @@ not offered at all (H12), so there is no reason to read; and V2 step 7 asks for
 the emulators to be stopped and the Home reloaded, which cannot happen, because
 with them stopped the Home is never reached.
 
+**Five more from the Pixel 7 walk of 2026-12-12**, on the `Pixel_7` AVD against
+the same emulators. V1, V2, V4, V6 and V8 behaved exactly as on the web, and the
+016 theme reads well on a phone. These are the things only a narrow screen shows:
+
+- **The sub-tab strips scroll sideways and nothing says so.** Opening `Generar`
+  on a phone shows `Generador | Editor | Solicitudes` and **no «Demostración»**.
+  It is reachable by dragging, but there is no arrow, fade or clipped edge to
+  suggest it, and dragging pushes the selected segment off-screen so you cannot
+  tell which tab you are on. It happens three times: `Generar`'s four segments,
+  `Sesión 1 | 2 | 3`, and arriving from «Verlas», where the selected
+  «Solicitudes» is clipped against the edge. **What it costs: confirming the demo
+  month's structures lives in that fourth tab**, and principle IV reserves that
+  act for him. From a phone it is not there.
+- **Floating buttons cover content.** «Generar la semana» covers the right half
+  of the «Lesiones o limitaciones» field and its helper text; «Nuevo perfil»
+  covers a swimmer's row; and «Generar la semana» paints **over the catalogue
+  dialog's modal scrim**. At 800 px on the web there was room and none of it
+  showed.
+- **The waiting-request count is read at load, not live.** Measured both ways:
+  with the app open the request arrived and the Home said nothing; restarting the
+  app, the notice appeared. `_contarLosIngresos()` runs in `_cargar` and after
+  resolving one, and nowhere else. This does not contradict US2 — what US2 fixed
+  is that the notice exists and that accepting wakes every list — but the
+  quickstart implies it is announced as it arrives.
+- **An unhandled `INVALID_REFRESH_TOKEN` at start.** The stored session pointed
+  at a user the auth emulator no longer had (re-seeding changes uids) and it came
+  out as an `Unhandled Exception` in the log. The app recovers to the sign-in
+  screen on its own, so nothing looks broken, but it is an uncaught exception
+  rather than a handled failure. The same shape would occur with an account
+  deleted server-side.
+- **The composite repetition carries the implement onto its plain half.** A
+  generated `2x50` whose tramos are `[25 m FLECHA (Libre), 25 m plain swimming]`
+  carries `[aletas]` for the whole series: feature 015 splits the series into
+  tramos and copies `serie.implementos` unchanged (`generador.dart:657`), so the
+  exercise moves into a tramo and the implement stays on everything. It is
+  defensible — nobody takes fins off mid-repetition — but **nobody decided it**:
+  015 built the transform, 018 added the fact, and the transform carries it
+  without asking whether it still applies. With paddles and a sprint stretch the
+  question weighs more. **This is a third question for the coach**, alongside the
+  five General exercises and the modifier-made kick series.
+
+**What the Pixel 7 walk did not test**: the phone's soft keyboard. Text was
+injected with `adb input text`, which does not open it, so whether the editor
+survives the keyboard without covering the field **is unmeasured**.
+
 
 ### 019 — Video
 

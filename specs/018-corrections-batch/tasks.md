@@ -337,10 +337,27 @@ break it.
   The walk also disproved two of the quickstart's own steps — V1 step 6 and V2
   step 7 — and both were rewritten.
 
-  **The Pixel 7 half is not done.** It is a physical device and cannot be driven
-  from here. Its two traps are already written into the quickstart's
-  prerequisites. The walk itself is in
-  `docs/recorridos/2026-12-12-la-tanda-de-correcciones.md`.
+  **Walked on the Pixel 7 too**, on the `Pixel_7` AVD, driven through `adb`.
+  (An earlier note here called it a physical device; it is an emulator.) V1,
+  V2, V4, V6 and V8 behave exactly as on the web, and the 016 theme reads well
+  on a phone — the five HUB labels fit.
+
+  Five findings that only a narrow screen shows, all to the roadmap: the
+  sub-tab strips scroll sideways with no affordance, so **«Demostración» is
+  not visible at all** when `Generar` opens and the demo-structure
+  confirmation — an act principle IV reserves for him — cannot be found from a
+  phone; floating buttons cover content in three places, including over a
+  modal's scrim; the waiting-request count is read at load and not live,
+  measured both ways; an `INVALID_REFRESH_TOKEN` arrives as an unhandled
+  exception at start; and **feature 015's composite repetition carries the
+  implement onto its plain half** (`generador.dart:657`), which is defensible
+  but was never decided — a third question for him.
+
+  **Not tested on the phone: the soft keyboard.** Text was injected with `adb
+  input text`, which never opens it, so whether the editor survives the
+  keyboard without covering the field is unmeasured.
+
+  Both walks are in `docs/recorridos/2026-12-12-la-tanda-de-correcciones.md`.
 - [X] T081 Check `firebase/test/` still passes: the drafts rule now carries generated plans, which is more traffic through a rule that already existed but was never exercised this way. **279 rules tests, 0 failures**, on the emulators.
 
 ---
