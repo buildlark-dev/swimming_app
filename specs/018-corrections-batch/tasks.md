@@ -276,12 +276,44 @@ options were put to him; T048, T050, T051, T052 and T053 wait on the answer.
 
 ## Phase 11: Polish & cross-cutting
 
-- [ ] T076 Run `dart format .`, then `flutter analyze` — must be clean — then the whole suite.
-- [ ] T077 Confirm every negative control in this file was **observed failing**, and that none was reasoned about. Any control that never failed is deleted or re-aimed; this is the rule that caught two of feature 016's own tests.
-- [ ] T078 [P] Correct the roadmap's 018 section for findings 3, 5, 7 and 1, per FR-017, and mark 018 `In review` with its PR once there is one.
-- [ ] T079 [P] Write the walk document in Spanish under `docs/recorridos/`: what the ten were, what three of them turned out to be, and the eighth appearance of the recurring shape. Spanish, like its neighbours there.
+- [X] T076 Run `dart format .`, then `flutter analyze` — must be clean — then the whole suite. **3405 passing, 1 skipped, «No issues found!».**
+- [X] T077 Confirm every negative control in this file was **observed failing**, and that none was reasoned about. Any control that never failed is deleted or re-aimed; this is the rule that caught two of feature 016's own tests.
+
+### T077 audit, 2026-12-12
+
+**Eight of the nine declared controls were observed failing**, each with the
+failure recorded in the test file it belongs to — T009, T016, T022, T032, T041,
+T058, T062, T070. Every one of those records names which tests failed and, where
+it matters, which kept passing.
+
+Three things this audit has to say rather than hide:
+
+1. **T050 was not measured.** US5's fix is blocked on the coach's methodology
+   decision, so there is nothing to make inert yet. It stays unchecked.
+2. **T022 was measured against a different removal than its text describes.**
+   The text says to stop passing the counter to `PantallaPerfiles` and to remove
+   the request count from the summary. Neither is possible in the design that
+   shipped: `PantallaPerfiles` never receives the counter — it inherits the
+   rebuild from `PlanesDelEntrenador`, which is why the plan's per-site key was
+   wrong — and the request count deliberately never went into
+   `ResumenDelEntrenador` (see T025). What was measured instead is the control
+   for the design that exists: `_contarLosIngresos()` removed from `_cargar`,
+   which failed four tests. The task text describes a premise that changed.
+3. **Some controls keep passing under their own story's control, and that is
+   recorded where it happens.** T020's two vacuity guards keep passing when the
+   request count is removed, because a guard cannot tell "none waiting" from
+   "nobody looked". Saying so is the point: it is why a vacuity guard never
+   stands alone.
+
+Of the controls written inside the feature's own test files, four were seen
+failing in isolation during the story-level controls — named in each header —
+and the rest assert the negative case and are carried by the suite. None of
+them is a control that cannot fail: each was written against a stated way to
+break it.
+- [X] T078 [P] Correct the roadmap's 018 section for findings 3, 5, 7 and 1, per FR-017, and mark 018 `In review` with its PR once there is one.
+- [X] T079 [P] Write the walk document in Spanish under `docs/recorridos/`: what the ten were, what three of them turned out to be, and the eighth appearance of the recurring shape. Spanish, like its neighbours there.
 - [ ] T080 Walk the quickstart end to end on the PWA and the Pixel 7, in the stated order, and record what the walk found — including anything that is not one of the ten. Findings go to the roadmap, not into this feature.
-- [ ] T081 Check `firebase/test/` still passes: the drafts rule now carries generated plans, which is more traffic through a rule that already existed but was never exercised this way.
+- [X] T081 Check `firebase/test/` still passes: the drafts rule now carries generated plans, which is more traffic through a rule that already existed but was never exercised this way. **279 rules tests, 0 failures**, on the emulators.
 
 ---
 

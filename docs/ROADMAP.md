@@ -27,7 +27,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | **Merged** |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
-| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | Specified |
+| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **In review** — nine of ten closed; finding 7 waits on a methodology decision |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
@@ -622,6 +622,53 @@ differ.
 
     Not folded into feature 015: implements live at series level and the
     composite repetition does not touch them. Recorded here so it is not lost.
+
+**What building it found, 2026-12-12.** Nine of the ten are closed. What follows
+is what measurement added to the descriptions above, kept because the
+descriptions were written from the walk and the code had more to say.
+
+- **Finding 3 had a third stale list that nobody had named**, found by probing
+  `lib/` rather than by reading the walk: `planes_del_entrenador.dart:94` caches
+  `List<Nadador>` for the filter chips of the Planes tab. So after accepting a
+  swimmer he could not filter his plans by her either. And the mechanism to fix
+  it already existed and was half-wired: feature 012 built
+  `_vecesQueCambioLaComunidad`, spent it on `Análisis` alone, and wrote **no test
+  mentioning it**. That is why seven features passed.
+- **Finding 5 was two definitions, not one circular gate.** `_fichaCompleta`
+  demanded category and event; `Nadador.faltas` demanded name, category and
+  style. The same profile was complete for him and incomplete for her depending
+  on who asked. And the justification written into `faltas` — «sin él no se
+  puede validar la distribución de estilos» — was false: the criterion reads
+  `plan.estiloObjetivo`, which comes from the request.
+- **Finding 6 was two defects seen as one**, and removing the uppercase filter
+  outright over-reported on his own corpus — `continuo` and `c/brazo` began
+  being flagged as absent from the Library. The filter was a vocabulary in
+  disguise. What replaced it does not look at how he types.
+- **Finding 8 is a trap, not a defect.** The hand-written order and the enum
+  agree today, exactly. Counted properly it had 37 uses across twelve files, not
+  ten; removing it made nine files stop importing `reparto.dart` altogether.
+- **Finding 10's design changed on his word of 2026-12-12**: his marks are the
+  implement, not a family to derive one from. 31 with fins, 3 with paddles, 36
+  with none, decided one by one. He applied his own breaststroke exception by
+  hand — `FLECHA` carries fins in three styles and nothing in breaststroke — so
+  no code deduces it.
+- **Finding 7 is the one left open**, and on purpose: making the accented
+  component move what is swum means deciding what each of Técnica, Economía de
+  nado and Base aeróbica changes, and principles I and IV reserve that for him.
+  Asked, not guessed.
+
+**Two things found while building that are NOT among the ten**, recorded here
+rather than fixed, because both are his to decide:
+
+- **`PriorizacionEstilos` has no row for backstroke.** It declares freestyle,
+  breaststroke and butterfly; backstroke appears only as a complementary style.
+  So a swimmer whose target is backstroke gets a plan the audit refuses to
+  approve, with a message about a missing prioritisation. Section 13 is his, and
+  inventing a row would be software deciding methodology.
+- **`continuo` and `c/brazo` are his and the glossary does not know them.** They
+  were being dropped in silence before this feature and now pass in silence
+  deliberately, because the series that carry them declare a style. Whether they
+  belong in the glossary is his vocabulary.
 
 
 ### 019 — Video
