@@ -25,7 +25,7 @@ dependency order.
 
 **Purpose**: know the ground before moving it.
 
-- [ ] T001 Record the baseline: run `flutter test` and `flutter analyze` on the branch and note the counts in the PR body (expected: 3301 passing, 1 skipped, analyze clean). A later control is only meaningful against a known starting point.
+- [X] T001 Record the baseline: run `flutter test` and `flutter analyze` on the branch and note the counts in the PR body (expected: 3301 passing, 1 skipped, analyze clean). A later control is only meaningful against a known starting point.
 - [X] T002 [P] Add `test/herramientas/lectura_de_lib.dart` — a helper that walks `lib/` and returns the Dart source of every file, so locks can read the tree instead of naming screens. Feature 016's `ranurasQueUsaLaApp()` is the precedent; this generalises it.
 
 ---
@@ -49,19 +49,19 @@ dependency order.
 
 ### Tests for US1
 
-- [ ] T005 [P] [US1] `test/ui/hub/el_generado_se_guarda_test.dart`: opening a generated microcycle for review assigns an id and `RepositorioPlanes.listar()` returns it with `estado == borrador`.
-- [ ] T006 [P] [US1] Same file: the listed plan carries the generated series, metres and methodology stamp unchanged.
-- [ ] T007 [P] [US1] `test/ui/persistencia_editor_test.dart`: `puedeGuardar` is true for a generated plan once it has an id.
-- [ ] T008 [P] [US1] `test/ui/planes/borrar_el_generado_test.dart`: the saved generated plan can be deleted, and a mesocycle belonging to a macrocycle still cannot — `Plan.sePuedeBorrar` unchanged.
-- [ ] T009 [US1] **Negative control**: remove the `guardarBorrador` call and measure that T005, T007 and T008 all fail. Record the observed failures in the test file's header comment. If any passes, the test is measuring something else.
+- [X] T005 [P] [US1] `test/ui/hub/el_generado_se_guarda_test.dart`: opening a generated microcycle for review assigns an id and `RepositorioPlanes.listar()` returns it with `estado == borrador`.
+- [X] T006 [P] [US1] Same file: the listed plan carries the generated series, metres and methodology stamp unchanged.
+- [X] T007 [P] [US1] `test/ui/persistencia_editor_test.dart`: `puedeGuardar` is true for a generated plan once it has an id.
+- [X] T008 [P] [US1] `test/ui/hub/borrar_el_generado_test.dart` — junto a las demás del HUB, que es de donde sale su fixture: the saved generated plan can be deleted, and a mesocycle belonging to a macrocycle still cannot — `Plan.sePuedeBorrar` unchanged.
+- [X] T009 [US1] **Negative control**: remove the `guardarBorrador` call and measure that T005, T007 and T008 all fail. Record the observed failures in the test file's header comment. If any passes, the test is measuring something else.
 
 ### Implementation for US1
 
-- [ ] T010 [US1] In `lib/ui/hub/hub.dart` `_abrirGenerado`: call `_repos.planes.guardarBorrador(generado.plan)` before opening the editor, and pass the returned id into the editor.
-- [ ] T011 [US1] In `lib/ui/editor/estado_editor.dart` `abrirGenerado`: accept the assigned id so `planId` is set and `puedeGuardar` turns true.
-- [ ] T012 [US1] In `lib/ui/hub/hub.dart`: after saving, `await _recargar()` so `Ver Plan` has it without a restart.
-- [ ] T013 [US1] Handle the failure honestly: when `guardarBorrador` throws `FalloDeDatos`, the editor still opens with the generated week and the screen says it could not be saved yet. A generated week must never be lost because the save failed, and a silent failure would be the defect again.
-- [ ] T014 [US1] `test/ui/hub/el_generado_se_guarda_test.dart`: the T013 path — save fails, the week is still on screen, and the message says so.
+- [X] T010 [US1] In `lib/ui/hub/hub.dart` `_abrirGenerado`: call `_repos.planes.guardarBorrador(generado.plan)` before opening the editor, and pass the returned id into the editor.
+- [X] T011 [US1] In `lib/ui/editor/estado_editor.dart` `abrirGenerado`: accept the assigned id so `planId` is set and `puedeGuardar` turns true.
+- [X] T012 [US1] In `lib/ui/hub/hub.dart`: after saving, `await _recargar()` so `Ver Plan` has it without a restart.
+- [X] T013 [US1] Handle the failure honestly: when `guardarBorrador` throws `FalloDeDatos`, the editor still opens with the generated week and the screen says it could not be saved yet. A generated week must never be lost because the save failed, and a silent failure would be the defect again.
+- [X] T014 [US1] `test/ui/hub/el_generado_se_guarda_test.dart`: the T013 path — save fails, the week is still on screen, and the message says so.
 
 **Checkpoint**: US1 is independently testable and demonstrable.
 

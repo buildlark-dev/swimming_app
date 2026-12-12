@@ -87,6 +87,13 @@ Plan planDePrueba({
 
 PlanesComoFirestore? ultimoRepoComoFirestore;
 
+/// El repositorio de planes que se le dio al HUB, para mirar qué quedó escrito.
+///
+/// Mismo patrón que `ultimoRepoComoFirestore` de arriba. Lo pide la 018: el
+/// hallazgo 1 es sobre si algo se guardó, y eso no se ve en la pantalla —que es
+/// justo por lo que pasó desapercibido tanto tiempo.
+RepositorioPlanesMemoria? ultimoRepoDePlanes;
+
 RegistroDeSesion registroDePrueba({
   required String sesionId,
   required bool realizada,
@@ -181,7 +188,7 @@ Future<Widget> montarHub({
             ? _PlanesQueRevientan()
             : listarSinSesiones
             ? (ultimoRepoComoFirestore = PlanesComoFirestore(planes))
-            : repoPlanes,
+            : (ultimoRepoDePlanes = repoPlanes),
         sesiones: repoSesiones,
         nadadores: repoNadadores,
         asignaciones: repoAsignaciones,

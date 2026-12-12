@@ -70,7 +70,10 @@ List<ArchivoDeLib> archivosDeLib({String desde = 'lib'}) {
 /// vez de devolver `null`, porque un candado que confunde «no lo encontré» con
 /// «no está» mide cero.
 String? cuerpoDeMetodo(String fuente, String nombre) {
-  final firma = RegExp('(^|\\s)$nombre\\s*\\([^)]*\\)[^{;]*\\{', multiLine: true);
+  final firma = RegExp(
+    '(^|\\s)$nombre\\s*\\([^)]*\\)[^{;]*\\{',
+    multiLine: true,
+  );
   final encontrada = firma.firstMatch(fuente);
   if (encontrada == null) return null;
 

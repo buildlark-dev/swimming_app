@@ -797,8 +797,49 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     ).showSnackBar(SnackBar(content: Text('Se borró «${plan.nombre}».')));
   }
 
+  /// Abre el microciclo generado para revisarlo **y lo guarda como borrador**.
+  ///
+  /// Hallazgo 1 de la tanda de correcciones: antes esto abría el editor y nada
+  /// más, así que la semana generada se perdía al salir de la pantalla. No
+  /// llegaba a «Ver Plan», el botón de guardar del editor estaba apagado —sin
+  /// identificador `puedeGuardar` es falso— y no se le ofrecía borrarlo, porque
+  /// ese control solo lo tiene un plan que está en la lista. Tres síntomas de
+  /// una causa.
+  ///
+  /// `guardarBorrador` existe desde la feature 001, con su regla de Firestore
+  /// para borradores. Lo que faltaba era llamarlo.
+  ///
+  /// **Se abre primero y se guarda después, y ese orden es parte del arreglo.**
+  /// Al revés, un guardado que tarda o que falla se llevaría por delante la
+  /// semana que acaba de generarse, que es el defecto otra vez con otra excusa.
   void _abrirGenerado(MicrocicloGenerado generado) {
     _editor.abrirGenerado(generado.plan);
+    unawaited(_guardarElGenerado(generado.plan));
+  }
+
+  Future<void> _guardarElGenerado(Plan plan) async {
+    try {
+      final id = await _repos.planes.guardarBorrador(plan);
+      _editor.leAsignaronId(id);
+      await _recargar();
+    } catch (fallo) {
+      // **Cualquier fallo, no solo los que tienen nombre**, por lo mismo que
+      // `_recargar` lo aprendió: un documento con una forma inesperada lanza
+      // `TypeError`, que no es `FalloDeDatos`, y con un `catch` por tipo eso se
+      // escapa.
+      //
+      // Y se dice. Un guardado que falla en silencio es peor que no guardar:
+      // él creería que tiene la semana guardada.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'La semana está aquí, pero no se pudo guardar como borrador '
+            '($fallo). Si sales ahora, se pierde.',
+          ),
+        ),
+      );
+    }
   }
 
   /// Empezar un macrociclo para un nadador (feature 009).
