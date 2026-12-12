@@ -65,6 +65,36 @@ La regla del 90% no desaparece: sigue haciendo falta para una serie que se
 vuelve de patada por un **modificador** sobre un ejercicio marcado `N`, donde
 no hay marca que leer. Eso queda por preguntar.
 
+## Qué hace el generador con tus marcas (feature 018)
+
+Tus 70 marcas están transcritas en `assets/biblioteca/ejercicios.json`, una por
+ejercicio, en el campo `implemento`. El reparto que quedó es el de esta hoja:
+**31 con aletas, 3 con palas, 36 sin nada**.
+
+La regla vive en un solo archivo, `lib/dominio/generacion/implementos.dart`, y
+no deduce nada. Lo único que añade son las dos cosas que una marca por ejercicio
+no puede saber:
+
+1. **En pecho no escribe aletas**, aunque el ejercicio las lleve. Tu excepción.
+   En el catálogo ya se cumple sola —marcaste `FLECHA` con aletas en libre,
+   espalda y mariposa y sin nada en pecho—, así que esta guarda solo se dispara
+   cuando un ejercicio que la Biblioteca archiva como **General** se nada en
+   pecho. Y manda el estilo en el que se nada la serie, no el del catálogo: si
+   mirara el del catálogo no se aplicaría nunca, porque ninguno de los que
+   llevan aletas está catalogado en Pecho.
+   La guarda solo puede **quitar** un implemento, nunca poner uno.
+2. **En el bloque central no escribe ninguno.** Tu decisión del 2026-12-09:
+   «Ninguno automático: los pones tú».
+
+Una cosa que conviene saber al leer un plan: una semana con prueba objetivo de
+**pecho** sí lleva series con aletas, porque la sección 13 le asigna libre y
+espalda como estilos complementarios y esas series se nadan en libre. Lo que no
+llevan aletas son las series nadadas **en pecho**.
+
+Y si cambias una marca aquí, hay que transcribirla: una prueba compara las
+cifras de esta hoja con el asset y falla si se desvían, para que un cambio tuyo
+se note en vez de perderse.
+
 **Los setenta hay que marcarlos.** Un hueco no se da por `N`: una
 clasificación a medias no debe poder parecer terminada, así que la prueba que
 carga la Biblioteca falla mientras falte una sola marca, y te dice cuáles.

@@ -255,20 +255,20 @@ options were put to him; T048, T050, T051, T052 and T053 wait on the answer.
 
 ### Tests for US8
 
-- [ ] T065 [P] [US8] `test/datos/la_biblioteca_esta_clasificada_test.dart`: all seventy exercises carry a family. A missing value **fails** rather than defaulting to `ninguna`, because a half-done classification must not look finished.
-- [ ] T066 [P] [US8] `test/dominio/generacion/los_implementos_test.dart`: kick-only in a style other than breaststroke → fins; kick-only in breaststroke → none; arm-only → paddles; `ninguna` → none; `sinImplemento` → none whatever the family.
-- [ ] T067 [P] [US8] Same file: the central block carries no implement automatically — the coach places those.
-- [ ] T068 [P] [US8] Same file: the same request twice gives identical implements. No count, no position, no chance.
-- [ ] T069 [P] [US8] Same file: the breaststroke exception follows **the style the series is swum in**, not the catalogue's, for an exercise the Library files as `General`. The reading taken in the spec, measured.
-- [ ] T070 [US8] **Negative control**: remove the breaststroke exception and measure T066 fails on that case alone; make the rule depend on a counter and measure T068 fails; classify one exercise from its name and measure T065's "came from him" assertion fails.
+- [X] T065 [P] [US8] `test/datos/la_biblioteca_esta_clasificada_test.dart`: all seventy exercises carry a family. A missing value **fails** rather than defaulting to `ninguna`, because a half-done classification must not look finished.
+- [X] T066 [P] [US8] `test/dominio/generacion/los_implementos_test.dart`: kick-only in a style other than breaststroke → fins; kick-only in breaststroke → none; arm-only → paddles; `ninguna` → none; `sinImplemento` → none whatever the family.
+- [X] T067 [P] [US8] Same file: the central block carries no implement automatically — the coach places those.
+- [X] T068 [P] [US8] Same file: the same request twice gives identical implements. No count, no position, no chance.
+- [X] T069 [P] [US8] Same file: the breaststroke exception follows **the style the series is swum in**, not the catalogue's, for an exercise the Library files as `General`. The reading taken in the spec, measured.
+- [X] T070 [US8] **Negative control**: remove the breaststroke exception and measure T066 fails on that case alone; make the rule depend on a counter and measure T068 fails; classify one exercise from its name and measure T065's "came from him" assertion fails.
 
 ### Implementation for US8
 
-- [ ] T071 [US8] Add `familia` and `sinImplemento` to `lib/dominio/biblioteca/ejercicio.dart`, read by `Ejercicio.desdeJson` with no silent default.
-- [ ] T072 [US8] Write his answers from T003 into `assets/biblioteca/ejercicios.json`, all seventy. **His marks, transcribed, nothing inferred.**
-- [ ] T073 [US8] Add `lib/dominio/generacion/implementos.dart`: the rule in one place, so it cannot be declared twice the way the zone order was.
-- [ ] T074 [US8] In `lib/dominio/generacion/generador.dart`: apply the rule where series are built. The two existing mentions of `implementos` copy what was already there and must keep doing so — an implement the coach wrote by hand is never overwritten.
-- [ ] T075 [US8] Document in `docs/metodologia/clasificacion_de_ejercicios.md` what the rule does with his marks, so the file he filled in says what it caused.
+- [X] T071 [US8] Add `familia` and `sinImplemento` to `lib/dominio/biblioteca/ejercicio.dart`, read by `Ejercicio.desdeJson` with no silent default.
+- [X] T072 [US8] Write his answers from T003 into `assets/biblioteca/ejercicios.json`, all seventy. **His marks, transcribed, nothing inferred.**
+- [X] T073 [US8] Add `lib/dominio/generacion/implementos.dart`: the rule in one place, so it cannot be declared twice the way the zone order was.
+- [X] T074 [US8] In `lib/dominio/generacion/generador.dart`: apply the rule where series are built. The two existing mentions of `implementos` copy what was already there and must keep doing so — an implement the coach wrote by hand is never overwritten.
+- [X] T075 [US8] Document in `docs/metodologia/clasificacion_de_ejercicios.md` what the rule does with his marks, so the file he filled in says what it caused.
 
 **Checkpoint**: all ten findings closed.
 

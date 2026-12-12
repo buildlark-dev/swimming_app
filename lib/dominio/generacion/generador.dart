@@ -18,6 +18,7 @@ import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/generacion/implementos.dart';
 import 'package:natacion_app/dominio/generacion/como_se_escribe_una_serie.dart';
 import 'package:natacion_app/dominio/generacion/como_se_lee_la_sesion.dart';
 import 'package:natacion_app/dominio/generacion/compositor_sesion.dart';
@@ -403,6 +404,7 @@ class Generador {
             unidad: unidad,
             zona: laMasSuave,
             estilo: estilo,
+            parte: bloque.tipo,
             peticion: peticion,
             cerradoSiCabe: true,
           ),
@@ -477,6 +479,7 @@ class Generador {
                 _seriesDe(
                   escrita: escrita,
                   zona: entrada.key,
+                  parte: bloque.tipo,
                   estilo: esDelComplementario ? complementario! : estilo,
                   peticion: peticion,
                   ejercicio: ejercicio,
@@ -538,6 +541,7 @@ class Generador {
             unidad: unidad,
             zona: zona,
             estilo: tramo.$1,
+            parte: bloque.tipo,
             peticion: peticion,
             cerradoSiCabe: !(esLaPrincipal && zona == laMasDura),
             modificadores: esCierre
@@ -846,6 +850,7 @@ class Generador {
     required int unidad,
     required Zona zona,
     required Estilo estilo,
+    required TipoParte parte,
     required PeticionGeneracion peticion,
     bool cerradoSiCabe = false,
     List<Modificador> modificadores = const [],
@@ -871,6 +876,7 @@ class Generador {
           escrita: escrita,
           zona: zona,
           estilo: estilo,
+          parte: parte,
           peticion: peticion,
           modificadores: modificadores,
         ),
@@ -890,10 +896,13 @@ class Generador {
   /// limpia **no se escribe como un resto suelto**: `comoSeEscribe` devuelve
   /// vacío, y un bloque sin forma se queda sin series en lugar de salir como
   /// un `575` colgando. Era de donde venían `650 O. KICK` y `11×50`.
+  /// [parte] decide si se escribe implemento: en el bloque central no se
+  /// escribe ninguno automáticamente, por decisión suya del 2026-12-09.
   List<Serie> _seriesDe({
     required SerieEscrita escrita,
     required Zona zona,
     required Estilo estilo,
+    required TipoParte parte,
     required PeticionGeneracion peticion,
     Ejercicio? ejercicio,
     List<Modificador> modificadores = const [],
@@ -905,6 +914,25 @@ class Generador {
       estilo: estilo,
       ejercicio: ejercicio,
       modificadores: modificadores,
+      // **El implemento que él declaró para este ejercicio** (hallazgo 10 de
+      // la 018). La decisión está en los datos: clasificó los setenta a mano.
+      // Lo que `implementoPara` añade son las dos cosas que un dato por
+      // ejercicio no puede saber —en qué estilo se nada esta serie y en qué
+      // bloque va—, y solo puede quitar, nunca poner.
+      //
+      // Sin ejercicio no hay implemento: un nado llano no lo lleva por su
+      // cuenta. Por eso `_escribir`, que nunca pasa ejercicio, no cambia.
+      implementos: switch (ejercicio) {
+        null => const <Implemento>[],
+        final suyo => switch (implementoPara(
+          ejercicio: suyo,
+          estiloDeLaSerie: estilo,
+          parte: parte,
+        )) {
+          null => const <Implemento>[],
+          final implemento => [implemento],
+        },
+      },
       tiempoSalida: _tiempoDeSalida(
         distancia: escrita.distancia,
         zona: zona,
