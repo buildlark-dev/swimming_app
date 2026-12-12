@@ -20,7 +20,6 @@ import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
@@ -88,14 +87,14 @@ void main() {
   /// ¿El bloque central de esta sesión aprieta? Se lee de los tramos también,
   /// que si no la transferencia de la US3 esconde el A3 de una compuesta.
   bool elCentralAprieta(Sesion sesion) {
-    final umbral = ordenDeZonas.indexOf(Zona.a3);
+    final umbral = Zona.values.indexOf(Zona.a3);
     final central = sesion.partes.firstWhere(
       (p) => p.tipo == TipoParte.central,
     );
     return central.series.any(
       (serie) => serie.repartoPorZona.any(
         (aporte) =>
-            aporte.zona != null && ordenDeZonas.indexOf(aporte.zona!) >= umbral,
+            aporte.zona != null && Zona.values.indexOf(aporte.zona!) >= umbral,
       ),
     );
   }
@@ -158,8 +157,8 @@ void main() {
           .where(
             (x) =>
                 esFinalFuerte(x) &&
-                ordenDeZonas.indexOf(x.tramos.last.zona!) >=
-                    ordenDeZonas.indexOf(Zona.at),
+                Zona.values.indexOf(x.tramos.last.zona!) >=
+                    Zona.values.indexOf(Zona.at),
           )
           .toList();
 
@@ -208,8 +207,8 @@ void main() {
           final cierra = serie.tramos.last;
 
           expect(
-            ordenDeZonas.indexOf(cierra.zona!),
-            greaterThan(ordenDeZonas.indexOf(abre.zona!)),
+            Zona.values.indexOf(cierra.zona!),
+            greaterThan(Zona.values.indexOf(abre.zona!)),
             reason: 'si cierra igual o más suave no es estímulo',
           );
           expect(
@@ -232,8 +231,8 @@ void main() {
           .where(
             (x) =>
                 esFinalFuerte(x) &&
-                ordenDeZonas.indexOf(x.tramos.last.zona!) <
-                    ordenDeZonas.indexOf(Zona.at),
+                Zona.values.indexOf(x.tramos.last.zona!) <
+                    Zona.values.indexOf(Zona.at),
           );
 
       // Sin `isNotEmpty` a propósito: hoy el conjunto está vacío y la prueba
@@ -267,8 +266,8 @@ void main() {
       expect(
         cierres.every(
           (x) =>
-              ordenDeZonas.indexOf(x.tramos.last.zona!) >=
-              ordenDeZonas.indexOf(Zona.at),
+              Zona.values.indexOf(x.tramos.last.zona!) >=
+              Zona.values.indexOf(Zona.at),
         ),
         isTrue,
         reason:

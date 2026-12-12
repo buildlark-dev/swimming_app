@@ -146,7 +146,7 @@ void main() {
     });
 
     test('el orden de zonas de la metodología es el que se usa', () {
-      expect(ordenDeZonas, [
+      expect(Zona.values, [
         Zona.a1,
         Zona.a2,
         Zona.a3,
@@ -159,7 +159,7 @@ void main() {
 
     test('el orden cubre las siete zonas, sin olvidar ninguna', () {
       expect(
-        ordenDeZonas.toSet(),
+        Zona.values.toSet(),
         Zona.values.toSet(),
         reason:
             'Una zona fuera del orden de desempate no recibiría metros y '

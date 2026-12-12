@@ -155,9 +155,9 @@ dependency order.
 
 ### Tests for US5
 
-- [ ] T047 [P] [US5] `test/dominio/demostracion/tres_propuestas_test.dart`: for **every** `Categoria`, no two of the three proposals are the same month compared **series by series** — repetitions, distance, zone, style and exercise names, not titles.
+- [X] T047 [P] [US5] `test/dominio/demostracion/tres_propuestas_test.dart`: for **every** `Categoria`, no two of the three proposals are the same month compared **series by series** — repetitions, distance, zone, style and exercise names, not titles.
 - [ ] T048 [P] [US5] Same file: a named accented component changes what is swum. Measured by building two proposals that differ only in the component and asserting the sessions differ.
-- [ ] T049 [P] [US5] `test/dominio/demostracion/determinista_test.dart`: the same category still gives the same three proposals, every time.
+- [X] T049 [P] [US5] `test/dominio/demostracion/determinista_test.dart`: the same category still gives the same three proposals, every time.
 - [ ] T050 [US5] **Negative control, and this one is the point**: make the accented component inert again and measure T047 fails for Iniciación and Tecnificación specifically. Then rewrite the comparison to compare titles instead of series and measure that the control **stops** failing — proving the new test is not the old one in disguise. This is how finding 7 hid.
 
 ### Implementation for US5
@@ -165,9 +165,45 @@ dependency order.
 - [ ] T051 [US5] In `lib/dominio/demostracion/armar_el_mes.dart`: make `componenteAcentuado` move what is swum — the zone split, the session content, or both. `estructura_de_demostracion.dart:67` already asserts it is «el eje que distingue las tres (FR-008)»; make the code true to the assertion.
 - [ ] T052 [US5] In `lib/dominio/demostracion/tres_propuestas.dart`: check what the non-ATR path needs now that the component is a cause. The three are built with `fase: null`, which was the whole reason the component had nothing to vary.
 - [ ] T053 [US5] Keep the honesty note each control carries, and update it: it should now say what to raise the day the three stop differing, not the day they start.
-- [ ] T054 [US5] Record what happens to a demo month a stranger already chose from two identical proposals. It is immutable by design (feature 013), so it stays as it is; say so in the test rather than leaving it unsaid.
+- [X] T054 [US5] Record what happens to a demo month a stranger already chose from two identical proposals. It is immutable by design (feature 013), so it stays as it is; say so in the test rather than leaving it unsaid.
 
 **Checkpoint**: the choice between three is a real choice. Principle VI.
+
+### State on 2026-12-12 — blocked on the coach, and deliberately not guessed
+
+What is measured and in place:
+
+- **T047 is already satisfied by `tres_propuestas_test.dart`**, which feature 013
+  wrote honestly after this was found: it renders the sessions and compares the
+  notation, not the labels. Its own comment records that the earlier version
+  compared `objetivoTecnico|objetivoFisiologico|metros` — and the technical
+  objective had the accented component inside it, so three identical months
+  with three different sentences passed as three. That is how finding 7 hid,
+  and the current test cannot hide it again.
+- It asserts `hasLength(3)` for the three ATR categories and
+  `hasLength(lessThan(3))` for Iniciación and Tecnificación, with the tripwire
+  written in: «el día que las tres se diferencien esta prueba avisa de que hay
+  que subirla a `hasLength(3)`».
+- **T049** is covered by `determinista_test.dart`, controls included.
+- **T054** is covered by `la_edicion_no_alcanza_atras_test.dart`, group «el mes
+  que ella ya tiene no se mueve»: a month a stranger already chose is
+  immutable by design (feature 013) and stays as it is.
+
+What is confirmed about the cause:
+
+- Non-ATR categories build all three with `fase: null`, so the zone split is
+  identical, and `componenteAcentuado` reaches the generator only as the
+  microcycle's NAME (`generador.dart:111`) and as text in its objective
+  (`generador.dart:1138`). It never reaches `_componerSesion`.
+- Their three components are **Técnica, Economía de nado, Base aeróbica** — the
+  three objectives of Acumulación. The ATR categories get Técnica, Umbral and
+  Velocidad, each with its own phase and therefore its own real zone split.
+
+**Why T051 and T052 are not done**: making the component move what is swum
+requires deciding what each of those three components changes. That is
+methodology, and principles I and IV reserve it for the coach — a guess here
+would be the software deciding methodology and would carry his signature. The
+options were put to him; T048, T050, T051, T052 and T053 wait on the answer.
 
 ---
 
@@ -199,13 +235,13 @@ dependency order.
 
 ### Tests for US7
 
-- [ ] T061 [P] [US7] `test/dominio/generacion/un_solo_orden_de_zonas_test.dart`: the generator's tie-break order equals `Zona.values`, and the readers that compare hardness agree with the readers that use the enum's index.
-- [ ] T062 [US7] **Negative control**: reintroduce a hand-written list that disagrees with the enum by one position and measure T061 fails. A test that passes against a wrong order is measuring the wrong thing.
+- [X] T061 [P] [US7] `test/dominio/generacion/un_solo_orden_de_zonas_test.dart`: the generator's tie-break order equals `Zona.values`, and the readers that compare hardness agree with the readers that use the enum's index.
+- [X] T062 [US7] **Negative control**: reintroduce a hand-written list that disagrees with the enum by one position and measure T061 fails. A test that passes against a wrong order is measuring the wrong thing.
 
 ### Implementation for US7
 
-- [ ] T063 [US7] In `lib/dominio/generacion/reparto.dart`: delete `const List<Zona> ordenDeZonas` and read the order from `Zona.values`, which already is the hardness order and which feature 015's `N` resolution already uses directly.
-- [ ] T064 [US7] Check the other readers of hardness — the rest suggestion, the strong ending, the softest zone of a part — and confirm each now reads one order.
+- [X] T063 [US7] In `lib/dominio/generacion/reparto.dart`: delete `const List<Zona> ordenDeZonas` and read the order from `Zona.values`, which already is the hardness order and which feature 015's `N` resolution already uses directly.
+- [X] T064 [US7] Check the other readers of hardness — the rest suggestion, the strong ending, the softest zone of a part — and confirm each now reads one order.
 
 ---
 

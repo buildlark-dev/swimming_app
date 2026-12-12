@@ -16,7 +16,6 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/generacion/objetivo_del_microciclo.dart';
 import 'package:natacion_app/dominio/generacion/papeles_de_la_semana.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
@@ -94,7 +93,7 @@ void main() {
 
     test('y los metros por zona de cada papel suman sus metros', () {
       for (final papel in papeles()) {
-        final suma = ordenDeZonas.fold(
+        final suma = Zona.values.fold(
           0,
           (a, zona) => a + (papel.metrosPorZona[zona] ?? 0),
         );
@@ -201,7 +200,7 @@ void main() {
     test('y no de lo que se quería que fuera', () {
       for (final papel in papeles(fase: FaseAtr.realizacion)) {
         final masDura = [
-          for (final zona in ordenDeZonas)
+          for (final zona in Zona.values)
             if ((papel.metrosPorZona[zona] ?? 0) > 0) zona,
         ].last;
 

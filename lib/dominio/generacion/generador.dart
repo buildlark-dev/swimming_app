@@ -340,7 +340,7 @@ class Generador {
     // Lo que queda por repartir de cada zona. Se va gastando: primero la
     // apertura, luego la técnica, y el nado se lleva el resto.
     final disponible = <Zona, int>{};
-    for (final zona in ordenDeZonas) {
+    for (final zona in Zona.values) {
       final metros = bloque.metrosPorZona[zona] ?? 0;
       if (metros > 0) disponible[zona] = metros;
     }
@@ -519,7 +519,7 @@ class Generador {
     final laMasDura = disponible.keys.last;
 
     // Y el nado, por zonas, con lo que quedó.
-    for (final zona in ordenDeZonas) {
+    for (final zona in Zona.values) {
       final metros = disponible[zona] ?? 0;
       if (metros <= 0) continue;
 
@@ -585,15 +585,15 @@ class Generador {
 
     // ¿Aprieta el bloque central? Se lee de los tramos también, que si no la
     // transferencia de la US3 escondería el A3 de una compuesta.
-    final umbral = ordenDeZonas.indexOf(Zona.a3);
+    final umbral = Zona.values.indexOf(Zona.a3);
     Zona? laMasDura;
     for (final serie in central) {
       for (final aporte in serie.repartoPorZona) {
         final zona = aporte.zona;
         if (zona == null) continue;
-        final donde = ordenDeZonas.indexOf(zona);
+        final donde = Zona.values.indexOf(zona);
         if (donde < umbral) continue;
-        if (laMasDura == null || donde > ordenDeZonas.indexOf(laMasDura)) {
+        if (laMasDura == null || donde > Zona.values.indexOf(laMasDura)) {
           laMasDura = zona;
         }
       }
@@ -616,7 +616,7 @@ class Generador {
     // En A2 y A3 sigue mandando la proporción, porque ahí la línea es suya:
     // `4x50 (35N + 15A3)`, cuatro repeticiones y quince metros.
     final pideMesura =
-        ordenDeZonas.indexOf(laMasDura) >= ordenDeZonas.indexOf(Zona.at);
+        Zona.values.indexOf(laMasDura) >= Zona.values.indexOf(Zona.at);
 
     // La última que se pueda partir, mirando hacia atrás: el estímulo va al
     // final de la parte, que es donde enlaza con el bloque central.
@@ -626,8 +626,7 @@ class Generador {
       if (serie.esTecnica) continue;
       if (serie.zona == null) continue;
       // Tiene que abrir más suave de lo que cierra, o no hay estímulo.
-      if (ordenDeZonas.indexOf(serie.zona!) >=
-          ordenDeZonas.indexOf(laMasDura)) {
+      if (Zona.values.indexOf(serie.zona!) >= Zona.values.indexOf(laMasDura)) {
         continue;
       }
       if (pideMesura && serie.repeticiones != 1) continue;
@@ -685,7 +684,7 @@ class Generador {
         final zona = aporte.zona;
         if (zona == null) continue;
         if (laMasSuave == null ||
-            ordenDeZonas.indexOf(zona) < ordenDeZonas.indexOf(laMasSuave)) {
+            Zona.values.indexOf(zona) < Zona.values.indexOf(laMasSuave)) {
           laMasSuave = zona;
         }
       }
@@ -809,7 +808,7 @@ class Generador {
     var falta = metros;
     final reparto = <Zona, int>{};
 
-    for (final zona in ordenDeZonas) {
+    for (final zona in Zona.values) {
       if (falta < salto) break;
 
       final tope = (disponible[zona] ?? 0) - unidad;
