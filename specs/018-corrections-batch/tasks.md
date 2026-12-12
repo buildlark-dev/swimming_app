@@ -215,15 +215,15 @@ options were put to him; T048, T050, T051, T052 and T053 wait on the answer.
 
 ### Tests for US6
 
-- [ ] T055 [P] [US6] `test/ui/generacion/el_diagnostico_es_una_lista_test.dart`: the screen offers the phrases declared in `indice_terminos.dart` **and** the exercises' `errorQueCorrige` values, by his decision of 2026-12-09.
-- [ ] T056 [P] [US6] Same file: a chosen entry reaches the engine as the catalogue's own phrase, not as retyped prose.
-- [ ] T057 [P] [US6] Same file: free text still works for a diagnosis the catalogue has no entry for — the escape hatch he asked to keep.
-- [ ] T058 [US6] **Negative control**: empty the offered list and measure T055 fails; remove the free-text path and measure T057 fails.
+- [X] T055 [P] [US6] `test/ui/generacion/el_diagnostico_es_una_lista_test.dart`: the screen offers the phrases declared in `indice_terminos.dart` **and** the exercises' `errorQueCorrige` values, by his decision of 2026-12-09.
+- [X] T056 [P] [US6] Same file: a chosen entry reaches the engine as the catalogue's own phrase, not as retyped prose.
+- [X] T057 [P] [US6] Same file: free text still works for a diagnosis the catalogue has no entry for — the escape hatch he asked to keep.
+- [X] T058 [US6] **Negative control**: empty the offered list and measure T055 fails; remove the free-text path and measure T057 fails.
 
 ### Implementation for US6
 
-- [ ] T059 [US6] In `lib/ui/generacion/pantalla_peticion.dart`: offer the catalogue list beside the free-text field, and pass a chosen entry through as the catalogue's phrase.
-- [ ] T060 [US6] Build the offered list in the domain, not the screen — the screen decides nothing (principle II). The index already refuses to deduce a term, and that refusal is kept.
+- [X] T059 [US6] In `lib/ui/generacion/pantalla_peticion.dart`: offer the catalogue list beside the free-text field, and pass a chosen entry through as the catalogue's phrase.
+- [X] T060 [US6] Build the offered list in the domain, not the screen — the screen decides nothing (principle II). The index already refuses to deduce a term, and that refusal is kept.
 
 ---
 
