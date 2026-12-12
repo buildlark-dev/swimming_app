@@ -204,17 +204,30 @@ class _PeticionDelNadadorState extends State<PeticionDelNadador> {
       );
     }
 
-    if (!_fichaCompleta(ficha)) {
+    final faltas = ficha.faltas;
+    if (faltas.isNotEmpty) {
       // El motor parte de la ficha: sin categoría no hay rangos de volumen ni
       // frecuencia, y generar con huecos rellenados a ojo es lo que la regla
       // R3 prohíbe. Se dice a quién le toca arreglarlo.
+      //
+      // **La regla no vive aquí** (hallazgo 5 de la 018). Hasta esta feature
+      // esta pantalla tenía su propio `_fichaCompleta`, que pedía categoría y
+      // prueba objetivo, mientras `Nadador.faltas` pedía nombre, categoría y
+      // estilo. La misma ficha estaba completa o incompleta según quién
+      // preguntara. Ahora hay una regla y este es uno de sus lectores.
+      //
+      // Y el texto **enumera solo lo que falta**. El de antes nombraba la
+      // prueba objetivo aunque estuviera puesta, y para quien lee un aviso que
+      // menciona un dato que sí tiene no hay forma de distinguirlo de un fallo
+      // de la app.
       return _Explicacion(
         clave: const Key('peticion-ficha-incompleta'),
         icono: Icons.edit_note_outlined,
         titulo: 'A tu ficha le falta algo',
         texto:
-            'Tu entrenador tiene que completar tu categoría y tu prueba '
-            'objetivo antes de que puedas pedirle un entrenamiento.',
+            'Tu entrenador tiene que completar '
+            '${_enumerar(faltas.map(_comoSeLlama))} '
+            'antes de que puedas pedirle un entrenamiento.',
         aviso: _noSePudoCargar,
       );
     }
@@ -248,8 +261,26 @@ class _PeticionDelNadadorState extends State<PeticionDelNadador> {
     );
   }
 
-  bool _fichaCompleta(Nadador ficha) =>
-      ficha.categoria != null && ficha.pruebaObjetivo.trim().isNotEmpty;
+  /// Cómo se llama en una frase lo que falta.
+  ///
+  /// La descripción de `FaltaEnPerfil` está escrita para él, en su pantalla de
+  /// perfiles —«Falta la categoría: sin ella no se puede validar el volumen»—.
+  /// Aquí lo lee ella, y le hace falta el nombre del dato, no el motivo.
+  static String _comoSeLlama(FaltaEnPerfil falta) => switch (falta.campo) {
+    'nombre' => 'tu nombre',
+    'categoria' => 'tu categoría',
+    // No hay más casos hoy. Si la regla gana uno, esto dice el campo en
+    // crudo antes que callárselo: un aviso raro se arregla, uno que falta no
+    // se ve.
+    final otro => otro,
+  };
+
+  /// `a`, `a y b`, `a, b y c`. En español, sin coma antes de la `y`.
+  static String _enumerar(Iterable<String> cosas) {
+    final lista = cosas.toList();
+    if (lista.length <= 1) return lista.join();
+    return '${lista.sublist(0, lista.length - 1).join(', ')} y ${lista.last}';
+  }
 }
 
 /// Una pregunta de la lista. Existe como tipo para poder contarlas: que sean

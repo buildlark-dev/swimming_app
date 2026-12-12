@@ -104,18 +104,18 @@ dependency order.
 
 ### Tests for US3
 
-- [ ] T028 [P] [US3] `test/dominio/entidades/una_sola_regla_de_perfil_test.dart`: `Nadador.faltas` reports name and category only; a profile with neither style nor event is complete.
-- [ ] T029 [P] [US3] `test/ui/peticion/la_compuerta_dice_la_verdad_test.dart`: a swimmer with a name and a category reaches the questions instead of the refusal.
-- [ ] T030 [P] [US3] Same file: with no category she is refused, and the message names **the category alone** and says the coach fills it.
-- [ ] T031 [P] [US3] `test/dominio/auditoria/el_estilo_sale_de_la_peticion_test.dart`: a plan generated from a request carries the style she chose, and `criterios.dart` and `agregacion_plan.dart` still read it from the plan. This is the claim most likely to be wrong, so it is measured rather than assumed.
-- [ ] T032 [US3] **Negative control**: put `estiloObjetivo` back into `faltas` and measure T029 fails; leave `_fichaCompleta`'s own predicate in place and measure T029 fails too. Two separate removals, because there were two definitions.
+- [X] T028 [P] [US3] `test/dominio/entidades/una_sola_regla_de_perfil_test.dart`: `Nadador.faltas` reports name and category only; a profile with neither style nor event is complete.
+- [X] T029 [P] [US3] `test/ui/peticion/la_compuerta_dice_la_verdad_test.dart`: a swimmer with a name and a category reaches the questions instead of the refusal.
+- [X] T030 [P] [US3] Same file: with no category she is refused, and the message names **the category alone** and says the coach fills it.
+- [X] T031 [P] [US3] `test/dominio/auditoria/el_estilo_sale_de_la_peticion_test.dart`: a plan generated from a request carries the style she chose, and `criterios.dart` and `agregacion_plan.dart` still read it from the plan. This is the claim most likely to be wrong, so it is measured rather than assumed.
+- [X] T032 [US3] **Negative control**: put `estiloObjetivo` back into `faltas` and measure T029 fails; leave `_fichaCompleta`'s own predicate in place and measure T029 fails too. Two separate removals, because there were two definitions.
 
 ### Implementation for US3
 
-- [ ] T033 [US3] In `lib/dominio/entidades/nadador.dart`: `faltas` reports name and category. `estiloObjetivo` and `pruebaObjetivo` stay as fields — `sugerencias.dart` and `estructura.dart` read them — but neither makes a profile incomplete.
-- [ ] T034 [US3] In `lib/ui/peticion/peticion_del_nadador.dart`: delete `_fichaCompleta` and use `ficha.faltas`. The refusal text lists only the reported `faltas`.
-- [ ] T035 [US3] In `lib/ui/nadadores/pantalla_perfiles.dart`: the save button follows the same one rule, so his screen and her gate can no longer disagree.
-- [ ] T036 [US3] Check every other reader of `faltas` — `esqueleto_propuesto.dart:348` reuses it — and record what changes for each. A rule that loses two fields has readers that were counting on them.
+- [X] T033 [US3] In `lib/dominio/entidades/nadador.dart`: `faltas` reports name and category. `estiloObjetivo` and `pruebaObjetivo` stay as fields — `sugerencias.dart` and `estructura.dart` read them — but neither makes a profile incomplete.
+- [X] T034 [US3] In `lib/ui/peticion/peticion_del_nadador.dart`: delete `_fichaCompleta` and use `ficha.faltas`. The refusal text lists only the reported `faltas`.
+- [X] T035 [US3] ~~In `lib/ui/nadadores/pantalla_perfiles.dart`: the save button follows the same one rule~~ **No change was needed.** It already decided by `faltas` in all three places — the card, the dialog's list, and the save button's `onPressed`. Shrinking the one rule made his screen agree with her gate on its own; half the defect was that the OTHER screen had written its own predicate. What the task bought instead is the source lock in `una_sola_regla_de_perfil_test.dart`, which fails when anyone writes `categoria != null && pruebaObjetivo…` anywhere in `lib/` — measured: it names the file.
+- [X] T036 [US3] Check every other reader of `faltas` — `esqueleto_propuesto.dart:348` reuses it — and record what changes for each. A rule that loses two fields has readers that were counting on them.
 
 **Checkpoint**: the circular gate is gone.
 
