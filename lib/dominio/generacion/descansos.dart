@@ -32,7 +32,6 @@
 library;
 
 import 'package:natacion_app/dominio/entidades/serie.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
 /// Lo que se descansa, como fracción del tiempo que dura la repetición.
@@ -106,7 +105,7 @@ Zona? _zonaQueManda(Serie serie) {
     final zona = aporte.zona;
     if (zona == null) continue;
     if (laMasDura == null ||
-        ordenDeZonas.indexOf(zona) > ordenDeZonas.indexOf(laMasDura)) {
+        Zona.values.indexOf(zona) > Zona.values.indexOf(laMasDura)) {
       laMasDura = zona;
     }
   }

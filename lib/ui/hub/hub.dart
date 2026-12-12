@@ -110,6 +110,19 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// Se abre en `Home`, para los dos roles (decisión D3).
   Destino _destino = Destino.home;
 
+  /// Cuántas solicitudes esperan, y por qué no se supo si no se supo.
+  ///
+  /// **Se leen aparte del resumen** (hallazgo 4 de la 018). El resumen se
+  /// construye de los planes dentro del `try` de `_recargar`; si el recuento
+  /// viviera ahí, un fallo leyendo solicitudes borraría la portada. La cola ya
+  /// había aprendido lo mismo y lo dejó escrito: lee sus ingresos en su propio
+  /// método, «aparte de `_cargar` a propósito».
+  int? _ingresosEsperando;
+  String? _noSePudieronLeerLosIngresos;
+
+  /// La sub-pestaña de `Generar` a la que se pidió ir, si se pidió alguna.
+  int? _subPestanaDeGenerar;
+
   /// En modo local no hay rol que consultar, así que se elige a propósito
   /// (decisión D13). Adivinarlo sería peor.
   Rol _recorridoLocal = Rol.entrenador;
@@ -212,6 +225,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       } else {
         await operaciones.rechazarIngreso(nadadorId: nadadorId);
       }
+      // Resuelta de un modo u otro, ya no espera: la portada deja de decir que
+      // alguien quiere entrar. Un aviso que sobrevive a su causa es una
+      // mentira con fecha.
+      await _contarLosIngresos();
     };
   }
 
@@ -338,6 +355,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// llegar a lo suyo por sus asignaciones.
   Future<void> _cargar() async {
     if (_esEntrenador) {
+      // **Sin `await` y aparte**: que no se puedan leer las solicitudes no
+      // puede impedir que se cuenten los planes, ni al revés.
+      unawaited(_contarLosIngresos());
       await _recargar();
     } else {
       await _abrirMiPerfil();
@@ -620,6 +640,38 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   }
 
   /// Vuelve a leer lo del entrenador, y recuenta su resumen.
+  /// Cuántas esperan entrar. **Su propio método, con su propio `catch`.**
+  Future<void> _contarLosIngresos() async {
+    final repo = _repos.solicitudes;
+    final comunidad = _miComunidad;
+    if (repo == null || comunidad == null) return;
+
+    try {
+      final esperando = await repo.lasQueEsperanEn(comunidad);
+      if (!mounted) return;
+      setState(() {
+        _ingresosEsperando = esperando.length;
+        _noSePudieronLeerLosIngresos = null;
+      });
+    } catch (fallo) {
+      // Cualquier fallo, no solo los que tienen nombre, por lo mismo que
+      // `_recargar` lo aprendió con un `TypeError` en vivo.
+      if (!mounted) return;
+      setState(() {
+        _ingresosEsperando = null;
+        _noSePudieronLeerLosIngresos = '$fallo';
+      });
+    }
+  }
+
+  /// Desde la portada a donde se deciden: `Generar`, sub-pestaña Solicitudes.
+  void _verLasSolicitudes() {
+    setState(() {
+      _subPestanaDeGenerar = 2;
+      _destino = Destino.generar;
+    });
+  }
+
   Future<void> _recargar() async {
     try {
       final listados = await _repos.planes.listar();
@@ -797,8 +849,49 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     ).showSnackBar(SnackBar(content: Text('Se borró «${plan.nombre}».')));
   }
 
+  /// Abre el microciclo generado para revisarlo **y lo guarda como borrador**.
+  ///
+  /// Hallazgo 1 de la tanda de correcciones: antes esto abría el editor y nada
+  /// más, así que la semana generada se perdía al salir de la pantalla. No
+  /// llegaba a «Ver Plan», el botón de guardar del editor estaba apagado —sin
+  /// identificador `puedeGuardar` es falso— y no se le ofrecía borrarlo, porque
+  /// ese control solo lo tiene un plan que está en la lista. Tres síntomas de
+  /// una causa.
+  ///
+  /// `guardarBorrador` existe desde la feature 001, con su regla de Firestore
+  /// para borradores. Lo que faltaba era llamarlo.
+  ///
+  /// **Se abre primero y se guarda después, y ese orden es parte del arreglo.**
+  /// Al revés, un guardado que tarda o que falla se llevaría por delante la
+  /// semana que acaba de generarse, que es el defecto otra vez con otra excusa.
   void _abrirGenerado(MicrocicloGenerado generado) {
     _editor.abrirGenerado(generado.plan);
+    unawaited(_guardarElGenerado(generado.plan));
+  }
+
+  Future<void> _guardarElGenerado(Plan plan) async {
+    try {
+      final id = await _repos.planes.guardarBorrador(plan);
+      _editor.leAsignaronId(id);
+      await _recargar();
+    } catch (fallo) {
+      // **Cualquier fallo, no solo los que tienen nombre**, por lo mismo que
+      // `_recargar` lo aprendió: un documento con una forma inesperada lanza
+      // `TypeError`, que no es `FalloDeDatos`, y con un `catch` por tipo eso se
+      // escapa.
+      //
+      // Y se dice. Un guardado que falla en silencio es peor que no guardar:
+      // él creería que tiene la semana guardada.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'La semana está aquí, pero no se pudo guardar como borrador '
+            '($fallo). Si sales ahora, se pierde.',
+          ),
+        ),
+      );
+    }
   }
 
   /// Empezar un macrociclo para un nadador (feature 009).
@@ -1050,6 +1143,12 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       alRetirarSolicitud: _retirarSolicitud,
       alPedirEntrar: _pedirEntrar,
       vecesQueCambioLaComunidad: _vecesQueCambioLaComunidad,
+      subPestanaDeGenerar: _subPestanaDeGenerar,
+      ingresosEsperando: _ingresosEsperando,
+      noSePudieronLeerLosIngresos: _noSePudieronLeerLosIngresos,
+      alVerLasSolicitudes: _repos.solicitudes == null
+          ? null
+          : _verLasSolicitudes,
       asignacionesDelEntrenador: _repos.asignaciones,
       hoy: widget.hoyParaPruebas ?? DateTime.now(),
       selectorDePerfil: _selector,

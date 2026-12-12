@@ -102,7 +102,7 @@ ResultadoDelObjetivo objetivoDelMicrociclo({
   final reparto =
       fase?.distribucion ??
       <Zona, int>{
-        for (final zona in ordenDeZonas) zona: zona == Zona.a1 ? 100 : 0,
+        for (final zona in Zona.values) zona: zona == Zona.a1 ? 100 : 0,
       };
 
   // **Sin posición declarada no hay progresión que aplicar**, y no es un
@@ -246,7 +246,7 @@ Zona _techoDeLaSemana({
   required int semana,
 }) {
   final declaradas = [
-    for (final zona in ordenDeZonas)
+    for (final zona in Zona.values)
       if ((reparto[zona] ?? 0) > 0) zona,
   ];
   if (declaradas.isEmpty) return Zona.a1;
@@ -272,20 +272,20 @@ Zona _techoDeLaSemana({
 /// El reparto con las bandas por encima del techo a cero, y lo suyo repartido
 /// hacia abajo en proporción.
 Map<Zona, int> _bajoElTecho(Map<Zona, int> reparto, Zona techo) {
-  final hasta = ordenDeZonas.indexOf(techo);
+  final hasta = Zona.values.indexOf(techo);
   final permitidas = [
     for (var i = 0; i <= hasta; i++)
-      if ((reparto[ordenDeZonas[i]] ?? 0) > 0) ordenDeZonas[i],
+      if ((reparto[Zona.values[i]] ?? 0) > 0) Zona.values[i],
   ];
 
   if (permitidas.isEmpty) {
-    return {for (final zona in ordenDeZonas) zona: zona == Zona.a1 ? 100 : 0};
+    return {for (final zona in Zona.values) zona: zona == Zona.a1 ? 100 : 0};
   }
 
   final base = {for (final zona in permitidas) zona: reparto[zona] ?? 0};
   final suma = base.values.fold(0, (a, b) => a + b);
   if (suma == 0) {
-    return {for (final zona in ordenDeZonas) zona: zona == Zona.a1 ? 100 : 0};
+    return {for (final zona in Zona.values) zona: zona == Zona.a1 ? 100 : 0};
   }
 
   // Por resto mayor sobre 100, para que sume exactamente 100 y el desempate
@@ -296,7 +296,7 @@ Map<Zona, int> _bajoElTecho(Map<Zona, int> reparto, Zona techo) {
     orden: permitidas.map((z) => z.name).toList(),
   );
 
-  return {for (final zona in ordenDeZonas) zona: repartido[zona.name] ?? 0};
+  return {for (final zona in Zona.values) zona: repartido[zona.name] ?? 0};
 }
 
 int _dentroDelRango(int metros, RangoVolumen rango, int unidad) {

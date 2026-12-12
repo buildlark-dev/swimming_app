@@ -26,7 +26,6 @@ import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/generacion/descansos.dart';
 import 'package:natacion_app/dominio/generacion/esfuerzo_subjetivo.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/renderizador.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
@@ -444,7 +443,7 @@ class _ElDescansoSugerido extends StatelessWidget {
     // ritmos por categoría: cuánto se para y a qué esfuerzo se hace. Una sin
     // la otra no dice lo bastante — treinta segundos de pausa no significan
     // nada si no se sabe de qué se descansa.
-    final enOrden = ordenDeZonas.where(porZona.containsKey);
+    final enOrden = Zona.values.where(porZona.containsKey);
     final lineas = enOrden.map((zona) {
       final esfuerzo = esfuerzoDe(zona);
       return '${zona.abreviatura}: ${esfuerzo.comoSeLee}, '

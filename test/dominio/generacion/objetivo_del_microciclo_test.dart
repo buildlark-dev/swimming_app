@@ -16,7 +16,6 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/generacion/objetivo_del_microciclo.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
@@ -77,7 +76,7 @@ void main() {
             );
             if (resultado is! ObjetivoListo) continue;
 
-            final suma = ordenDeZonas
+            final suma = Zona.values
                 .map((z) => resultado.objetivo.porcentajesPorZona[z] ?? 0)
                 .fold(0, (a, b) => a + b);
             expect(
@@ -138,7 +137,7 @@ void main() {
       // el editor compondría otra cosa sin que nadie lo hubiera pedido.
       final suelto = listo(objetivo());
 
-      for (final zona in ordenDeZonas) {
+      for (final zona in Zona.values) {
         expect(
           suelto.porcentajesPorZona[zona],
           FaseAtr.acumulacion.distribucion[zona] ?? 0,

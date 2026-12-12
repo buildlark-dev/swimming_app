@@ -18,8 +18,60 @@ void main() {
     estado = EstadoEditor(
       biblioteca: cargarBibliotecaReal(),
       repositorio: repositorio,
-      planId: 'plan-1',
+    )..leAsignaronId('plan-1');
+  });
+
+  group('T007 — un generado puede guardar en cuanto tiene identificador', () {
+    // Hallazgo 1 de la 018, segundo síntoma: un microciclo generado se abría sin
+    // identificador, así que `puedeGuardar` era falso y su propio botón de
+    // guardar estaba apagado. No era que no quisiera guardar: era que no había
+    // dónde.
+    test('sin identificador no puede, con identificador puede', () {
+      final generado = EstadoEditor(
+        biblioteca: cargarBibliotecaReal(),
+        repositorio: repositorio,
+      );
+
+      expect(
+        generado.puedeGuardar,
+        isFalse,
+        reason: 'recién generado no existe en ninguna parte todavía',
+      );
+
+      generado.leAsignaronId('plan-9');
+
+      expect(generado.puedeGuardar, isTrue);
+      expect(generado.planId, 'plan-9');
+    });
+
+    test(
+      'EL CONTROL: el identificador solo no alcanza, hace falta destino',
+      () {
+        // Sin esto, `puedeGuardar` podría estar mirando solo el identificador y
+        // la prueba de arriba pasaría igual.
+        final sinDestino = EstadoEditor(biblioteca: cargarBibliotecaReal());
+        sinDestino.leAsignaronId('plan-9');
+
+        expect(sinDestino.puedeGuardar, isFalse);
+      },
     );
+
+    test('y avisa a quien lo escucha, que es como se enciende el botón', () {
+      final generado = EstadoEditor(
+        biblioteca: cargarBibliotecaReal(),
+        repositorio: repositorio,
+      );
+
+      var avisos = 0;
+      generado.addListener(() => avisos++);
+
+      generado.leAsignaronId('plan-9');
+      expect(avisos, 1);
+
+      // El mismo identificador otra vez no es una novedad.
+      generado.leAsignaronId('plan-9');
+      expect(avisos, 1);
+    });
   });
 
   group('guardar', () {

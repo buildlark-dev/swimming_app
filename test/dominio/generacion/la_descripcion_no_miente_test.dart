@@ -30,7 +30,6 @@ import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/papeles_de_la_semana.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
@@ -196,7 +195,7 @@ void main() {
 
       for (final sesion in duras) {
         final masDura = _bandasDe(sesion).reduce(
-          (a, b) => ordenDeZonas.indexOf(a) > ordenDeZonas.indexOf(b) ? a : b,
+          (a, b) => Zona.values.indexOf(a) > Zona.values.indexOf(b) ? a : b,
         );
 
         expect(

@@ -9,7 +9,8 @@
       "descripcion": "Nadar libre haciendo una pausa de dos segundos con los brazos estirados adelante, luego de cada brazada.",
       "errorQueCorrige": "Técnica discontinua/sobrepuesta; mejora deslizamiento y sincronización brazo-brazo",
       "requiereDesambiguacion": false,
-      "nombreBase": "PUNTO MUERTO"
+      "nombreBase": "PUNTO MUERTO",
+      "implemento": null
     },
     {
       "nombre": "TOCAR AXILA",
@@ -17,7 +18,8 @@
       "descripcion": "Tocar la axila con el dedo pulgar en la fase aérea de la brazada de libre, manteniendo el codo arriba apuntando al cielo.",
       "errorQueCorrige": "Recobro con brazo extendido / codo caído; corrige recobro alto con codo elevado",
       "requiereDesambiguacion": false,
-      "nombreBase": "TOCAR AXILA"
+      "nombreBase": "TOCAR AXILA",
+      "implemento": null
     },
     {
       "nombre": "ROZAR SUPERFICIE",
@@ -25,7 +27,8 @@
       "descripcion": "Rozar la superficie del agua durante el recobro (fase aérea) de la brazada de libre, manteniendo el codo arriba apuntando al cielo.",
       "errorQueCorrige": "Recobro bajo o desalineado; codo alto en recobro",
       "requiereDesambiguacion": false,
-      "nombreBase": "ROZAR SUPERFICIE"
+      "nombreBase": "ROZAR SUPERFICIE",
+      "implemento": null
     },
     {
       "nombre": "PUÑOS",
@@ -33,7 +36,8 @@
       "descripcion": "Nadar con las manos empuñadas, ejecutando todo el gesto de la brazada.",
       "errorQueCorrige": "Falta de agarre/sensibilidad del agua; mejora empuje con antebrazo",
       "requiereDesambiguacion": false,
-      "nombreBase": "PUÑOS"
+      "nombreBase": "PUÑOS",
+      "implemento": null
     },
     {
       "nombre": "TRACC",
@@ -41,7 +45,8 @@
       "descripcion": "Realizar solo empujes con una mano a la vez (fase subacuática), devolviendo el brazo por dentro del agua muy pegado al cuerpo.",
       "errorQueCorrige": "Tracción subacuática deficiente; trayectoria de empuje",
       "requiereDesambiguacion": false,
-      "nombreBase": "TRACC"
+      "nombreBase": "TRACC",
+      "implemento": "palas"
     },
     {
       "nombre": "REMO",
@@ -49,7 +54,8 @@
       "descripcion": "Realizar solo empujes, con ambas manos al mismo tiempo, en la fase subacuática de la brazada de libre.",
       "errorQueCorrige": "Fase propulsiva débil; fortalece el empuje subacuático",
       "requiereDesambiguacion": false,
-      "nombreBase": "REMO"
+      "nombreBase": "REMO",
+      "implemento": "palas"
     },
     {
       "nombre": "VADEO",
@@ -57,7 +63,8 @@
       "descripcion": "Remada continua y propulsiva con las manos y antebrazos (sculling).",
       "errorQueCorrige": "Falta de sensibilidad y agarre del agua",
       "requiereDesambiguacion": false,
-      "nombreBase": "VADEO"
+      "nombreBase": "VADEO",
+      "implemento": null
     },
     {
       "nombre": "CL (CÁMARA LENTA)",
@@ -65,7 +72,8 @@
       "descripcion": "Nadar libre realizando la fase aérea de la brazada lo más lento posible.",
       "errorQueCorrige": "Control del recobro; ritmo y coordinación del gesto",
       "requiereDesambiguacion": false,
-      "nombreBase": "CL (CÁMARA LENTA)"
+      "nombreBase": "CL (CÁMARA LENTA)",
+      "implemento": "aletas"
     },
     {
       "nombre": "O. KICK",
@@ -73,7 +81,8 @@
       "descripcion": "Nadar libre generando una patada muy rápida con una brazada muy despacio.",
       "errorQueCorrige": "Descoordinación patada-brazada; sostén de la patada",
       "requiereDesambiguacion": false,
-      "nombreBase": "O. KICK"
+      "nombreBase": "O. KICK",
+      "implemento": "aletas"
     },
     {
       "nombre": "DXS",
@@ -81,7 +90,8 @@
       "descripcion": "Nadar libre eficientemente, abarcando la mayor distancia posible por cada brazada.",
       "errorQueCorrige": "Baja distancia por ciclo (DPS); economía de nado",
       "requiereDesambiguacion": false,
-      "nombreBase": "DXS"
+      "nombreBase": "DXS",
+      "implemento": "aletas"
     },
     {
       "nombre": "BAND",
@@ -89,7 +99,8 @@
       "descripcion": "Patada de libre en posición de bandera: posición lateral con una mano en flecha y la otra arriba.",
       "errorQueCorrige": "Posición corporal lateral; rolido y patada estable",
       "requiereDesambiguacion": false,
-      "nombreBase": "BAND"
+      "nombreBase": "BAND",
+      "implemento": "aletas"
     },
     {
       "nombre": "CAMBIO POSIC",
@@ -97,7 +108,8 @@
       "descripcion": "Cambios de posiciones en libre solo en patada: ventral, dorsal, lateral izq. y der.",
       "errorQueCorrige": "Control corporal y equilibrio en el eje longitudinal",
       "requiereDesambiguacion": false,
-      "nombreBase": "CAMBIO POSIC"
+      "nombreBase": "CAMBIO POSIC",
+      "implemento": "aletas"
     },
     {
       "nombre": "RUT L",
@@ -105,7 +117,8 @@
       "descripcion": "Patada; patada + brazada con una mano; con la otra; estilo completo (una distancia en cada uno).",
       "errorQueCorrige": "Integración progresiva patada→brazada→nado completo",
       "requiereDesambiguacion": false,
-      "nombreBase": "RUT L"
+      "nombreBase": "RUT L",
+      "implemento": null
     },
     {
       "nombre": "ROLIDO (Libre)",
@@ -113,7 +126,8 @@
       "descripcion": "Patada de libre con brazos abajo, giros de 90° a derecha e izquierda en el eje longitudinal.",
       "errorQueCorrige": "Rolido insuficiente/excesivo; desalineación horizontal",
       "requiereDesambiguacion": true,
-      "nombreBase": "ROLIDO"
+      "nombreBase": "ROLIDO",
+      "implemento": "aletas"
     },
     {
       "nombre": "ROLIDO CON 1 BRAZO (Libre)",
@@ -121,7 +135,8 @@
       "descripcion": "Libre con un brazo abajo y uno en flecha, giro de 90° a un solo lado con la brazada.",
       "errorQueCorrige": "Rolido acoplado a la brazada; alineación en la tracción",
       "requiereDesambiguacion": true,
-      "nombreBase": "ROLIDO CON 1 BRAZO"
+      "nombreBase": "ROLIDO CON 1 BRAZO",
+      "implemento": "aletas"
     },
     {
       "nombre": "FLECHA (Libre)",
@@ -129,7 +144,8 @@
       "descripcion": "Patada de libre en buena posición de flecha.",
       "errorQueCorrige": "Posición corporal / hidrodinámica deficiente",
       "requiereDesambiguacion": true,
-      "nombreBase": "FLECHA"
+      "nombreBase": "FLECHA",
+      "implemento": "aletas"
     },
     {
       "nombre": "PATADA MIRANDO EL FONDO",
@@ -137,7 +153,8 @@
       "descripcion": "Patada de libre con la mirada hacia el fondo y ligeramente al frente, cadera alta.",
       "errorQueCorrige": "Cabeza muy baja/alta; desalineación horizontal por posición de cabeza",
       "requiereDesambiguacion": false,
-      "nombreBase": "PATADA MIRANDO EL FONDO"
+      "nombreBase": "PATADA MIRANDO EL FONDO",
+      "implemento": "aletas"
     },
     {
       "nombre": "PATADA CORTA – PIES CON ESPUMA",
@@ -145,7 +162,8 @@
       "descripcion": "Patada de libre de amplitud corta y superficial, \"oyendo\" los pies hacer espuma.",
       "errorQueCorrige": "Batida profunda o muy amplia",
       "requiereDesambiguacion": false,
-      "nombreBase": "PATADA CORTA – PIES CON ESPUMA"
+      "nombreBase": "PATADA CORTA – PIES CON ESPUMA",
+      "implemento": "aletas"
     },
     {
       "nombre": "PATADA CABEZA EMERGIDA",
@@ -153,7 +171,8 @@
       "descripcion": "Patada de libre con la cabeza fuera del agua (ejercicio de contraste).",
       "errorQueCorrige": "Cabeza muy baja / mala percepción de la posición corporal",
       "requiereDesambiguacion": false,
-      "nombreBase": "PATADA CABEZA EMERGIDA"
+      "nombreBase": "PATADA CABEZA EMERGIDA",
+      "implemento": "aletas"
     },
     {
       "nombre": "3+3 PATADA LATERAL",
@@ -161,7 +180,8 @@
       "descripcion": "Patada de libre apuntando alternativamente los hombros al techo: 3 batidas de un lado y 3 del otro.",
       "errorQueCorrige": "Desalineación lateral; falta de rotación longitudinal",
       "requiereDesambiguacion": true,
-      "nombreBase": "3+3 PATADA LATERAL"
+      "nombreBase": "3+3 PATADA LATERAL",
+      "implemento": "aletas"
     },
     {
       "nombre": "DESLIZAMIENTO HIDRODINÁMICO",
@@ -169,7 +189,8 @@
       "descripcion": "Deslizar en posición hidrodinámica probando distintas posiciones de brazos y manos hasta la más eficiente.",
       "errorQueCorrige": "Mala posición hidrodinámica; exceso de arrastre",
       "requiereDesambiguacion": false,
-      "nombreBase": "DESLIZAMIENTO HIDRODINÁMICO"
+      "nombreBase": "DESLIZAMIENTO HIDRODINÁMICO",
+      "implemento": null
     },
     {
       "nombre": "PULGAR ROZA EL MUSLO",
@@ -177,7 +198,8 @@
       "descripcion": "Nadar libre terminando la brazada con el pulgar rozando el muslo, brazo extendido.",
       "errorQueCorrige": "Finalización incompleta de la brazada (empuje corto)",
       "requiereDesambiguacion": true,
-      "nombreBase": "PULGAR ROZA EL MUSLO"
+      "nombreBase": "PULGAR ROZA EL MUSLO",
+      "implemento": null
     },
     {
       "nombre": "ROTAR PALMAS EN RECUPERACIÓN",
@@ -185,7 +207,8 @@
       "descripcion": "Al pasar los hombros en el recobro, rotar las palmas de dentro hacia fuera.",
       "errorQueCorrige": "Entrada de la mano en pronación; mala orientación de la mano",
       "requiereDesambiguacion": false,
-      "nombreBase": "ROTAR PALMAS EN RECUPERACIÓN"
+      "nombreBase": "ROTAR PALMAS EN RECUPERACIÓN",
+      "implemento": null
     },
     {
       "nombre": "ROLIDO (Espalda)",
@@ -193,7 +216,8 @@
       "descripcion": "Patada de espalda con brazos abajo, giros de 90° a derecha e izquierda en el eje longitudinal.",
       "errorQueCorrige": "Rolido de cadera/hombro insuficiente; desalineación",
       "requiereDesambiguacion": true,
-      "nombreBase": "ROLIDO"
+      "nombreBase": "ROLIDO",
+      "implemento": "aletas"
     },
     {
       "nombre": "ROLIDO CON 1 BRAZO (Espalda)",
@@ -201,7 +225,8 @@
       "descripcion": "Espalda con un brazo abajo y uno en flecha, giro de 90° a un solo lado con la brazada.",
       "errorQueCorrige": "Rolido acoplado a la brazada; entrada y tracción",
       "requiereDesambiguacion": true,
-      "nombreBase": "ROLIDO CON 1 BRAZO"
+      "nombreBase": "ROLIDO CON 1 BRAZO",
+      "implemento": "aletas"
     },
     {
       "nombre": "MANO AL CIELO",
@@ -209,7 +234,8 @@
       "descripcion": "Patada de espalda con brazos quietos: uno en flecha y el otro apuntando al cielo.",
       "errorQueCorrige": "Posición corporal y estabilidad de hombros",
       "requiereDesambiguacion": false,
-      "nombreBase": "MANO AL CIELO"
+      "nombreBase": "MANO AL CIELO",
+      "implemento": "aletas"
     },
     {
       "nombre": "MANO AL CIELO DINÁMICA",
@@ -217,7 +243,8 @@
       "descripcion": "Igual, cambiando la posición de los brazos con brazada simultánea cada 5 s.",
       "errorQueCorrige": "Coordinación del recobro y timing de brazada",
       "requiereDesambiguacion": false,
-      "nombreBase": "MANO AL CIELO DINÁMICA"
+      "nombreBase": "MANO AL CIELO DINÁMICA",
+      "implemento": "aletas"
     },
     {
       "nombre": "TOCANDO FRENTE",
@@ -225,7 +252,8 @@
       "descripcion": "En la fase aérea, flexionar el codo para tocar la frente y volver a estirar para terminar la brazada.",
       "errorQueCorrige": "Recobro con brazo rígido; trayectoria del recobro",
       "requiereDesambiguacion": false,
-      "nombreBase": "TOCANDO FRENTE"
+      "nombreBase": "TOCANDO FRENTE",
+      "implemento": null
     },
     {
       "nombre": "FLECHA (Espalda)",
@@ -233,7 +261,8 @@
       "descripcion": "Patada de espalda en buena posición de flecha.",
       "errorQueCorrige": "Posición corporal / hidrodinámica deficiente",
       "requiereDesambiguacion": true,
-      "nombreBase": "FLECHA"
+      "nombreBase": "FLECHA",
+      "implemento": "aletas"
     },
     {
       "nombre": "PATADA MIRANDO EL TECHO",
@@ -241,7 +270,8 @@
       "descripcion": "Patada de espalda con la mirada al techo y cadera alta.",
       "errorQueCorrige": "Desalineación horizontal (cabeza levantada / cadera hundida)",
       "requiereDesambiguacion": false,
-      "nombreBase": "PATADA MIRANDO EL TECHO"
+      "nombreBase": "PATADA MIRANDO EL TECHO",
+      "implemento": "aletas"
     },
     {
       "nombre": "CHUTAR EL AGUA – DOBLAR RODILLA",
@@ -249,7 +279,8 @@
       "descripcion": "Patada de espalda \"pateando\" el agua flexionando la rodilla, como chutar una pelota en la superficie.",
       "errorQueCorrige": "Patada con rodillas en extensión (acción exclusiva del muslo)",
       "requiereDesambiguacion": false,
-      "nombreBase": "CHUTAR EL AGUA – DOBLAR RODILLA"
+      "nombreBase": "CHUTAR EL AGUA – DOBLAR RODILLA",
+      "implemento": null
     },
     {
       "nombre": "PATADA MI EXTENDIDOS – ANTI-BICICLETA",
@@ -257,7 +288,8 @@
       "descripcion": "Patada de espalda manteniendo los miembros inferiores más extendidos.",
       "errorQueCorrige": "Patada tipo \"bicicleta\" (exceso de cadera y rodilla)",
       "requiereDesambiguacion": false,
-      "nombreBase": "PATADA MI EXTENDIDOS – ANTI-BICICLETA"
+      "nombreBase": "PATADA MI EXTENDIDOS – ANTI-BICICLETA",
+      "implemento": "aletas"
     },
     {
       "nombre": "3+3 PATADA LATERAL (Espalda)",
@@ -265,7 +297,8 @@
       "descripcion": "Patada de espalda apuntando alternativamente los hombros al techo: 3 batidas por lado.",
       "errorQueCorrige": "Desalineación lateral; falta de rotación longitudinal",
       "requiereDesambiguacion": true,
-      "nombreBase": "3+3 PATADA LATERAL"
+      "nombreBase": "3+3 PATADA LATERAL",
+      "implemento": "aletas"
     },
     {
       "nombre": "FLECHA (Pecho)",
@@ -273,7 +306,8 @@
       "descripcion": "Patada de pecho con buena flecha.",
       "errorQueCorrige": "Posición corporal / deslizamiento deficiente",
       "requiereDesambiguacion": true,
-      "nombreBase": "FLECHA"
+      "nombreBase": "FLECHA",
+      "implemento": null
     },
     {
       "nombre": "TOCANDO TALÓN/TOBILLO",
@@ -281,7 +315,8 @@
       "descripcion": "Patada de pecho con brazos abajo, tocando talones/tobillos al flexionar cadera y rodillas.",
       "errorQueCorrige": "Patada incompleta o mal cierre; recorrido de la patada",
       "requiereDesambiguacion": false,
-      "nombreBase": "TOCANDO TALÓN/TOBILLO"
+      "nombreBase": "TOCANDO TALÓN/TOBILLO",
+      "implemento": null
     },
     {
       "nombre": "2 PN X 1 BR",
@@ -289,7 +324,8 @@
       "descripcion": "Pecho con brazos en flecha: dos patadas eficientes y luego una sola brazada.",
       "errorQueCorrige": "Sincronización brazada-patada; eficiencia de la patada",
       "requiereDesambiguacion": false,
-      "nombreBase": "2 PN X 1 BR"
+      "nombreBase": "2 PN X 1 BR",
+      "implemento": null
     },
     {
       "nombre": "COORD DE EXTREMIDADES",
@@ -297,7 +333,8 @@
       "descripcion": "Coordinar nado solo con extremidades derechas o solo con izquierdas.",
       "errorQueCorrige": "Asimetrías; coordinación contralateral",
       "requiereDesambiguacion": false,
-      "nombreBase": "COORD DE EXTREMIDADES"
+      "nombreBase": "COORD DE EXTREMIDADES",
+      "implemento": null
     },
     {
       "nombre": "PULL EN PIERNAS",
@@ -305,7 +342,8 @@
       "descripcion": "Pecho completo con pull buoy entre las piernas para no separar mucho las rodillas.",
       "errorQueCorrige": "Rodillas muy abiertas; amplitud excesiva de patada",
       "requiereDesambiguacion": false,
-      "nombreBase": "PULL EN PIERNAS"
+      "nombreBase": "PULL EN PIERNAS",
+      "implemento": "palas"
     },
     {
       "nombre": "BRAZA 1-2-3",
@@ -313,7 +351,8 @@
       "descripcion": "Coordinación en secuencia: 1) brazada, 2) pedaleo, 3) deslizamiento (~3 s).",
       "errorQueCorrige": "Sincronización MS×MI (superposición o discontinuidad del ciclo)",
       "requiereDesambiguacion": false,
-      "nombreBase": "BRAZA 1-2-3"
+      "nombreBase": "BRAZA 1-2-3",
+      "implemento": null
     },
     {
       "nombre": "PEDALEO Y JUNTAR PIES, RECUPERAR LENTO",
@@ -321,7 +360,8 @@
       "descripcion": "Acelerar el pedaleo hasta juntar los pies (ALI) y recuperar lentamente.",
       "errorQueCorrige": "Recuperación de piernas demasiado rápida",
       "requiereDesambiguacion": false,
-      "nombreBase": "PEDALEO Y JUNTAR PIES, RECUPERAR LENTO"
+      "nombreBase": "PEDALEO Y JUNTAR PIES, RECUPERAR LENTO",
+      "implemento": null
     },
     {
       "nombre": "TALÓN A LAS MANOS – DORSAL/VENTRAL",
@@ -329,7 +369,8 @@
       "descripcion": "Patada de pecho tocando con el talón las manos, que van en la prolongación del cuerpo (posición ventral o dorsal).",
       "errorQueCorrige": "Recuperación incompleta de la patada; falta de deslizamiento",
       "requiereDesambiguacion": false,
-      "nombreBase": "TALÓN A LAS MANOS – DORSAL/VENTRAL"
+      "nombreBase": "TALÓN A LAS MANOS – DORSAL/VENTRAL",
+      "implemento": null
     },
     {
       "nombre": "BRAZADA CORTA – CODOS JUNTOS",
@@ -337,7 +378,8 @@
       "descripcion": "Brazada de pecho corta, juntando rápidamente los codos bajo el cuerpo.",
       "errorQueCorrige": "Recuperación de brazos con manos apartadas / brazada muy amplia",
       "requiereDesambiguacion": false,
-      "nombreBase": "BRAZADA CORTA – CODOS JUNTOS"
+      "nombreBase": "BRAZADA CORTA – CODOS JUNTOS",
+      "implemento": null
     },
     {
       "nombre": "MI × RESPIRACIÓN (Pecho)",
@@ -345,7 +387,8 @@
       "descripcion": "Patada de pecho con o sin tabla, cabeza emergida, coordinando la respiración.",
       "errorQueCorrige": "Cuerpo poco inclinado; pies que emergen; sincronización MI×respiración",
       "requiereDesambiguacion": false,
-      "nombreBase": "MI × RESPIRACIÓN"
+      "nombreBase": "MI × RESPIRACIÓN",
+      "implemento": null
     },
     {
       "nombre": "FLECHA (Mariposa)",
@@ -353,7 +396,8 @@
       "descripcion": "Patada de mariposa en buena posición de flecha.",
       "errorQueCorrige": "Posición corporal / ondulación desde una base estable",
       "requiereDesambiguacion": true,
-      "nombreBase": "FLECHA"
+      "nombreBase": "FLECHA",
+      "implemento": "aletas"
     },
     {
       "nombre": "DELFINEO",
@@ -361,7 +405,8 @@
       "descripcion": "Mariposa solo con la fase subacuática de la brazada; brazos regresan por dentro del agua.",
       "errorQueCorrige": "Ondulación y timing de patada sin la carga del recobro",
       "requiereDesambiguacion": false,
-      "nombreBase": "DELFINEO"
+      "nombreBase": "DELFINEO",
+      "implemento": "aletas"
     },
     {
       "nombre": "2-2-2",
@@ -369,7 +414,8 @@
       "descripcion": "2 brazadas mano izq., 2 mano der. y 2 completas.",
       "errorQueCorrige": "Asimetría de brazada; coordinación de ambos brazos",
       "requiereDesambiguacion": false,
-      "nombreBase": "2-2-2"
+      "nombreBase": "2-2-2",
+      "implemento": "aletas"
     },
     {
       "nombre": "PN EN SOLDADO",
@@ -377,7 +423,8 @@
       "descripcion": "Patada de mariposa con manos en posición de soldado, respirando sin mover las manos.",
       "errorQueCorrige": "Estabilidad de la posición; respiración sin romper la línea",
       "requiereDesambiguacion": false,
-      "nombreBase": "PN EN SOLDADO"
+      "nombreBase": "PN EN SOLDADO",
+      "implemento": "aletas"
     },
     {
       "nombre": "DELFINEO COMPLETO",
@@ -385,7 +432,8 @@
       "descripcion": "Fase subacuática, pausa en soldado (2-3 s) y regreso de brazos por fuera del agua.",
       "errorQueCorrige": "Timing recobro-patada; ritmo del ciclo completo",
       "requiereDesambiguacion": false,
-      "nombreBase": "DELFINEO COMPLETO"
+      "nombreBase": "DELFINEO COMPLETO",
+      "implemento": "aletas"
     },
     {
       "nombre": "SACAR LA CADERA – ONDULACIÓN",
@@ -393,7 +441,8 @@
       "descripcion": "Ondular mariposa sacando la cadera fuera del agua, \"como los delfines\".",
       "errorQueCorrige": "Movimiento ondulatorio insuficiente; poca transferencia de energía",
       "requiereDesambiguacion": false,
-      "nombreBase": "SACAR LA CADERA – ONDULACIÓN"
+      "nombreBase": "SACAR LA CADERA – ONDULACIÓN",
+      "implemento": "aletas"
     },
     {
       "nombre": "DELFÍN 2 BATIDAS – ENTRADA/SALIDA",
@@ -401,7 +450,8 @@
       "descripcion": "Mariposa con dos pedaleos por ciclo: uno en la entrada de las manos y otro en la salida.",
       "errorQueCorrige": "Un solo batido por ciclo; sincronización MS×MI",
       "requiereDesambiguacion": false,
-      "nombreBase": "DELFÍN 2 BATIDAS – ENTRADA/SALIDA"
+      "nombreBase": "DELFÍN 2 BATIDAS – ENTRADA/SALIDA",
+      "implemento": null
     },
     {
       "nombre": "PULGAR ROZA EL MUSLO (Mariposa)",
@@ -409,7 +459,8 @@
       "descripcion": "Terminar la fase acuática de la brazada con el pulgar rozando el muslo, brazos extendidos.",
       "errorQueCorrige": "Finalización incompleta o alejada de la brazada",
       "requiereDesambiguacion": true,
-      "nombreBase": "PULGAR ROZA EL MUSLO"
+      "nombreBase": "PULGAR ROZA EL MUSLO",
+      "implemento": null
     },
     {
       "nombre": "MANOS ARRIBA-AFUERA-ATRÁS",
@@ -417,7 +468,8 @@
       "descripcion": "Dirigir la trayectoria subacuática hacia arriba, afuera y atrás (trayecto curvilíneo).",
       "errorQueCorrige": "Empuje directo hacia arriba/atrás; desalineación",
       "requiereDesambiguacion": false,
-      "nombreBase": "MANOS ARRIBA-AFUERA-ATRÁS"
+      "nombreBase": "MANOS ARRIBA-AFUERA-ATRÁS",
+      "implemento": null
     },
     {
       "nombre": "COORD PM-BL",
@@ -425,7 +477,8 @@
       "descripcion": "Patada de mariposa y brazada de libre.",
       "errorQueCorrige": "Transferencia de ondulación al eje del libre; coordinación",
       "requiereDesambiguacion": false,
-      "nombreBase": "COORD PM-BL"
+      "nombreBase": "COORD PM-BL",
+      "implemento": "aletas"
     },
     {
       "nombre": "COORD PL-BP",
@@ -433,7 +486,8 @@
       "descripcion": "Patada de libre y brazada de pecho.",
       "errorQueCorrige": "Coordinación cruzada; timing brazo-patada",
       "requiereDesambiguacion": false,
-      "nombreBase": "COORD PL-BP"
+      "nombreBase": "COORD PL-BP",
+      "implemento": "aletas"
     },
     {
       "nombre": "COORD PP-BL",
@@ -441,7 +495,8 @@
       "descripcion": "Patada de pecho y brazada de libre.",
       "errorQueCorrige": "Disociación tren superior/inferior; coordinación",
       "requiereDesambiguacion": false,
-      "nombreBase": "COORD PP-BL"
+      "nombreBase": "COORD PP-BL",
+      "implemento": null
     },
     {
       "nombre": "COORD PM-BP",
@@ -449,7 +504,8 @@
       "descripcion": "Patada de mariposa y brazada de pecho.",
       "errorQueCorrige": "Timing ondulación-brazada; coordinación",
       "requiereDesambiguacion": false,
-      "nombreBase": "COORD PM-BP"
+      "nombreBase": "COORD PM-BP",
+      "implemento": "aletas"
     },
     {
       "nombre": "COORD PL-BM",
@@ -457,7 +513,8 @@
       "descripcion": "Patada de libre y brazada de mariposa.",
       "errorQueCorrige": "Sostén de brazada simultánea con patada alterna",
       "requiereDesambiguacion": false,
-      "nombreBase": "COORD PL-BM"
+      "nombreBase": "COORD PL-BM",
+      "implemento": null
     },
     {
       "nombre": "CLAVADO + FLECHA ESTÁTICA",
@@ -465,7 +522,8 @@
       "descripcion": "Clavado y posición de flecha estática.",
       "errorQueCorrige": "Entrada y línea hidrodinámica en la salida",
       "requiereDesambiguacion": false,
-      "nombreBase": "CLAVADO + FLECHA ESTÁTICA"
+      "nombreBase": "CLAVADO + FLECHA ESTÁTICA",
+      "implemento": null
     },
     {
       "nombre": "CLAVADO + SUBACUÁTICO",
@@ -473,7 +531,8 @@
       "descripcion": "Clavado y trabajo subacuático.",
       "errorQueCorrige": "Transición salida-subacuático; profundidad y dirección",
       "requiereDesambiguacion": false,
-      "nombreBase": "CLAVADO + SUBACUÁTICO"
+      "nombreBase": "CLAVADO + SUBACUÁTICO",
+      "implemento": null
     },
     {
       "nombre": "CLAVADO + SUB + 6 BRAZADAS",
@@ -481,7 +540,8 @@
       "descripcion": "Clavado, subacuático y 6 brazadas (3 ciclos).",
       "errorQueCorrige": "Enlace salida→subacuático→primeras brazadas",
       "requiereDesambiguacion": false,
-      "nombreBase": "CLAVADO + SUB + 6 BRAZADAS"
+      "nombreBase": "CLAVADO + SUB + 6 BRAZADAS",
+      "implemento": null
     },
     {
       "nombre": "SALIDAS SUBACUÁTICAS POR ESTILO",
@@ -489,7 +549,8 @@
       "descripcion": "Salidas subacuáticas de cada estilo.",
       "errorQueCorrige": "Especificidad técnica del subacuático por estilo",
       "requiereDesambiguacion": false,
-      "nombreBase": "SALIDAS SUBACUÁTICAS POR ESTILO"
+      "nombreBase": "SALIDAS SUBACUÁTICAS POR ESTILO",
+      "implemento": null
     },
     {
       "nombre": "SALIDAS DE 15M",
@@ -497,7 +558,8 @@
       "descripcion": "Salidas de 15 metros.",
       "errorQueCorrige": "Distancia y potencia del subacuático hasta el límite reglamentario",
       "requiereDesambiguacion": false,
-      "nombreBase": "SALIDAS DE 15M"
+      "nombreBase": "SALIDAS DE 15M",
+      "implemento": "aletas"
     },
     {
       "nombre": "SALIDAS DE ABAJO EXPLOSIVAS",
@@ -505,7 +567,8 @@
       "descripcion": "Salidas explosivas desde abajo.",
       "errorQueCorrige": "Potencia de impulso; reacción",
       "requiereDesambiguacion": false,
-      "nombreBase": "SALIDAS DE ABAJO EXPLOSIVAS"
+      "nombreBase": "SALIDAS DE ABAJO EXPLOSIVAS",
+      "implemento": "aletas"
     },
     {
       "nombre": "VIRAJES + SALIDA SUBACUÁTICA",
@@ -513,7 +576,8 @@
       "descripcion": "Virajes de estilos más salida subacuática.",
       "errorQueCorrige": "Eficiencia del viraje y su enlace con el subacuático",
       "requiereDesambiguacion": false,
-      "nombreBase": "VIRAJES + SALIDA SUBACUÁTICA"
+      "nombreBase": "VIRAJES + SALIDA SUBACUÁTICA",
+      "implemento": null
     },
     {
       "nombre": "VIRAJES RÁPIDOS",
@@ -521,7 +585,8 @@
       "descripcion": "Virajes a máxima velocidad.",
       "errorQueCorrige": "Velocidad de rotación y empuje en pared",
       "requiereDesambiguacion": false,
-      "nombreBase": "VIRAJES RÁPIDOS"
+      "nombreBase": "VIRAJES RÁPIDOS",
+      "implemento": null
     },
     {
       "nombre": "PRIMERO TIRA, DESPUÉS EMPUJA",
@@ -529,7 +594,8 @@
       "descripcion": "Salida agrupada (grab): primero traccionar y luego empujar el bloque con las manos.",
       "errorQueCorrige": "Salida que solo usa MI; mala colocación de manos; poco alcance de vuelo",
       "requiereDesambiguacion": false,
-      "nombreBase": "PRIMERO TIRA, DESPUÉS EMPUJA"
+      "nombreBase": "PRIMERO TIRA, DESPUÉS EMPUJA",
+      "implemento": null
     },
     {
       "nombre": "PROGRESIÓN DE SALTOS",
@@ -537,7 +603,8 @@
       "descripcion": "Progresión de saltos de la adaptación al medio para vencer el temor a la entrada.",
       "errorQueCorrige": "MI en extensión / no flexionar el tronco por temor a la entrada",
       "requiereDesambiguacion": false,
-      "nombreBase": "PROGRESIÓN DE SALTOS"
+      "nombreBase": "PROGRESIÓN DE SALTOS",
+      "implemento": null
     },
     {
       "nombre": "APROXIMACIÓN A LA PARED",
@@ -545,7 +612,8 @@
       "descripcion": "Ejercitar la aproximación automatizando la distancia de inicio del viraje.",
       "errorQueCorrige": "Reducir la velocidad antes del viraje; mala previsión de la distancia",
       "requiereDesambiguacion": false,
-      "nombreBase": "APROXIMACIÓN A LA PARED"
+      "nombreBase": "APROXIMACIÓN A LA PARED",
+      "implemento": null
     },
     {
       "nombre": "SIN RESPIRAR ANTES DEL VIRAJE",
@@ -553,7 +621,8 @@
       "descripcion": "No respirar en la última brazada antes del viraje de rotación.",
       "errorQueCorrige": "Mirar al frente / levantar la cabeza en la aproximación",
       "requiereDesambiguacion": false,
-      "nombreBase": "SIN RESPIRAR ANTES DEL VIRAJE"
+      "nombreBase": "SIN RESPIRAR ANTES DEL VIRAJE",
+      "implemento": null
     },
     {
       "nombre": "POSICIÓN AGRUPADA – TUCK",
@@ -561,7 +630,8 @@
       "descripcion": "Ejercitar la posición agrupada para la rotación rápida.",
       "errorQueCorrige": "Rotación lenta; no dominar la posición agrupada",
       "requiereDesambiguacion": false,
-      "nombreBase": "POSICIÓN AGRUPADA – TUCK"
+      "nombreBase": "POSICIÓN AGRUPADA – TUCK",
+      "implemento": null
     }
   ]
 }

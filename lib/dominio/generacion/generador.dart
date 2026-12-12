@@ -18,6 +18,7 @@ import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/entidades/tramo.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/generacion/implementos.dart';
 import 'package:natacion_app/dominio/generacion/como_se_escribe_una_serie.dart';
 import 'package:natacion_app/dominio/generacion/como_se_lee_la_sesion.dart';
 import 'package:natacion_app/dominio/generacion/compositor_sesion.dart';
@@ -340,7 +341,7 @@ class Generador {
     // Lo que queda por repartir de cada zona. Se va gastando: primero la
     // apertura, luego la técnica, y el nado se lleva el resto.
     final disponible = <Zona, int>{};
-    for (final zona in ordenDeZonas) {
+    for (final zona in Zona.values) {
       final metros = bloque.metrosPorZona[zona] ?? 0;
       if (metros > 0) disponible[zona] = metros;
     }
@@ -403,6 +404,7 @@ class Generador {
             unidad: unidad,
             zona: laMasSuave,
             estilo: estilo,
+            parte: bloque.tipo,
             peticion: peticion,
             cerradoSiCabe: true,
           ),
@@ -477,6 +479,7 @@ class Generador {
                 _seriesDe(
                   escrita: escrita,
                   zona: entrada.key,
+                  parte: bloque.tipo,
                   estilo: esDelComplementario ? complementario! : estilo,
                   peticion: peticion,
                   ejercicio: ejercicio,
@@ -519,7 +522,7 @@ class Generador {
     final laMasDura = disponible.keys.last;
 
     // Y el nado, por zonas, con lo que quedó.
-    for (final zona in ordenDeZonas) {
+    for (final zona in Zona.values) {
       final metros = disponible[zona] ?? 0;
       if (metros <= 0) continue;
 
@@ -538,6 +541,7 @@ class Generador {
             unidad: unidad,
             zona: zona,
             estilo: tramo.$1,
+            parte: bloque.tipo,
             peticion: peticion,
             cerradoSiCabe: !(esLaPrincipal && zona == laMasDura),
             modificadores: esCierre
@@ -585,15 +589,15 @@ class Generador {
 
     // ¿Aprieta el bloque central? Se lee de los tramos también, que si no la
     // transferencia de la US3 escondería el A3 de una compuesta.
-    final umbral = ordenDeZonas.indexOf(Zona.a3);
+    final umbral = Zona.values.indexOf(Zona.a3);
     Zona? laMasDura;
     for (final serie in central) {
       for (final aporte in serie.repartoPorZona) {
         final zona = aporte.zona;
         if (zona == null) continue;
-        final donde = ordenDeZonas.indexOf(zona);
+        final donde = Zona.values.indexOf(zona);
         if (donde < umbral) continue;
-        if (laMasDura == null || donde > ordenDeZonas.indexOf(laMasDura)) {
+        if (laMasDura == null || donde > Zona.values.indexOf(laMasDura)) {
           laMasDura = zona;
         }
       }
@@ -616,7 +620,7 @@ class Generador {
     // En A2 y A3 sigue mandando la proporción, porque ahí la línea es suya:
     // `4x50 (35N + 15A3)`, cuatro repeticiones y quince metros.
     final pideMesura =
-        ordenDeZonas.indexOf(laMasDura) >= ordenDeZonas.indexOf(Zona.at);
+        Zona.values.indexOf(laMasDura) >= Zona.values.indexOf(Zona.at);
 
     // La última que se pueda partir, mirando hacia atrás: el estímulo va al
     // final de la parte, que es donde enlaza con el bloque central.
@@ -626,8 +630,7 @@ class Generador {
       if (serie.esTecnica) continue;
       if (serie.zona == null) continue;
       // Tiene que abrir más suave de lo que cierra, o no hay estímulo.
-      if (ordenDeZonas.indexOf(serie.zona!) >=
-          ordenDeZonas.indexOf(laMasDura)) {
+      if (Zona.values.indexOf(serie.zona!) >= Zona.values.indexOf(laMasDura)) {
         continue;
       }
       if (pideMesura && serie.repeticiones != 1) continue;
@@ -685,7 +688,7 @@ class Generador {
         final zona = aporte.zona;
         if (zona == null) continue;
         if (laMasSuave == null ||
-            ordenDeZonas.indexOf(zona) < ordenDeZonas.indexOf(laMasSuave)) {
+            Zona.values.indexOf(zona) < Zona.values.indexOf(laMasSuave)) {
           laMasSuave = zona;
         }
       }
@@ -809,7 +812,7 @@ class Generador {
     var falta = metros;
     final reparto = <Zona, int>{};
 
-    for (final zona in ordenDeZonas) {
+    for (final zona in Zona.values) {
       if (falta < salto) break;
 
       final tope = (disponible[zona] ?? 0) - unidad;
@@ -847,6 +850,7 @@ class Generador {
     required int unidad,
     required Zona zona,
     required Estilo estilo,
+    required TipoParte parte,
     required PeticionGeneracion peticion,
     bool cerradoSiCabe = false,
     List<Modificador> modificadores = const [],
@@ -872,6 +876,7 @@ class Generador {
           escrita: escrita,
           zona: zona,
           estilo: estilo,
+          parte: parte,
           peticion: peticion,
           modificadores: modificadores,
         ),
@@ -891,10 +896,13 @@ class Generador {
   /// limpia **no se escribe como un resto suelto**: `comoSeEscribe` devuelve
   /// vacío, y un bloque sin forma se queda sin series en lugar de salir como
   /// un `575` colgando. Era de donde venían `650 O. KICK` y `11×50`.
+  /// [parte] decide si se escribe implemento: en el bloque central no se
+  /// escribe ninguno automáticamente, por decisión suya del 2026-12-09.
   List<Serie> _seriesDe({
     required SerieEscrita escrita,
     required Zona zona,
     required Estilo estilo,
+    required TipoParte parte,
     required PeticionGeneracion peticion,
     Ejercicio? ejercicio,
     List<Modificador> modificadores = const [],
@@ -906,6 +914,25 @@ class Generador {
       estilo: estilo,
       ejercicio: ejercicio,
       modificadores: modificadores,
+      // **El implemento que él declaró para este ejercicio** (hallazgo 10 de
+      // la 018). La decisión está en los datos: clasificó los setenta a mano.
+      // Lo que `implementoPara` añade son las dos cosas que un dato por
+      // ejercicio no puede saber —en qué estilo se nada esta serie y en qué
+      // bloque va—, y solo puede quitar, nunca poner.
+      //
+      // Sin ejercicio no hay implemento: un nado llano no lo lleva por su
+      // cuenta. Por eso `_escribir`, que nunca pasa ejercicio, no cambia.
+      implementos: switch (ejercicio) {
+        null => const <Implemento>[],
+        final suyo => switch (implementoPara(
+          ejercicio: suyo,
+          estiloDeLaSerie: estilo,
+          parte: parte,
+        )) {
+          null => const <Implemento>[],
+          final implemento => [implemento],
+        },
+      },
       tiempoSalida: _tiempoDeSalida(
         distancia: escrita.distancia,
         zona: zona,

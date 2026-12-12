@@ -163,6 +163,31 @@ class Nadador {
   /// Devuelve `null` cuando no hay fecha de nacimiento: no se supone la edad.
   bool? esMenorEn(DateTime referencia) => esMenorA(fechaNacimiento, referencia);
 
+  /// Lo que le falta a la ficha para estar completa: **nombre y categoría**.
+  ///
+  /// Y nada más. La regla la decidió el entrenador el 2026-12-09: el estilo y
+  /// la prueba objetivo entran en la **solicitud del macrociclo**, que la
+  /// nadadora hace en el generador, no en la ficha que él llena antes.
+  ///
+  /// ## Por qué esta lista encogió (hallazgo 5 de la 018)
+  ///
+  /// Había dos definiciones de «ficha completa» y ninguna sabía de la otra:
+  /// esta, y `_fichaCompleta` en la pantalla de la nadadora, que exigía
+  /// categoría y prueba objetivo. La misma ficha estaba completa para él e
+  /// incompleta para ella según quién preguntara.
+  ///
+  /// Y exigirle la prueba objetivo era circular: las dos primeras preguntas de
+  /// la pantalla que la compuerta bloqueaba son las que la llenan.
+  ///
+  /// `estiloObjetivo` estaba aquí con el motivo «sin él no se puede validar la
+  /// distribución de estilos», y **el motivo era falso**: el criterio que la
+  /// valida lee `plan.estiloObjetivo`, y el plan recibe el suyo de la petición
+  /// en `generador.dart:131`. Está medido en
+  /// `test/dominio/auditoria/el_estilo_sale_de_la_peticion_test.dart`.
+  ///
+  /// Los dos campos siguen existiendo y siguen leyendose. Lo que dejan de
+  /// hacer es declarar una ficha incompleta. Quien los necesita los pide por su
+  /// cuenta: ver `faltasParaElMacrociclo`.
   List<FaltaEnPerfil> get faltas {
     final faltas = <FaltaEnPerfil>[];
 
@@ -174,15 +199,6 @@ class Nadador {
         const FaltaEnPerfil(
           'categoria',
           'Falta la categoría: sin ella no se puede validar el volumen',
-        ),
-      );
-    }
-    if (estiloObjetivo == null) {
-      faltas.add(
-        const FaltaEnPerfil(
-          'estiloObjetivo',
-          'Falta el estilo objetivo: sin él no se puede validar la '
-              'distribución de estilos',
         ),
       );
     }

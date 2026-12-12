@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
+import 'package:natacion_app/dominio/biblioteca/diagnosticos_ofrecidos.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
@@ -71,6 +72,36 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
     _diagnostico.dispose();
     _lesiones.dispose();
     super.dispose();
+  }
+
+  /// Abre el catálogo y añade lo elegido **tal cual**.
+  ///
+  /// Sin retocar, sin recortar por el punto y coma: lo que llega al motor
+  /// tiene que ser la frase del catálogo, porque si la pantalla la reescribiera
+  /// volveríamos al problema de partida —una frase que el índice no reconoce—.
+  Future<void> _elegirDeLaLista() async {
+    final indice = widget.indiceTerminos;
+    final elegida = await showDialog<String>(
+      context: context,
+      builder: (_) => _CatalogoDeDiagnosticos(
+        ofrecidos: diagnosticosOfrecidos(
+          indice: indice ?? IndiceTerminos.vacio(),
+          biblioteca: widget.biblioteca,
+        ),
+      ),
+    );
+
+    if (elegida == null || !mounted) return;
+
+    final actual = _diagnostico.text.trimRight();
+    final yaEsta = _lineas(
+      _diagnostico,
+    ).any((l) => l.toLowerCase() == elegida.toLowerCase());
+    if (yaEsta) return;
+
+    setState(() {
+      _diagnostico.text = actual.isEmpty ? elegida : '$actual\n$elegida';
+    });
   }
 
   List<String> _lineas(TextEditingController controlador) => controlador.text
@@ -243,6 +274,7 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
               titulo: 'Diagnóstico y limitaciones',
               children: [
                 TextField(
+                  key: const Key('diagnostico-texto-libre'),
                   controller: _diagnostico,
                   decoration: const InputDecoration(
                     labelText: 'Errores técnicos observados, uno por línea',
@@ -251,6 +283,26 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
                         'estándar. No se inventan errores.',
                   ),
                   maxLines: 3,
+                ),
+                const SizedBox(height: 8),
+                // **La lista del catálogo, al lado y no en lugar del campo**
+                // (hallazgo 9 de la 018). El índice de términos no deduce: una
+                // frase que no esté declarada se reporta como vacío de
+                // Biblioteca en vez de resolverse a ojo, y eso está bien. Lo
+                // que no estaba bien es que la pantalla no dijera **cuáles**
+                // existen: escribir «codo caído» donde el índice declara «codo
+                // caido» no prescribía nada y no había forma de saberlo.
+                //
+                // El texto libre se queda: es la salida que él pidió
+                // conservar para un defecto que el catálogo no sabe nombrar.
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('diagnostico-de-la-lista'),
+                    onPressed: _elegirDeLaLista,
+                    icon: const Icon(Icons.list_alt_outlined),
+                    label: const Text('Elegir del catálogo'),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -340,6 +392,87 @@ class _Numero extends StatelessWidget {
               ? () => alCambiar(valor + paso)
               : null,
           icon: const Icon(Icons.add_circle_outline),
+        ),
+      ],
+    );
+  }
+}
+
+/// El catálogo de diagnósticos, con buscador.
+///
+/// Son unas cien frases entre los términos declarados y los «error que
+/// corrige» de los setenta ejercicios, así que una lista sin buscador no
+/// serviría de nada. El buscador filtra por texto contenido, **sin tolerancia
+/// de parecido**: la misma razón por la que el índice no deduce.
+class _CatalogoDeDiagnosticos extends StatefulWidget {
+  const _CatalogoDeDiagnosticos({required this.ofrecidos});
+
+  final List<DiagnosticoOfrecido> ofrecidos;
+
+  @override
+  State<_CatalogoDeDiagnosticos> createState() =>
+      _CatalogoDeDiagnosticosState();
+}
+
+class _CatalogoDeDiagnosticosState extends State<_CatalogoDeDiagnosticos> {
+  String _busca = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final filtradas = widget.ofrecidos.where((d) {
+      if (_busca.trim().isEmpty) return true;
+      final aguja = _busca.toLowerCase();
+      return d.frase.toLowerCase().contains(aguja) ||
+          d.deQuien.toLowerCase().contains(aguja);
+    }).toList();
+
+    return AlertDialog(
+      title: const Text('Diagnósticos del catálogo'),
+      content: SizedBox(
+        width: 520,
+        height: 420,
+        child: Column(
+          children: [
+            TextField(
+              key: const Key('diagnostico-buscar'),
+              decoration: const InputDecoration(
+                labelText: 'Buscar',
+                helperText: 'Solo lo que el catálogo nombra. No se adivina.',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (valor) => setState(() => _busca = valor),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: filtradas.isEmpty
+                  ? const Center(
+                      key: Key('diagnostico-sin-coincidencias'),
+                      child: Text(
+                        'El catálogo no nombra eso. Escríbelo a mano en el '
+                        'campo: se registra, y se avisa de que la Biblioteca '
+                        'no tiene ejercicio para él.',
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: filtradas.length,
+                      itemBuilder: (_, i) {
+                        final d = filtradas[i];
+                        return ListTile(
+                          title: Text(d.frase),
+                          subtitle: Text('${d.origen.nombre} · ${d.deQuien}'),
+                          onTap: () => Navigator.of(context).pop(d.frase),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
         ),
       ],
     );
