@@ -923,11 +923,22 @@ class Generador {
       // Sin ejercicio no hay implemento: un nado llano no lo lleva por su
       // cuenta. Por eso `_escribir`, que nunca pasa ejercicio, no cambia.
       implementos: switch (ejercicio) {
+        // **Sin ejercicio, nada, ni siquiera con `PN`.** Su decisión habla de
+        // «un ejercicio que marqué sin implemento», no de un nado llano. Un
+        // `4x50 PN` a secas no es un caso que él contestara, y la lectura
+        // conservadora es no inventarle implemento a lo que nadie nombró.
         null => const <Implemento>[],
         final suyo => switch (implementoPara(
           ejercicio: suyo,
           estiloDeLaSerie: estilo,
           parte: parte,
+          // `PN` rellena el hueco cuando el ejercicio no declara implemento
+          // (decisión suya del 2026-12-12). Hoy no se dispara nunca desde
+          // aquí: este generador no escribe patada en ninguna parte, y una
+          // prueba lo vigila. Se pasa igual para que el día que la escriba,
+          // la regla ya esté enchufada en vez de quedarse dormida — que es
+          // exactamente el defecto que esta feature persigue.
+          modificadores: modificadores,
         )) {
           null => const <Implemento>[],
           final implemento => [implemento],

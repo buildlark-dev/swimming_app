@@ -38,6 +38,37 @@
 /// automático: los pones tú». El bloque central es donde está el trabajo
 /// principal de la sesión y donde el implemento cambia lo que se entrena, no
 /// cómo se siente un ejercicio técnico. Ahí decide él.
+///
+/// ## Lo tercero, y aquí sí se pone: `PN` pone aletas
+///
+/// Hasta el 2026-12-12 este archivo entero solo restaba, y lo decía con
+/// orgullo. Ya no es verdad, y vale la pena decir por qué cambió.
+///
+/// Una serie puede volverse de **solo patada** por el modificador `PN`, sobre
+/// un ejercicio que él marcó sin implemento. Ahí no hay marca que leer: el
+/// dato por ejercicio no sabe que esa serie se va a nadar de patada. Se le
+/// preguntó con tres salidas —no tocar nada, aletas salvo en pecho, o aletas
+/// solo en el bloque inicial— y el 2026-12-12 eligió **aletas salvo en
+/// pecho**.
+///
+/// Lo que pone es **solo un relleno**: si el ejercicio ya declara algo, manda
+/// lo suyo. `PN` nunca reemplaza su marca, solo ocupa el hueco que su marca
+/// dejó. Y las dos fronteras de antes siguen enteras: en pecho no, y en el
+/// bloque central tampoco.
+///
+/// ### Esto hoy no cambia ningún plan generado
+///
+/// Y se sabe, porque se midió antes de escribirlo: **el generador nunca
+/// escribe `PN`**. Escribe `Modificador.recuperacion` en el cierre y nada
+/// más. Las series con patada son las que él teclea en el editor, y ésas no
+/// pasan por aquí — ahí el implemento lo pone él en la notación y la app no
+/// tiene por qué pisarlo.
+///
+/// Se le dijo eso antes de escribir una línea, y pidió escribirla igual: para
+/// que el día que el generador produzca patada, la regla ya esté y sea la
+/// suya en vez de la que a alguien le parezca. Un control en
+/// `los_implementos_test.dart` falla el día que el generador empiece a
+/// escribir `PN`, que es el día en que esto despierta.
 library;
 
 import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
@@ -55,14 +86,20 @@ Implemento? implementoPara({
   required Ejercicio ejercicio,
   required Estilo estiloDeLaSerie,
   required TipoParte parte,
+  List<Modificador> modificadores = const [],
 }) {
-  // En el bloque central no se pone nada automáticamente.
+  // En el bloque central no se pone nada automáticamente. Antes que nada:
+  // vale para lo declarado y para lo que `PN` pondría.
   if (parte == TipoParte.central) return null;
 
-  final declarado = ejercicio.implemento;
+  // **Lo que él marcó manda.** `PN` solo rellena el hueco que su marca dejó.
+  final declarado =
+      ejercicio.implemento ??
+      (modificadores.contains(Modificador.patada) ? Implemento.aletas : null);
+
   if (declarado == null) return null;
 
-  // En pecho no van aletas. Solo quita, nunca pone.
+  // En pecho no van aletas, vengan de su marca o de `PN`.
   if (declarado == Implemento.aletas && estiloDeLaSerie == Estilo.pecho) {
     return null;
   }

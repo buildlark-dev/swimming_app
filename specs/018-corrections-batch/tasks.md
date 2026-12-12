@@ -156,20 +156,20 @@ dependency order.
 ### Tests for US5
 
 - [X] T047 [P] [US5] `test/dominio/demostracion/tres_propuestas_test.dart`: for **every** `Categoria`, no two of the three proposals are the same month compared **series by series** — repetitions, distance, zone, style and exercise names, not titles.
-- [ ] T048 [P] [US5] Same file: a named accented component changes what is swum. Measured by building two proposals that differ only in the component and asserting the sessions differ.
+- [X] T048 [P] [US5] Same file: a named accented component changes what is swum. Measured by building two proposals that differ only in the component and asserting the sessions differ.
 - [X] T049 [P] [US5] `test/dominio/demostracion/determinista_test.dart`: the same category still gives the same three proposals, every time.
-- [ ] T050 [US5] **Negative control, and this one is the point**: make the accented component inert again and measure T047 fails for Iniciación and Tecnificación specifically. Then rewrite the comparison to compare titles instead of series and measure that the control **stops** failing — proving the new test is not the old one in disguise. This is how finding 7 hid.
+- [X] T050 [US5] **Negative control, and this one is the point**: make the accented component inert again and measure T047 fails for Iniciación and Tecnificación specifically. Then rewrite the comparison to compare titles instead of series and measure that the control **stops** failing — proving the new test is not the old one in disguise. This is how finding 7 hid.
 
 ### Implementation for US5
 
-- [ ] T051 [US5] In `lib/dominio/demostracion/armar_el_mes.dart`: make `componenteAcentuado` move what is swum — the zone split, the session content, or both. `estructura_de_demostracion.dart:67` already asserts it is «el eje que distingue las tres (FR-008)»; make the code true to the assertion.
-- [ ] T052 [US5] In `lib/dominio/demostracion/tres_propuestas.dart`: check what the non-ATR path needs now that the component is a cause. The three are built with `fase: null`, which was the whole reason the component had nothing to vary.
-- [ ] T053 [US5] Keep the honesty note each control carries, and update it: it should now say what to raise the day the three stop differing, not the day they start.
+- [X] T051 [US5] In `lib/dominio/demostracion/armar_el_mes.dart`: make `componenteAcentuado` move what is swum — the zone split, the session content, or both. `estructura_de_demostracion.dart:67` already asserts it is «el eje que distingue las tres (FR-008)»; make the code true to the assertion.
+- [X] T052 [US5] In `lib/dominio/demostracion/tres_propuestas.dart`: check what the non-ATR path needs now that the component is a cause. The three are built with `fase: null`, which was the whole reason the component had nothing to vary.
+- [X] T053 [US5] Keep the honesty note each control carries, and update it: it should now say what to raise the day the three stop differing, not the day they start.
 - [X] T054 [US5] Record what happens to a demo month a stranger already chose from two identical proposals. It is immutable by design (feature 013), so it stays as it is; say so in the test rather than leaving it unsaid.
 
 **Checkpoint**: the choice between three is a real choice. Principle VI.
 
-### State on 2026-12-12 — blocked on the coach, and deliberately not guessed
+### State on 2026-12-12 — unblocked, and what he decided
 
 What is measured and in place:
 
@@ -199,11 +199,50 @@ What is confirmed about the cause:
   three objectives of Acumulación. The ATR categories get Técnica, Umbral and
   Velocidad, each with its own phase and therefore its own real zone split.
 
-**Why T051 and T052 are not done**: making the component move what is swum
-requires deciding what each of those three components changes. That is
-methodology, and principles I and IV reserve it for the coach — a guess here
-would be the software deciding methodology and would carry his signature. The
-options were put to him; T048, T050, T051, T052 and T053 wait on the answer.
+**He answered on 2026-12-12.** Asked which of the three things an ATR phase
+declares — TID model, zone split, technique percentage — the component should
+move, he chose **the technique percentage only**: the three months keep
+Acumulación's zone split, which is what the literature anchors for a swimmer
+who is starting, and differ in how much of the month is technical. Asked for
+figures, he chose the narrowest of the three sets offered: **Técnica 60 /
+Economía de nado 50 / Base aeróbica 40**, with Economía staying on the 50 that
+Acumulación itself declares.
+
+**Where it was built, and the deviation.** T051 says `armar_el_mes.dart` and
+T052 says `tres_propuestas.dart`. Neither is where the lever was. The fixed
+50 lived in `presupuesto.dart:158` (`fase?.porcentajeTecnico ?? 50`), so the
+change is there, and the three figures live in a new
+`lib/dominio/metodologia/componentes.dart` — beside `fases_atr.dart`, because
+they are methodology and the constitution wants methodology declared in one
+place. `armar_el_mes.dart` and `tres_propuestas.dart` needed no change at all:
+the component already reached the budget through `peticion`.
+
+**The audit was checked first, not after**: `criterios.dart` compares the real
+technique percentage against the phase's and, with no phase, says in so many
+words «Sin fase ATR no hay porcentaje prescrito con el que comparar» and passes.
+So moving this cannot make a plan fail its own audit.
+
+**T050, measured in both its parts** (recorded in the test itself):
+
+1. With the component inert again, the control fails for **Iniciación and
+   Tecnificación and nothing else**. The three ATR categories keep passing,
+   because their zone split already separated them.
+2. With the component still inert and the comparison changed to the **label** —
+   `mes.plan.nombre`, which carries the component inside it — **all five pass**.
+   Three identical months, a happy control. That is exactly how the defect hid,
+   and it proves the new control is not the old one in disguise.
+
+A correction that measuring produced: the comparator the test's own comment
+blames — `objetivoTecnico|objetivoFisiologico|metros` — does **not** hide the
+defect today. With it in place and the component inert, both categories still
+fail: a demo month has no diagnosis, so the technical objective comes out the
+same in all three. The label that hides it is the plan's name.
+
+**T053**: the tripwire fired with its own words. `tres_propuestas_test.dart`
+carried «el día que las tres se diferencien esta prueba avisa de que hay que
+subirla a `hasLength(3)`», and on wiring the component it failed with exactly
+that message for both categories. The `lessThan(3)` branch was deleted and all
+five categories now assert three, with the history kept in the comment.
 
 ---
 
@@ -269,6 +308,12 @@ options were put to him; T048, T050, T051, T052 and T053 wait on the answer.
 - [X] T073 [US8] Add `lib/dominio/generacion/implementos.dart`: the rule in one place, so it cannot be declared twice the way the zone order was.
 - [X] T074 [US8] In `lib/dominio/generacion/generador.dart`: apply the rule where series are built. The two existing mentions of `implementos` copy what was already there and must keep doing so — an implement the coach wrote by hand is never overwritten.
 - [X] T075 [US8] Document in `docs/metodologia/clasificacion_de_ejercicios.md` what the rule does with his marks, so the file he filled in says what it caused.
+
+- [X] T082 [US8] In `lib/dominio/generacion/implementos.dart`: the `PN` modifier puts fins on a series whose exercise declares none, with the breaststroke exception and the central-block boundary unchanged, and never replacing what the exercise does declare. **His decision of 2026-12-12**, asked because a per-exercise datum cannot answer it. **It changes no generated plan today and that was said before building it**: the generator writes only `Modificador.recuperacion`, never `PN`; he asked for it written anyway so the rule is his the day the generator produces kick work. A control in `los_implementos_test.dart` fails the day it does.
+
+  **Two negative controls, measured**: the rule removed fails exactly one test, the positive one — the other six are guards and a missing rule does not violate them; the rule written too broadly (`modificadores.isNotEmpty`) fails exactly one other, «otro modificador no pone nada», which proves the guards are not vacuous. The second matters more than it looks: the generator **does** write a modifier, `recuperacion`, on the cierre, and with the broad rule that cierre would carry fins. The end-to-end tests do not catch it, because cierre series carry no exercise and short-circuit first, so that case lives entirely in the unit guard.
+
+  A boundary his answer did not cover, left conservative and written down: a plain `4x50 PN` with **no exercise at all** still gets nothing. He spoke of «an exercise I marked without an implement», not of plain swimming.
 
 **Checkpoint**: all ten findings closed.
 

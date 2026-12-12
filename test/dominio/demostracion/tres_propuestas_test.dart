@@ -178,33 +178,50 @@ void main() {
           );
         }
 
-        if (categoria.usaAtr) {
-          expect(textos, hasLength(3), reason: 'dos de las tres salen iguales');
-          return;
-        }
-
-        // **Y aquí el control encontró algo, el 2026-12-09.**
+        // **Las cinco categorías, sin rama.** Hasta el 2026-12-12 aquí había
+        // una excepción para Iniciación y Tecnificación, que son las dos sin
+        // ATR: en ellas **dos de las tres propuestas eran el mismo mes**, y
+        // no se veía porque esto comparaba rótulos —el objetivo técnico
+        // llevaba dentro el componente acentuado, así que tres planes
+        // idénticos con tres frases distintas pasaban como tres—.
         //
-        // En Iniciación y Tecnificación **dos de las tres propuestas son el
-        // mismo mes**. No se veía porque esto comparaba rótulos: el objetivo
-        // técnico llevaba dentro el componente acentuado, así que tres planes
-        // idénticos con tres frases distintas pasaban como tres.
+        // La causa: sin fase ATR, `calcularPresupuesto` usaba un 50 % técnico
+        // fijo, y el componente solo llegaba al generador como nombre del
+        // microciclo. No movía nada de lo que se nada.
         //
-        // Sin ATR el componente acentuado no mueve el reparto de zonas —esas
-        // dos categorías nadan en A1 de principio a fin— y la estructura sale
-        // igual. Elegir entre tres y que dos sean la misma es escasez de
-        // mentira, que es justo lo que el principio VI prohíbe.
+        // La excepción llevaba escrito «el día que las tres se diferencien
+        // esta prueba avisa de que hay que subirla a `hasLength(3)`». Avisó:
+        // al enchufar `porcentajeTecnicoDe` en `presupuesto.dart` las dos
+        // categorías fallaron con esa misma frase. Así que la rama se borró,
+        // que es lo que la nota pedía.
         //
-        // Se deja medido en lugar de tapado: **es de la 013**, no de esta
-        // feature, y el día que las tres se diferencien esta prueba avisa de
-        // que hay que subirla a `hasLength(3)`.
+        // Elegir entre tres y que dos sean la misma es escasez de mentira, y
+        // eso lo prohíbe el principio VI.
         expect(
           textos,
-          hasLength(lessThan(3)),
-          reason:
-              'si ya se diferencian, sube ${categoria.nombre} al control de '
-              'tres y borra esta rama',
+          hasLength(3),
+          reason: 'dos de las tres de ${categoria.nombre} salen iguales',
         );
+
+        // **Lo que este control midió el 2026-12-12 (T050), en dos partes.**
+        //
+        // 1. Con `porcentajeTecnicoDe` devuelto a un valor fijo —el
+        //    componente inerte otra vez— esto falla en **Iniciación y
+        //    Tecnificación y en ninguna otra**. Las tres con ATR siguen
+        //    pasando, porque ahí el reparto de zonas ya las diferenciaba.
+        //
+        // 2. Con el componente todavía inerte, cambiando este comparador por
+        //    el rótulo —`mes.plan.nombre`, que lleva el componente dentro—
+        //    **pasan las cinco**. Tres meses idénticos, un control contento.
+        //    Eso es exactamente cómo se escondió este hallazgo, y prueba que
+        //    lo de arriba no es el control viejo disfrazado.
+        //
+        // Una precisión, porque medir contradijo la nota de más arriba: el
+        // comparador `objetivoTecnico|objetivoFisiologico|metros` **no** tapa
+        // el defecto hoy —con él puesto y el componente inerte, las dos
+        // categorías siguen fallando—. En un mes de demostración no hay
+        // diagnóstico, así que el objetivo técnico sale igual en las tres. El
+        // rótulo que lo tapa es el nombre del plan.
       });
     }
   });

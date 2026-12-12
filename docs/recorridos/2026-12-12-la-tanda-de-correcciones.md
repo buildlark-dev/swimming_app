@@ -420,3 +420,60 @@ palas y un tramo de velocidad la pregunta pesa más que con aletas.
   tapar el campo **está sin medir**.
 - **V3 y V5** no se repitieron aquí: la 3 es el mismo código ya caminado en la
   web, y la 5 sigue bloqueada en su decisión.
+
+---
+
+# Lo que él decidió el 12 de diciembre
+
+Cuatro preguntas que los dos recorridos dejaron abiertas, contestadas con
+opciones. Dos confirman lo que ya había; dos pidieron trabajo.
+
+## 1. El mes de demostración (US5, hallazgo 7)
+
+**Pregunta**: una fase ATR declara tres cosas —modelo TID, reparto de zonas y
+porcentaje técnico—. ¿Cuáles debe mover el componente acentuado?
+
+**Su respuesta: solo el porcentaje técnico**, y con las cifras más estrechas de
+las tres que se le ofrecieron: **Técnica 60 / Economía de nado 50 / Base
+aeróbica 40**. Los tres meses conservan el reparto de Acumulación, que es el
+que la literatura ancla para quien empieza; Economía se queda en el 50 que la
+fase ya declara.
+
+Construido en `lib/dominio/metodologia/componentes.dart` y enchufado en
+`presupuesto.dart`, donde estaba el 50 fijo. Las tareas decían
+`armar_el_mes.dart` y `tres_propuestas.dart`; ninguno de los dos hizo falta,
+porque el componente ya llegaba al presupuesto por la petición. Queda anotado
+como desviación.
+
+El candado que la 013 dejó escrito —«el día que las tres se diferencien esta
+prueba avisa»— **avisó con esas mismas palabras** en cuanto se enchufó. La rama
+de `lessThan(3)` se borró y las cinco categorías exigen tres.
+
+## 2. Los cinco ejercicios «General» con aletas
+
+**Su respuesta: los cinco se quedan como están.** No se toca el JSON. Siguen
+siendo 31 con aletas, 3 con palas y 36 sin nada.
+
+## 3. Una serie que se vuelve de patada por el modificador `PN`
+
+**Su respuesta: aletas, salvo en pecho.**
+
+Antes de construirlo se le dijo lo que medir había encontrado: **el generador
+nunca escribe `PN`**. Escribe `Modificador.recuperacion` en el cierre y nada
+más. Las series con patada son las que él teclea en el editor, y ahí el
+implemento lo pone él en la notación. Con eso delante pidió escribir la regla
+igual, para que esté y sea suya el día que el generador produzca patada.
+
+Así que la regla existe, tiene sus dos controles medidos, y **no cambia ningún
+plan generado hoy**. Una prueba vigila ese «hoy»: falla el día que el generador
+escriba `PN`, que es el día en que la regla despierta.
+
+Un borde que su respuesta no cubría, dejado conservador: un `4x50 PN` **sin
+ejercicio ninguno** sigue sin llevar nada. Él habló de «un ejercicio que marqué
+sin implemento», no de un nado llano.
+
+## 4. La repetición compuesta
+
+**Su respuesta: el implemento se queda en toda la serie.** Es lo que ya hacía,
+y la razón no es metodología sino agua: nadie se quita las aletas a mitad de
+repetición. Sin cambios.

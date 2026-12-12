@@ -16,6 +16,20 @@
 /// Y que el resultado sea el mismo dos veces: sin azar, sin contadores, sin
 /// depender de la posición.
 ///
+/// ## Los dos controles de la regla del PN, medidos (T082, 2026-12-12)
+///
+/// 1. **Quitada la regla** (`PN` inerte): falla **una sola**, la positiva.
+///    Las otras seis son guardas, y una regla que falta no las viola.
+/// 2. **Escrita de mas** (`modificadores.isNotEmpty` en vez de `.contains(
+///    Modificador.patada)`): falla **otra sola**, «otro modificador no pone
+///    nada». Eso prueba que las guardas no estan vacias.
+///
+/// La segunda importa mas de lo que parece: **el generador si escribe un
+/// modificador**, `recuperacion`, en el cierre. Con la regla escrita de mas,
+/// ese cierre llevaria aletas. Las pruebas de punta a punta NO lo pillan
+/// —las series del cierre no llevan ejercicio y cortan antes— asi que ese
+/// caso vive entero en la guarda de arriba.
+///
 /// ## Los tres controles negativos, medidos (T070)
 ///
 /// 1. **Quitada la excepción del pecho**: fallan cuatro, y son exactamente las
@@ -57,6 +71,112 @@ void main() {
         requiereDesambiguacion: false,
         implemento: implemento,
       );
+
+  group('T082 — el modificador PN pone aletas, salvo en pecho', () {
+    // **Su decisión del 2026-12-12**, preguntada porque el dato por ejercicio
+    // no puede contestarla: una serie que se vuelve de solo patada por el
+    // modificador `PN`, sobre un ejercicio que él marcó SIN implemento, no
+    // tiene marca que leer.
+    //
+    // Se le ofrecieron tres salidas —no tocar nada, aletas salvo en pecho, o
+    // aletas solo en el bloque inicial— y eligió la segunda.
+    //
+    // **Esto no cambia ningún plan generado hoy, y se sabe.** El generador
+    // escribe `Modificador.recuperacion` en el cierre y nada más: nunca
+    // escribe `PN`. Las series con patada son las que él escribe a mano en el
+    // editor, y ésas no pasan por aquí —ahí el implemento lo pone él en la
+    // notación y la app no debe pisarlo—. Se le dijo antes de escribirlo y
+    // pidió escribirlo igual, para que el día que el generador produzca
+    // patada la regla ya esté y sea la suya.
+    //
+    // Por eso las pruebas llaman a `implementoPara` directamente: es el único
+    // sitio donde este caso existe hoy.
+
+    test('sin implemento declarado pero con PN, aletas', () {
+      expect(
+        implementoPara(
+          ejercicio: con(null),
+          estiloDeLaSerie: Estilo.libre,
+          parte: TipoParte.inicial,
+          modificadores: const [Modificador.patada],
+        ),
+        Implemento.aletas,
+      );
+    });
+
+    test('y en PECHO con PN, ninguno: la excepción manda igual', () {
+      expect(
+        implementoPara(
+          ejercicio: con(null),
+          estiloDeLaSerie: Estilo.pecho,
+          parte: TipoParte.inicial,
+          modificadores: const [Modificador.patada],
+        ),
+        isNull,
+      );
+    });
+
+    test('en el bloque central, PN tampoco pone nada', () {
+      // La frontera de antes no se mueve: el central sigue siendo suyo.
+      expect(
+        implementoPara(
+          ejercicio: con(null),
+          estiloDeLaSerie: Estilo.libre,
+          parte: TipoParte.central,
+          modificadores: const [Modificador.patada],
+        ),
+        isNull,
+      );
+    });
+
+    test('lo que el ejercicio declara manda sobre lo que PN pondría', () {
+      // Palas declaradas + PN: se quedan las palas. PN solo rellena el hueco,
+      // no reemplaza su marca.
+      expect(
+        implementoPara(
+          ejercicio: con(Implemento.palas),
+          estiloDeLaSerie: Estilo.libre,
+          parte: TipoParte.inicial,
+          modificadores: const [Modificador.patada],
+        ),
+        Implemento.palas,
+      );
+    });
+
+    test('otro modificador no pone nada', () {
+      // Sin esto, una regla escrita como «si hay cualquier modificador»
+      // pasaría las de arriba. Él dijo patada.
+      for (final otro in [
+        Modificador.brazada,
+        Modificador.recuperacion,
+        Modificador.hipoxico,
+        Modificador.progresivo,
+      ]) {
+        expect(
+          implementoPara(
+            ejercicio: con(null),
+            estiloDeLaSerie: Estilo.libre,
+            parte: TipoParte.inicial,
+            modificadores: [otro],
+          ),
+          isNull,
+          reason: '$otro no es patada y no debería poner aletas',
+        );
+      }
+    });
+
+    test('sin modificadores, como antes: ninguno', () {
+      expect(
+        implementoPara(
+          ejercicio: con(null),
+          estiloDeLaSerie: Estilo.libre,
+          parte: TipoParte.inicial,
+        ),
+        isNull,
+      );
+    });
+
+  });
 
   group('T066 — lo declarado se escribe, con sus dos excepciones', () {
     test('con aletas y en libre, aletas', () {
@@ -260,6 +380,31 @@ void main() {
                 as MicrocicloGenerado)
             .plan;
 
+    test('EL CONTROL: hoy el generador no escribe PN en ninguna parte', () {
+      // **Esta prueba dice en voz alta por qué el grupo T082 no cambia nada
+      // todavía.** El generador escribe `Modificador.recuperacion` en el
+      // cierre y nada más. Si algún día empieza a escribir patada, esto
+      // falla, y entonces hay que volver a mirar qué implementos salen: la
+      // regla del modificador pasará de dormida a viva.
+      final conPatada = <String>[];
+      for (final sesion in elPlan(Estilo.libre, '200 Libre').sesiones) {
+        for (final parte in sesion.partes) {
+          for (final serie in parte.series) {
+            if (serie.modificadores.contains(Modificador.patada)) {
+              conPatada.add('${sesion.fecha}/${parte.tipo}');
+            }
+          }
+        }
+      }
+
+      expect(
+        conPatada,
+        isEmpty,
+        reason:
+            'el generador ya escribe PN: la regla del modificador acaba de '
+            'despertarse y hay que volver a mirar qué implementos salen',
+      );
+    });
     test('una semana de libre lleva implementos escritos', () {
       final conImplemento = elPlan(Estilo.libre, '200 Libre').sesiones
           .expand((s) => s.partes)
