@@ -75,22 +75,22 @@ dependency order.
 
 ### Tests for US2
 
-- [ ] T015 [P] [US2] `test/ui/hub/toda_lista_de_nadadores_despierta_test.dart`: **the lock, and it reads `lib/`** via T002. Find every widget that calls `nadadores.listar()` inside `initState`, and assert each one's build site is keyed by the community counter. **No hand-written list of screens** — a hand-written list is what let this finding through, and it is the mistake 016 found in its own type-scale lock.
-- [ ] T016 [US2] **Negative control for the lock**: take the counter out of `Análisis`'s `ValueKey` at `lib/ui/hub/contenidos.dart:357` and measure that T015 fails **naming `Análisis`**. Then add a throwaway screen that caches the list without the key and measure that T015 fails naming it. A lock that only catches what it was written against is the 016 defect repeated.
-- [ ] T017 [P] [US2] `test/ui/hub/la_nadadora_aceptada_aparece_test.dart`: with `Ver Plan` already built, accepting a request makes her appear in the `Nadadores` tab without a restart.
-- [ ] T018 [P] [US2] Same file: she appears in `Análisis` too, and removing her from the community takes her out of both.
-- [ ] T019 [P] [US2] `test/ui/hub/el_home_avisa_de_una_solicitud_test.dart`: a waiting request is announced on the coach's Home and taps through to the queue.
-- [ ] T020 [P] [US2] Same file: with none waiting, nothing is announced — the vacuity guard, so the test cannot pass by always showing a badge.
-- [ ] T021 [P] [US2] Same file: when the requests cannot be read, the Home says so and still shows the rest, the way `cola_del_entrenador.dart:135` already keeps that read apart.
-- [ ] T022 [US2] **Negative control**: stop passing the counter to `PantallaPerfiles` and measure T017 fails; remove the request count from the summary and measure T019 fails.
+- [X] T015 [P] [US2] `test/ui/hub/toda_lista_de_nadadores_despierta_test.dart`: **the lock, and it reads `lib/`** via T002. Find every widget that calls `nadadores.listar()` inside `initState`, and assert each one's build site is keyed by the community counter. **No hand-written list of screens** — a hand-written list is what let this finding through, and it is the mistake 016 found in its own type-scale lock.
+- [X] T016 [US2] **Negative control for the lock**: take the counter out of `Análisis`'s `ValueKey` at `lib/ui/hub/contenidos.dart:357` and measure that T015 fails **naming `Análisis`**. Then add a throwaway screen that caches the list without the key and measure that T015 fails naming it. A lock that only catches what it was written against is the 016 defect repeated.
+- [X] T017 [P] [US2] `test/ui/hub/la_nadadora_aceptada_aparece_test.dart`: with `Ver Plan` already built, accepting a request makes her appear in the `Nadadores` tab without a restart.
+- [X] T018 [P] [US2] Same file: she appears in `Análisis` too, and removing her from the community takes her out of both.
+- [X] T019 [P] [US2] `test/ui/hub/el_home_avisa_de_una_solicitud_test.dart`: a waiting request is announced on the coach's Home and taps through to the queue.
+- [X] T020 [P] [US2] Same file: with none waiting, nothing is announced — the vacuity guard, so the test cannot pass by always showing a badge.
+- [X] T021 [P] [US2] Same file: when the requests cannot be read, the Home says so and still shows the rest, the way `cola_del_entrenador.dart:135` already keeps that read apart.
+- [X] T022 [US2] **Negative control**: stop passing the counter to `PantallaPerfiles` and measure T017 fails; remove the request count from the summary and measure T019 fails.
 
 ### Implementation for US2
 
-- [ ] T023 [US2] In `lib/ui/hub/contenidos.dart`: give `PantallaPerfiles` the same `ValueKey` built from `vecesQueCambioLaComunidad` that `Análisis` has had since feature 012.
-- [ ] T024 [US2] In `lib/ui/hub/hub.dart`: read the count of waiting requests and put it in `ResumenDelEntrenador`, read **apart** from `_recargar()` so its failure cannot blank the Home.
-- [ ] T025 [US2] In `lib/dominio/entidades/resumen_del_entrenador.dart` (or wherever `ResumenDelEntrenador.de` lives): add `ingresosEsperando`, with `0` meaning nothing is shown and an unreadable count distinguishable from zero.
-- [ ] T026 [US2] In `lib/ui/hub/home_del_entrenador.dart`: announce a waiting request and route to the queue. No new colour literal — principle of feature 005, and the card and tint components of 016 already exist.
-- [ ] T027 [US2] Re-run the quickstart's V2 by hand in the stated order: `Ver Plan` **first**, then accept, then return. In the other order the defect does not appear, which is why the order is written down.
+- [X] T023 [US2] In `lib/ui/hub/contenidos.dart`: give `PantallaPerfiles` the same `ValueKey` built from `vecesQueCambioLaComunidad` that `Análisis` has had since feature 012.
+- [X] T024 [US2] In `lib/ui/hub/hub.dart`: read the count of waiting requests and put it in `ResumenDelEntrenador`, read **apart** from `_recargar()` so its failure cannot blank the Home.
+- [ ] T025 [US2] ~~In `ResumenDelEntrenador`: add `ingresosEsperando`~~ **Not done there, on purpose.** The summary is built from plans inside `_recargar`'s `try`; a request-read failure would blank the Home, which T021 forbids. The count lives apart, in the HUB's own `_contarLosIngresos`, mirroring what `cola_del_entrenador.dart:135` already does — «aparte de `_cargar` a propósito».
+- [X] T026 [US2] In `lib/ui/hub/home_del_entrenador.dart`: announce a waiting request and route to the queue. No new colour literal — principle of feature 005, and the card and tint components of 016 already exist.
+- [ ] T027 [US2] Re-run the quickstart's V2 by hand in the stated order: `Ver Plan` **first**, then accept, then return. In the other order the defect does not appear, which is why the order is written down. **Folded into T080**, the end-to-end walk, so the emulators are seeded once rather than per story. The widget tests of T017 and T018 already drive that exact order.
 
 **Checkpoint**: US1 and US2 both work independently. His own journey is repaired.
 

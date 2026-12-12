@@ -60,6 +60,10 @@ class ContextoDelHub {
     required this.nadadores,
     required this.peticiones,
     required this.almacen,
+    this.subPestanaDeGenerar,
+    this.ingresosEsperando,
+    this.noSePudieronLeerLosIngresos,
+    this.alVerLasSolicitudes,
     this.estaRetenida,
     this.alReintentarLoRetenido,
     this.repositorioPlanes,
@@ -181,6 +185,22 @@ class ContextoDelHub {
   /// Cuántas veces ha cambiado quién pertenece a su comunidad en esta sesión.
   /// Solo sirve para que las pantallas que cachean su lista la relean.
   final int vecesQueCambioLaComunidad;
+
+  /// A qué sub-pestaña de `Generar` ir, cuando algo pide ir a una concreta.
+  ///
+  /// Lo pide el hallazgo 4 de la 018: el aviso de la portada lleva a las
+  /// solicitudes, y dejarlo en `Generar` a secas sería dejarlo a un toque de
+  /// donde iba —media reparación, que es de lo que esta tanda trata—.
+  final int? subPestanaDeGenerar;
+
+  /// Cuántas solicitudes de ingreso esperan; nulo si no se pudieron leer.
+  final int? ingresosEsperando;
+
+  /// Por qué no se pudieron leer, si no se pudieron.
+  final String? noSePudieronLeerLosIngresos;
+
+  /// Llevar a la cola donde se deciden.
+  final VoidCallback? alVerLasSolicitudes;
 
   final EstadoEditor editor;
   final EstadoNadador nadador;
@@ -314,6 +334,20 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       almacen: ctx.almacen,
     ),
     Contenido.planesDelEntrenador => PlanesDelEntrenador(
+      // **La misma llave que `Análisis`, y por el mismo motivo** (hallazgo 3 de
+      // la 018). Este destino cachea DOS listas de nadadores: los chips con
+      // los que filtra sus planes, y la pestaña `Nadadores`, que es
+      // `PantallaPerfiles` construida aquí dentro. Las dos se cargan en
+      // `initState` y nada las volvía a leer.
+      //
+      // El contador existía desde la feature 012 y se gastaba en una sola
+      // pantalla. Así que él aceptaba a alguien, la veía en `Análisis` y no
+      // aquí, y eso parecía un filtro raro cuando era el mismo defecto.
+      //
+      // La llave va **aquí y no dentro**: al cambiar, este estado se monta de
+      // nuevo y con él su subarbol, `PantallaPerfiles` incluida. Ponerla
+      // también ahí sería una segunda declaración de lo mismo.
+      key: ValueKey('planes-del-entrenador-${ctx.vecesQueCambioLaComunidad}'),
       queMirar: ctx.queMirar,
       idsQueMirar: ctx.idsQueMirar,
       alQuitarElFiltro: ctx.alQuitarElFiltro,
@@ -370,6 +404,11 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       resumen: ctx.resumenDelEntrenador,
       noSePudoContar: ctx.noSePudoContar,
       alMirar: ctx.alMirar,
+      // Aparte del resumen, y a propósito: un fallo leyendo solicitudes no
+      // puede llevarse la portada (hallazgo 4 de la 018).
+      ingresosEsperando: ctx.ingresosEsperando,
+      noSePudieronLeerLosIngresos: ctx.noSePudieronLeerLosIngresos,
+      alVerLasSolicitudes: ctx.alVerLasSolicitudes,
     ),
     // `Ver Plan` del nadador (feature 009): su macrociclo entero, y **su
     // sesión de hoy cuando no tiene ninguno** (M23). La sesión de hoy se
@@ -443,6 +482,25 @@ class _GenerarDelEntrenador extends StatefulWidget {
 
 class _GenerarDelEntrenadorState extends State<_GenerarDelEntrenador> {
   int _cual = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final pedida = widget.ctx.subPestanaDeGenerar;
+    if (pedida != null) _cual = pedida;
+  }
+
+  @override
+  void didUpdateWidget(_GenerarDelEntrenador anterior) {
+    super.didUpdateWidget(anterior);
+
+    // **Solo cuando cambia**, no en cada reconstrucción: si no, tocar otra
+    // sub-pestaña a mano se desharía sola en el siguiente build.
+    final pedida = widget.ctx.subPestanaDeGenerar;
+    if (pedida != null && pedida != anterior.ctx.subPestanaDeGenerar) {
+      setState(() => _cual = pedida);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
