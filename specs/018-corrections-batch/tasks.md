@@ -129,19 +129,19 @@ dependency order.
 
 ### Tests for US4
 
-- [ ] T037 [P] [US4] `test/dominio/biblioteca/los_sinonimos_test.dart`: a declared synonym resolves to its Library entry, and what is stored is the Library's `nombreBase`. FR-004 of feature 002 still holds.
-- [ ] T038 [P] [US4] Same file: a synonym pointing at no Library entry fails the loading test. A synonym that resolves nowhere is a lie in the data.
-- [ ] T039 [P] [US4] `test/dominio/notacion/nada_desaparece_en_silencio_test.dart`: `25 Rozandu superficie` is reported as outside the Library, exactly as `25 ROZANDU SUPERFICIE` is.
-- [ ] T040 [P] [US4] Same file: no drill is ever absent from a parsed session without a `FragmentoPendiente` naming it. Asserted over a session built of several unknown words in mixed case, not over one word.
-- [ ] T041 [US4] **Negative control**: restore `t.texto == t.texto.toUpperCase()` at `lib/dominio/notacion/analizador.dart:1016` and measure T039 and T040 fail; empty the synonym table and measure T037 fails.
+- [X] T037 [P] [US4] `test/dominio/biblioteca/los_sinonimos_test.dart`: a declared synonym resolves to its Library entry, and what is stored is the Library's `nombreBase`. FR-004 of feature 002 still holds.
+- [X] T038 [P] [US4] Same file: a synonym pointing at no Library entry fails the loading test. A synonym that resolves nowhere is a lie in the data.
+- [X] T039 [P] [US4] `test/dominio/notacion/nada_desaparece_en_silencio_test.dart`: `25 Rozandu superficie` is reported as outside the Library, exactly as `25 ROZANDU SUPERFICIE` is.
+- [X] T040 [P] [US4] Same file: no drill is ever absent from a parsed session without a `FragmentoPendiente` naming it. Asserted over a session built of several unknown words in mixed case, not over one word.
+- [X] T041 [US4] **Negative control**: restore `t.texto == t.texto.toUpperCase()` at `lib/dominio/notacion/analizador.dart:1016` and measure T039 and T040 fail; empty the synonym table and measure T037 fails.
 
 ### Implementation for US4
 
-- [ ] T042 [US4] Add `lib/dominio/biblioteca/sinonimos.dart`: a declared table, his inflection → the Library's `nombreBase`. **Declared, never deduced** — `indice_terminos.dart` wrote down why and this obeys it: letter-similarity would match `patada` with `brazada` before `dosiflexión` with `dorsiflexión`.
-- [ ] T043 [US4] Seed the table with the synonyms known today, starting with «Rozando superficie» → `ROZAR SUPERFICIE`, and leave it as data he can extend.
-- [ ] T044 [US4] In `lib/dominio/biblioteca/biblioteca.dart`: consult the table after the existing normalisation fails, and never in place of it. An exact Library name must not change meaning because a synonym was added.
-- [ ] T045 [US4] In `lib/dominio/notacion/analizador.dart`: report an unresolved candidate whatever its capitalisation. Remove the uppercase-only filter and keep the length guard that stops single letters of notation being reported.
-- [ ] T046 [US4] Delete the comment at `analizador.dart:712-716` that says this defect belongs to the corrections batch, since it now does not. A note that outlives its defect becomes a lie.
+- [X] T042 [US4] Add `lib/dominio/biblioteca/sinonimos.dart`: a declared table, his inflection → the Library's `nombreBase`. **Declared, never deduced** — `indice_terminos.dart` wrote down why and this obeys it: letter-similarity would match `patada` with `brazada` before `dosiflexión` with `dorsiflexión`.
+- [X] T043 [US4] Seed the table with the synonyms known today, starting with «Rozando superficie» → `ROZAR SUPERFICIE`, and leave it as data he can extend.
+- [X] T044 [US4] In `lib/dominio/biblioteca/biblioteca.dart`: consult the table after the existing normalisation fails, and never in place of it. An exact Library name must not change meaning because a synonym was added.
+- [X] T045 [US4] In `lib/dominio/notacion/analizador.dart`: report an unresolved candidate whatever its capitalisation. Remove the uppercase-only filter and keep the length guard that stops single letters of notation being reported.
+- [X] T046 [US4] Delete the comment at `analizador.dart:712-716` that says this defect belongs to the corrections batch, since it now does not. A note that outlives its defect becomes a lie.
 
 **Checkpoint**: nothing he types disappears without a word.
 

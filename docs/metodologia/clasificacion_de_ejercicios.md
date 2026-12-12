@@ -31,13 +31,39 @@ En la columna **Marca**, una letra por ejercicio:
 
 | Letra | Significa | Qué hará el generador |
 |---|---|---|
-| `P` | Solo patada | Aletas, **salvo** si se nada en pecho |
-| `B` | Solo brazada | Palas |
-| `N` | Ninguna de las dos | Nada; los implementos los pones tú al editar |
+| `P` | **Lleva aletas** | Las escribe |
+| `B` | **Lleva palas** | Las escribe |
+| `N` | Ninguno | Nada; los implementos los pones tú al editar |
 
 Y en **Sin impl.** una `x` si ese ejercicio no debe llevar implemento nunca,
 aunque su familia diga otra cosa. Esa columna existe para que una excepción que
 encuentres aquí no necesite tocar código.
+
+### Esta leyenda cambió el 2026-12-12, y con ella el diseño
+
+La primera versión ponía `P` = «solo patada», `B` = «solo brazada», y de ahí el
+generador **deducía** el implemento con la regla del 90%. Al leer las marcas
+salieron cinco ejercicios catalogados como General marcados `P` cuyas
+descripciones no son de solo patada —tres `COORD` llevan brazada de otro estilo
+dentro, y dos son salidas—. Preguntado, el entrenador respondió:
+
+> «Las 5 que mencionas catalogadas como "General", que yo marqué sólo patada no
+> es que el ejercicio se haga sólo en patada sino que es para expresar que el
+> ejercicio lleva Aletas.»
+
+Así que la columna **es el implemento**, no una clasificación de la que haya que
+derivarlo. Eso es mejor por dos razones, y ninguna es que ahorre código:
+
+- **El principio IV.** El implemento por ejercicio pasa a ser su decisión
+  registrada, no el resultado de una regla nuestra aplicada a su clasificación.
+  Una regla acierta en la mayoría y se equivoca en los casos raros, y los casos
+  raros son suyos.
+- **La excepción del pecho se cumple sola.** Ningún ejercicio de Pecho está
+  marcado `P`. No porque una regla lo impida, sino porque él no lo marcó.
+
+La regla del 90% no desaparece: sigue haciendo falta para una serie que se
+vuelve de patada por un **modificador** sobre un ejercicio marcado `N`, donde
+no hay marca que leer. Eso queda por preguntar.
 
 **Los setenta hay que marcarlos.** Un hueco no se da por `N`: una
 clasificación a medias no debe poder parecer terminada, así que la prueba que

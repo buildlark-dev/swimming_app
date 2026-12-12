@@ -182,12 +182,17 @@ void main() {
     });
 
     test('y en minúsculas también, que es lo que antes se perdía', () {
-      // **Este es el defecto que el analizador de tramos no hereda.** La
-      // comprobación de palabras sospechosas de la 002 solo mira tokens
-      // enteramente en mayúsculas, así que `Rozando superficie` desaparecía sin
-      // aviso y `ROZANDO SUPERFICIE` sí se reportaba.
+      // **Este es el defecto que el analizador de tramos no heredó.** La
+      // comprobación de palabras sospechosas de la 002 solo miraba tokens
+      // enteramente en mayúsculas, así que `Rozando superficie` desaparecía
+      // sin aviso y `ROZANDO SUPERFICIE` sí se reportaba.
+      //
+      // El ejemplo pasó a `Rozandu` en la feature 018: `Rozando superficie`
+      // ya resuelve, porque esa feature lo declaró sinónimo de
+      // `ROZAR SUPERFICIE`. Lo que esta prueba quería decir sigue intacto, y
+      // ahora lo dice con un ejemplo que de verdad no se entiende.
       final resultado = analizador.analizar(
-        '4x50 (25 Rozando superficie + 25N)',
+        '4x50 (25 Rozandu superficie + 25N)',
       );
 
       expect(
