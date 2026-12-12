@@ -66,8 +66,12 @@ Then by hand, which is the only way to see the symptom he saw:
 3. `Ver Plan` → it is listed as a draft.
 4. Open it: the same series, the same metres, the same methodology stamp.
 5. Delete it: it goes.
-6. Generate a mesocycle inside a macrocycle and try to delete that one: refused,
-   with the reason the repository gives.
+6. Generate a mesocycle inside a macrocycle and look at that one: it is a draft
+   and it carries **no delete control at all**. `Plan.sePuedeBorrar` decides, and
+   the screen does not paint a disabled decoy (H12), so there is no visible
+   reason — the repository re-checks and refuses, and the integration test is
+   what measures that. (Walked 2026-12-12; the step used to promise a visible
+   reason and there is none.)
 
 **What used to happen**: step 3 showed nothing, and there was no delete button
 anywhere, because the button is only offered to a plan that is listed.
@@ -94,8 +98,11 @@ order, because the order **is** the defect:
 
 6. On the coach's Home: a waiting request is announced, and taps through to the
    queue. With none waiting, nothing is announced.
-7. Break the request read (stop the emulators) and reload the Home: it says it
-   could not read them and still shows the rest.
+7. Break **only** the request read and reload the Home: it says it could not
+   read them and still shows the rest. Do **not** stop the emulators for this —
+   walked 2026-12-12, and with them stopped the Home is never reached at all:
+   the profile cannot be read either and `puerta_del_perfil.dart` deliberately
+   asks for the sign-up again.
 
 ---
 

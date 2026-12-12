@@ -172,3 +172,153 @@ Ninguna se arregló aquí, y las dos son suyas:
 2. Una serie que se vuelve de patada por un **modificador**, sobre un ejercicio
    marcado sin implemento: ¿lleva aletas? Ahí no hay marca que leer, y es el
    único sitio donde la regla del 90% seguiría haciendo falta.
+
+---
+
+# El recorrido de la PWA, 12 de diciembre
+
+Hecho sobre el emulador sembrado, en el orden que pide el `quickstart`, porque
+para el hallazgo 2 el orden **es** el defecto. Lo que sigue es lo que se vio,
+no lo que las pruebas dicen.
+
+## Lo que pasó
+
+**V1 — un plan generado sobrevive.** Generé un microciclo desde el formulario,
+salí del editor sin firmar y fui a `Ver Plan`: ahí estaba, **«Microciclo:
+Técnica de eficiencia», Borrador**, con su botón de borrar. Lo abrí: las mismas
+sesiones, los mismos 6000 m, el mismo sello —Issurin 2010, Filipas 2023,
+Arroyo-Toledo 2021— y la misma tabla de zonas. Lo borré y se fue. Después armé
+un macrociclo de 8 semanas para Ana María (3 mesociclos, 7 microciclos, 21
+sesiones): sus mesociclos son borradores y **no llevan botón de borrar**.
+
+Una corrección al `quickstart`: su paso 6 dice «rechazado, con el motivo que da
+el repositorio». No es eso lo que se ve. El control no se ofrece —`sePuedeBorrar`
+lo decide y la pantalla no pinta señuelos apagados (H12)— así que no hay motivo
+que leer. El repositorio lo vuelve a comprobar, y eso lo mide la prueba de
+integración, no el recorrido. Hay que reescribir el paso.
+
+**V2 — la nadadora aceptada aparece en todas partes.** Con cero solicitudes
+esperando, la portada **no anuncia nada**, que es la mitad vacía del aviso.
+Entré como `nadadora.demo` y pedí entrar en el Club Acuático del Valle. Volví
+como entrenador y la portada decía **«Alguien quiere entrar en tu comunidad /
+Verlas»**; el enlace llevó a `Generar` → `Solicitudes`, con Mariana Trujillo
+arriba. La acepté, fui a `Ver Plan` → `Nadadores` **sin recargar**: ahí estaba.
+`Análisis`: ahí estaba. La saqué de la comunidad y desapareció de las dos. El
+defecto que él vio ya no está.
+
+**V3 — la compuerta la deja pasar.** El formulario de nuevo perfil, vacío,
+reclama exactamente dos cosas: el nombre y la categoría. Ni una palabra del
+estilo ni de la prueba objetivo, con los dos campos en blanco. Guardé una ficha
+con nombre y categoría nada más y la aceptó; en Firestore quedó sin
+`estiloObjetivo` y con `pruebaObjetivo` vacía. Entré como Mariana —categoría
+Precompetitivo, **sin prueba objetivo**— y `Generar` le dio **las seis
+preguntas**, no la negativa. Las dos primeras son «¿Qué quieres trabajar?» y
+«¿Qué prueba te viene?», que es justo lo que la negativa le exigía traer hecho.
+
+El paso 5 —borrarle la categoría y ver que la rechaza nombrando solo la
+categoría— no se caminó: desde la cuenta de la nadadora no hay dónde borrarla.
+Se ve igual por el otro lado, en la ficha de Lucía Mesa, que dice **«Falta la
+categoría: sin ella no se puede validar el volumen»** y nada más.
+
+**V4 — sus inflexiones, y nada tragado.** En el editor:
+
+| Escrito | Resultado |
+|---|---|
+| `8x50 Rozando superficie` | resolvió: la serie lee **`8x50 m · ROZAR SUPERFICIE`** |
+| `25 Rozandu superficie` | **Sin interpretar (1)** — «Rozandu superficie» — Ejercicio fuera de la Biblioteca Oficial |
+| `25 ROZANDU SUPERFICIE` | el mismo aviso, en el mismo sitio |
+
+Antes, la línea en minúsculas no producía nada: ni corrección ni aviso, y el
+ejercicio no estaba en la sesión.
+
+**V6 — el diagnóstico sale de una lista.** «Elegir del catálogo» abre el
+diálogo; buscando `cabeza` salen primero los términos declarados —cabeza alta
+(Libre), cabeza arriba (Pecho), cabeza levantada (Espalda), cabeza levantada
+siempre (Mariposa)— y después la prosa de la Biblioteca, «Cabeza muy baja /
+mala percepción de la posición corporal — Biblioteca · PATADA CABEZA EMERGIDA».
+Elegí «cabeza alta», que cayó tal cual en el campo, y añadí a mano «se le hunde
+la cadera al respirar»: el texto libre sigue entero. El plan guardado llegó con
+`objetivoTecnico: "Corregir cabeza alta en Libre"`, y el ejercicio que más se
+repite en la semana es `PATADA MIRANDO EL FONDO`. La frase del catálogo llegó
+al motor y movió lo que se nada.
+
+**V8 — los implementos.** En el plan guardado, **14 de 64 series llevan
+aletas**, todas en el bloque inicial, **ninguna en el central** y ninguna en el
+cierre. Los ejercicios que las llevan son `PATADA MIRANDO EL FONDO` y `FLECHA`,
+que es exactamente lo que él marcó con `P` para Libre y Espalda. Una serie de
+espalda sobre un ejercicio declarado en libre lleva aletas, que es lo correcto:
+el implemento sale del ejercicio y la excepción es el pecho.
+
+Dos pasos de V8 **no los ejercitó este plan**: no hubo series de pecho —el
+objetivo era libre— ni ninguna de palas, porque solo 3 de los 70 ejercicios
+están marcados con `B`. Los dos los miden las pruebas, con su control.
+
+**V7** no tiene paso manual. De paso se vio desde fuera: la tabla de zonas del
+plan sale en el orden del enum —A1, A2, A3, AT, Máx, Velocidad…— que ahora es
+la única lista que existe.
+
+## Lo que el recorrido encontró y no es de los diez
+
+**1. Pedir entrar en una comunidad no se nota hasta recargar.** `Ajustes` →
+`Con quién entrenas` → `Pedir entrar en una comunidad` → elegir una. La
+solicitud **se escribe** —la comprobé en Firestore, estado `esperando`— pero la
+pantalla se queda diciendo «Todavía no estás con ningún entrenador» y ofreciendo
+el mismo botón. Recargando aparece «Lo que pediste: pediste entrar en Club
+Acuático del Valle y todavía no te han contestado».
+
+La causa no es de esa pantalla sino de `UnAjuste.abrir`: construye el `child`
+**una sola vez**, en el momento de pulsar la fila, y la ruta empujada ya no se
+reconstruye cuando `PantallaAjustes` cambia. Vale para todas sus subpantallas;
+solo se nota en las que pueden cambiar mientras están abiertas. El `hub` hace su
+parte bien —`_pedirEntrar` vuelve a leer y el comentario dice en voz alta que
+«lo que las pantallas le digan a partir de ahora tiene que ser verdad sin que
+ella haga nada más»— y aun así no llega.
+
+Es la **novena vez** que aparece la misma forma: un hecho con un segundo lector
+que no se entera.
+
+**2. Las categorías sembradas sin tilde no decodifican.** `Categoria.porNombre`
+compara contra `categoria.nombre.toLowerCase()`, o sea `iniciación` y
+`tecnificación` **con tilde**. El sembrador escribe `iniciacion` y
+`tecnificacion` sin ella, así que devuelven `null` y la app lee «sin categoría».
+`precompetitivo` funciona por casualidad: no lleva tilde.
+
+Se ve en Lucía Mesa, que en Firestore tiene `categoria: iniciacion` y en la
+pantalla dice «Falta la categoría». Y como después de US3 la categoría es **lo
+único** que cierra la compuerta, toda nadadora de Iniciación o Tecnificación del
+emulador está, para la app, sin categoría. Dos caras:
+
+- el sembrador escribe una forma que la app no escribe nunca —la app guardó
+  `Tecnificación` cuando creé una ficha—, y
+- `porNombre` no tolera ni la falta de tilde ni el `name` del enum.
+  `Estilo.porNombre` sí tiene tabla de equivalencias; `Categoria` no tiene
+  ninguna.
+
+Es la misma forma otra vez, escrita en los datos en vez de en las pantallas.
+
+**3. Sin servidor, al entrenador se le pide darse de alta otra vez.** Paré los
+emuladores y recargué: la app arrancó con la sesión puesta y, al no poder leer
+el perfil, mostró **«Paso 1 de 6 — ¿Cómo te llamas?»** en blanco.
+
+**La decisión es deliberada y está razonada en el código** (`puerta_del_perfil.dart`):
+no se deja pasar, porque dejar pasar equivale a suponer el perfil completo, y
+esa es la suposición que haría que a un menor no se le pida nunca el
+consentimiento. Eso no se toca. Lo que falta es más pequeño: la pantalla **no
+dice por qué**. Es idéntica a una instalación nueva, y por eso parece un fallo.
+Un renglón —«no se pudo leer tu perfil»— separaría «no hay perfil» de «no se
+pudo leer», que es la distinción que la portada sí aprendió a hacer en US2.
+
+Y de paso: **el paso 7 de V2 no se puede caminar como está escrito**. Pide parar
+los emuladores y recargar la portada, pero con los emuladores parados no se
+llega a la portada. Hay que romper solo la lectura de solicitudes.
+
+## Lo que quedó sin caminar
+
+- **El Pixel 7.** Es un teléfono y este recorrido se hizo desde el escritorio.
+  Queda para él, con el aviso que ya está arriba: un APK sin
+  `--dart-define=USAR_EMULADORES=true` apunta al proyecto real y la entrada
+  falla con «El correo o la contraseña no coinciden».
+- **V5**, que está bloqueada en su decisión de metodología. Lo que sí se vio:
+  Precompetitivo ofrece tres meses distintos —técnica, fondo y ritmo, uno por
+  fase ATR— y es en Iniciación y Tecnificación donde las tres salen de la misma
+  fase con `fase: null`.

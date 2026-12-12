@@ -670,6 +670,42 @@ rather than fixed, because both are his to decide:
   deliberately, because the series that carry them declare a style. Whether they
   belong in the glossary is his vocabulary.
 
+**Three more that the PWA walk of 2026-12-12 found**, none of them among the
+ten and none fixed here. The walk itself is in
+`docs/recorridos/2026-12-12-la-tanda-de-correcciones.md`.
+
+- **Asking to join a community is not visible until the screen is reloaded.**
+  The request is written — verified in Firestore, state `esperando` — but
+  `Ajustes` → `Con quién entrenas` keeps saying she is with no coach and keeps
+  offering the same button. The cause is not that screen: `UnAjuste.abrir`
+  builds its `child` **once**, when the row is tapped, so no settings
+  sub-screen rebuilds while it is open. The hub does its part correctly. This is
+  the **ninth** occurrence of the shape this whole feature is about, and the
+  first one in a screen 018 never touched.
+- **Categories seeded without their accent do not decode.**
+  `Categoria.porNombre` compares against `categoria.nombre.toLowerCase()`, so
+  it wants `iniciación` and `tecnificación` **with the accent**;
+  `sembrar-emulador.js` writes them without one and they come back `null`.
+  `precompetitivo` works by luck. Since US3 the category is the only thing that
+  closes the gate, so every seeded Iniciación and Tecnificación swimmer reads as
+  having no category. Two sides: the seed writes a form the app itself never
+  writes, and `porNombre` tolerates neither a missing accent nor the enum's own
+  `name` — `Estilo.porNombre` has an equivalence table and `Categoria` has none.
+- **With the server unreachable, a signed-in coach is shown the sign-up
+  wizard.** Stopping the emulators and reloading gives «Paso 1 de 6 — ¿Cómo te
+  llamas?», blank. **The decision not to let him through is deliberate and
+  argued in `puerta_del_perfil.dart`** — letting through assumes the profile is
+  complete, and that is the assumption that would skip a minor's consent — so
+  the decision stands. What is missing is one line saying it could not be read,
+  so «there is no profile» and «it could not be read» stop looking alike. It is
+  the distinction the Home learned in US2.
+
+**The quickstart needs two corrections**, both found by walking it: V1 step 6
+promises a refusal «with the reason the repository gives», but the control is
+not offered at all (H12), so there is no reason to read; and V2 step 7 asks for
+the emulators to be stopped and the Home reloaded, which cannot happen, because
+with them stopped the Home is never reached.
+
 
 ### 019 — Video
 

@@ -90,7 +90,7 @@ dependency order.
 - [X] T024 [US2] In `lib/ui/hub/hub.dart`: read the count of waiting requests and put it in `ResumenDelEntrenador`, read **apart** from `_recargar()` so its failure cannot blank the Home.
 - [ ] T025 [US2] ~~In `ResumenDelEntrenador`: add `ingresosEsperando`~~ **Not done there, on purpose.** The summary is built from plans inside `_recargar`'s `try`; a request-read failure would blank the Home, which T021 forbids. The count lives apart, in the HUB's own `_contarLosIngresos`, mirroring what `cola_del_entrenador.dart:135` already does — «aparte de `_cargar` a propósito».
 - [X] T026 [US2] In `lib/ui/hub/home_del_entrenador.dart`: announce a waiting request and route to the queue. No new colour literal — principle of feature 005, and the card and tint components of 016 already exist.
-- [ ] T027 [US2] Re-run the quickstart's V2 by hand in the stated order: `Ver Plan` **first**, then accept, then return. In the other order the defect does not appear, which is why the order is written down. **Folded into T080**, the end-to-end walk, so the emulators are seeded once rather than per story. The widget tests of T017 and T018 already drive that exact order.
+- [X] T027 [US2] Re-run the quickstart's V2 by hand in the stated order: `Ver Plan` **first**, then accept, then return. In the other order the defect does not appear, which is why the order is written down. **Folded into T080**, the end-to-end walk, so the emulators are seeded once rather than per story. The widget tests of T017 and T018 already drive that exact order.
 
 **Checkpoint**: US1 and US2 both work independently. His own journey is repaired.
 
@@ -312,7 +312,35 @@ them is a control that cannot fail: each was written against a stated way to
 break it.
 - [X] T078 [P] Correct the roadmap's 018 section for findings 3, 5, 7 and 1, per FR-017, and mark 018 `In review` with its PR once there is one.
 - [X] T079 [P] Write the walk document in Spanish under `docs/recorridos/`: what the ten were, what three of them turned out to be, and the eighth appearance of the recurring shape. Spanish, like its neighbours there.
-- [ ] T080 Walk the quickstart end to end on the PWA and the Pixel 7, in the stated order, and record what the walk found — including anything that is not one of the ten. Findings go to the roadmap, not into this feature.
+- [X] T080 Walk the quickstart end to end on the PWA and the Pixel 7, in the stated order, and record what the walk found — including anything that is not one of the ten. Findings go to the roadmap, not into this feature.
+
+  **Walked on the PWA, 2026-12-12**, on the seeded emulators, in the stated
+  order. V1, V2, V3, V4, V6 and V8 confirmed by hand; V7 has no manual step and
+  was seen from outside in the plan's zone table; V5 stays blocked. T027 is
+  covered by it: V2 was walked `Ver Plan` first, then accept, then return, and
+  the swimmer appeared in both lists without a restart.
+
+  Two steps of V8 were not exercised by the plan the walk generated — there were
+  no breaststroke series, because the target was freestyle, and no paddles,
+  because only 3 of the 70 exercises carry `B`. Both are measured by the tests,
+  with their controls.
+
+  Three things the walk found that are **not** among the ten, all sent to
+  `docs/ROADMAP.md`: asking to join a community is invisible until reload
+  (`UnAjuste.abrir` builds its child once — the ninth occurrence of this
+  feature's own defect shape); categories seeded without their accent do not
+  decode, so every seeded Iniciación and Tecnificación swimmer reads as having
+  no category; and with the server unreachable a signed-in coach is shown the
+  blank sign-up wizard, which is a deliberate and argued decision that only
+  lacks a line saying why.
+
+  The walk also disproved two of the quickstart's own steps — V1 step 6 and V2
+  step 7 — and both were rewritten.
+
+  **The Pixel 7 half is not done.** It is a physical device and cannot be driven
+  from here. Its two traps are already written into the quickstart's
+  prerequisites. The walk itself is in
+  `docs/recorridos/2026-12-12-la-tanda-de-correcciones.md`.
 - [X] T081 Check `firebase/test/` still passes: the drafts rule now carries generated plans, which is more traffic through a rule that already existed but was never exercised this way. **279 rules tests, 0 failures**, on the emulators.
 
 ---
