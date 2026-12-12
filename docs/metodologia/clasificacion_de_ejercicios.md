@@ -1,0 +1,180 @@
+# Clasificación de los setenta ejercicios
+
+**Para**: el entrenador. **Generado el**: 2026-12-12 desde
+`assets/biblioteca/ejercicios.json`, no escrito a mano, así que no puede
+desviarse de la Biblioteca. **Feature**: 018, hallazgo 10.
+
+## Qué se pide y por qué
+
+El generador nunca escribe un implemento. Hoy toda sesión generada sale con
+cero, y tú los usas mucho. Tus palabras del 2026-12-09:
+
+> «Implementos se utilizan mucho: En ejercicios de solo patada el 90% de las
+> veces es con aletas, lo mismo en ejercicios de solo brazada y lo demás se
+> distribuye en el bloque central.»
+
+Para aplicar eso hace falta saber **qué ejercicio es de solo patada y cuál de
+solo brazada**, y la Biblioteca no lo dice. El nombre no sirve de pista, y eso
+está medido: siete ejercicios llevan «PATADA» en el nombre, pero
+`CLAVADO + SUB + 6 BRAZADAS` no es de brazos y `BRAZADA CORTA – CODOS JUNTOS`
+es nado completo con brazada corta. Emparejar por nombre inventaría y se
+dejaría ejercicios fuera, en los dos sentidos.
+
+**Nada viene premarcado, a propósito.** Clasificar esto es criterio tuyo y el
+principio IV de la constitución lo reserva para ti. Si yo pusiera una
+propuesta, estarías revisando mi conjetura en vez de tomar tu decisión, y una
+conjetura con casilla puesta se acepta sin mirar.
+
+## Cómo llenarla
+
+En la columna **Marca**, una letra por ejercicio:
+
+| Letra | Significa | Qué hará el generador |
+|---|---|---|
+| `P` | Solo patada | Aletas, **salvo** si se nada en pecho |
+| `B` | Solo brazada | Palas |
+| `N` | Ninguna de las dos | Nada; los implementos los pones tú al editar |
+
+Y en **Sin impl.** una `x` si ese ejercicio no debe llevar implemento nunca,
+aunque su familia diga otra cosa. Esa columna existe para que una excepción que
+encuentres aquí no necesite tocar código.
+
+**Los setenta hay que marcarlos.** Un hueco no se da por `N`: una
+clasificación a medias no debe poder parecer terminada, así que la prueba que
+carga la Biblioteca falla mientras falte una sola marca, y te dice cuáles.
+
+## Las reglas que ya decidiste
+
+No hay que volver a contestarlas, quedan aquí para que la hoja se entienda sola:
+
+- La patada **de pecho** no lleva aletas. La aleta pelea con esa patada.
+- Solo brazada lleva **palas**, no aletas.
+- El bloque central no lleva nada automático. Aletas, palas, palas pequeñas,
+  pull buoy y snorkel son los que van ahí —aletas incluidas aunque se nade en
+  estilo completo— y los pones tú.
+- El estilo que decide la excepción del pecho es **el que se nada**, no el del
+  catálogo, para los ejercicios que la Biblioteca archiva como «General».
+
+---
+
+## Libre — 23 ejercicios
+
+| # | Ejercicio | Qué es | Marca | Sin impl. |
+|---|---|---|---|---|
+| 1 | `PUNTO MUERTO` | Nadar libre haciendo una pausa de dos segundos con los brazos estirados adelante, luego de cada brazada. |  |  |
+| 2 | `TOCAR AXILA` | Tocar la axila con el dedo pulgar en la fase aérea de la brazada de libre, manteniendo el codo arriba apuntando al cielo. |  |  |
+| 3 | `ROZAR SUPERFICIE` | Rozar la superficie del agua durante el recobro (fase aérea) de la brazada de libre, manteniendo el codo arriba apuntando al cielo. |  |  |
+| 4 | `PUÑOS` | Nadar con las manos empuñadas, ejecutando todo el gesto de la brazada. |  |  |
+| 5 | `TRACC` | Realizar solo empujes con una mano a la vez (fase subacuática), devolviendo el brazo por dentro del agua muy pegado al cuerpo. |  |  |
+| 6 | `REMO` | Realizar solo empujes, con ambas manos al mismo tiempo, en la fase subacuática de la brazada de libre. |  |  |
+| 7 | `VADEO` | Remada continua y propulsiva con las manos y antebrazos (sculling). |  |  |
+| 8 | `CL (CÁMARA LENTA)` | Nadar libre realizando la fase aérea de la brazada lo más lento posible. |  |  |
+| 9 | `O. KICK` | Nadar libre generando una patada muy rápida con una brazada muy despacio. |  |  |
+| 10 | `DXS` | Nadar libre eficientemente, abarcando la mayor distancia posible por cada brazada. |  |  |
+| 11 | `BAND` | Patada de libre en posición de bandera: posición lateral con una mano en flecha y la otra arriba. |  |  |
+| 12 | `CAMBIO POSIC` | Cambios de posiciones en libre solo en patada: ventral, dorsal, lateral izq. y der. |  |  |
+| 13 | `RUT L` | Patada; patada + brazada con una mano; con la otra; estilo completo (una distancia en cada uno). |  |  |
+| 14 | `ROLIDO` | Patada de libre con brazos abajo, giros de 90° a derecha e izquierda en el eje longitudinal. |  |  |
+| 15 | `ROLIDO CON 1 BRAZO` | Libre con un brazo abajo y uno en flecha, giro de 90° a un solo lado con la brazada. |  |  |
+| 16 | `FLECHA` | Patada de libre en buena posición de flecha. |  |  |
+| 17 | `PATADA MIRANDO EL FONDO` | Patada de libre con la mirada hacia el fondo y ligeramente al frente, cadera alta. |  |  |
+| 18 | `PATADA CORTA – PIES CON ESPUMA` | Patada de libre de amplitud corta y superficial, "oyendo" los pies hacer espuma. |  |  |
+| 19 | `PATADA CABEZA EMERGIDA` | Patada de libre con la cabeza fuera del agua (ejercicio de contraste). |  |  |
+| 20 | `3+3 PATADA LATERAL` | Patada de libre apuntando alternativamente los hombros al techo: 3 batidas de un lado y 3 del otro. |  |  |
+| 21 | `DESLIZAMIENTO HIDRODINÁMICO` | Deslizar en posición hidrodinámica probando distintas posiciones de brazos y manos hasta la más eficiente. |  |  |
+| 22 | `PULGAR ROZA EL MUSLO` | Nadar libre terminando la brazada con el pulgar rozando el muslo, brazo extendido. |  |  |
+| 23 | `ROTAR PALMAS EN RECUPERACIÓN` | Al pasar los hombros en el recobro, rotar las palmas de dentro hacia fuera. |  |  |
+
+---
+
+## Espalda — 10 ejercicios
+
+| # | Ejercicio | Qué es | Marca | Sin impl. |
+|---|---|---|---|---|
+| 24 | `ROLIDO` | Patada de espalda con brazos abajo, giros de 90° a derecha e izquierda en el eje longitudinal. |  |  |
+| 25 | `ROLIDO CON 1 BRAZO` | Espalda con un brazo abajo y uno en flecha, giro de 90° a un solo lado con la brazada. |  |  |
+| 26 | `MANO AL CIELO` | Patada de espalda con brazos quietos: uno en flecha y el otro apuntando al cielo. |  |  |
+| 27 | `MANO AL CIELO DINÁMICA` | Igual, cambiando la posición de los brazos con brazada simultánea cada 5 s. |  |  |
+| 28 | `TOCANDO FRENTE` | En la fase aérea, flexionar el codo para tocar la frente y volver a estirar para terminar la brazada. |  |  |
+| 29 | `FLECHA` | Patada de espalda en buena posición de flecha. |  |  |
+| 30 | `PATADA MIRANDO EL TECHO` | Patada de espalda con la mirada al techo y cadera alta. |  |  |
+| 31 | `CHUTAR EL AGUA – DOBLAR RODILLA` | Patada de espalda "pateando" el agua flexionando la rodilla, como chutar una pelota en la superficie. |  |  |
+| 32 | `PATADA MI EXTENDIDOS – ANTI-BICICLETA` | Patada de espalda manteniendo los miembros inferiores más extendidos. |  |  |
+| 33 | `3+3 PATADA LATERAL` | Patada de espalda apuntando alternativamente los hombros al techo: 3 batidas por lado. |  |  |
+
+---
+
+## Pecho — 10 ejercicios
+
+| # | Ejercicio | Qué es | Marca | Sin impl. |
+|---|---|---|---|---|
+| 34 | `FLECHA` | Patada de pecho con buena flecha. |  |  |
+| 35 | `TOCANDO TALÓN/TOBILLO` | Patada de pecho con brazos abajo, tocando talones/tobillos al flexionar cadera y rodillas. |  |  |
+| 36 | `2 PN X 1 BR` | Pecho con brazos en flecha: dos patadas eficientes y luego una sola brazada. |  |  |
+| 37 | `COORD DE EXTREMIDADES` | Coordinar nado solo con extremidades derechas o solo con izquierdas. |  |  |
+| 38 | `PULL EN PIERNAS` | Pecho completo con pull buoy entre las piernas para no separar mucho las rodillas. |  |  |
+| 39 | `BRAZA 1-2-3` | Coordinación en secuencia: 1) brazada, 2) pedaleo, 3) deslizamiento (~3 s). |  |  |
+| 40 | `PEDALEO Y JUNTAR PIES, RECUPERAR LENTO` | Acelerar el pedaleo hasta juntar los pies (ALI) y recuperar lentamente. |  |  |
+| 41 | `TALÓN A LAS MANOS – DORSAL/VENTRAL` | Patada de pecho tocando con el talón las manos, que van en la prolongación del cuerpo (posición ventral o dorsal). |  |  |
+| 42 | `BRAZADA CORTA – CODOS JUNTOS` | Brazada de pecho corta, juntando rápidamente los codos bajo el cuerpo. |  |  |
+| 43 | `MI × RESPIRACIÓN` | Patada de pecho con o sin tabla, cabeza emergida, coordinando la respiración. |  |  |
+
+---
+
+## Mariposa — 9 ejercicios
+
+| # | Ejercicio | Qué es | Marca | Sin impl. |
+|---|---|---|---|---|
+| 44 | `FLECHA` | Patada de mariposa en buena posición de flecha. |  |  |
+| 45 | `DELFINEO` | Mariposa solo con la fase subacuática de la brazada; brazos regresan por dentro del agua. |  |  |
+| 46 | `2-2-2` | 2 brazadas mano izq., 2 mano der. y 2 completas. |  |  |
+| 47 | `PN EN SOLDADO` | Patada de mariposa con manos en posición de soldado, respirando sin mover las manos. |  |  |
+| 48 | `DELFINEO COMPLETO` | Fase subacuática, pausa en soldado (2-3 s) y regreso de brazos por fuera del agua. |  |  |
+| 49 | `SACAR LA CADERA – ONDULACIÓN` | Ondular mariposa sacando la cadera fuera del agua, "como los delfines". |  |  |
+| 50 | `DELFÍN 2 BATIDAS – ENTRADA/SALIDA` | Mariposa con dos pedaleos por ciclo: uno en la entrada de las manos y otro en la salida. |  |  |
+| 51 | `PULGAR ROZA EL MUSLO` | Terminar la fase acuática de la brazada con el pulgar rozando el muslo, brazos extendidos. |  |  |
+| 52 | `MANOS ARRIBA-AFUERA-ATRÁS` | Dirigir la trayectoria subacuática hacia arriba, afuera y atrás (trayecto curvilíneo). |  |  |
+
+---
+
+## General — 18 ejercicios
+
+| # | Ejercicio | Qué es | Marca | Sin impl. |
+|---|---|---|---|---|
+| 53 | `COORD PM-BL` | Patada de mariposa y brazada de libre. |  |  |
+| 54 | `COORD PL-BP` | Patada de libre y brazada de pecho. |  |  |
+| 55 | `COORD PP-BL` | Patada de pecho y brazada de libre. |  |  |
+| 56 | `COORD PM-BP` | Patada de mariposa y brazada de pecho. |  |  |
+| 57 | `COORD PL-BM` | Patada de libre y brazada de mariposa. |  |  |
+| 58 | `CLAVADO + FLECHA ESTÁTICA` | Clavado y posición de flecha estática. |  |  |
+| 59 | `CLAVADO + SUBACUÁTICO` | Clavado y trabajo subacuático. |  |  |
+| 60 | `CLAVADO + SUB + 6 BRAZADAS` | Clavado, subacuático y 6 brazadas (3 ciclos). |  |  |
+| 61 | `SALIDAS SUBACUÁTICAS POR ESTILO` | Salidas subacuáticas de cada estilo. |  |  |
+| 62 | `SALIDAS DE 15M` | Salidas de 15 metros. |  |  |
+| 63 | `SALIDAS DE ABAJO EXPLOSIVAS` | Salidas explosivas desde abajo. |  |  |
+| 64 | `VIRAJES + SALIDA SUBACUÁTICA` | Virajes de estilos más salida subacuática. |  |  |
+| 65 | `VIRAJES RÁPIDOS` | Virajes a máxima velocidad. |  |  |
+| 66 | `PRIMERO TIRA, DESPUÉS EMPUJA` | Salida agrupada (grab): primero traccionar y luego empujar el bloque con las manos. |  |  |
+| 67 | `PROGRESIÓN DE SALTOS` | Progresión de saltos de la adaptación al medio para vencer el temor a la entrada. |  |  |
+| 68 | `APROXIMACIÓN A LA PARED` | Ejercitar la aproximación automatizando la distancia de inicio del viraje. |  |  |
+| 69 | `SIN RESPIRAR ANTES DEL VIRAJE` | No respirar en la última brazada antes del viraje de rotación. |  |  |
+| 70 | `POSICIÓN AGRUPADA – TUCK` | Ejercitar la posición agrupada para la rotación rápida. |  |  |
+
+---
+
+## Comprobación
+
+Son **70** ejercicios: 23 Libre, 10 Espalda, 10 Pecho, 9 Mariposa, 18 General.
+
+Cuando acabes, esto dice cuántos huecos quedan:
+
+```powershell
+flutter test test/datos/la_biblioteca_esta_clasificada_test.dart
+```
+
+## Qué pasa con tus marcas
+
+Se transcriben a `assets/biblioteca/ejercicios.json`, una por ejercicio, y
+`lib/dominio/generacion/implementos.dart` las lee. Tus marcas son el dato: no
+se deduce ninguna, y la prueba que lo comprueba falla si alguna saliera del
+nombre del ejercicio en vez de de esta hoja.

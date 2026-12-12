@@ -26,7 +26,7 @@ dependency order.
 **Purpose**: know the ground before moving it.
 
 - [ ] T001 Record the baseline: run `flutter test` and `flutter analyze` on the branch and note the counts in the PR body (expected: 3301 passing, 1 skipped, analyze clean). A later control is only meaningful against a known starting point.
-- [ ] T002 [P] Add `test/herramientas/lectura_de_lib.dart` — a helper that walks `lib/` and returns the Dart source of every file, so locks can read the tree instead of naming screens. Feature 016's `ranurasQueUsaLaApp()` is the precedent; this generalises it.
+- [X] T002 [P] Add `test/herramientas/lectura_de_lib.dart` — a helper that walks `lib/` and returns the Dart source of every file, so locks can read the tree instead of naming screens. Feature 016's `ranurasQueUsaLaApp()` is the precedent; this generalises it.
 
 ---
 
@@ -34,8 +34,8 @@ dependency order.
 
 **Purpose**: exactly one thing blocks, and it blocks on him rather than on code.
 
-- [ ] T003 Write `docs/metodologia/clasificacion_de_ejercicios.md` in Spanish: the seventy Library exercises from `assets/biblioteca/ejercicios.json`, grouped by style (23 Libre, 18 General, 10 Espalda, 10 Pecho, 9 Mariposa), each with its `nombreBase`, its `errorQueCorrige` and three empty boxes — solo patada / solo brazada / ninguna — plus a «sin implemento» box. **Generated from the asset, not typed by hand**, so it cannot drift from the Library. Nothing is pre-marked: a pre-filled guess is the software deciding methodology (principle IV), and he would be reviewing my guess instead of making his call.
-- [ ] T004 Hand T003 to him and say plainly that US8 waits on it and the other seven stories do not.
+- [X] T003 Write `docs/metodologia/clasificacion_de_ejercicios.md` in Spanish: the seventy Library exercises from `assets/biblioteca/ejercicios.json`, grouped by style (23 Libre, 18 General, 10 Espalda, 10 Pecho, 9 Mariposa), each with its `nombreBase`, its `errorQueCorrige` and three empty boxes — solo patada / solo brazada / ninguna — plus a «sin implemento» box. **Generated from the asset, not typed by hand**, so it cannot drift from the Library. Nothing is pre-marked: a pre-filled guess is the software deciding methodology (principle IV), and he would be reviewing my guess instead of making his call.
+- [X] T004 Hand T003 to him and say plainly that US8 waits on it and the other seven stories do not.
 
 **Checkpoint**: he can start marking while US1 to US7 proceed. Nothing else blocks anything.
 
