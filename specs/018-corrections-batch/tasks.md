@@ -88,7 +88,23 @@ dependency order.
 
 - [X] T023 [US2] In `lib/ui/hub/contenidos.dart`: give `PantallaPerfiles` the same `ValueKey` built from `vecesQueCambioLaComunidad` that `Análisis` has had since feature 012.
 - [X] T024 [US2] In `lib/ui/hub/hub.dart`: read the count of waiting requests and put it in `ResumenDelEntrenador`, read **apart** from `_recargar()` so its failure cannot blank the Home.
-- [ ] T025 [US2] ~~In `ResumenDelEntrenador`: add `ingresosEsperando`~~ **Not done there, on purpose.** The summary is built from plans inside `_recargar`'s `try`; a request-read failure would blank the Home, which T021 forbids. The count lives apart, in the HUB's own `_contarLosIngresos`, mirroring what `cola_del_entrenador.dart:135` already does — «aparte de `_cargar` a propósito».
+- [X] T025 [US2] ~~In `ResumenDelEntrenador`: add `ingresosEsperando`~~ **Not done there, on purpose.** The summary is built from plans inside `_recargar`'s `try`; a request-read failure would blank the Home, which T021 forbids. The count lives apart, in the HUB's own `_contarLosIngresos`, mirroring what `cola_del_entrenador.dart:135` already does — «aparte de `_cargar` a propósito».
+
+  **Closed on 2026-12-12, with nothing left to build.** It was the only task
+  still carrying an empty box, and it was carrying it for the wrong reason:
+  T027 and T035 are deviations of the same kind and both are marked, which is
+  what this file does with a decision that was taken rather than skipped.
+
+  What the task was meant to deliver exists and is measured: T024 reads the
+  count apart, T026 announces it and routes to the queue, and **T021's tests
+  lock the reason** — when the requests cannot be read the Home says so
+  (`home-ingresos-no-se-pudieron-leer`) and still shows the rest, which is
+  exactly what putting the count inside `ResumenDelEntrenador` would have
+  broken. T022 measured that control: removing the counter fails four tests.
+
+  Both walks confirmed it by hand: on the PWA and on the Pixel 7 the Home
+  announced a waiting request, the link reached the queue, and with none
+  waiting it announced nothing.
 - [X] T026 [US2] In `lib/ui/hub/home_del_entrenador.dart`: announce a waiting request and route to the queue. No new colour literal — principle of feature 005, and the card and tint components of 016 already exist.
 - [X] T027 [US2] Re-run the quickstart's V2 by hand in the stated order: `Ver Plan` **first**, then accept, then return. In the other order the defect does not appear, which is why the order is written down. **Folded into T080**, the end-to-end walk, so the emulators are seeded once rather than per story. The widget tests of T017 and T018 already drive that exact order.
 
