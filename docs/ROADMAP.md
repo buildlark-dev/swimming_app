@@ -751,6 +751,48 @@ the same emulators. V1, V2, V4, V6 and V8 behaved exactly as on the web, and the
 injected with `adb input text`, which does not open it, so whether the editor
 survives the keyboard without covering the field **is unmeasured**.
 
+**Two more from the first Hosting deploy, 2026-12-12.** The app was built with
+`flutter build web --release` and deployed with `firebase deploy --only hosting`
+to https://swimming-app-ab45f.web.app. The deploy itself is correct: 43 files,
+the SPA rewrite answers a made-up deep path with `index.html`, the security
+headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: same-origin`) and the `no-cache` rules are all served, the
+sign-in screen renders and the console is clean. What is **not** right is that
+it is not a PWA yet:
+
+- **No service worker registers, so there is no offline and no install
+  prompt.** `navigator.serviceWorker.getRegistrations()` comes back empty after
+  a full load and a reload, and `caches.keys()` is empty too. The file is
+  served — `/flutter_service_worker.js` answers 200 — but nothing registers it:
+  Flutter's own service worker is deprecated (the generated
+  `flutter_bootstrap.js` says so in a comment beside `serviceWorkerVersion`)
+  and this Flutter version no longer registers it by default.
+
+  **Why it matters here specifically.** Features 003 and 011 promise that what
+  she writes at the poolside is kept on the phone and goes out when there is
+  signal, and the swimmer's screen says so in those words. With no service
+  worker that promise is **half kept on the web**: the data she already typed
+  survives, because it is in local storage, but **she cannot open the app at
+  all without signal**, so she never reaches the screen that holds it. On the
+  Android build this does not apply.
+
+  Deciding what to do is not mechanical, because the built-in one is on its way
+  out: either register it anyway while it exists, or write a small one of our
+  own. That is a decision, not a fix.
+
+- **The web shell and the manifest are the stock Flutter template.**
+  `web/manifest.json` says `"name": "natacion_app"`, `"short_name":
+  "natacion_app"` and `"description": "A new Flutter project."`;
+  `web/index.html` carries `<title>natacion_app</title>`, `<meta
+  name="description" content="A new Flutter project.">` and
+  `apple-mobile-web-app-title: natacion_app`. The app sets its real title at
+  runtime — the tab reads «Planificación de natación» once it boots — but the
+  first paint, the installed icon's label on a phone and the iOS home-screen
+  name all read `natacion_app`.
+
+  Left as found on purpose: it is user-visible text and the name the app
+  installs under is his to choose, not something to decide while deploying.
+
 
 ### 019 — Video
 
