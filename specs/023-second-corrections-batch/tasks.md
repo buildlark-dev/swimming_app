@@ -175,12 +175,12 @@ not fit is warned about rather than refused.
 
 **Independent Test**: request a plan for a competition six weeks away.
 
-- [ ] T068 [P] [US6] Write the test that a swimmer can give an exact date none of the four shortcuts covers.
-- [ ] T069 [US6] Add the day picker to `lib/ui/peticion/peticion_del_nadador.dart:462`, beside the four shortcuts. **No model change is needed**: `fechaDeCompetencia` is already a `DateTime?` and already carries any date — which makes this the cheapest of the eight.
-- [ ] T070 [US6] **CONTROL for T069**: remove the exact-date control. The six-week request has nowhere to go, which is his finding exactly: «deja al nadador sin opciones».
-- [ ] T071 [P] [US6] Write the test that the four shortcuts still work and «No lo sé» still works. A new control that quietly replaced them would pass a test that only checked the new one.
-- [ ] T072 [US6] Check what the coach sees when she gives an odd date. His queue reads `respuestas.fechaDeCompetencia` and formats it; a date far out or in the past must not break that screen.
-- [ ] T073 [US6] Run the suite.
+- [X] T068 [P] [US6] Write the test that a swimmer can give an exact date none of the four shortcuts covers.
+- [X] T069 [US6] Add the day picker to `lib/ui/peticion/peticion_del_nadador.dart:462`, beside the four shortcuts. **No model change is needed**: `fechaDeCompetencia` is already a `DateTime?` and already carries any date — which makes this the cheapest of the eight.
+- [X] T070 [US6] **CONTROL for T069**: remove the exact-date control. The six-week request has nowhere to go, which is his finding exactly: «deja al nadador sin opciones».
+- [X] T071 [P] [US6] Write the test that the four shortcuts still work and «No lo sé» still works. A new control that quietly replaced them would pass a test that only checked the new one.
+- [X] T072 [US6] Check what the coach sees when she gives an odd date. His queue reads `respuestas.fechaDeCompetencia` and formats it; a date far out or in the past must not break that screen.
+- [X] T073 [US6] Run the suite.
 
 **Checkpoint**: her competition is whatever day it is.
 

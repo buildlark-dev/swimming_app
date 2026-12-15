@@ -396,3 +396,23 @@ T063's fourth test is the control for the other three: `EstimacionDuracion`
 could accept the length while the validation never passed it, which is exactly
 what happened before — the field existed on the request and never reached the
 arithmetic.
+
+---
+
+## US6 closed, 2026-12-15
+
+| Control | What happened |
+|---|---|
+| **T069** — take the control away | **Fired, four tests.** |
+| **T070's second half** — «Dejarlo» puts no date | **Fired** when the date was taken before she confirmed. |
+
+### The picker opened on a day she could already reach
+
+Its first offer was twenty-eight days out — which is exactly the «En 4 semanas»
+shortcut. The test caught it: choosing the default left the screen showing «Otro
+día», because the chosen day *was* a shortcut. It now opens six weeks out, which
+is the gap he named in his own words: a competition in six weeks had nowhere to
+go.
+
+Adding is not replacing. The four shortcuts and «No lo sé» all stay — they are
+what serves most of the time, and typing a date is more work.

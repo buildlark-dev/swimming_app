@@ -517,6 +517,37 @@ class _ListaDePreguntasState extends State<_ListaDePreguntas> {
                 ),
               ],
             ),
+
+            // **El día concreto** (su hallazgo 2, 2026-12-15).
+            //
+            // Sus palabras: «La pantalla de generar debe tener la opción de
+            // escribir texto también, no solo seleccionar. Si la fecha de
+            // competencia no está en ninguna de esas opciones que ofrece la
+            // app entonces deja al nadador sin opciones.»
+            //
+            // Tenía razón y el caso es fácil de ver: una competencia dentro de
+            // seis semanas, o el 14 de marzo, no tenía por dónde entrar. Él sí
+            // tiene selector de día en la pantalla de estructura; ella no lo
+            // tenía.
+            //
+            // Los cuatro plazos **se quedan**, porque son el atajo que sirve la
+            // mayoría de las veces y escribir una fecha es más trabajo. Lo que
+            // se añade es la salida para cuando ninguno encaja.
+            const SizedBox(height: Espaciado.corto),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('competencia-otro-dia'),
+                onPressed: () => _elegirElDia(context),
+                icon: const Icon(Icons.event_outlined),
+                label: Text(
+                  _esUnDiaElegido
+                      ? 'Compito el ${_comoSeLee(_competencia!)}'
+                      : 'Otro día',
+                ),
+              ),
+            ),
+
             if (_noSabeCuando) ...[
               const SizedBox(height: Espaciado.corto),
               Text(
@@ -633,6 +664,50 @@ class _ListaDePreguntasState extends State<_ListaDePreguntas> {
     if (suya.isNotEmpty && !ofrecidas.contains(suya)) ofrecidas.insert(0, suya);
 
     return ofrecidas;
+  }
+
+  /// Si la fecha puesta **no** es ninguno de los cuatro atajos.
+  ///
+  /// Sirve para que el botón diga el día elegido en vez de «Otro día»: sin
+  /// esto, elegir el 14 de marzo dejaba la pantalla sin señal de que algo
+  /// quedó puesto, que es la mitad del defecto que ella reportaba.
+  bool get _esUnDiaElegido {
+    final elegida = _competencia;
+    if (elegida == null || _noSabeCuando) return false;
+    return ![2, 4, 8, 12].any((semanas) => _enSemanas(semanas) == elegida);
+  }
+
+  String _comoSeLee(DateTime dia) =>
+      '${dia.day.toString().padLeft(2, '0')}/'
+      '${dia.month.toString().padLeft(2, '0')}/${dia.year}';
+
+  /// Abre el calendario para que ponga el día exacto.
+  ///
+  /// El primer día que ofrece es mañana: una competencia que ya pasó no es una
+  /// competencia para la que entrenar. El último es dentro de dos años, que es
+  /// más de lo que cualquier macrociclo de esta app abarca.
+  Future<void> _elegirElDia(BuildContext context) async {
+    final hoy = _soloLaFecha(widget.hoy);
+    final elegida = await showDatePicker(
+      context: context,
+      // **Seis semanas, no cuatro.** Veintiocho días son exactamente el atajo
+      // de «En 4 semanas», así que abrir ahí ofrecía como punto de partida algo
+      // que ya se podía elegir con un toque. Seis semanas es justo el hueco que
+      // él nombró: «una competencia en seis semanas no tiene por dónde entrar».
+      initialDate: _competencia ?? hoy.add(const Duration(days: 42)),
+      firstDate: hoy.add(const Duration(days: 1)),
+      lastDate: hoy.add(const Duration(days: 730)),
+      helpText: '¿Qué día compites?',
+      cancelText: 'Dejarlo',
+      confirmText: 'Es ese día',
+    );
+
+    if (elegida == null) return;
+
+    _anotar(() {
+      _noSabeCuando = false;
+      _competencia = _soloLaFecha(elegida);
+    });
   }
 
   DateTime _enSemanas(int semanas) =>
