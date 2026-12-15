@@ -288,6 +288,72 @@ los dos, la hipótesis era falsa y se dice.
 
 ---
 
+## 3-ter. La tabla cuadrada, 2026-12-15
+
+> Cuadra la tabla de metros por minuto para todas las categorías teniendo en
+> cuenta el promedio de 50/min.
+
+Su frase admite dos lecturas —que Precompetitivo sea 50, o que el promedio de
+las cinco sea 50— y **la tabla de abajo cumple las dos a la vez**: Precompetitivo
+queda en 50 exacto y la media de las cinco da 50 exacto. No fue buscado; salió
+así al cuadrarla y por eso la propongo.
+
+| Categoría | Hoy | **Propuesta** | Ritmo por 100 m | Volumen mínimo | Minutos que pediría | Volumen máximo | Minutos |
+|---|---|---|---|---|---|---|---|
+| Iniciación | 15 | **25** | 4:00 | 500 m | 20 | 800 m | 32 |
+| Tecnificación | 18 | **35** | 2:51 | 800 m | 23 | 1000 m | 29 |
+| Precompetitivo | 25 | **50** | 2:00 | 1800 m | **36** | 2200 m | 44 |
+| Competitivo | 33 | **65** | 1:32 | 4000 m | 62 | 5000 m | 77 |
+| Alto Rendimiento | 40 | **75** | 1:20 | 5000 m | 67 | 6000 m | 80 |
+
+**Su sesión de 60 minutos en Precompetitivo deja de ser imposible por mucho**:
+pasa de pedir 72 minutos a pedir 36.
+
+### Lo que descarté, y por qué conviene que lo vea
+
+Lo primero que probé fue **doblarlo todo** (25 → 50 es ×2), que es la
+corrección más simple y la que parece seguirse de su frase: daría 30, 36, 50,
+66 y 80. **La descarté por los dos extremos.**
+
+- **Arriba**, 80 m/min es 1:15 por cada 100 m **contando las pausas**, durante
+  una sesión entera de 5 o 6 km. Eso no es un ritmo de entrenamiento: es casi
+  ritmo de prueba sostenido una hora y cuarto.
+- **Abajo**, 30 m/min pondría a una niña que está aprendiendo nadando 500 m en
+  17 minutos. Lo que se le va a una sesión de iniciación no es nado lento: son
+  las explicaciones y el tiempo de pie en la pared, y eso no se dobla porque se
+  haya doblado otra cosa.
+
+La rampa real **está más apretada** de lo que decía la tabla original: las
+categorías de abajo pierden tiempo en instrucción y las de arriba lo pierden en
+pausas largas del trabajo de calidad. Ninguna de las dos nada el doble de
+rápido que su vecina.
+
+### Dónde estoy menos seguro, y qué miraría usted
+
+Las tres del medio salen de su número y de la aritmética. **Las dos de los
+extremos son mías**, y son las que le pediría comprobar contra lo que ve en la
+piscina:
+
+- **Iniciación a 25 m/min**: ¿sus sesiones de iniciación son de 20-30 minutos
+  de nado efectivo, o de bastante menos?
+- **Alto Rendimiento a 75 m/min**: ¿una sesión suya de 5000 m cabe en 67-80
+  minutos, o le lleva más?
+
+Y lo que baja el riesgo de todo esto: **con el bloqueo convertido en aviso
+—decisión suya de hoy— ninguno de estos cinco números puede volver a impedirle
+generar nada.** Solo deciden qué dice el aviso. Equivocarse en uno cuesta una
+frase mal calibrada, no un plan que no se puede hacer.
+
+### Dónde se codifica
+
+En `lib/dominio/generacion/ritmos.dart`, que es donde ya viven y donde el
+propio archivo dice que viven «en un solo lugar a propósito, para que él pueda
+corregirlo de una vez cuando lo contraste con la realidad de su grupo». Va en
+la tanda de correcciones nueva, en C1-bis, **no en la 017**: su PR ya está
+abierto y es «el macrociclo desde el generador», no un cambio de metodología.
+
+---
+
 ## 4. El flujo de tareas
 
 Ordenado por dependencia, no por número de hallazgo. **Cada tarea lleva su
@@ -336,9 +402,10 @@ escribe en un sitio y se lee en otro.
 
 - **C1 · El volumen avisa en vez de bloquear** (H3, su decisión). El aviso dice
   cuánto cabe de verdad en los minutos declarados, no solo que no cabe.
-- **C1-bis · Los cinco ritmos, con sus cifras** (su corrección de hoy). Con la
-  tabla de la sección 3-bis delante, porque cambiar solo el de Precompetitivo
-  dejaría a las categorías de arriba nadando más lento que él.
+- **C1-bis · Los cinco ritmos** (su corrección de hoy). **Ya está cuadrada**,
+  en la sección 3-ter: 25 / 35 / 50 / 65 / 75, con Precompetitivo en 50 y la
+  media de las cinco en 50. Falta codificarla y que usted confirme los dos
+  extremos, que son los únicos que no salen de su número.
 - **C2 · La piscina entra en la cuenta** (H3, su decisión), con el valor
   conservador y marcado como supuesto, y con la advertencia de arriba escrita
   al lado para que nadie lo lea como una mejora que no es.
