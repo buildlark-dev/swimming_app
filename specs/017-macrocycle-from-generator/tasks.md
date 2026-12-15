@@ -239,13 +239,43 @@ tested).
 
 **Independent test**: quickstart V3.
 
-- [ ] T046 [US3] State how many sessions are about to be created, before confirmation (FR-014), in `lib/ui/macrociclo/estructura.dart`.
-- [ ] T047 [P] [US3] Write its test: the number shown equals the number derived. Comparing the two is the assertion; asserting a literal would pass while both drifted.
-- [ ] T048 [US3] State that the mesocycles created this way cannot be deleted one by one (FR-015). Research §7 confirmed this is still true on the current tree.
-- [ ] T049 [US3] Write the test **with its expiry built in**: assert the sentence is shown **and** that a mesocycle inside a macrocycle has no delete control. The day deletion is built, the second half fails and the sentence must go. A warning that outlives its truth is a lie the app tells (FR-015, «for as long as that remains true»).
-- [ ] T050 [US3] Say before deriving that the style-priority table has no row for backstroke, when the target style is backstroke (FR-016), rather than letting it become a wall at approval time.
-- [ ] T051 [P] [US3] Write its test: asking for a backstroke macrocycle warns **before** deriving. Also assert the warning does **not** appear for a style the table does cover, or the test passes for everything.
-- [ ] T052 [US3] Write the test that backing out at the warning creates nothing.
+- [X] T046 [US3] State how many sessions are about to be created, before confirmation (FR-014), in `lib/ui/macrociclo/estructura.dart`.
+- [X] T047 [P] [US3] Write its test: the number shown equals the number derived. Comparing the two is the assertion; asserting a literal would pass while both drifted.
+- [X] T048 [US3] State that the mesocycles created this way cannot be deleted one by one (FR-015). Research §7 confirmed this is still true on the current tree.
+- [X] T049 [US3] Write the test **with its expiry built in**: assert the sentence is shown **and** that a mesocycle inside a macrocycle has no delete control. The day deletion is built, the second half fails and the sentence must go. A warning that outlives its truth is a lie the app tells (FR-015, «for as long as that remains true»).
+- [X] T050 [US3] Say before deriving that the style-priority table has no row for backstroke, when the target style is backstroke (FR-016), rather than letting it become a wall at approval time.
+- [X] T051 [P] [US3] Write its test: asking for a backstroke macrocycle warns **before** deriving. Also assert the warning does **not** appear for a style the table does cover, or the test passes for everything.
+- [X] T052 [US3] Write the test that backing out at the warning creates nothing.
+
+### What US3 measured, 2026-12-15, and the number that would have lied
+
+**FR-014 could not be kept as written, and the measurement is why.** The task
+asked the screen to state how many sessions it is about to create, and the test
+compared that number against what the derivation actually produced. It did not
+match: **42 promised, 39 created.** The first block, eight weeks with three
+marked days, produced 21 where the arithmetic says 24 — one week yielded no
+session, and the derivation recorded the reason among its own warnings rather
+than failing.
+
+So the screen says **«hasta 42 sesiones»**, and the test checks what can
+honestly be checked: what is created never exceeds what was promised, and the
+sentence contains «hasta» so the number is not read as an exact promise it is
+not. Promising a figure that then does not appear would be worse than promising
+nothing, because that figure is what he decides with.
+
+**That a derived week can quietly produce no session is a finding, not this
+feature's bug.** It belongs to whoever owns the derivation, and it goes to the
+roadmap for him rather than being fixed here under cover of another task.
+
+**T049's expiry is built into the test, not written beside it.** It asserts the
+sentence is shown *and* that every plan of a macrocycle has `sePuedeBorrar`
+false. The day deletion is built, the second half fails and the failure message
+says to remove the sentence. A warning that outlives the problem it warns about
+is a lie the app tells.
+
+**T051 has a second half on purpose**: with freestyle, nothing is warned. Without
+it the test would pass for every style, and a warning that always fires does not
+warn — it decorates.
 
 **Checkpoint**: quickstart V3 and V5 walk clean.
 

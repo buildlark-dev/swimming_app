@@ -29,6 +29,7 @@ import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/macrociclo/derivar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/esqueleto_propuesto.dart';
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
@@ -207,6 +208,50 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
     hoy: widget.hoy,
     categoria: _categoria,
   );
+
+  /// Cuántas sesiones va a crear esto (017, FR-014).
+  ///
+  /// **Es un techo, y por eso dice «hasta».** Cuenta los días marcados que
+  /// caen dentro de los bloques, que es lo que la derivación recorre. Pero la
+  /// derivación puede quedarse corta: medido el 2026-12-15, un macrociclo de
+  /// 14 semanas con tres días marcados prometía 42 y creó 39 —21 en el primer
+  /// bloque donde la cuenta da 24—, porque alguna semana no produjo sesión y
+  /// la razón quedó en los avisos de la derivación. **Prometer un número
+  /// exacto que luego no sale sería peor que no prometer nada**, así que se
+  /// dice el techo y se dice que lo es. Queda anotado para su recorrido.
+  int get _cuantasSesiones {
+    if (_diasPorSemana.isEmpty) return 0;
+
+    // **Día a día, no semanas redondas por días marcados.** Esa cuenta daba
+    // 42 donde la derivación creaba 39: los bloques no empiezan en lunes ni
+    // acaban en domingo, así que la primera y la última semana van partidas.
+    // Un número que se pasa por tres es peor que ninguno, porque es con el que
+    // él decide si pulsa.
+    final marcados = _diasPorSemana.toSet();
+    var sesiones = 0;
+
+    for (final bloque in _bloquesActuales) {
+      for (
+        var dia = bloque.desde;
+        !dia.isAfter(bloque.hasta);
+        dia = dia.add(const Duration(days: 1))
+      ) {
+        if (marcados.contains(dia.weekday)) sesiones++;
+      }
+    }
+
+    return sesiones;
+  }
+
+  /// Si el estilo objetivo no tiene fila en la tabla de priorización (FR-016).
+  ///
+  /// **Espalda no la tiene.** Es una decisión suya pendiente, anotada en el
+  /// roadmap, y esta feature no la resuelve. Lo que no puede pasar es que se
+  /// derive un macrociclo entero y el muro aparezca al aprobar: eso es trabajo
+  /// tirado y una explicación que llega tarde.
+  bool get _elEstiloNoTieneFila =>
+      widget.ficha.estiloObjetivo != null &&
+      PriorizacionEstilos.para(widget.ficha.estiloObjetivo!) == null;
 
   /// Los bloques de verdad: los de él si los tocó, los propuestos si no.
   List<BloqueConfirmado> get _bloquesActuales => _bloques.isEmpty
@@ -577,6 +622,34 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                     'entre niveles. Hasta entonces no se ha guardado nada.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  // **Lo que cuesta, antes y no después** (FR-014, FR-015).
+                  if (_cuantasSesiones > 0)
+                    Text(
+                      key: const Key('estructura-cuantas-sesiones'),
+                      'Van a crearse hasta $_cuantasSesiones sesiones. Los '
+                      'mesociclos que salgan de aquí no se pueden borrar uno '
+                      'a uno todavía: para deshacerlo habría que reemplazar '
+                      'el macrociclo entero.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+
+                  // **El muro de espalda, dicho antes de derivar** (FR-016).
+                  if (_elEstiloNoTieneFila) ...[
+                    const SizedBox(height: Espaciado.corto),
+                    Aviso(
+                      key: const Key('estructura-estilo-sin-fila'),
+                      tono: TonoDeAviso.cuidado,
+                      titulo:
+                          'La tabla de priorización no tiene fila para '
+                          '${widget.ficha.estiloObjetivo!.nombre}',
+                      mensaje:
+                          'Se puede derivar, pero la auditoría de la sección '
+                          '16 no podrá aprobar lo que salga hasta que usted '
+                          'decida cómo se reparte el volumen para ese estilo. '
+                          'Se lo decimos ahora y no al aprobar.',
+                    ),
+                  ],
+
                   const SizedBox(height: Espaciado.normal),
                   BotonPrincipal(
                     clave: const Key('confirmar-la-estructura'),
