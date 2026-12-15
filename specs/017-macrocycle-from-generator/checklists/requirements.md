@@ -36,8 +36,8 @@ were methodology the constitution reserves to the coach, and he answered all
 three the same day; FR-010, FR-011 and FR-018 now carry his decisions, and the
 spec records them together under «What he decided».
 
-**On "no implementation details"**: the spec names , the
- state, and section 12’s block durations. These are kept on purpose —
+**On "no implementation details"**: the spec names `PriorizacionEstilos`, the
+`borrador` state, and section 12’s block durations. These are kept on purpose —
 they are the project’s own vocabulary and the constitution’s, not a tech stack,
 and removing them would make three requirements untestable.
 
