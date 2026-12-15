@@ -104,15 +104,15 @@ a community is told plainly and cannot send.
 
 **Independent Test**: enrol an adult, deliver a plan.
 
-- [ ] T031 [P] [US3] Write the test that an adult with a date of birth **is not held** by the consent gate.
-- [ ] T032 [US3] Write **the half that matters more**: a minor is still held. If this ever fails, nothing in this batch ships until it passes — it is Ley 1581 and principle V, not a nicety.
-- [ ] T033 [US3] Add the date of birth and the declaration of adulthood to `lib/ui/nadadores/pantalla_perfiles.dart`. Both fields already exist on `Nadador` and are already read by `lib/datos/firestore/consentimientos.dart`; only the form is missing.
-- [ ] T034 [US3] **CONTROL for T033**: remove the fields. An adult is held again, which is the exact state he reported.
-- [ ] T035 [US3] **CONTROL for T032**: make `edad.dart` lenient — answer «adult» when it knows nothing. A minor's plan is delivered and the test fails loudly. **The age rule is not what this batch fixes**; this control exists to prove nobody fixed it by weakening it.
-- [ ] T036 [US3] **Principle V**: make the erase and export paths carry `fechaNacimiento`. A new personal datum that the Ley 1581 rights do not reach makes those rights partial, and the plan flagged this rather than waving it through.
-- [ ] T037 [P] [US3] Write the test that erasing a swimmer erases her date of birth, and that exporting her data includes it.
-- [ ] T038 [US3] Check the server's own writes. `corregirPerfil` merges name and birth date on purpose so that correcting a name never wipes the coach's category; adding a field to the coach's form must not give it a second writer that disagrees.
-- [ ] T039 [US3] Run the suite.
+- [X] T031 [P] [US3] Write the test that an adult with a date of birth **is not held** by the consent gate.
+- [X] T032 [US3] Write **the half that matters more**: a minor is still held. If this ever fails, nothing in this batch ships until it passes — it is Ley 1581 and principle V, not a nicety.
+- [X] T033 [US3] Add the date of birth and the declaration of adulthood to `lib/ui/nadadores/pantalla_perfiles.dart`. Both fields already exist on `Nadador` and are already read by `lib/datos/firestore/consentimientos.dart`; only the form is missing.
+- [X] T034 [US3] **CONTROL for T033**: remove the fields. An adult is held again, which is the exact state he reported.
+- [X] T035 [US3] **CONTROL for T032**: make `edad.dart` lenient — answer «adult» when it knows nothing. A minor's plan is delivered and the test fails loudly. **The age rule is not what this batch fixes**; this control exists to prove nobody fixed it by weakening it.
+- [X] T036 [US3] **Principle V**: make the erase and export paths carry `fechaNacimiento`. A new personal datum that the Ley 1581 rights do not reach makes those rights partial, and the plan flagged this rather than waving it through.
+- [X] T037 [P] [US3] Write the test that erasing a swimmer erases her date of birth, and that exporting her data includes it.
+- [X] T038 [US3] Check the server's own writes. `corregirPerfil` merges name and birth date on purpose so that correcting a name never wipes the coach's category; adding a field to the coach's form must not give it a second writer that disagrees.
+- [X] T039 [US3] Run the suite.
 
 **Checkpoint**: an adult trains without waiting for a guardian who does not exist, and a minor still waits.
 

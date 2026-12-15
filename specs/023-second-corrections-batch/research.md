@@ -258,3 +258,33 @@ the writer put `altoRendimiento` into what she downloads under Ley 1581 — a
 programmer's identifier in place of her data. They are now separate:
 `nadadorParaExportar` renders the readable name. An existing test caught this,
 not a line of reasoning.
+
+---
+
+## US3 closed, 2026-12-15
+
+| Control | What happened |
+|---|---|
+| **T033/T034** — stop the field reaching the record | **Fired.** The adult is held again, which is the exact state he reported. |
+| **T035** — make the age rule lenient | **Fired, four tests.** This control exists to prove nobody fixed his finding by weakening the rule. The rule's third case — «sin nada, menor» — is still there, with its reason: the error of asking for a consent that was not needed gets fixed; the error of not asking does not. |
+
+### Typed, not picked — and the second reason is his finding 7
+
+He enrols a group in one sitting: typing `1996-04-12` beats scrolling a
+calendar twenty-eight years back, fifteen times over. And his finding 7 is that
+the onboarding's date picker hides the continue button. Putting that same widget
+into this dialog before knowing why would plant the same defect somewhere new.
+
+### T038 looked for a second disagreeing writer and found the two agree
+
+`corregirPerfilDe` also writes `fechaNacimiento` into the swimmer record, with
+merge, so correcting a name never wipes the category he set. Two writers of one
+fact is the shape this batch keeps closing, so it was checked rather than
+assumed: the server writes the `AAAA-MM-DD` string it received, and the Dart
+strips the time on purpose to produce exactly that. A test now fixes it.
+
+### Principle V, flagged in the plan rather than waved through
+
+The date is a new personal datum about a minor. T037 checks it reaches both
+Ley 1581 rights: it appears in what she downloads, and it goes when she is
+erased.

@@ -20,7 +20,10 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
+import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 import 'package:natacion_app/datos/serializacion.dart';
+import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 
@@ -99,6 +102,56 @@ void main() {
       expect(Estilo.porNombre('L'), Estilo.libre);
       expect(Estilo.porNombre('CI'), Estilo.combinado);
       expect(Estilo.porNombre('crol'), Estilo.libre);
+    });
+  });
+
+  group('T037 — la fecha de nacimiento alcanza los derechos de la Ley 1581', () {
+    test('lo que ella se descarga la lleva', () async {
+      // **Principio V, señalado en el Constitution Check de esta feature.** La
+      // fecha de nacimiento es un dato personal nuevo sobre una menor. Un dato
+      // al que los derechos de la Ley 1581 no llegan los hace parciales, así
+      // que esto se comprueba en vez de darse por hecho.
+      final repositorio = RepositorioNadadoresMemoria();
+      final id = await repositorio.guardar(
+        Nadador(
+          nombre: 'Lucía Mesa',
+          categoria: Categoria.iniciacion,
+          fechaNacimiento: DateTime(2018, 9, 2),
+        ),
+      );
+
+      final exportado = await repositorio.exportar(id);
+      expect(exportado['fechaNacimiento'], '2018-09-02');
+    });
+
+    test('y al borrarla, se va con ella', () async {
+      final repositorio = RepositorioNadadoresMemoria();
+      final id = await repositorio.guardar(
+        Nadador(nombre: 'Lucía Mesa', fechaNacimiento: DateTime(2018, 9, 2)),
+      );
+
+      await repositorio.eliminar(id);
+
+      expect(await repositorio.obtener(id), isNull);
+      await expectLater(
+        repositorio.exportar(id),
+        throwsA(isA<FalloDeDatos>()),
+        reason: 'si se puede exportar lo borrado, no se borró',
+      );
+    });
+
+    test('y la escriben igual el cliente y el servidor', () {
+      // T038: `corregirPerfilDe` también escribe esta fecha en la ficha, con
+      // merge, para que corregir un nombre no borre la categoría que él puso.
+      // Son dos escritores del mismo hecho, que es la forma de defecto que
+      // esta tanda lleva cerrando, así que hay que fijar que **coinciden**: el
+      // servidor escribe la cadena que recibe, `AAAA-MM-DD`, y el Dart le
+      // corta la hora a propósito para producir exactamente eso.
+      final escrito = nadadorAJson(
+        Nadador(nombre: 'Quien sea', fechaNacimiento: DateTime(2018, 9, 2)),
+      );
+      expect(escrito['fechaNacimiento'], '2018-09-02');
+      expect(escrito['fechaNacimiento'], isNot(contains('T')));
     });
   });
 }
