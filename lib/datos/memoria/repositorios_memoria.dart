@@ -377,7 +377,8 @@ class RepositorioNadadoresMemoria implements RepositorioNadadores {
   Future<Map<String, dynamic>> exportar(String id) async {
     final nadador = _nadadores[id];
     if (nadador == null) throw FalloDeDatos('No existe el nadador $id');
-    return nadadorAJson(nadador);
+    // Lo que ella se lleva se escribe para leerse, no para guardarse.
+    return nadadorParaExportar(nadador);
   }
 }
 

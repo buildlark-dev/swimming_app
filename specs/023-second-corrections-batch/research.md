@@ -204,3 +204,57 @@ something that did not happen gets believed.
 row — and `contenidos.dart` sits above them. All four passed `alEntregar` and
 none had anything for approving, which is the shape of the defect: a screen
 that could deliver but not sign.
+
+---
+
+## US2 closed, 2026-12-15 — and it was wider than the spec said
+
+The spec named one lost fact. The round trip found three, and the second and
+third were only visible because the first was being fixed.
+
+| Control | What happened |
+|---|---|
+| **T018** — the same test with only Precompetitivo | **Fired, and it is the demonstration FR-003 asked for.** Against the broken reader, the five-category test fails naming exactly `iniciacion`, `tecnificacion`, `altoRendimiento`; the one-category test **passes**. Not argued — run. |
+| **T022** — read only the display spelling | **Fired**, naming those same three. |
+| **T027** — open the gate to everyone | **Fired.** Both halves of T023 failed and T024 stayed green, which is what proves the gate is a gate and not a wall. |
+
+### Three losses, not one
+
+**1. The category, as specified.** Two writers (`serializacion.dart` wrote the
+display name, `perfil.ts` the enum name), one reader that knew only the
+display name. Two of five survived by coincidence of spelling.
+
+**2. The style, found by looking for the same shape elsewhere.**
+`Estilo.combinado` displays as «CI». Stored as `combinado`, read as `ci`, it
+came back null. Same defect, second enum, no finding of his pointed at it.
+
+**3. `Nadador.copiarCon` silently dropped the community.** Feature 012 added
+`comunidadId`, `miembroDesde` and `pertenenciaTerminadaEn` to the entity and
+not to the copier, so **every copy threw the swimmer out of her community** —
+`RepositorioNadadoresMemoria.guardar` calls `copiarCon(id: id)` on every save.
+Nothing noticed because nothing on the swimmer's path asked about community
+until the new gate did. It failed on the first run.
+
+### A correction to what the walk reported
+
+Lucía Mesa (`n-inicia`) is seeded **with** her category — `'iniciacion'`. When
+the macrocycle screen said «falta la categoría» about her during the feature
+017 walk, that was reported here as the gate working correctly on a
+deliberately incomplete record. It was not: her record is complete and the app
+could not read it. The same bug, seen and misfiled.
+
+### Two decisions worth their reasons
+
+**Reading accepts both spellings; writing settles on one.** Tolerance at the
+read is a migration path — it cures every stored record the moment it is read,
+with no data rewrite and nothing for him to retype. Writing two spellings is
+what caused this, so the swimmer record now writes the enum name, matching the
+server and the emulator seed. Plans were left alone: one writer, one query,
+agreeing with each other. «Fixing» them for consistency would have broken that
+query for everything already stored.
+
+**Storage and export were one function and wanted opposite things.** Unifying
+the writer put `altoRendimiento` into what she downloads under Ley 1581 — a
+programmer's identifier in place of her data. They are now separate:
+`nadadorParaExportar` renders the readable name. An existing test caught this,
+not a line of reasoning.

@@ -204,6 +204,34 @@ class _PeticionDelNadadorState extends State<PeticionDelNadador> {
       );
     }
 
+    // **Tener ficha no es tener entrenador** (hallazgo 1-a de su recorrido del
+    // 2026-12-15).
+    //
+    // Hasta aquí la comprobación de arriba hacía las dos cosas, y funcionó
+    // mientras la única manera de tener ficha era que él te inscribiera. El
+    // mes de demostración de la 013 cambió eso: el alta le crea ficha a
+    // cualquiera que se registre, con comunidad o sin ella. Desde entonces
+    // quien no tenía entrenador pasaba esta puerta, mandaba su solicitud, y la
+    // app le contestaba «Esperando a tu entrenador» sobre algo que no iba a
+    // leer nadie nunca.
+    //
+    // **La pregunta es pertenecer, nunca pagar.** El principio VI dice que
+    // vencer una suscripción no termina una pertenencia: sacarla de la
+    // comunidad cortaría la lectura del entrenador y le diría a ella que ya no
+    // está, con fecha, sin que nadie la haya sacado.
+    if (ficha.comunidadId == null) {
+      return _Explicacion(
+        clave: const Key('peticion-sin-entrenador'),
+        icono: Icons.person_search_outlined,
+        titulo: 'Todavía no hay quien lea tu solicitud',
+        texto:
+            'Para pedir un entrenamiento tienes que estar en el grupo de un '
+            'entrenador. Pídele que te inscriba, o busca su grupo desde '
+            'Ajustes.',
+        aviso: _noSePudoCargar,
+      );
+    }
+
     final faltas = ficha.faltas;
     if (faltas.isNotEmpty) {
       // El motor parte de la ficha: sin categoría no hay rangos de volumen ni

@@ -79,20 +79,20 @@ a community is told plainly and cannot send.
 
 **Independent Test**: two accounts, one in a community and one not.
 
-- [ ] T017 [P] [US2] Write the round-trip test over **all five** categories in `test/datos/`. It is already written and failing — it lives at `C:\Users\PC\AppData\Local\Temp\claude\s\374149065179\scratchpad\la_categoria_se_pierde.dart` and was kept out of the repo to leave the suite green. Move it in.
-- [ ] T018 [US2] **CONTROL for T017**: write the same test using **only Precompetitivo**. It passes against the broken code. That is the proof FR-003 needed: two of the five survive by a coincidence of spelling, so a one-category test measures nothing.
-- [ ] T019 [US2] Make reading accept both spellings in `lib/datos/serializacion.dart`, and document it **as a migration path with an end**, not as a permanent tolerance. Writing two spellings is what caused this; reading two forever would keep it alive.
-- [ ] T020 [US2] Settle which spelling is written, and check **every** writer agrees — the onboarding path, the coach's form, and the demo month. One fact, one spelling, is the whole point.
-- [ ] T021 [P] [US2] Write the test that an existing record stored in the old spelling **recovers its category without anyone re-entering it** (FR-002). This is what makes the fix cost him nothing.
-- [ ] T022 [US2] **CONTROL for T019**: read only the display spelling again. The five-category test fails, and it must fail on **three** categories, not one.
-- [ ] T023 [P] [US2] Write the test that a swimmer belonging to no community **cannot send** a request and is told no coach is reading yet.
-- [ ] T024 [US2] Write the second half: a swimmer **who does belong** can send. Without it, closing the door on everybody would pass.
-- [ ] T025 [US2] Change the gate in `lib/ui/peticion/peticion_del_nadador.dart:194` from `ficha == null` to the membership question. `lib/dominio/comunidad/membresia.dart` already has the vocabulary — `Pertenece`, `Esperando`, `NoHaPedido`, `LeDijeronQueNo` — and `Nadador` carries `comunidadId` and `pertenenciaTerminadaEn`.
-- [ ] T026 [US2] **The constitutional constraint, as a test**: the gate asks about **belonging, never about paying**. Principle VI says a lapsed subscription does not end a membership. Assert that a swimmer whose subscription has lapsed can still ask.
-- [ ] T027 [US2] **CONTROL for T025**: put `ficha == null` back. The no-community half fails and the with-community half keeps passing.
-- [ ] T028 [US2] Distinguish the states the sealed class already names. «No has pedido entrar» and «Te dijeron que no» are not the same message, and a swimmer who was refused should not be told to wait.
-- [ ] T029 [US2] Check what else reads `ficha == null` as «has a coach». This is the eleventh appearance of one fact with two homes; the cheapest moment to find the twelfth is now, while looking at it.
-- [ ] T030 [US2] Run the suite.
+- [X] T017 [P] [US2] Write the round-trip test over **all five** categories in `test/datos/`. It is already written and failing — it lives at `C:\Users\PC\AppData\Local\Temp\claude\s\374149065179\scratchpad\la_categoria_se_pierde.dart` and was kept out of the repo to leave the suite green. Move it in.
+- [X] T018 [US2] **CONTROL for T017**: write the same test using **only Precompetitivo**. It passes against the broken code. That is the proof FR-003 needed: two of the five survive by a coincidence of spelling, so a one-category test measures nothing.
+- [X] T019 [US2] Make reading accept both spellings in `lib/datos/serializacion.dart`, and document it **as a migration path with an end**, not as a permanent tolerance. Writing two spellings is what caused this; reading two forever would keep it alive.
+- [X] T020 [US2] Settle which spelling is written, and check **every** writer agrees — the onboarding path, the coach's form, and the demo month. One fact, one spelling, is the whole point.
+- [X] T021 [P] [US2] Write the test that an existing record stored in the old spelling **recovers its category without anyone re-entering it** (FR-002). This is what makes the fix cost him nothing.
+- [X] T022 [US2] **CONTROL for T019**: read only the display spelling again. The five-category test fails, and it must fail on **three** categories, not one.
+- [X] T023 [P] [US2] Write the test that a swimmer belonging to no community **cannot send** a request and is told no coach is reading yet.
+- [X] T024 [US2] Write the second half: a swimmer **who does belong** can send. Without it, closing the door on everybody would pass.
+- [X] T025 [US2] Change the gate in `lib/ui/peticion/peticion_del_nadador.dart:194` from `ficha == null` to the membership question. `lib/dominio/comunidad/membresia.dart` already has the vocabulary — `Pertenece`, `Esperando`, `NoHaPedido`, `LeDijeronQueNo` — and `Nadador` carries `comunidadId` and `pertenenciaTerminadaEn`.
+- [X] T026 [US2] **The constitutional constraint, as a test**: the gate asks about **belonging, never about paying**. Principle VI says a lapsed subscription does not end a membership. Assert that a swimmer whose subscription has lapsed can still ask.
+- [X] T027 [US2] **CONTROL for T025**: put `ficha == null` back. The no-community half fails and the with-community half keeps passing.
+- [X] T028 [US2] Distinguish the states the sealed class already names. «No has pedido entrar» and «Te dijeron que no» are not the same message, and a swimmer who was refused should not be told to wait.
+- [X] T029 [US2] Check what else reads `ficha == null` as «has a coach». This is the eleventh appearance of one fact with two homes; the cheapest moment to find the twelfth is now, while looking at it.
+- [X] T030 [US2] Run the suite.
 
 **Checkpoint**: nobody shouts into the void, and nobody with a coach is turned away.
 

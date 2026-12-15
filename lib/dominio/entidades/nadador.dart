@@ -218,6 +218,9 @@ class Nadador {
     String? pruebaObjetivo,
     List<Marca>? marcas,
     List<String>? diagnosticoTecnico,
+    String? comunidadId,
+    DateTime? miembroDesde,
+    DateTime? pertenenciaTerminadaEn,
   }) {
     return Nadador(
       id: id ?? this.id,
@@ -230,6 +233,24 @@ class Nadador {
       pruebaObjetivo: pruebaObjetivo ?? this.pruebaObjetivo,
       marcas: marcas ?? this.marcas,
       diagnosticoTecnico: diagnosticoTecnico ?? this.diagnosticoTecnico,
+      // **Lo que la feature 012 añadió, y este copiador no** (encontrado al
+      // construir la puerta del hallazgo 1-a, 2026-12-15).
+      //
+      // `comunidadId`, `miembroDesde` y `pertenenciaTerminadaEn` existían en
+      // la entidad y no aquí, así que **cualquier copia echaba a la nadadora
+      // de su comunidad en silencio** — `RepositorioNadadoresMemoria.guardar`
+      // hace `copiarCon(id: id)` en cada guardado.
+      //
+      // No se notaba porque hasta hoy nada preguntaba por la comunidad en el
+      // camino de la nadadora. La puerta nueva pregunta, y lo destapó al
+      // primer intento: Ana tenía comunidad, se guardaba, y salía sin ella.
+      //
+      // Es la misma forma once veces repetida: un hecho se añade en un sitio y
+      // quien lo copia se queda atrás.
+      comunidadId: comunidadId ?? this.comunidadId,
+      miembroDesde: miembroDesde ?? this.miembroDesde,
+      pertenenciaTerminadaEn:
+          pertenenciaTerminadaEn ?? this.pertenenciaTerminadaEn,
     );
   }
 }

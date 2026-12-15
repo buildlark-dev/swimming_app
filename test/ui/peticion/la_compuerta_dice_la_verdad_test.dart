@@ -44,6 +44,7 @@ void main() {
         tester,
         ficha: const Nadador(
           id: 'n-ana',
+          comunidadId: 'c-entrenador',
           nombre: 'Ana María Restrepo',
           categoria: Categoria.precompetitivo,
         ),
@@ -68,6 +69,7 @@ void main() {
         tester,
         ficha: const Nadador(
           id: 'n-ana',
+          comunidadId: 'c-entrenador',
           nombre: 'Ana María Restrepo',
           categoria: Categoria.precompetitivo,
         ),
@@ -82,7 +84,11 @@ void main() {
     testWidgets('el rechazo está', (tester) async {
       await montarPeticion(
         tester,
-        ficha: const Nadador(id: 'n-ana', nombre: 'Ana María Restrepo'),
+        ficha: const Nadador(
+          id: 'n-ana',
+          comunidadId: 'c-entrenador',
+          nombre: 'Ana María Restrepo',
+        ),
       );
 
       expect(
@@ -97,7 +103,11 @@ void main() {
     ) async {
       await montarPeticion(
         tester,
-        ficha: const Nadador(id: 'n-ana', nombre: 'Ana María Restrepo'),
+        ficha: const Nadador(
+          id: 'n-ana',
+          comunidadId: 'c-entrenador',
+          nombre: 'Ana María Restrepo',
+        ),
       );
 
       final texto = tester
@@ -119,7 +129,11 @@ void main() {
     testWidgets('y dice a quién le toca arreglarlo', (tester) async {
       await montarPeticion(
         tester,
-        ficha: const Nadador(id: 'n-ana', nombre: 'Ana María Restrepo'),
+        ficha: const Nadador(
+          id: 'n-ana',
+          comunidadId: 'c-entrenador',
+          nombre: 'Ana María Restrepo',
+        ),
       );
 
       final texto = tester
@@ -139,6 +153,7 @@ void main() {
         tester,
         ficha: const Nadador(
           id: 'n-ana',
+          comunidadId: 'c-entrenador',
           nombre: 'Ana María Restrepo',
           categoria: Categoria.competitivo,
           estiloObjetivo: Estilo.libre,

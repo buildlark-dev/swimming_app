@@ -916,6 +916,9 @@ RepositorioNadadores _nadadores() {
       const Nadador(
         id: 'n1',
         nombre: 'Juan Esteban Restrepo',
+        // Pertenece al grupo de su entrenador: desde el hallazgo 1-a la pantalla
+        // de pedir lo comprueba, y sin esto estas pantallas se miden vacías.
+        comunidadId: 'c-entrenador',
         categoria: Categoria.precompetitivo,
         estiloObjetivo: Estilo.libre,
         pruebaObjetivo: '200 Libre',

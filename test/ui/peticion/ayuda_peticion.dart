@@ -18,6 +18,10 @@ const Nadador anaDePrueba = Nadador(
   categoria: Categoria.precompetitivo,
   estiloObjetivo: Estilo.libre,
   pruebaObjetivo: '200 Libre',
+  // **Ana pertenece al grupo de su entrenador**, que es lo que hace que pueda
+  // pedirle nada. Antes no hacía falta decirlo porque la puerta preguntaba
+  // solo si existía la ficha; desde el hallazgo 1-a pregunta por la comunidad.
+  comunidadId: 'c-entrenador',
 );
 
 /// Un repositorio de peticiones que guarda en memoria y cuenta lo que le piden.

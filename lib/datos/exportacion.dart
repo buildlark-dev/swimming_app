@@ -38,7 +38,7 @@ class Exportacion {
     return <String, dynamic>{
       'formato': formatoExportacion,
       'exportadoEl': DateTime.now().toIso8601String(),
-      'nadador': nadadorAJson(nadador),
+      'nadador': nadadorParaExportar(nadador),
       'planes': planes.map((p) => planAJson(p, conSesiones: true)).toList(),
     };
   }

@@ -562,9 +562,27 @@ Map<String, dynamic> nadadorAJson(Nadador nadador) => <String, dynamic>{
         .first,
   if (nadador.declaraSerMayorDeEdad != null)
     'declaraSerMayorDeEdad': nadador.declaraSerMayorDeEdad,
-  if (nadador.categoria != null) 'categoria': nadador.categoria!.nombre,
-  if (nadador.estiloObjetivo != null)
-    'estiloObjetivo': nadador.estiloObjetivo!.nombre,
+  // **Una sola escritura para la ficha** (T020 de la 023).
+  //
+  // Esta colección tenía DOS escritores que no se conocían: este, con el
+  // nombre que se muestra, y el servidor —`perfil.ts`, al dar de alta—, con el
+  // nombre del enum. La lectura solo sabía de uno, así que tres de las cinco
+  // categorías volvían nulas y él veía «tu entrenador debe completar tu
+  // categoría» sobre una ficha que estaba completa.
+  //
+  // Se unifica **hacia el nombre del enum**, que es lo que escriben el
+  // servidor y la siembra del emulador, porque es el que no se puede cambiar
+  // desde aquí sin desplegar funciones. Lo ya guardado con la otra escritura
+  // lo recoge `Categoria.porNombre`, que acepta las dos mientras queden datos
+  // viejos.
+  //
+  // **Los planes no se tocan**: `planAJson` escribe `nombre` y la única
+  // consulta que filtra planes por categoría —`repositorios_firestore.dart`—
+  // busca `nombre`. Un escritor, una consulta, de acuerdo entre sí. Cambiarlo
+  // «por coherencia» rompería esa consulta para todo lo ya guardado, que es
+  // exactamente la forma de defecto que esta tarea viene a cerrar.
+  if (nadador.categoria != null) 'categoria': nadador.categoria!.name,
+  if (nadador.estiloObjetivo != null) 'estiloObjetivo': nadador.estiloObjetivo!.name,
   'pruebaObjetivo': nadador.pruebaObjetivo,
   'marcas': nadador.marcas
       .map(
@@ -587,6 +605,35 @@ Map<String, dynamic> nadadorAJson(Nadador nadador) => <String, dynamic>{
   if (nadador.pertenenciaTerminadaEn != null)
     'pertenenciaTerminadaEn': nadador.pertenenciaTerminadaEn!.toIso8601String(),
 };
+
+/// La ficha **como se la lleva ella**, no como se guarda.
+///
+/// ## Dos propósitos que estaban en una sola función (T020 de la 023)
+///
+/// `nadadorAJson` servía para las dos cosas y las dos quieren lo contrario:
+///
+/// - **Guardar** quiere una escritura estable que el servidor y el cliente
+///   compartan, porque dos escrituras distintas de un mismo hecho es lo que
+///   hizo que tres categorías de cinco se perdieran calladas.
+/// - **Exportar** es un derecho de la Ley 1581 y lo lee una persona. Darle
+///   `altoRendimiento` en vez de «Alto Rendimiento» es darle el identificador
+///   de un programador en lugar de su dato.
+///
+/// Unificar la escritura sin separar esto habría metido el identificador en lo
+/// que ella se descarga. Lo delató una prueba que ya existía, no un
+/// razonamiento.
+Map<String, dynamic> nadadorParaExportar(Nadador nadador) {
+  final datos = nadadorAJson(nadador);
+
+  if (nadador.categoria != null) {
+    datos['categoria'] = nadador.categoria!.nombre;
+  }
+  if (nadador.estiloObjetivo != null) {
+    datos['estiloObjetivo'] = nadador.estiloObjetivo!.nombre;
+  }
+
+  return datos;
+}
 
 Nadador nadadorDesdeJson(Map<String, dynamic> json, {String? id}) {
   return Nadador(
