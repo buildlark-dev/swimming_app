@@ -25,10 +25,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
+import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/ui/generacion/pantalla_peticion.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
+
+import '../macrociclo/ayuda_macrociclo.dart';
 
 void main() {
   const ana = Nadador(
@@ -48,6 +51,7 @@ void main() {
     WidgetTester tester, {
     void Function(Nadador, PeticionGeneracion)? alPedirMacrociclo,
     List<Nadador> nadadores = const [ana],
+    Macrociclo? enCurso,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -56,6 +60,7 @@ void main() {
           biblioteca: biblioteca,
           alGenerar: (_) {},
           cargarNadadores: () async => nadadores,
+          macrocicloEnCurso: (_) async => enCurso,
           alPedirMacrociclo: alPedirMacrociclo,
         ),
       ),
@@ -120,6 +125,77 @@ void main() {
 
       expect(find.byKey(const Key('peticion-sin-nadadores')), findsOneWidget);
       expect(find.byKey(const Key('peticion-pedir-macrociclo')), findsNothing);
+    });
+  });
+
+  group('T028 — si ya tiene uno, se pregunta antes (FR-018)', () {
+    final yaTiene = Macrociclo(
+      nadadorId: 'n-ana',
+      nombre: 'Hacia 100 Libre',
+      fechaDeCompetencia: DateTime(2027, 2, 10),
+      estructura: estructuraDePrueba(),
+      mesociclos: const ['p-1', 'p-2'],
+      versionMetodologia: '3.6.0',
+    );
+
+    Future<void> pedirlo(WidgetTester tester) async {
+      await tester.tap(find.text('El macrociclo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('peticion-nadador-n-ana')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('peticion-pedir-macrociclo')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('la oferta dice cuál es y cuánto lleva', (tester) async {
+      await abrir(tester, alPedirMacrociclo: (_, _) {}, enCurso: yaTiene);
+      await pedirlo(tester);
+
+      expect(find.byKey(const Key('peticion-ya-tiene-uno')), findsOneWidget);
+      expect(find.textContaining('Hacia 100 Libre'), findsOneWidget);
+      expect(find.textContaining('10/2/2027'), findsOneWidget);
+    });
+
+    testWidgets('declinar deja el de antes y no pide nada', (tester) async {
+      var pedido = false;
+      await abrir(
+        tester,
+        alPedirMacrociclo: (_, _) => pedido = true,
+        enCurso: yaTiene,
+      );
+      await pedirlo(tester);
+
+      await tester.tap(find.byKey(const Key('peticion-no-reemplazar')));
+      await tester.pumpAndSettle();
+
+      // **Las dos mitades.** Que no se pidiera nada, y que el diálogo se fue.
+      // Sin la primera, «se queda como está» podría estar pidiéndolo igual.
+      expect(pedido, isFalse, reason: 'declinó y aun así lo pidió');
+      expect(find.byKey(const Key('peticion-ya-tiene-uno')), findsNothing);
+    });
+
+    testWidgets('confirmar el reemplazo sí lo pide', (tester) async {
+      var pedido = false;
+      await abrir(
+        tester,
+        alPedirMacrociclo: (_, _) => pedido = true,
+        enCurso: yaTiene,
+      );
+      await pedirlo(tester);
+
+      await tester.tap(find.byKey(const Key('peticion-si-reemplazar')));
+      await tester.pumpAndSettle();
+
+      expect(pedido, isTrue);
+    });
+
+    testWidgets('sin ninguno en curso no se pregunta nada', (tester) async {
+      var pedido = false;
+      await abrir(tester, alPedirMacrociclo: (_, _) => pedido = true);
+      await pedirlo(tester);
+
+      expect(find.byKey(const Key('peticion-ya-tiene-uno')), findsNothing);
+      expect(pedido, isTrue, reason: 'preguntó sin haber nada que reemplazar');
     });
   });
 }

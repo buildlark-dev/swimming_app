@@ -577,6 +577,17 @@ class _GenerarDelEntrenadorState extends State<_GenerarDelEntrenador> {
                 cargarNadadores: ctx.alEmpezarUnMacrociclo == null
                     ? null
                     : ctx.nadadores.listar,
+                // Borradores incluidos: `macrocicloPorNadador` no filtra
+                // por estado, y el caso que importa es el de hace una hora.
+                macrocicloEnCurso: ctx.macrociclosDelEntrenador == null
+                    ? null
+                    : (nadadorId) async {
+                        final cual = await ctx.macrociclosDelEntrenador!
+                            .macrocicloPorNadador();
+                        final id = cual[nadadorId];
+                        if (id == null) return null;
+                        return ctx.macrociclosDelEntrenador!.obtener(id);
+                      },
                 alPedirMacrociclo: ctx.alEmpezarUnMacrociclo == null
                     ? null
                     : (ficha, peticion) => ctx.alEmpezarUnMacrociclo!(

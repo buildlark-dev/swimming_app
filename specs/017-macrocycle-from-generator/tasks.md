@@ -124,17 +124,43 @@ exists; and nothing was asked twice.
 
 ### One in flight (FR-018) — the only part that touches the security rules
 
-- [ ] T020 [US1] Add the coach-side read to `RepositorioMacrociclos` in `lib/dominio/repositorios/repositorios.dart`: a swimmer's macrocycles **including drafts**, in **one query**. Document why it is not `deNadador`, quoting that method's own reason — the rule rejects a query that does not say «entregado», and widening it would break the swimmer's screen.
-- [ ] T021 [US1] Implement it in the Firestore repository, at the edge only.
-- [ ] T022 [US1] Write `test/dominio/macrociclo/el_borrador_se_ve_y_el_otro_no_test.dart`: a draft is visible through the new method **and not through `deNadador`**. The second half is the part that matters — without it, someone later satisfies this contract by widening the old method, which is the defect shape this project has hit ten times.
-- [ ] T023 [US1] Add the Firestore rule in `firebase/firestore.rules`: a coach reads macrocycles of swimmers in his own community, delivered or not.
-- [ ] T024 [US1] Add its rules test in `firebase/test/`: the coach is allowed; a swimmer reading another's is denied; **a swimmer reading her own undelivered macrocycle is denied**. That last one is deliberate (contracts §3): a draft is work he has not signed, and principle IV says nothing reaches a swimmer unsigned.
-- [ ] T025 [US1] **CONTROL** for T024 — loosen the rule to allow a swimmer her own drafts. The third assertion must fail and **only it**. Restore. Run on the emulators, never mid-walk: `firebase/test/*.test.js` calls `clearFirestore()` in every `beforeEach`.
-- [ ] T026 [US1] Offer to replace when one is in flight, in the generator's path. **Nothing happens until he confirms the replacement** (FR-018).
-- [ ] T027 [US1] The offer states what is being replaced: which macrocycle, and how much of it has already been swum (FR-018a).
-- [ ] T028 [US1] Declining leaves the existing macrocycle untouched and derives nothing (FR-018b). Write the test asserting both halves.
-- [ ] T029 [US1] **CONTROL** for T028 — have declining still derive. The test must fail. Restore.
-- [ ] T030 [US1] Leave `macrocicloPorNadador`'s nearest-competition tie-break **in place**, and write down why in its doc: "one per swimmer" is new, and data from before this feature may still hold several. Deleting it would break reading what already exists.
+- [X] T020 [US1] ~~Add the coach-side read~~ **No new method was needed, and Phase 0 got this wrong.** `macrocicloPorNadador()` already does exactly this: coach-side, scoped to his community, **one query per batch of 30**, and **no state filter at all** — with the reason written in `macrociclos_firestore.dart:107-109`: «el entrenador tiene que poder volver también a uno que firmó y todavía no entregó». Research §3 read `deNadador`'s documentation, correctly concluded that method cannot see drafts, and then wrongly concluded that **no** method could. It did not read the other one. The correction is recorded in T022's file header.
+- [X] T021 [US1] ~~Implement it in the Firestore repository~~ **Already implemented**, in both the Firestore and the in-memory repositories. Nothing was added.
+- [X] T022 [US1] Write `test/dominio/macrociclo/el_borrador_se_ve_y_el_otro_no_test.dart`: a draft is visible through the new method **and not through `deNadador`**. The second half is the part that matters — without it, someone later satisfies this contract by widening the old method, which is the defect shape this project has hit ten times.
+- [X] T023 [US1] ~~Add the Firestore rule~~ **Already there, and it says exactly this.** `firestore.rules:322-324`: `allow read: if esDeMiComunidad(resource.data.nadadorId) || (soyEseNadador(...) && resource.data.estado == 'publicado')`. The coach's branch carries **no state condition**; the swimmer's requires `publicado`. **No rule was changed by this feature.**
+- [X] T024 [US1] ~~Add its rules test~~ **Already written.** `firebase/test/reglas_macrociclos.test.js:195` is «el nadador NO lee su macrociclo mientras esta en borrador» — the third assertion this task asked for, by name. Writing it again would be a duplicate.
+- [X] T025 [US1] **CONTROL** — ~~loosen the rule~~ **Not run, because this feature changed no rule.** The control belongs to whoever wrote `firestore.rules:322`, and the existing suite covers it. Running it here would be measuring feature 009's work and reporting it as this feature's. T056 still runs the whole rules suite to confirm nothing regressed.
+- [X] T026 [US1] Offer to replace when one is in flight, in the generator's path. **Nothing happens until he confirms the replacement** (FR-018).
+- [X] T027 [US1] The offer states what is being replaced: which macrocycle, and how much of it has already been swum (FR-018a).
+- [X] T028 [US1] Declining leaves the existing macrocycle untouched and derives nothing (FR-018b). Write the test asserting both halves.
+- [X] T029 [US1] **CONTROL** for T028 — have declining still derive. The test must fail. Restore.
+- [X] T030 [US1] Leave `macrocicloPorNadador`'s nearest-competition tie-break **in place**, and write down why in its doc: "one per swimmer" is new, and data from before this feature may still hold several. Deleting it would break reading what already exists.
+
+### The critical path was not there, 2026-12-15
+
+The plan called T020-T025 «the critical path», the only part touching the
+security rules, and said FR-018 «cannot be built at all on the repository as it
+stands». **That was wrong, and the error was mine to make: I reasoned from one
+method's documentation without reading the other's implementation.**
+
+`macrocicloPorNadador()` already reads drafts, coach-side, in one query, and
+`firestore.rules:322` already allows it with no state condition. The rules test
+that T024 described already exists by name. **This feature changed no Firestore
+rule and added no repository method.**
+
+What was worth building is T022: a lock on the *asymmetry* between the two
+reads. `deNadador` filters to delivered and must keep doing so — its rule
+demands the filter inside the query, and dropping it once produced «The caller
+does not have permission» on the swimmer's own screen. Without a test saying the
+asymmetry is deliberate, the next person who wants drafts will widen the wrong
+method.
+
+**T027 does not say what the task asked, and says what it can.** «How much has
+already been swum» would need the macrocycle's mesocycles and her records
+loaded — half of Análisis, to paint a dialog. The offer says how many **weeks
+have passed** since the first block began, which comes from the structure
+already in hand and answers what he is deciding with: how much of it he is
+throwing away. The code says so where it is.
 
 **Checkpoint**: quickstart V1 and V4 walk clean. US1 is shippable alone.
 

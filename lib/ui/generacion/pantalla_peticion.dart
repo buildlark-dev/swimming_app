@@ -10,6 +10,7 @@ import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/diagnosticos_ofrecidos.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
@@ -27,6 +28,7 @@ class PantallaPeticion extends StatefulWidget {
     required this.alGenerar,
     this.indiceTerminos,
     this.cargarNadadores,
+    this.macrocicloEnCurso,
     this.alPedirMacrociclo,
   });
 
@@ -52,6 +54,14 @@ class PantallaPeticion extends StatefulWidget {
   /// cuarta en `UnAjuste`. Una nadadora aceptada con esta pestaña abierta
   /// tiene que poder recibir un macrociclo sin reiniciar la app.
   final Future<List<Nadador>> Function()? cargarNadadores;
+
+  /// Si esa nadadora ya tiene uno en curso, cuál (017, FR-018).
+  ///
+  /// **Borradores incluidos, y ahí está el caso que importa.** Uno empezado
+  /// hace una hora y todavía sin entregar es justo el que se pisaría sin
+  /// darse cuenta. `macrocicloPorNadador` no filtra por estado, a propósito y
+  /// con la razón escrita en su código.
+  final Future<Macrociclo?> Function(String nadadorId)? macrocicloEnCurso;
 
   /// Pedir el macrociclo entero (017).
   ///
@@ -171,7 +181,7 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
   );
 
   /// Pedir el macrociclo: avisar, sin navegar y sin derivar nada aquí.
-  void _pedirElMacrociclo() {
+  Future<void> _pedirElMacrociclo() async {
     final alPedir = widget.alPedirMacrociclo;
     if (alPedir == null || _paraQuien == null) return;
 
@@ -179,10 +189,70 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
       (n) => n.id == _paraQuien,
     );
 
+    // **Si ya tiene uno, se pregunta antes de nada** (FR-018). Reemplazar es
+    // un acto deliberado suyo, nunca un efecto de haber pedido.
+    // `Nadador.id` es opcional: una ficha sin guardar no tiene. Sin id no
+    // hay a quién preguntarle, y preguntar con un id inventado daría siempre
+    // que no tiene ninguno, que es peor que no preguntar.
+    final suId = ficha.id;
+    final enCurso = suId == null
+        ? null
+        : await widget.macrocicloEnCurso?.call(suId);
+    if (enCurso != null) {
+      if (!mounted) return;
+      final reemplazar = await _preguntarSiReemplaza(enCurso, ficha);
+      // Declinar deja el de antes intacto y no deriva nada (FR-018b).
+      if (reemplazar != true) return;
+    }
+
+    if (!mounted) return;
+
     // **Nada se deriva aquí.** Lo que sale de esta pantalla es una petición y
     // un nombre; la estructura la confirma él, una sola vez, en la pantalla de
     // siempre (FR-006, FR-007).
     alPedir(ficha, _peticion);
+  }
+
+  /// Decir **qué** se reemplaza antes de que conteste (FR-018a).
+  Future<bool?> _preguntarSiReemplaza(Macrociclo enCurso, Nadador ficha) {
+    // **Las semanas que ya lleva, no las sesiones que ya nadó.** Saber cuántas
+    // sesiones marcó pide cargar sus mesociclos y sus registros, que es media
+    // pantalla de Análisis para pintar un diálogo. Las semanas transcurridas
+    // salen de la estructura que ya está aquí y dicen lo mismo que él necesita
+    // para decidir: cuánto lleva andado lo que va a tirar.
+    final bloques = enCurso.estructura.bloques;
+    final desde = bloques.isEmpty ? null : bloques.first.desde;
+    final semanas = desde == null
+        ? null
+        : (DateTime.now().difference(desde).inDays / 7).floor();
+
+    return showDialog<bool>(
+      context: context,
+      builder: (contextoDelDialogo) => AlertDialog(
+        key: const Key('peticion-ya-tiene-uno'),
+        title: Text('${ficha.nombre} ya tiene un macrociclo'),
+        content: Text(
+          '«${enCurso.nombre}», hacia el '
+          '${enCurso.fechaDeCompetencia.day}/'
+          '${enCurso.fechaDeCompetencia.month}/'
+          '${enCurso.fechaDeCompetencia.year}.'
+          '${semanas == null || semanas < 0 ? '' : semanas == 0 ? ' Empezó esta semana.' : ' Lleva $semanas ${semanas == 1 ? 'semana' : 'semanas'} andadas.'}'
+          '\n\nPedir uno nuevo lo reemplaza. Lo andado no se recupera.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('peticion-no-reemplazar'),
+            onPressed: () => Navigator.of(contextoDelDialogo).pop(false),
+            child: const Text('Dejarlo como está'),
+          ),
+          TextButton(
+            key: const Key('peticion-si-reemplazar'),
+            onPressed: () => Navigator.of(contextoDelDialogo).pop(true),
+            child: const Text('Reemplazarlo'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _generar() {
