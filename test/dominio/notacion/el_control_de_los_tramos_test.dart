@@ -151,31 +151,62 @@ void main() {
 
   group('el silencio de la 002 no se hereda', () {
     test('en minúsculas se reporta igual que en mayúsculas', () {
-      // La comprobación de palabras sospechosas de la 002 solo mira tokens
-      // enteramente en mayúsculas. Por eso `Rozando superficie` desaparecía sin
-      // aviso. Está apuntado como hallazgo 6 de la 018; aquí no se hereda.
+      // **Esta prueba cambió de ejemplo en la feature 018, y por la mejor de
+      // las razones**: usaba `Rozando superficie`, que ya **resuelve** —la 018
+      // lo declaró como sinónimo de `ROZAR SUPERFICIE`—, así que pedir un
+      // aviso sobre él era pedir que avisara de algo que entiende.
+      //
+      // El ejemplo pasa a `Rozandu`, un dedazo que no es flexión de nada, que
+      // es lo que esta prueba quería decir: lo que no se entiende se reporta,
+      // venga escrito como venga.
       final minusculas = analizador.analizar(
-        '4x50 (25 Rozando superficie + 25N)',
+        '4x50 (25 Rozandu superficie + 25N)',
       );
       final mayusculas = analizador.analizar(
-        '4x50 (25 ROZANDO SUPERFICIE + 25N)',
+        '4x50 (25 ROZANDU SUPERFICIE + 25N)',
       );
 
       expect(minusculas.pendientes, isNotEmpty);
       expect(mayusculas.pendientes, isNotEmpty);
     });
 
-    test('EL CONTROL: fuera de un tramo, el silencio sigue ahí', () {
-      // No es una conducta que esta feature arregle, y la prueba lo dice: así
-      // el día que la 018 lo arregle, esto falla y avisa de que ya está hecho.
-      final suelto = analizador.analizar('8x50 Rozando superficie');
+    test('y una flexión declarada sí resuelve, sin aviso', () {
+      // La otra mitad del hallazgo 6, y la que hace que la de arriba no sea
+      // un muro: `Rozando superficie` es como él lo escribe, y la Biblioteca
+      // lo tiene como `ROZAR SUPERFICIE`.
+      final resultado = analizador.analizar(
+        '4x50 (25 Rozando superficie + 25N)',
+      );
+
+      expect(resultado.pendientes, isEmpty);
+    });
+
+    test('fuera de un tramo ya tampoco hay silencio (la 018 lo arregló)', () {
+      // **Esta prueba pedió que la cambiaran y hay que contar cómo.**
+      //
+      // Afirmaba que `8x50 Rozando superficie` no deja avisos, con el motivo
+      // escrito «sigue siendo el defecto de la 002… si esto falla, ya se
+      // arregló y hay que borrar esta prueba». Un cable trampa, y funcionó.
+      //
+      // Pero con el sinónimo declarado **habría seguido pasando**, y por la
+      // razón contraria: `Rozando superficie` ya no se traga, se entiende.
+      // Una prueba que pasa por el motivo opuesto al que dice es peor que una
+      // que falla, porque nadie viene a mirarla. Así que se invierte en vez de
+      // borrarse, y mide las dos cosas por separado:
+      final flexionSuya = analizador.analizar('8x50 Rozando superficie');
+      final dedazo = analizador.analizar('8x50 Rozandu superficie');
 
       expect(
-        suelto.pendientes,
+        flexionSuya.pendientes,
         isEmpty,
+        reason: 'la flexión declarada resuelve a ROZAR SUPERFICIE',
+      );
+      expect(
+        dedazo.pendientes,
+        isNotEmpty,
         reason:
-            'sigue siendo el defecto de la 002, hallazgo 6 de la 018. '
-            'Si esto falla, ya se arregló y hay que borrar esta prueba',
+            'y lo que de verdad no se entiende se reporta aunque esté fuera '
+            'de un tramo, que es lo que esta prueba vigilaba',
       );
     });
   });

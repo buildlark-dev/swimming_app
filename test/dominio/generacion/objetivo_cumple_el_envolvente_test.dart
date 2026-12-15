@@ -19,7 +19,6 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/generacion/objetivo_del_microciclo.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
@@ -108,14 +107,14 @@ void main() {
         if (fase == null) return;
 
         final masDuraDeLaFase = [
-          for (final zona in ordenDeZonas)
+          for (final zona in Zona.values)
             if ((fase.distribucion[zona] ?? 0) > 0) zona,
         ].last;
 
         for (final semana in semanas) {
           expect(
-            ordenDeZonas.indexOf(semana.techo),
-            lessThanOrEqualTo(ordenDeZonas.indexOf(masDuraDeLaFase)),
+            Zona.values.indexOf(semana.techo),
+            lessThanOrEqualTo(Zona.values.indexOf(masDuraDeLaFase)),
             reason:
                 '${categoria.nombre} · ${fase.nombre}: la semana '
                 '${semana.semana} llega a ${semana.techo.abreviatura} y la '
@@ -151,8 +150,8 @@ void main() {
                 .objetivo;
 
         expect(
-          ordenDeZonas.indexOf(cuarta.techo),
-          greaterThan(ordenDeZonas.indexOf(primera.techo)),
+          Zona.values.indexOf(cuarta.techo),
+          greaterThan(Zona.values.indexOf(primera.techo)),
           reason: 'la cuarta semana no llega más arriba que la primera',
         );
       },
@@ -207,7 +206,7 @@ void main() {
 /// El porcentaje que un reparto por zonas asigna a una zona del modelo de tres.
 double _porcentajeDeTid(Map<Zona, int> porZona, ZonaTid tid) {
   var suma = 0;
-  for (final zona in ordenDeZonas) {
+  for (final zona in Zona.values) {
     if (zona.tid == tid) suma += porZona[zona] ?? 0;
   }
   return suma.toDouble();

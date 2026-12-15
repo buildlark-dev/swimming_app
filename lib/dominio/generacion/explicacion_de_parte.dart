@@ -36,7 +36,6 @@ library;
 
 import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
 import 'package:natacion_app/dominio/entidades/parte.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
@@ -168,7 +167,7 @@ String? _comoSeSiente(Set<Zona> zonas) {
   if (zonas.isEmpty) return null;
 
   var masDura = Zona.a1;
-  for (final zona in ordenDeZonas) {
+  for (final zona in Zona.values) {
     if (zonas.contains(zona)) masDura = zona;
   }
 

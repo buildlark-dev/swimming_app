@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
+import 'package:natacion_app/datos/servidor/operaciones.dart';
 import 'package:natacion_app/datos/recursos/recursos_iniciales.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
@@ -87,6 +88,20 @@ Plan planDePrueba({
 
 PlanesComoFirestore? ultimoRepoComoFirestore;
 
+/// El repositorio de planes que se le dio al HUB, para mirar qué quedó escrito.
+///
+/// Mismo patrón que `ultimoRepoComoFirestore` de arriba. Lo pide la 018: el
+/// hallazgo 1 es sobre si algo se guardó, y eso no se ve en la pantalla —que es
+/// justo por lo que pasó desapercibido tanto tiempo.
+RepositorioPlanesMemoria? ultimoRepoDePlanes;
+
+/// El repositorio de nadadores que se le dio al HUB.
+///
+/// Lo pide la 018, US2: el recorrido roto es «acepté a alguien y no aparece», y
+/// para montarlo hay que poder añadirla desde el doble del servidor, que es lo
+/// que el servidor de verdad hace al escribirle la pertenencia en su ficha.
+RepositorioNadadoresMemoria? ultimoRepoDeNadadores;
+
 RegistroDeSesion registroDePrueba({
   required String sesionId,
   required bool realizada,
@@ -127,6 +142,11 @@ Future<Widget> montarHub({
   String? nadadorIdDeLaCuenta = 'n1',
   bool planesQueFallan = false,
   bool listarSinSesiones = false,
+  // Los dos siguientes los pide la 018, US2: el recorrido que estaba roto
+  // empieza aceptando una solicitud, y para eso hacen falta la cola y el
+  // servidor que la resuelve.
+  OperacionesDelServidor? operaciones,
+  RepositorioSolicitudes? solicitudes,
 }) async {
   SharedPreferences.setMockInitialValues({});
 
@@ -137,7 +157,7 @@ Future<Widget> montarHub({
     await repoPlanes.guardarAprobado(plan, const {});
   }
 
-  final repoNadadores = RepositorioNadadoresMemoria();
+  final repoNadadores = ultimoRepoDeNadadores = RepositorioNadadoresMemoria();
   for (final nadador in nadadores) {
     await repoNadadores.guardar(nadador);
   }
@@ -163,6 +183,7 @@ Future<Widget> montarHub({
     indiceTerminos: IndiceTerminos.vacio(),
     red: _SinRed(),
     transporte: _TransporteQuieto(),
+    operaciones: operaciones,
   );
 
   return MaterialApp(
@@ -181,13 +202,14 @@ Future<Widget> montarHub({
             ? _PlanesQueRevientan()
             : listarSinSesiones
             ? (ultimoRepoComoFirestore = PlanesComoFirestore(planes))
-            : repoPlanes,
+            : (ultimoRepoDePlanes = repoPlanes),
         sesiones: repoSesiones,
         nadadores: repoNadadores,
         asignaciones: repoAsignaciones,
         macrociclos: repoMacrociclos,
         registrosLocales: repoRegistros,
         registrosDelServidor: repoRegistros,
+        solicitudes: solicitudes,
       ),
     ),
   );

@@ -23,7 +23,6 @@ class EstadoEditor extends ChangeNotifier {
     required Biblioteca biblioteca,
     Categoria categoria = Categoria.precompetitivo,
     this.repositorio,
-    this.planId,
   }) : _analizador = Analizador(biblioteca: biblioteca),
        _sesion = Sesion() {
     _categoria = categoria;
@@ -33,7 +32,29 @@ class EstadoEditor extends ChangeNotifier {
 
   /// Opcional: sin repositorio el editor funciona igual, solo que no guarda.
   final RepositorioSesiones? repositorio;
-  final String? planId;
+
+  String? _planId;
+
+  String? get planId => _planId;
+
+  /// Le llegó identificador a lo que se estaba editando.
+  ///
+  /// **Es el único camino por el que entra uno**, y eso es deliberado. Antes
+  /// `planId` era un parámetro `final` del constructor que solo una prueba
+  /// usaba: el HUB nunca lo pasaba, porque cuando construye el editor todavía
+  /// no hay plan. Dos formas de poner el mismo dato, una de ellas muerta, es
+  /// la forma de defecto que esta tanda lleva ocho apariciones persiguiendo.
+  ///
+  /// Hace falta por el hallazgo 1 de la 018: un microciclo generado se abre sin
+  /// identificador —no existe en ninguna parte todavía— y se guarda justo
+  /// después. Hasta que el guardado vuelve con el identificador, `puedeGuardar`
+  /// es falso y su propio botón de guardar está apagado. Ese era el segundo de
+  /// los tres síntomas.
+  void leAsignaronId(String id) {
+    if (_planId == id) return;
+    _planId = id;
+    notifyListeners();
+  }
 
   Sesion _sesion;
   Categoria _categoria = Categoria.precompetitivo;

@@ -709,11 +709,16 @@ class Analizador {
 
   /// Convierte los tramos en crudo en tramos de verdad.
   ///
-  /// **Reporta sus propios fallos.** No se apoya en la comprobación de palabras
-  /// sospechosas de más abajo, que solo mira tokens enteramente en mayúsculas:
-  /// por eso `(25 Rozando superficie + 25N)` desaparecía sin aviso y
-  /// `(25 ROZANDO SUPERFICIE + 25N)` sí se reportaba. Ese defecto es de la 002
-  /// y está apuntado para el lote de correcciones; aquí no se hereda.
+  /// **Reporta sus propios fallos**, en vez de apoyarse en la comprobación de
+  /// palabras sospechosas de más abajo.
+  ///
+  /// Se escribió así cuando esa comprobación solo miraba tokens enteramente en
+  /// mayúsculas, y por eso `(25 Rozando superficie + 25N)` desaparecía sin
+  /// aviso mientras `(25 ROZANDO SUPERFICIE + 25N)` sí se reportaba. **La
+  /// feature 018 quitó ese filtro**, así que las dos puertas dicen ya lo
+  /// mismo y esto dejó de ser un parche: sigue siendo lo correcto —quien lee
+  /// un tramo sabe mejor qué le faltó que una pasada posterior sobre palabras
+  /// sueltas— y ya no compensa nada de nadie.
   _TramosLeidos _resolverTramos({
     required List<_GrupoDeTramos> grupos,
     required String texto,
@@ -1012,10 +1017,53 @@ class Analizador {
     }
 
     // Ninguna combinación coincidió. Si alguna palabra suelta parece un
-    // ejercicio (está en mayúsculas y no es notación conocida), se reporta.
-    final sospechosas = candidatos
-        .where((t) => t.texto.length > 1 && t.texto == t.texto.toUpperCase())
-        .toList();
+    // ejercicio —no es notación conocida—, se reporta.
+    //
+    // **Y en minúscula también, cuando eran todo lo que la serie traía**
+    // (hallazgo 6 de la 018).
+    //
+    // Hasta esta feature el filtro exigía `t.texto == t.texto.toUpperCase()`,
+    // así que `25 ROZANDO SUPERFICIE` avisaba y `25 Rozando superficie`
+    // desaparecía sin una palabra. El defecto era invisible porque **los
+    // ejemplos de las pruebas están escritos en mayúsculas**, como la sección
+    // 14 del documento; él escribe en su hoja con la primera en mayúscula.
+    //
+    // ## Y quitarlo a secas reportó de más, que es el otro modo de fallar
+    //
+    // Medido sobre su corpus: `100 Nado Espalda continuo (A1)` empezaba a
+    // avisar de que `continuo` no está en la Biblioteca, y
+    // `200 PU/Pp E (50 c/brazo)` de `c/brazo`. Las dos son suyas y las dos son
+    // válidas: `continuo` describe el nado y `c/brazo` es «cada brazo».
+    // Convertir un silencio en un muro de avisos sobre notación correcta no es
+    // arreglarlo, porque un aviso que sale siempre no se lee.
+    //
+    // Resulta que el filtro de mayúsculas era un vocabulario disfrazado: «le
+    // lo que él escribe en mayúsculas es un nombre de ejercicio». Acertaba
+    // casi siempre y fallaba justo donde no escribe así.
+    //
+    // ## El discriminador, que no mira cómo teclea
+    //
+    // Si la serie **no declaró estilo**, estas palabras son todo lo que traía,
+    // y entonces solo pueden haber querido ser el nombre de un ejercicio: se
+    // reportan como vengan escritas. Si la serie sí declaró estilo, lo que
+    // sobra son descriptores y se mantiene la regla de antes, que pide
+    // mayúsculas.
+    //
+    // Es **aditivo a propósito**: nada de lo que se reportaba deja de
+    // reportarse. Lo medido en el corpus entero confirma que no calla ninguno
+    // de los que ya avísaba.
+    //
+    // Lo que sobra junto a un estilo declarado —si `continuo` y `c/brazo`
+    // deberían entrar en el glosario en vez de pasar en silencio— es
+    // vocabulario suyo, así que es decisión suya y queda preguntado.
+    //
+    // La guarda de longitud se queda, y no es lo mismo: `N`, `E`, `P` son
+    // notación de una letra y reportarlas haría ilegible cualquier sesión.
+    final largas = candidatos.where((t) => t.texto.length > 1).toList();
+    final hayMayusculas = largas.any((t) => t.texto == t.texto.toUpperCase());
+    final sospechosas = (hayMayusculas || estilo == null)
+        ? largas
+        : const <Token>[];
 
     if (sospechosas.isNotEmpty) {
       final nombre = sospechosas.map((t) => t.texto).join(' ');

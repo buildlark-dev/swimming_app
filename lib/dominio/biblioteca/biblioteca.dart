@@ -8,6 +8,7 @@
 library;
 
 import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
+import 'package:natacion_app/dominio/biblioteca/sinonimos.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 
 /// Resultado de buscar un ejercicio por su nombre.
@@ -88,9 +89,34 @@ class Biblioteca {
   ) {
     final candidatos = _porNombreBase[nombreBase];
     if (candidatos == null || candidatos.isEmpty) {
+      // **Los sinónimos se consultan aquí, y solo aquí** (hallazgo 6 de la
+      // 018). Después de que el nombre exacto haya fallado, nunca en su
+      // lugar: al revés, añadir un sinónimo podría cambiar el significado de
+      // un nombre que ya existía, y un dato nuevo pasaría a mover conducta a
+      // distancia.
+      //
+      // Una sola vuelta, no en cadena: un sinónimo de un sinónimo se escribe
+      // apuntando al `nombreBase` directamente. Encadenarlos permitiría un
+      // ciclo, y un ciclo aquí cuelga la lectura de un plan.
+      final porSinonimo = sinonimoDe(nombreBase);
+      if (porSinonimo != null) {
+        final deLaBiblioteca = _porNombreBase[_normalizar(porSinonimo)];
+        if (deLaBiblioteca != null && deLaBiblioteca.isNotEmpty) {
+          return _resolverCandidatos(deLaBiblioteca, estilo, nombreOriginal);
+        }
+      }
+
       return EjercicioNoEncontrado(nombreOriginal.trim());
     }
 
+    return _resolverCandidatos(candidatos, estilo, nombreOriginal);
+  }
+
+  ResultadoBusqueda _resolverCandidatos(
+    List<Ejercicio> candidatos,
+    Estilo? estilo,
+    String nombreOriginal,
+  ) {
     if (candidatos.length == 1) {
       final unico = candidatos.first;
       // Un ejercicio de un solo estilo se acepta aunque no se indique estilo.
@@ -122,8 +148,20 @@ class Biblioteca {
   /// Verdadero si el nombre base existe, sin importar el estilo. Lo usa el
   /// analizador para distinguir "esto parece un ejercicio pero está mal
   /// escrito" de "esto no es un ejercicio".
-  bool conoceNombreBase(String nombre) =>
-      _porNombreBase.containsKey(_normalizar(nombre));
+  ///
+  /// **También por sinónimo.** Si resolviera en `buscar` pero no aquí, el
+  /// analizador seguiría reportando como fuera de la Biblioteca algo que la
+  /// Biblioteca sí sabe encontrar: las dos puertas tienen que decir lo mismo.
+  /// Es la novena vez que este proyecto se encuentra con dos lectores de un
+  /// mismo hecho y uno sin enterar, y esta vez se miró antes.
+  bool conoceNombreBase(String nombre) {
+    final clave = _normalizar(nombre);
+    if (_porNombreBase.containsKey(clave)) return true;
+
+    final porSinonimo = sinonimoDe(clave);
+    return porSinonimo != null &&
+        _porNombreBase.containsKey(_normalizar(porSinonimo));
+  }
 
   List<Ejercicio> porEstilo(Estilo estilo) =>
       _ejercicios.where((e) => e.estilo == estilo).toList();

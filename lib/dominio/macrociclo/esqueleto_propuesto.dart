@@ -345,12 +345,33 @@ List<BloqueConfirmado> recomponerElEsqueleto({
 /// sobre huecos llevaría la firma del entrenador encima de una suposición
 /// nuestra.
 ///
-/// Reutiliza `Nadador.faltas` —nombre, categoría y estilo objetivo— y añade la
-/// que esta feature necesita: la prueba objetivo. El macrociclo se construye
-/// **hacia** una prueba, y sin saber cuál, modelar la prueba es modelar algo
+/// Parte de `Nadador.faltas` —nombre y categoría— y **declara las dos suyas**:
+/// el estilo y la prueba objetivo. El macrociclo se construye **hacia** una
+/// prueba y en un estilo, y sin saber cuáles, modelar la prueba es modelar algo
 /// sin nombre.
+///
+/// ## Por qué las declara en vez de heredarlas (T036 de la 018)
+///
+/// Hasta la 018 heredó el estilo objetivo de `Nadador.faltas`. Cuando esa regla
+/// encogió a nombre y categoría —porque el estilo y la prueba entran en la
+/// solicitud, no en la ficha—, **este lector habría perdido el estilo sin que
+/// nadie lo pidiera**, y la pantalla de estructura habría dejado empezar un
+/// macrociclo sin saber hacia qué estilo: un esqueleto construido sobre un
+/// hueco, con la firma del entrenador encima, que es lo que la regla R3
+/// prohibe.
+///
+/// Es la octava forma de este mismo defecto que la tanda de correcciones
+/// recoge, y la única que se vio **antes** de romper nada, por buscar los
+/// lectores de la regla que se cambiaba. Cuesta dos líneas repetidas; a cambio
+/// las dos reglas se mueven sin arrastrarse.
 List<FaltaEnPerfil> faltasParaElMacrociclo(Nadador ficha) => <FaltaEnPerfil>[
   ...ficha.faltas,
+  if (ficha.estiloObjetivo == null)
+    const FaltaEnPerfil(
+      'estiloObjetivo',
+      'Falta el estilo objetivo: el macrociclo prioriza un estilo, y sin '
+          'saber cuál no se puede repartir el volumen entre estilos',
+    ),
   if (ficha.pruebaObjetivo.trim().isEmpty)
     const FaltaEnPerfil(
       'pruebaObjetivo',

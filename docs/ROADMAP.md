@@ -27,8 +27,8 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | **Merged** |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
+| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **In review** — all ten closed, 82 of 82 tasks, both walks done; waiting on his merge |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
-| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -42,6 +42,14 @@ above: grouping the technique into a line and the explanation dialog both have t
 read a repetition made of stretches, so building them before 015 is building them
 twice. He was told explicitly that **018 is what breaks his own walk in the PWA**
 and chose this order anyway.
+
+**On 2026-12-09, after 016 was merged, he brought 018 forward ahead of 017.** The
+rows above are in the order they will be built, so 018 now sits before 017 and
+the numbers no longer run in sequence. He had been told from the start that 018
+is what breaks his own walk in the PWA, chose hardest-first for 015 and 016
+anyway, and once those were done chose to repair his own journey before widening
+the generator. Principle VII asks for the order to be declared here rather than
+agreed in a conversation, which is why this paragraph exists at all.
 
 A number is only a position. The prices and tier quotas the constitution forbids
 this repository from holding now wait for **020**, not 015.
@@ -519,17 +527,25 @@ second place to read a fact, and the first one left behind.
    `indice_terminos.dart` on top — so the screen should offer a list instead of
    asking the engine to guess from prose.
 3. **An accepted swimmer is missing from the `Nadadores` tab** of `Ver Plan`,
-   though they appear in `Análisis`. Both screens read the same repository, so
-   this is a filter rather than a second source, and it needs a short diagnosis.
+   though they appear in `Análisis`. **Diagnosed while 018 was specified, and it
+   is not a filter.** Both screens run the same query; what differs is when. The
+   HUB keeps every destination alive in an `IndexedStack`, and each reads its
+   list once, in `initState`, with no stream and no re-read — so a destination
+   visited before the change holds the old list and one opened afterwards does
+   not. It is every kept-alive list, not one tab's filter.
 4. **The coach's Home does not alert on a new join request.**
 
 **The swimmer's journey.**
 
 5. **The gate says the coach must complete her category when the category is
    already set.** It requires category **and** target event; sign-up stores the
-   category and not the event, and the message blames both. Underneath it is a
-   question: who picks the target event, when principle IV says modelling the
-   event is his.
+   category and not the event, and the message blames both. **And the gate is
+   circular**, found while 018 was specified: the screen it guards asks her, as
+   its own first two questions, the target style and the target event. It refuses
+   her entry to the screen that would fill the field it is waiting for, and
+   blames the coach for it. **He settled it on 2026-12-09**: a complete profile
+   is name and category, and both the event and the style belong to the request
+   she answers.
 
 **The notation**, found while planning 015 and assigned here by him on
 2026-12-09.
@@ -588,15 +604,194 @@ differ.
 
     **What blocks it is data, not code, and the first step is his.** The Library
     has no field saying whether an exercise is kick-only or arm-only, and the
-    name cannot stand in: `BRAZADA CORTA – CODOS JUNTOS` is full swimming with a
-    short stroke, not arms alone. Classifying 70 exercises is the coach's
-    judgement that principle IV reserves for him, so guessing it would be the
-    software deciding methodology. Two further things are underspecified and
-    also his: how a 90% rule reads in a deterministic generator, and which
-    implements «lo demás» means in the central block.
+    name cannot stand in — measured while 018 was specified: seven exercises
+    carry "PATADA" in the name, but `CLAVADO + SUB + 6 BRAZADAS` is not an arm
+    drill and `BRAZADA CORTA – CODOS JUNTOS` is full swimming with a short
+    stroke. Matching on names would both invent and miss. The generator writes
+    only `Modificador.recuperacion`, so there is nothing to deduce the family
+    from either. Classifying the **seventy** exercises is the coach's judgement
+    that principle IV reserves for him.
+
+    **He settled the rest on 2026-12-09, and the 90% stopped being a
+    percentage**: fins on kick-only work except breaststroke kick, where the fin
+    fights the kick; paddles on arm-only work, because his "lo mismo" was the
+    pattern and not the implement; and nothing automatic in the central block —
+    fins, paddles, small paddles, pull buoy and snorkel belong there, fins
+    included even in full stroke, and he places them himself. So the rule is
+    deterministic by construction, reading his classification and the style.
 
     Not folded into feature 015: implements live at series level and the
     composite repetition does not touch them. Recorded here so it is not lost.
+
+**What building it found, 2026-12-12.** Nine of the ten are closed. What follows
+is what measurement added to the descriptions above, kept because the
+descriptions were written from the walk and the code had more to say.
+
+- **Finding 3 had a third stale list that nobody had named**, found by probing
+  `lib/` rather than by reading the walk: `planes_del_entrenador.dart:94` caches
+  `List<Nadador>` for the filter chips of the Planes tab. So after accepting a
+  swimmer he could not filter his plans by her either. And the mechanism to fix
+  it already existed and was half-wired: feature 012 built
+  `_vecesQueCambioLaComunidad`, spent it on `Análisis` alone, and wrote **no test
+  mentioning it**. That is why seven features passed.
+- **Finding 5 was two definitions, not one circular gate.** `_fichaCompleta`
+  demanded category and event; `Nadador.faltas` demanded name, category and
+  style. The same profile was complete for him and incomplete for her depending
+  on who asked. And the justification written into `faltas` — «sin él no se
+  puede validar la distribución de estilos» — was false: the criterion reads
+  `plan.estiloObjetivo`, which comes from the request.
+- **Finding 6 was two defects seen as one**, and removing the uppercase filter
+  outright over-reported on his own corpus — `continuo` and `c/brazo` began
+  being flagged as absent from the Library. The filter was a vocabulary in
+  disguise. What replaced it does not look at how he types.
+- **Finding 8 is a trap, not a defect.** The hand-written order and the enum
+  agree today, exactly. Counted properly it had 37 uses across twelve files, not
+  ten; removing it made nine files stop importing `reparto.dart` altogether.
+- **Finding 10's design changed on his word of 2026-12-12**: his marks are the
+  implement, not a family to derive one from. 31 with fins, 3 with paddles, 36
+  with none, decided one by one. He applied his own breaststroke exception by
+  hand — `FLECHA` carries fins in three styles and nothing in breaststroke — so
+  no code deduces it.
+- **Finding 7 is the one left open**, and on purpose: making the accented
+  component move what is swum means deciding what each of Técnica, Economía de
+  nado and Base aeróbica changes, and principles I and IV reserve that for him.
+  Asked, not guessed.
+
+**Two things found while building that are NOT among the ten**, recorded here
+rather than fixed, because both are his to decide:
+
+- **`PriorizacionEstilos` has no row for backstroke.** It declares freestyle,
+  breaststroke and butterfly; backstroke appears only as a complementary style.
+  So a swimmer whose target is backstroke gets a plan the audit refuses to
+  approve, with a message about a missing prioritisation. Section 13 is his, and
+  inventing a row would be software deciding methodology.
+- **`continuo` and `c/brazo` are his and the glossary does not know them.** They
+  were being dropped in silence before this feature and now pass in silence
+  deliberately, because the series that carry them declare a style. Whether they
+  belong in the glossary is his vocabulary.
+
+**Three more that the PWA walk of 2026-12-12 found**, none of them among the
+ten and none fixed here. The walk itself is in
+`docs/recorridos/2026-12-12-la-tanda-de-correcciones.md`.
+
+- **Asking to join a community is not visible until the screen is reloaded.**
+  The request is written — verified in Firestore, state `esperando` — but
+  `Ajustes` → `Con quién entrenas` keeps saying she is with no coach and keeps
+  offering the same button. The cause is not that screen: `UnAjuste.abrir`
+  builds its `child` **once**, when the row is tapped, so no settings
+  sub-screen rebuilds while it is open. The hub does its part correctly. This is
+  the **ninth** occurrence of the shape this whole feature is about, and the
+  first one in a screen 018 never touched.
+- **Categories seeded without their accent do not decode.**
+  `Categoria.porNombre` compares against `categoria.nombre.toLowerCase()`, so
+  it wants `iniciación` and `tecnificación` **with the accent**;
+  `sembrar-emulador.js` writes them without one and they come back `null`.
+  `precompetitivo` works by luck. Since US3 the category is the only thing that
+  closes the gate, so every seeded Iniciación and Tecnificación swimmer reads as
+  having no category. Two sides: the seed writes a form the app itself never
+  writes, and `porNombre` tolerates neither a missing accent nor the enum's own
+  `name` — `Estilo.porNombre` has an equivalence table and `Categoria` has none.
+- **With the server unreachable, a signed-in coach is shown the sign-up
+  wizard.** Stopping the emulators and reloading gives «Paso 1 de 6 — ¿Cómo te
+  llamas?», blank. **The decision not to let him through is deliberate and
+  argued in `puerta_del_perfil.dart`** — letting through assumes the profile is
+  complete, and that is the assumption that would skip a minor's consent — so
+  the decision stands. What is missing is one line saying it could not be read,
+  so «there is no profile» and «it could not be read» stop looking alike. It is
+  the distinction the Home learned in US2.
+
+**The quickstart needs two corrections**, both found by walking it: V1 step 6
+promises a refusal «with the reason the repository gives», but the control is
+not offered at all (H12), so there is no reason to read; and V2 step 7 asks for
+the emulators to be stopped and the Home reloaded, which cannot happen, because
+with them stopped the Home is never reached.
+
+**Five more from the Pixel 7 walk of 2026-12-12**, on the `Pixel_7` AVD against
+the same emulators. V1, V2, V4, V6 and V8 behaved exactly as on the web, and the
+016 theme reads well on a phone. These are the things only a narrow screen shows:
+
+- **The sub-tab strips scroll sideways and nothing says so.** Opening `Generar`
+  on a phone shows `Generador | Editor | Solicitudes` and **no «Demostración»**.
+  It is reachable by dragging, but there is no arrow, fade or clipped edge to
+  suggest it, and dragging pushes the selected segment off-screen so you cannot
+  tell which tab you are on. It happens three times: `Generar`'s four segments,
+  `Sesión 1 | 2 | 3`, and arriving from «Verlas», where the selected
+  «Solicitudes» is clipped against the edge. **What it costs: confirming the demo
+  month's structures lives in that fourth tab**, and principle IV reserves that
+  act for him. From a phone it is not there.
+- **Floating buttons cover content.** «Generar la semana» covers the right half
+  of the «Lesiones o limitaciones» field and its helper text; «Nuevo perfil»
+  covers a swimmer's row; and «Generar la semana» paints **over the catalogue
+  dialog's modal scrim**. At 800 px on the web there was room and none of it
+  showed.
+- **The waiting-request count is read at load, not live.** Measured both ways:
+  with the app open the request arrived and the Home said nothing; restarting the
+  app, the notice appeared. `_contarLosIngresos()` runs in `_cargar` and after
+  resolving one, and nowhere else. This does not contradict US2 — what US2 fixed
+  is that the notice exists and that accepting wakes every list — but the
+  quickstart implies it is announced as it arrives.
+- **An unhandled `INVALID_REFRESH_TOKEN` at start.** The stored session pointed
+  at a user the auth emulator no longer had (re-seeding changes uids) and it came
+  out as an `Unhandled Exception` in the log. The app recovers to the sign-in
+  screen on its own, so nothing looks broken, but it is an uncaught exception
+  rather than a handled failure. The same shape would occur with an account
+  deleted server-side.
+- **The composite repetition carries the implement onto its plain half.** A
+  generated `2x50` whose tramos are `[25 m FLECHA (Libre), 25 m plain swimming]`
+  carries `[aletas]` for the whole series: feature 015 splits the series into
+  tramos and copies `serie.implementos` unchanged (`generador.dart:657`), so the
+  exercise moves into a tramo and the implement stays on everything. It is
+  defensible — nobody takes fins off mid-repetition — but **nobody decided it**:
+  015 built the transform, 018 added the fact, and the transform carries it
+  without asking whether it still applies. With paddles and a sprint stretch the
+  question weighs more. **This is a third question for the coach**, alongside the
+  five General exercises and the modifier-made kick series.
+
+**What the Pixel 7 walk did not test**: the phone's soft keyboard. Text was
+injected with `adb input text`, which does not open it, so whether the editor
+survives the keyboard without covering the field **is unmeasured**.
+
+**Two more from the first Hosting deploy, 2026-12-12.** The app was built with
+`flutter build web --release` and deployed with `firebase deploy --only hosting`
+to https://swimming-app-ab45f.web.app. The deploy itself is correct: 43 files,
+the SPA rewrite answers a made-up deep path with `index.html`, the security
+headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: same-origin`) and the `no-cache` rules are all served, the
+sign-in screen renders and the console is clean. What is **not** right is that
+it is not a PWA yet:
+
+- **No service worker registers, so there is no offline and no install
+  prompt.** `navigator.serviceWorker.getRegistrations()` comes back empty after
+  a full load and a reload, and `caches.keys()` is empty too. The file is
+  served — `/flutter_service_worker.js` answers 200 — but nothing registers it:
+  Flutter's own service worker is deprecated (the generated
+  `flutter_bootstrap.js` says so in a comment beside `serviceWorkerVersion`)
+  and this Flutter version no longer registers it by default.
+
+  **Why it matters here specifically.** Features 003 and 011 promise that what
+  she writes at the poolside is kept on the phone and goes out when there is
+  signal, and the swimmer's screen says so in those words. With no service
+  worker that promise is **half kept on the web**: the data she already typed
+  survives, because it is in local storage, but **she cannot open the app at
+  all without signal**, so she never reaches the screen that holds it. On the
+  Android build this does not apply.
+
+  Deciding what to do is not mechanical, because the built-in one is on its way
+  out: either register it anyway while it exists, or write a small one of our
+  own. That is a decision, not a fix.
+
+- **The web shell and the manifest are the stock Flutter template.**
+  `web/manifest.json` says `"name": "natacion_app"`, `"short_name":
+  "natacion_app"` and `"description": "A new Flutter project."`;
+  `web/index.html` carries `<title>natacion_app</title>`, `<meta
+  name="description" content="A new Flutter project.">` and
+  `apple-mobile-web-app-title: natacion_app`. The app sets its real title at
+  runtime — the tab reads «Planificación de natación» once it boots — but the
+  first paint, the installed icon's label on a phone and the iOS home-screen
+  name all read `natacion_app`.
+
+  Left as found on purpose: it is user-visible text and the name the app
+  installs under is his to choose, not something to decide while deploying.
 
 
 ### 019 — Video

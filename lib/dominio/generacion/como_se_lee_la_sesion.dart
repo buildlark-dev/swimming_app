@@ -24,7 +24,6 @@
 library;
 
 import 'package:natacion_app/dominio/entidades/sesion.dart';
-import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
@@ -77,7 +76,7 @@ LecturaDeLaSesion comoSeLeeLaSesion(Sesion sesion, {FaseAtr? fase}) {
   }
 
   final presentes = [
-    for (final zona in ordenDeZonas)
+    for (final zona in Zona.values)
       if ((metros[zona] ?? 0) > 0) zona,
   ];
 

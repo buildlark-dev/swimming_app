@@ -23,6 +23,9 @@ class HomeDelEntrenador extends StatelessWidget {
     required this.resumen,
     this.noSePudoContar,
     this.alMirar,
+    this.ingresosEsperando,
+    this.noSePudieronLeerLosIngresos,
+    this.alVerLasSolicitudes,
   });
 
   /// Nulo mientras se cuenta. No se enseñan ceros como si fueran datos.
@@ -39,6 +42,71 @@ class HomeDelEntrenador extends StatelessWidget {
   /// Qué hacer cuando se toca un número: abrir esos planes en `Ver Plan`.
   final void Function(QueMirar)? alMirar;
 
+  /// Cuántas solicitudes de ingreso esperan. Nulo si no se pudieron leer.
+  ///
+  /// Hallazgo 4 de la tanda de correcciones: su portada no decía nada de una
+  /// solicitud nueva, así que la única forma de encontrar una era ir a buscarla
+  /// a la sub-pestaña `Solicitudes` de `Generar`. Alguien que pide entrar y no
+  /// recibe respuesta en días no sabe si lo pensó o lo ignoraron.
+  ///
+  /// **Llega aparte del resumen, y eso es el arreglo.** El resumen se construye
+  /// de los planes, dentro del `try` de `_recargar`; si el recuento viviera ahí,
+  /// un fallo al leer las solicitudes se llevaría la portada entera. La cola ya
+  /// había aprendido esto: lee sus ingresos en su propio método, «aparte de
+  /// `_cargar` a propósito», dice su comentario.
+  final int? ingresosEsperando;
+
+  /// Por qué no se pudieron leer las solicitudes, si no se pudieron.
+  final String? noSePudieronLeerLosIngresos;
+
+  /// Llevar a la cola, que es donde se deciden.
+  final VoidCallback? alVerLasSolicitudes;
+
+  /// El aviso de las solicitudes, que va **en las tres ramas de abajo**.
+  ///
+  /// Si solo fuera en la normal, un fallo contando planes lo escondería, y
+  /// entonces leerlas aparte no habría servido de nada.
+  List<Widget> _loDeLasSolicitudes() {
+    final esperando = ingresosEsperando;
+    final fallo = noSePudieronLeerLosIngresos;
+
+    if (fallo != null) {
+      return [
+        Aviso(
+          claveDelMensaje: const Key('home-ingresos-no-se-pudieron-leer'),
+          tono: TonoDeAviso.error,
+          icono: Icons.person_add_disabled_outlined,
+          mensaje:
+              'No se pudo leer si alguien quiere entrar en tu comunidad. '
+              'Puede que haya alguien esperando.',
+        ),
+        const SizedBox(height: Espaciado.normal),
+      ];
+    }
+
+    if (esperando == null || esperando == 0) return const [];
+
+    return [
+      Aviso(
+        claveDelMensaje: const Key('home-ingresos-esperando'),
+        tono: TonoDeAviso.informativo,
+        icono: Icons.person_add_alt_outlined,
+        mensaje: esperando == 1
+            ? 'Alguien quiere entrar en tu comunidad.'
+            : '$esperando personas quieren entrar en tu comunidad.',
+        acciones: [
+          if (alVerLasSolicitudes != null)
+            TextButton(
+              key: const Key('home-ver-solicitudes'),
+              onPressed: alVerLasSolicitudes,
+              child: const Text('Verlas'),
+            ),
+        ],
+      ),
+      const SizedBox(height: Espaciado.normal),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final cuentas = resumen;
@@ -49,6 +117,7 @@ class HomeDelEntrenador extends StatelessWidget {
         key: const Key('home-entrenador'),
         padding: const EdgeInsets.all(Espaciado.amplio),
         children: [
+          ..._loDeLasSolicitudes(),
           Aviso(
             claveDelMensaje: const Key('home-no-se-pudo-contar'),
             tono: TonoDeAviso.error,
@@ -64,9 +133,14 @@ class HomeDelEntrenador extends StatelessWidget {
     }
 
     if (cuentas == null) {
-      return const Center(
-        key: Key('home-entrenador'),
-        child: CircularProgressIndicator(),
+      final solicitudes = _loDeLasSolicitudes();
+      return ListView(
+        key: const Key('home-entrenador'),
+        padding: const EdgeInsets.all(Espaciado.amplio),
+        children: [
+          ...solicitudes,
+          const Center(child: CircularProgressIndicator()),
+        ],
       );
     }
 
@@ -74,6 +148,7 @@ class HomeDelEntrenador extends StatelessWidget {
       key: const Key('home-entrenador'),
       padding: const EdgeInsets.all(Espaciado.amplio),
       children: [
+        ..._loDeLasSolicitudes(),
         if (cuentas.sinNadaTodavia)
           const EstadoVacio(
             key: Key('home-sin-nada'),

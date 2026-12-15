@@ -18,16 +18,23 @@ library;
 
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
-/// Orden de desempate de las zonas, el de la sección 9 de la metodología.
-const List<Zona> ordenDeZonas = [
-  Zona.a1,
-  Zona.a2,
-  Zona.a3,
-  Zona.at,
-  Zona.resistenciaIntensiva,
-  Zona.velocidad,
-  Zona.explosivo,
-];
+/// El orden de desempate de las zonas es **`Zona.values`**, y no hay una
+/// segunda lista.
+///
+/// Hasta la feature 018 aquí se declaraba a mano
+/// `const List<Zona> Zona.values` con las siete en el orden de la sección 9,
+/// que es exactamente el de `Zona.values`. Diez sitios del generador la usaban
+/// para comparar dureza.
+///
+/// Mientras las dos coincidieran no pasaba nada, y ahí estaba la trampa:
+/// coincidían. El día que alguien añada una zona al enum, o mueva una, la
+/// lista escrita a mano se queda como estaba y el generador compara dureza con
+/// un orden que ya no es el de la metodología. **No fallaría nada**: compondría
+/// planes algo equivocados en silencio, y el único síntoma sería un descanso o
+/// un cierre fuerte puestos donde no tocaba.
+///
+/// La feature 015 lo había visto a medias y resolvió su `N` leyendo
+/// `Zona.values` directamente, sin tocar la lista. Esto termina el trabajo.
 
 /// Reparte [unidades] entre las claves de [porcentajes] por el método del
 /// resto mayor.
@@ -83,17 +90,17 @@ Map<Zona, int> repartirZonas({
   required Map<Zona, int> porcentajes,
 }) {
   final porNombre = <String, int>{
-    for (final zona in ordenDeZonas) zona.name: porcentajes[zona] ?? 0,
+    for (final zona in Zona.values) zona.name: porcentajes[zona] ?? 0,
   };
 
   final repartido = repartirPorRestoMayor(
     unidades: unidades,
     porcentajes: porNombre,
-    orden: ordenDeZonas.map((z) => z.name).toList(),
+    orden: Zona.values.map((z) => z.name).toList(),
   );
 
   return <Zona, int>{
-    for (final zona in ordenDeZonas) zona: repartido[zona.name] ?? 0,
+    for (final zona in Zona.values) zona: repartido[zona.name] ?? 0,
   };
 }
 

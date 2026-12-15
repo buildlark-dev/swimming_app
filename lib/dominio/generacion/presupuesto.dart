@@ -9,6 +9,7 @@ import 'package:natacion_app/dominio/generacion/papeles_de_la_semana.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/reparto.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
+import 'package:natacion_app/dominio/metodologia/componentes.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 
@@ -153,9 +154,23 @@ ResultadoDelPresupuesto calcularPresupuesto(PeticionGeneracion peticion) {
 
   final papeles = (repartoDePapeles as PapelesRepartidos).papeles;
 
-  // 3. Presupuesto técnico. Sin fase ATR se usa el de Acumulación, que es el
-  //    de mayor carga técnica: son categorías de perfeccionamiento.
-  final porcentajeTecnico = fase?.porcentajeTecnico ?? 50;
+  // 3. Presupuesto técnico. Con fase ATR manda la fase. **Sin ella manda el
+  //    componente acentuado** (hallazgo 7): aquí había un 50 fijo, y por eso
+  //    las tres propuestas del mes de demostración de Iniciación y
+  //    Tecnificación salían el mismo mes serie por serie — el componente solo
+  //    llegaba al generador como nombre del microciclo.
+  //
+  //    Las cifras son suyas, del 2026-12-12, y viven en `componentes.dart`:
+  //    de las tres cosas que una fase declara —modelo, reparto y porcentaje
+  //    técnico— eligió que el componente moviera **solo el porcentaje**. El
+  //    reparto de Acumulación se queda igual en los tres, que es el que la
+  //    literatura ancla para quien empieza.
+  //
+  //    Lo que no nombra la metodología no mueve nada: `porcentajeTecnicoDe`
+  //    devuelve el de Acumulación, que es el 50 que había aquí.
+  final porcentajeTecnico =
+      fase?.porcentajeTecnico ??
+      porcentajeTecnicoDe(peticion.componenteAcentuado);
   final metrosTecnicos = aMetros(
     (aUnidades(volumenTotal, unidad) * porcentajeTecnico / 100).round(),
     unidad,

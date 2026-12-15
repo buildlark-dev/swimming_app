@@ -66,7 +66,7 @@ class PapelDeSesion {
 
   /// Las bandas que esta sesión contiene de verdad.
   Set<Zona> get bandas => {
-    for (final zona in ordenDeZonas)
+    for (final zona in Zona.values)
       if ((metrosPorZona[zona] ?? 0) > 0) zona,
   };
 }
@@ -140,7 +140,7 @@ ResultadoDeLosPapeles papelesDeLaSemana({
 
   // Lo duro se concentra; lo blando se reparte. Esa es toda la idea.
   final duras = [
-    for (final zona in ordenDeZonas)
+    for (final zona in Zona.values)
       if (zona != Zona.a1 && zona != Zona.a2 && (deLaSemana[zona] ?? 0) > 0)
         zona,
   ];
@@ -173,7 +173,7 @@ ResultadoDeLosPapeles papelesDeLaSemana({
 
   for (var i = 0; i < sesiones; i++) {
     final esDura = i >= primeraDura;
-    final metrosPorZona = <Zona, int>{for (final zona in ordenDeZonas) zona: 0};
+    final metrosPorZona = <Zona, int>{for (final zona in Zona.values) zona: 0};
 
     var unidadesPuestas = 0;
 
@@ -243,7 +243,7 @@ ResultadoDeLosPapeles papelesDeLaSemana({
 /// sesión se deriva de sus series.
 CaracterDeSesion _caracterDe(Map<Zona, int> metrosPorZona) {
   var masDura = Zona.a1;
-  for (final zona in ordenDeZonas) {
+  for (final zona in Zona.values) {
     if ((metrosPorZona[zona] ?? 0) > 0) masDura = zona;
   }
 

@@ -52,7 +52,20 @@ void main() {
       expect(find.byKey(const Key('lista-de-preguntas')), findsNothing);
     });
 
-    testWidgets('sin prueba objetivo, igual', (tester) async {
+    testWidgets('sin prueba objetivo SÍ pasa, y es el arreglo de la 018', (
+      tester,
+    ) async {
+      // **Esta prueba afirmaba lo contrario hasta la feature 018.**
+      //
+      // Pedía que una ficha sin prueba objetivo fuera rechazada, y lo que eso
+      // medía era el defecto: la pregunta que llena la prueba objetivo está
+      // detrás de esta misma compuerta, así que nadie podía llegar a llenarla.
+      // El entrenador decidió el 2026-12-09 que la ficha es nombre y
+      // categoría, y que el estilo y la prueba entran en la solicitud.
+      //
+      // Se cambia en vez de borrarse porque el caso sigue siendo interesante:
+      // lo que se afirma de él es lo contrario de antes. El detalle está en
+      // `la_compuerta_dice_la_verdad_test.dart`.
       await montarPeticion(
         tester,
         ficha: const Nadador(
@@ -64,10 +77,8 @@ void main() {
         ),
       );
 
-      expect(
-        find.byKey(const Key('peticion-ficha-incompleta')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('lista-de-preguntas')), findsOneWidget);
+      expect(find.byKey(const Key('peticion-ficha-incompleta')), findsNothing);
     });
 
     testWidgets('y el aviso dice a quién le toca arreglarlo', (tester) async {
