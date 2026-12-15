@@ -1,0 +1,215 @@
+# Tasks: The macrocycle from the generator
+
+**Input**: Design documents from `/specs/017-macrocycle-from-generator/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/README.md](contracts/README.md), [quickstart.md](quickstart.md)
+
+**Tests**: Required, and not by preference. Principle III is non-negotiable and
+demands a **measured** negative control for every behaviour. This feature is
+unusually exposed to the vacuous kind: research §1 found that his Q1 answer is
+already the behaviour, so a test written for it passes before anything is built.
+**A control that passes before the work exists is measuring nothing**, and
+feature 018's finding 7 hid for a whole feature behind exactly that.
+
+**Organization**: by user story, in the spec's priority order.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel — different files, no dependency on unfinished work
+- **[Story]**: US1 … US3, matching spec.md
+- Every task names its exact file path
+
+---
+
+## Phase 1: Setup
+
+**Purpose**: know the ground before moving it, and write down the two numbers a
+later control will be measured against.
+
+- [ ] T001 Record the baseline: run `flutter test` and `flutter analyze` on the branch and note the counts here and in the PR body. Expected at branch point: **3423 passing, 1 skipped, analyze clean**. A control is only meaningful against a known start.
+- [ ] T002 [P] Record the second baseline, the one this feature is most likely to fool itself with: run `flutter test test/dominio/macrociclo/` and note which tests already pass for the leftover-weeks arithmetic. Research §1 says the behaviour exists; this is the evidence that a test written in T020 is **not** new coverage until its control is measured.
+
+---
+
+## Phase 2: Foundational (blocking)
+
+**Purpose**: the one field every story needs. Nothing in Phase 3+ can start
+before this.
+
+- [ ] T003 Write the test first: `test/dominio/generacion/el_alcance_pedido_test.dart` — a request that says nothing means the days it means today, and a request can say «macrociclo». Expect it to fail to compile; that is the point.
+- [ ] T004 Add the span to `PeticionGeneracion` in `lib/dominio/generacion/peticion.dart`: two values — **a handful of days** (default) and **a whole macrocycle**. Not a free number of weeks: weeks are decided on the structure screen, where they already live (data-model, FR-001).
+- [ ] T005 Run `flutter test test/dominio/generacion/` — T003 passes and **every existing generator test still passes untouched**. That second half is the contract from `contracts/README.md` §1: a request that does not say otherwise behaves exactly as today.
+- [ ] T006 **CONTROL** — make the default the macrocycle instead of the days. Expect a **broad** failure across existing generator tests. Record how many. If it fails narrowly, the default is not actually load-bearing and T005's claim is weaker than it reads. Restore.
+
+---
+
+## Phase 3: User Story 1 — Asking for a macrocycle from where he already is (P1)
+
+**Goal**: from the generator, reach a derived macrocycle, confirming once.
+
+**Independent test**: quickstart V1 — ask for a macrocycle, confirm once, check it
+exists; and nothing was asked twice.
+
+### The control that must exist before the door does
+
+- [ ] T007 [US1] Write `test/ui/generacion/una_sola_puerta_test.dart` with the lock that matters most here: **the generator's path reaches `PantallaEstructura` and does not construct a second screen of its own**. Read the widget tree for the type, do not match on a title. Feature 018's swimmer-list lock failed three times by matching the wrong thing, and its own control caught all three.
+- [ ] T008 [US1] **CONTROL** for T007 — point the generator's path at a freshly built copy of the structure screen instead. T007 must fail. Without this, T007 passes for any screen that happens to be on top. Restore.
+
+### The door
+
+- [ ] T009 [US1] Add the span control to the request form in `lib/ui/generacion/pantalla_peticion.dart`, **inside the Generador tab**. Two options, the days selected by default.
+- [ ] T010 [US1] Add the four-segment lock to `test/ui/hub/` — a test asserting the `Generar` strip in `lib/ui/hub/contenidos.dart` has exactly **four** `ButtonSegment`s. Research §5: four already ask 331 px of text against a Pixel 7's 380, and the 013 walk found the fourth clipped. This test exists so a fifth cannot arrive quietly.
+- [ ] T011 [US1] **CONTROL** for T010 — add a fifth segment. T010 must fail. Restore.
+- [ ] T012 [US1] Name the swimmer when the span is a macrocycle, in `lib/ui/generacion/pantalla_peticion.dart`. Research §4: derivation requires a `Nadador`, the request names none. **Do not synthesise one from the request** — rejected in the plan's Complexity Tracking, because it would put a swimmer-shaped object with nobody behind it through `faltasParaElMacrociclo`.
+- [ ] T013 [US1] Route to `PantallaEstructura` in `lib/ui/macrociclo/estructura.dart` **pre-filled**, carrying from the request the three fields `EstructuraConfirmada` takes from it: `diasPorSemana`, `duracionSesionMinutos`, `longitudPiscina` (data-model).
+- [ ] T014 [US1] Write `test/ui/macrociclo/lo_que_viene_del_generador_test.dart`: those three arrive filled, and **`modeloDeLaPrueba` and `modeloDelNadador` arrive empty**. The second half is the constitutional one — steps 2 and 3 of section 4 are his, and the generator must never supply them (FR-004, principle IV).
+- [ ] T015 [US1] **CONTROL** for T014 — have the generator pre-fill the event model from the request's target event. The second half of T014 must fail. This is the control that protects principle IV in this feature; measure it and record the message. Restore.
+
+### One confirmation, and nothing before it
+
+- [ ] T016 [US1] Write `test/ui/macrociclo/una_confirmacion_desde_las_dos_puertas_test.dart`: count the confirmations on the generator's path and on the `Nadadores` path and assert they are **the same number**. Comparing the two doors is the assertion; a fixed count would pass if both grew a step (FR-007).
+- [ ] T017 [US1] Write the test that backing out derives nothing: the repositories are untouched after entering the structure screen from the generator and leaving without confirming (FR-006, FR-008). Assert on the repositories, not on the screen.
+- [ ] T018 [US1] **CONTROL** for T017 — derive on entering the screen rather than on confirming. T017 must fail. Restore.
+- [ ] T019 [US1] Write the test that what the new door derives is born `borrador` and is marked with how it was generated (FR-005). Assert on the saved object, not by reading `derivar_macrociclo.dart`.
+
+### One in flight (FR-018) — the only part that touches the security rules
+
+- [ ] T020 [US1] Add the coach-side read to `RepositorioMacrociclos` in `lib/dominio/repositorios/repositorios.dart`: a swimmer's macrocycles **including drafts**, in **one query**. Document why it is not `deNadador`, quoting that method's own reason — the rule rejects a query that does not say «entregado», and widening it would break the swimmer's screen.
+- [ ] T021 [US1] Implement it in the Firestore repository, at the edge only.
+- [ ] T022 [US1] Write `test/dominio/macrociclo/el_borrador_se_ve_y_el_otro_no_test.dart`: a draft is visible through the new method **and not through `deNadador`**. The second half is the part that matters — without it, someone later satisfies this contract by widening the old method, which is the defect shape this project has hit ten times.
+- [ ] T023 [US1] Add the Firestore rule in `firebase/firestore.rules`: a coach reads macrocycles of swimmers in his own community, delivered or not.
+- [ ] T024 [US1] Add its rules test in `firebase/test/`: the coach is allowed; a swimmer reading another's is denied; **a swimmer reading her own undelivered macrocycle is denied**. That last one is deliberate (contracts §3): a draft is work he has not signed, and principle IV says nothing reaches a swimmer unsigned.
+- [ ] T025 [US1] **CONTROL** for T024 — loosen the rule to allow a swimmer her own drafts. The third assertion must fail and **only it**. Restore. Run on the emulators, never mid-walk: `firebase/test/*.test.js` calls `clearFirestore()` in every `beforeEach`.
+- [ ] T026 [US1] Offer to replace when one is in flight, in the generator's path. **Nothing happens until he confirms the replacement** (FR-018).
+- [ ] T027 [US1] The offer states what is being replaced: which macrocycle, and how much of it has already been swum (FR-018a).
+- [ ] T028 [US1] Declining leaves the existing macrocycle untouched and derives nothing (FR-018b). Write the test asserting both halves.
+- [ ] T029 [US1] **CONTROL** for T028 — have declining still derive. The test must fail. Restore.
+- [ ] T030 [US1] Leave `macrocicloPorNadador`'s nearest-competition tie-break **in place**, and write down why in its doc: "one per swimmer" is new, and data from before this feature may still hold several. Deleting it would break reading what already exists.
+
+**Checkpoint**: quickstart V1 and V4 walk clean. US1 is shippable alone.
+
+---
+
+## Phase 4: User Story 2 — The phases follow the competition date (P2)
+
+**Goal**: both edges of the date are named rather than silently absorbed.
+
+**Independent test**: quickstart V2.
+
+### The leftover weeks (FR-010) — a lock on behaviour that already exists
+
+- [ ] T031 [P] [US2] Write `test/dominio/macrociclo/las_semanas_que_sobran_test.dart`: for a span between two offered ones, realización and transformación keep their caps and **accumulation carries the difference**. **This will pass immediately** — T002 recorded why. It is not coverage until T032 measures it.
+- [ ] T032 [US2] **CONTROL** for T031 — reorder the three assignments in `lib/dominio/macrociclo/esqueleto_propuesto.dart` so the leftover lands on transformación. T031 must fail **and only it**. If other tests fail too, the lock is measuring something broader than it claims and must be narrowed. Restore.
+- [ ] T033 [US2] Say it on screen in `lib/ui/macrociclo/estructura.dart`: that the weeks the ready-made shape does not account for went to accumulation (FR-010). The arithmetic does not change — research §1.
+
+### The shortfall (FR-011)
+
+- [ ] T034 [US2] Compute the shortfall in `lib/dominio/macrociclo/esqueleto_propuesto.dart`: how many weeks there are, how many the phases ask for, whether it is short. **Derived, never stored** (data-model).
+- [ ] T035 [US2] Write `test/dominio/macrociclo/el_deficit_se_dice_entero_test.dart`: **both numbers** appear. A message saying only that it does not fit fails this test (contracts §1).
+- [ ] T036 [US2] **CONTROL** for T035, and it is the sharpest one in this feature — remove the shortfall statement and run `test/dominio/macrociclo/esqueleto_avisa_test.dart` as well. T035 must fail **while the per-block Issurin warnings keep passing**. That proves the two are different assertions and that this feature added something the warnings did not already say. Restore.
+- [ ] T037 [US2] Offer the three ways out in `lib/ui/macrociclo/estructura.dart`: another date; the shortest skeleton the methodology allows, naming what was dropped; a compressed skeleton marked as below the cited minimums. **The app does not pick** (FR-011, his Q2 answer).
+- [ ] T038 [US2] Each option says what it costs before it is chosen — which phase is dropped, or which minimum is breached (FR-011a).
+- [ ] T039 [US2] Write the test that the app does not choose: given a short run-up, no skeleton is adopted until he picks one.
+- [ ] T040 [US2] **CONTROL** for T039 — have it silently adopt the compressed skeleton. T039 must fail. This is principle I's R3 measured: «ante datos faltantes el sistema pregunta». Restore.
+- [ ] T041 [US2] Write `test/ui/macrociclo/no_se_acuerda_de_lo_que_elegi_test.dart`: after choosing a way out, changing to another short run-up **asks again** (FR-011b).
+- [ ] T042 [US2] **CONTROL** for T041 — remember the previous answer and apply it. T041 must fail. Restore.
+
+### His edits, and the dates that cannot work
+
+- [ ] T043 [P] [US2] Write the test that his edits stand: editing a block's phase or weeks is not overwritten by a re-proposal (FR-012). Check whether `test/dominio/macrociclo/esqueleto_editable_test.dart` already covers this; if it does, **say so and do not duplicate it** — a second test of the same fact is a second source of it.
+- [ ] T044 [US2] Refuse a competition date that is today or in the past, with a reason, before any skeleton is proposed (FR-013), in `lib/dominio/macrociclo/esqueleto_propuesto.dart`.
+- [ ] T045 [P] [US2] Write its test, both cases: today, and a past date.
+
+**Checkpoint**: quickstart V2 walks clean.
+
+---
+
+## Phase 5: User Story 3 — Told what it costs before, not after (P3)
+
+**Goal**: he knows before confirming, not after.
+
+**Independent test**: quickstart V3.
+
+- [ ] T046 [US3] State how many sessions are about to be created, before confirmation (FR-014), in `lib/ui/macrociclo/estructura.dart`.
+- [ ] T047 [P] [US3] Write its test: the number shown equals the number derived. Comparing the two is the assertion; asserting a literal would pass while both drifted.
+- [ ] T048 [US3] State that the mesocycles created this way cannot be deleted one by one (FR-015). Research §7 confirmed this is still true on the current tree.
+- [ ] T049 [US3] Write the test **with its expiry built in**: assert the sentence is shown **and** that a mesocycle inside a macrocycle has no delete control. The day deletion is built, the second half fails and the sentence must go. A warning that outlives its truth is a lie the app tells (FR-015, «for as long as that remains true»).
+- [ ] T050 [US3] Say before deriving that the style-priority table has no row for backstroke, when the target style is backstroke (FR-016), rather than letting it become a wall at approval time.
+- [ ] T051 [P] [US3] Write its test: asking for a backstroke macrocycle warns **before** deriving. Also assert the warning does **not** appear for a style the table does cover, or the test passes for everything.
+- [ ] T052 [US3] Write the test that backing out at the warning creates nothing.
+
+**Checkpoint**: quickstart V3 and V5 walk clean.
+
+---
+
+## Phase 6: Polish, and the walks
+
+- [ ] T053 Confirm a macrocycle asked for from the generator is reachable afterwards from the same places as one started the other way (FR-017). Write the test comparing both, not asserting a path.
+- [ ] T054 Run `flutter analyze` — must be clean, no new warnings (principle VII).
+- [ ] T055 Run the full suite. Record the new count against T001's baseline, and account for the difference: a jump that nobody can explain is tests that measure nothing.
+- [ ] T056 Run the rules suite on the emulators: `cd firebase; npm test`. Record the count.
+- [ ] T057 **The audit of the controls.** For every task marked CONTROL above, write here what was removed, what failed, and the failure message. A control that was reasoned about rather than run is listed as **not measured**, by name. Feature 018 shipped with eight of nine measured and said which one was not; do the same rather than claiming nine.
+- [ ] T058 Walk the PWA by hand against the emulators — quickstart V1 to V6, in order. Record what is found in `docs/recorridos/`.
+- [ ] T059 Walk the Pixel 7 AVD — quickstart V7, and repeat V1 and V2 there. Record what is found, **including what could not be tested**: the soft keyboard is not reachable with `adb input text`, and saying so is part of the record.
+- [ ] T060 Update `docs/ROADMAP.md`: the 017 row, and anything the walks found that is **his** rather than this feature's — those go to the roadmap, not into this branch.
+- [ ] T061 Update the PR body for review, in English, covering what Phase 0 changed about the size of the work.
+
+---
+
+## Dependencies
+
+```
+Phase 1 (T001-T002)
+    ↓
+Phase 2 (T003-T006) ─── blocking: the span exists
+    ↓
+    ├─→ US1 (T007-T030) ─── P1, the MVP. Shippable alone.
+    │       ↓
+    ├─→ US2 (T031-T045) ─── P2. Needs the door to exist to be reachable,
+    │                        but its domain tasks (T031-T036, T044-T045)
+    │                        do not: they are skeleton arithmetic.
+    │
+    └─→ US3 (T046-T052) ─── P3. Needs the door.
+            ↓
+        Phase 6 (T053-T061)
+```
+
+**US2's domain half is independent of US1.** T031, T032, T034, T035, T036, T044
+and T045 touch only `esqueleto_propuesto.dart` and its tests, and can be done
+before the door exists. Its UI half (T033, T037-T043) needs the screen.
+
+**T020-T025 are the critical path**, not because they are hard but because they
+touch the security rules and need the emulators. Start them early in US1.
+
+---
+
+## Parallel opportunities
+
+| Together | Why they do not collide |
+|---|---|
+| T031, T043, T045 | three different test files, one existing source file read but not written |
+| T047, T051 | different test files, different stories' UI |
+| T010 + T012 | `contenidos.dart` is only read by T010's test; T012 writes `pantalla_peticion.dart` |
+| T002 + T001 | reading only |
+
+**Never in parallel**: any CONTROL task with anything. A control edits a source
+file to break it on purpose; another task running against that tree would be
+measuring the sabotage, not its own work. Run each control alone and restore
+before the next task.
+
+---
+
+## Implementation strategy
+
+**MVP is US1** — the door, with its in-flight check. That alone is the feature as
+he asked for it: ask for a macrocycle where he already is, confirm once, get one.
+
+**US2 second**, and its domain half can start in parallel with US1's UI work.
+
+**US3 last**, and it is the smallest: three sentences and their tests. It does not
+block anything, and if it slipped, the feature would still be honest — but a coach
+would discover the undeletable mesocycles by having them.
+
+**Total: 61 tasks, 11 of them controls** (T006, T008, T011, T015, T018,
+T025, T029, T032, T036, T040, T042). The controls are listed in the plan's
+"Negative controls this feature owes" and audited in T057.
