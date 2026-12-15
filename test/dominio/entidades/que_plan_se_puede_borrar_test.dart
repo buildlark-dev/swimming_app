@@ -36,27 +36,35 @@ void main() {
     });
   });
 
-  group('lo firmado y lo entregado no', () {
-    test('un plan aprobado lleva su firma', () {
-      // Principio IV: la firma es lo que no se delega, y borrarla la borra.
-      expect(plan(estado: EstadoPlan.aprobado).sePuedeBorrar, isFalse);
+  group('lo firmado y lo entregado **también**, desde el 2026-12-15', () {
+    // Este grupo decía lo contrario hasta su hallazgo 5. Afirmaba que un plan
+    // aprobado no se borra porque lleva su firma, y que uno publicado es lo
+    // que alguien está entrenando. Los dos motivos eran buenos y dejaban sin
+    // salida justo los planes que él quería quitar.
+    //
+    // Él lo decidió advertido: se le dijo que puede dejar a una nadadora sin
+    // el plan que estaba siguiendo, y lo eligió igual.
+
+    test('un plan firmado se puede borrar', () {
+      expect(plan(estado: EstadoPlan.aprobado).sePuedeBorrar, isTrue);
     });
 
-    test('un plan publicado es lo que alguien está entrenando', () {
-      expect(plan(estado: EstadoPlan.publicado).sePuedeBorrar, isFalse);
+    test('y uno entregado también', () {
+      expect(plan(estado: EstadoPlan.publicado).sePuedeBorrar, isTrue);
     });
 
-    test('y la regla de Firestore dice lo mismo', () {
-      // `allow delete: if esEntrenador() && !planExistenteEsInmutable()`, desde
-      // la feature 001. Si estas dos se separaran, la pantalla ofrecería algo
-      // que el servidor va a negar.
-      for (final estado in EstadoPlan.values) {
-        expect(
-          plan(estado: estado).sePuedeBorrar,
-          !estado.esInmutable,
-          reason: '${estado.nombre} no coincide con la regla del servidor',
-        );
-      }
+    test('**pero borrar no es editar**: lo firmado sigue sin modificarse', () {
+      // El FR-025 de la feature 001 no es nuestro para derogarlo. Quitar un
+      // plan entero deja un hueco que se ve; modificarlo por detrás deja una
+      // firma sobre un contenido que ya no es el que se firmó.
+      //
+      // La regla de Firestore mantiene esa diferencia, y la prueba de reglas
+      // de esta feature la fija. Aquí se fija que el dominio **sigue sabiendo**
+      // que esos dos estados son inmutables, para que nadie lea el permiso de
+      // borrado como permiso de edición.
+      expect(EstadoPlan.aprobado.esInmutable, isTrue);
+      expect(EstadoPlan.publicado.esInmutable, isTrue);
+      expect(EstadoPlan.borrador.esInmutable, isFalse);
     });
   });
 
@@ -72,15 +80,19 @@ void main() {
       expect(noSeBorra(plan(macrocicloId: 'macro-1')), contains('macrociclo'));
     });
 
-    test('mientras que lo firmado se explica por su firma', () {
-      // EL CONTROL de la de arriba: una frase única pasaría las dos.
-      final dice = noSeBorra(plan(estado: EstadoPlan.aprobado));
+    test('y es el único motivo que queda, porque es el único que queda', () {
+      // Hasta el 2026-12-15 esta prueba era el control de la de arriba: había
+      // dos motivos para negarse —la firma y el macrociclo— y comprobaba que
+      // no se diera el equivocado. Desde su hallazgo 5 solo queda uno, así que
+      // lo que se fija ahora es que **se da ese**, y no una frase sobre firmas
+      // que ya no niega nada.
+      final dice = noSeBorra(plan(macrocicloId: 'macro-1'));
 
-      expect(dice, contains('firma'));
+      expect(dice, contains('macrociclo'));
       expect(
         dice,
-        isNot(contains('macrociclo')),
-        reason: 'decirle el motivo equivocado lo manda a buscar donde no es',
+        isNot(contains('firma')),
+        reason: 'la firma dejó de impedir el borrado: decirlo lo despista',
       );
     });
   });

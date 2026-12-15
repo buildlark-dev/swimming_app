@@ -85,24 +85,24 @@ void main() {
   });
 
   group('lo que no se puede borrar se niega, y se dice por qué', () {
-    test('un plan firmado', () async {
+    test('un plan firmado SÍ se borra, con sus sesiones', () async {
+      // Lo contrario de lo que esta prueba decía hasta el 2026-12-15. Su
+      // hallazgo 5: no había por dónde quitar lo que había publicado hacia
+      // nadie. Lo decidió advertido de que puede dejar a una nadadora sin el
+      // plan que seguía.
       final id = await planes.guardarBorrador(plan());
       final firmado = (await planes.obtener(
         id,
       ))!.copiarCon(estado: EstadoPlan.aprobado);
       await planes.guardarAprobado(firmado, const {});
 
-      await expectLater(
-        planes.borrar(id),
-        throwsA(
-          isA<FalloDeDatos>().having(
-            (e) => e.mensaje,
-            'el motivo',
-            contains('firma'),
-          ),
-        ),
-      );
-      expect(await planes.obtener(id), isNotNull);
+      await planes.borrar(id);
+
+      expect(await planes.obtener(id), isNull);
+      // **Y sus sesiones con él.** Firestore no borra subcolecciones: sin esto
+      // el plan desaparecería y sus sesiones seguirían ahí, sin padre,
+      // invisibles para cualquier consulta y presentes en la factura.
+      expect(await sesiones.obtenerDePlan(id), isEmpty);
     });
 
     test('un mesociclo de un macrociclo', () async {

@@ -246,7 +246,24 @@ service cloud.firestore {
                       || esLaEntrega()
                     );
 
-      allow delete: if esEntrenador() && !planExistenteEsInmutable();
+      // Borrar NO es editar, y por eso esta regla ya no mira si el plan es
+      // inmutable (su hallazgo 5, 2026-12-15).
+      //
+      // Hasta aqui negaba el borrado de lo aprobado y lo publicado, con el
+      // mismo predicado que protege la edicion. El motivo era bueno y dejaba
+      // sin salida justo los planes que el queria quitar: los que publico
+      // hacia nadie. El lo decidio advertido de que puede dejar a una nadadora
+      // sin el plan que estaba siguiendo.
+      //
+      // Lo que NO cambia es el FR-025 de la feature 001: un plan firmado no se
+      // modifica. Esa prohibicion vive arriba, en 'allow update', y sigue
+      // intacta. Quitar un plan entero deja un hueco que se ve; modificarlo por
+      // detras deja una firma sobre un contenido que ya no es el que se firmo.
+      // Hay una prueba de reglas puesta para que nadie confunda las dos.
+      //
+      // Sigue siendo del entrenador, y de su comunidad: un nadador no borra
+      // nada, en ningun estado.
+      allow delete: if esEntrenador();
 
       // Sesiones del plan: se leen con el plan y se escriben con el plan.
       match /sesiones/{sesionId} {

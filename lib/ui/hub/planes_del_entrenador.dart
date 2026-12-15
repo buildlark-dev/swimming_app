@@ -333,6 +333,34 @@ class _FilaDePlan extends StatelessWidget {
   /// **Un borrado no se hace a un toque.** Es la única acción de esta pantalla
   /// que destruye algo, y el plan lleva sus sesiones dentro: un toque mal dado
   /// en una lista de veinte filas no puede deshacerse.
+  ///
+  /// ## Qué se pierde, dicho antes (FR-013 de la 023)
+  ///
+  /// Desde su hallazgo 5 se puede borrar **cualquier** plan, lo entregado
+  /// incluido. Él lo decidió advertido de que puede dejar a una nadadora sin el
+  /// plan que estaba siguiendo, y lo que hace honesta esa decisión es que la
+  /// confirmación diga qué se lleva por delante: cuántas sesiones y si está
+  /// entregado.
+  ///
+  /// «No se puede deshacer» ya estaba y se queda. Lo que faltaba era el
+  /// tamaño: borrar un borrador de tres sesiones y borrar un mesociclo
+  /// entregado de doce no son la misma pregunta, y hasta aquí se hacían con las
+  /// mismas palabras.
+  String get _queSePierde {
+    final cuantas = plan.sesiones.length;
+    final sesiones = cuantas == 1 ? '1 sesión' : '$cuantas sesiones';
+
+    final entregado = switch (plan.estado) {
+      EstadoPlan.publicado =>
+        ' **Está entregado**: quien lo esté siguiendo se queda sin él.',
+      EstadoPlan.aprobado => ' Está firmado, con su fecha y su metodología.',
+      EstadoPlan.borrador => '',
+    };
+
+    return 'Se borra «${plan.nombre}» y sus $sesiones.$entregado '
+        'No se puede deshacer.';
+  }
+
   Future<void> _preguntarYBorrar(BuildContext context) async {
     final borrar = alBorrarElPlan;
     if (borrar == null) return;
@@ -342,9 +370,7 @@ class _FilaDePlan extends StatelessWidget {
       builder: (contexto) => AlertDialog(
         key: const Key('confirmar-borrar-plan'),
         title: const Text('¿Borrar este plan?'),
-        content: Text(
-          'Se borra «${plan.nombre}» con sus sesiones. No se puede deshacer.',
-        ),
+        content: Text(_queSePierde),
         actions: [
           TextButton(
             key: const Key('no-borrar-el-plan'),

@@ -179,25 +179,50 @@ class Plan {
   /// después no se traga un plan que ya se firmó solo.
   final String? macrocicloId;
 
-  /// Si este plan se puede borrar. **Dos condiciones, y las dos son del
-  /// dominio.**
+  /// Si este plan se puede borrar. **Siempre.**
   ///
-  /// Hallazgo 2 del recorrido de la PWA: el generador deja borradores en `Ver
-  /// Plan` y no había por dónde quitarlos, así que la lista crecía con planes
-  /// que él no iba a firmar nunca.
+  /// ## Él lo decidió así el 2026-12-15, advertido
   ///
-  /// - **Solo un borrador.** Es lo que la regla de Firestore dice desde la
-  ///   feature 001 —`allow delete: if esEntrenador() &&
-  ///   !planExistenteEsInmutable()`— y el motivo es el principio IV: un plan
-  ///   aprobado lleva su firma y su instantánea de auditoría, y uno publicado
-  ///   es lo que alguien está entrenando ahora mismo.
-  /// - **Y no si es mesociclo de un macrociclo.** El macrociclo guarda los
-  ///   identificadores de sus mesociclos: borrar uno desde la lista de planes
-  ///   dejaría al macrociclo apuntando a un plan que no existe, y nada
-  ///   fallaría hasta que alguien lo abriera. Un mesociclo se quita desde su
-  ///   macrociclo, o con él.
-  bool get sePuedeBorrar =>
-      estado == EstadoPlan.borrador && macrocicloId == null;
+  /// Su hallazgo 5: «aún no está el botón para borrar estos planes generados,
+  /// solo aparece para borrar los que están en estado "borrador"».
+  ///
+  /// Antes esto era una pregunta de **estado**: borrador y sin macrociclo. El
+  /// motivo escrito era bueno —un plan aprobado lleva su firma y su
+  /// instantánea de auditoría, y uno publicado es lo que alguien está
+  /// entrenando ahora mismo— pero dejaba sin salida justo los planes que él
+  /// quería quitar: los que publicó hacia nadie.
+  ///
+  /// Le advertí, con esas palabras, que **puede dejar a una nadadora sin el
+  /// plan que estaba siguiendo**, y lo eligió igual. Queda escrito aquí para
+  /// que quien lo lea después no lo tome por un descuido y lo «arregle».
+  ///
+  /// ## Borrar no es editar
+  ///
+  /// El FR-025 de la feature 001 dice que un plan aprobado no se modifica, y
+  /// eso **no se toca**. Quitarlo entero y modificarlo por detrás son cosas
+  /// distintas: lo primero deja un hueco que se ve, lo segundo deja una firma
+  /// sobre un contenido que ya no es el que se firmó. La regla de Firestore
+  /// sigue prohibiendo lo segundo, y hay una prueba de reglas que lo fija.
+  ///
+  /// ## Lo que esta permisividad NO quita
+  ///
+  /// Que se pueda borrar no quiere decir que se borre callando. La
+  /// confirmación dice qué se pierde —cuántas sesiones, si está entregado, si
+  /// ella ya registró algo— y eso es lo que hace honesta esta decisión suya.
+  ///
+  /// ## Y un mesociclo de un macrociclo sigue sin borrarse desde aquí
+  ///
+  /// **Esto no es una pregunta de estado y por eso no cae con las otras.** El
+  /// macrociclo guarda los identificadores de sus mesociclos: quitar uno desde
+  /// la lista de planes lo dejaría apuntando a un plan que no existe, y nada
+  /// fallaría hasta que alguien lo abriera.
+  ///
+  /// Él habló de los planes que generó y no podía quitar, y lo que le cerraba
+  /// la puerta era el estado. Un mesociclo tiene quien lo señale, así que se
+  /// quita desde su macrociclo, o con él. El día que haya por dónde quitarlo de
+  /// esa lista, esta mitad también se va —y la prueba T049 de la 017 sigue
+  /// puesta para avisar ese día, porque ese día aún no ha llegado—.
+  bool get sePuedeBorrar => macrocicloId == null;
 
   /// Su posición dentro del macrociclo. Nula cuando va por su cuenta.
   ///

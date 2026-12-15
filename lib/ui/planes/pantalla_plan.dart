@@ -189,7 +189,7 @@ class _PantallaPlanState extends State<PantallaPlan> {
     // Publicar y asignar son **dos escrituras distintas**, y tienen que serlo:
     // el plan cambia de estado y nada más, y cada entrega es un documento
     // propio que pasa por la puerta de consentimiento de ese nadador.
-    final resultado = _ciclo.publicar(_plan);
+    final resultado = _ciclo.publicar(_plan, para: elegidos);
 
     if (!mounted) return;
 
@@ -199,12 +199,11 @@ class _PantallaPlanState extends State<PantallaPlan> {
         widget.alEntregar?.call(plan, elegidos);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            // Ya no hay rama para «todavía no es de nadie»: entregar sin
+            // nadie dejó de ser posible (su hallazgo 5).
             content: Text(
-              elegidos.isEmpty
-                  ? 'Plan publicado. Todavía no es de nadie: asígnalo para que '
-                        'alguien lo vea.'
-                  : 'Entregado a ${elegidos.length} nadador'
-                        '${elegidos.length == 1 ? '' : 'es'}. Ya lo ven en su app.',
+              'Entregado a ${elegidos.length} nadador'
+              '${elegidos.length == 1 ? '' : 'es'}. Ya lo ven en su app.',
             ),
           ),
         );

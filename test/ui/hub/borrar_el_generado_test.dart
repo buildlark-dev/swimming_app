@@ -85,23 +85,43 @@ void main() {
   });
 
   testWidgets(
-    'EL CONTROL — la regla no se aflojó: un firmado sigue sin botón',
+    'EL CONTROL, puesto al día: lo que sigue sin botón es un mesociclo',
     (tester) async {
-      // Sin esto, un botón puesto en todas las filas pasaría la de arriba y
-      // habríamos abierto la puerta a borrar lo firmado, que el principio IV y
-      // la regla de Firestore prohíben desde la feature 001.
+      // **Esta prueba decía otra cosa hasta el 2026-12-15.** Se llamaba «la
+      // regla no se aflojó: un firmado sigue sin botón» y estaba para que un
+      // botón puesto en todas las filas no pasara la de arriba. La regla sí se
+      // aflojó, y a propósito: su hallazgo 5, decidido por él tras advertirle
+      // que puede dejar a una nadadora sin el plan que seguía.
+      //
+      // El control sigue haciendo falta, porque un botón en todas las filas
+      // seguiría siendo un defecto: quitar un mesociclo desde aquí dejaría al
+      // macrociclo apuntando a un plan que no existe. Su decisión fue sobre el
+      // estado, no sobre la estructura.
       await abrirHub(
         tester,
         await montarHub(
           rol: Rol.entrenador,
-          planes: [planDePrueba(id: 'p-firmado', estado: EstadoPlan.aprobado)],
+          planes: [
+            planDePrueba(
+              id: 'p-firmado',
+              estado: EstadoPlan.aprobado,
+            ),
+            planDePrueba(
+              id: 'p-meso',
+              estado: EstadoPlan.borrador,
+            ).copiarCon(macrocicloId: 'macro-1'),
+          ],
         ),
       );
 
       await tester.tap(find.text(Destino.verPlan.etiqueta).last);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('borrar-plan-p-firmado')), findsNothing);
+      // Lo firmado ahora sí lleva botón, que es lo que él pidió.
+      expect(find.byKey(const Key('borrar-plan-p-firmado')), findsOneWidget);
+
+      // Y el mesociclo sigue sin llevarlo, que es lo que protege al macrociclo.
+      expect(find.byKey(const Key('borrar-plan-p-meso')), findsNothing);
     },
   );
 }

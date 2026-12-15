@@ -288,3 +288,59 @@ strips the time on purpose to produce exactly that. A test now fixes it.
 The date is a new personal datum about a minor. T037 checks it reaches both
 Ley 1581 rights: it appears in what she downloads, and it goes when she is
 erased.
+
+---
+
+## US4 closed, 2026-12-15
+
+| Control | What happened |
+|---|---|
+| **T042** — let delivery proceed with nobody | **Fired**, and it also exposed that **three existing tests published to nobody**. One of them, in `trabajar_sin_consentimientos_test.dart`, was named «se puede publicar: publicar no es entregar a nadie» and asserted the exact behaviour his finding calls a bug. The suite encoded the defect. |
+| **T046** — loosen *editing*, not only deleting | **Fired, three tests**, and the third is the point: my new «pero BORRAR NO ES EDITAR» fell alongside feature 001's two originals, which proves it guards the distinction rather than restating it. |
+| **T050** — delete without reading the answer | **Fired.** |
+| **T051 control** — a fixed sentence for every plan | **Fired**: a draft must not claim to be delivered. |
+
+### A scope correction made mid-task
+
+`sePuedeBorrar` was briefly changed to `true` for everything. That made feature
+017's expiry test fire, and the sentence on the structure screen was removed as
+its message instructed. **That was wrong, and both were restored.**
+
+His finding and his decision are about **state**: approved and published plans
+he could not remove. The macrocycle restriction is not a state question at all —
+it is referential integrity. A macrocycle stores its mesocycles' identifiers, so
+removing one from the plan list leaves it pointing at a plan that does not
+exist, and nothing fails until somebody opens it. He never hit that, and lifting
+it would have introduced a new defect of exactly the kind this batch closes.
+
+So `sePuedeBorrar` is now `macrocicloId == null`: the state half falls, the
+structural half stays. **Feature 017's T049 is still in place**, still watching
+for the day the other half goes, because that day has not arrived. The expiry
+mechanism worked — it is the first reading of it that was wrong.
+
+### Deleting is not editing, and that is measured
+
+FR-025 of feature 001 says a signed plan is not modified, and it is not ours to
+repeal. The Firestore rule's `delete` no longer consults
+`planExistenteEsInmutable()`; `update` still does. T046 is what keeps those two
+apart: loosening the edit path makes a rules test fail, so FR-012 cannot quietly
+swallow FR-025.
+
+Rules: **282 passing, 0 failing** — the original 279 with two deletion
+prohibitions replaced by their opposites plus five new ones. None of the
+surviving originals turned red.
+
+### What the confirmation now says
+
+«No se puede deshacer» was already there. What was missing was the size:
+deleting a three-session draft and deleting a twelve-session delivered
+mesocycle were asked with the same words. It now names the session count and,
+when the plan is delivered, says so — that is what makes his decision honest
+rather than merely permitted.
+
+### And one promise that outlived its truth
+
+`noSeBorra` had a second branch: «un plan firmado o entregado no se borra».
+Nothing refuses for that reason any more, so the sentence had stopped denying
+anything and started misdirecting — sending him to look for a permission he
+already has. It is gone; the macrocycle reason is the only one left.

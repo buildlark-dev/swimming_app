@@ -48,16 +48,77 @@ void main() {
       expect(find.byKey(const Key('borrar-plan-p-borrador')), findsOneWidget);
     });
 
-    testWidgets('y no en uno firmado ni en uno entregado', (tester) async {
-      // EL CONTROL de la de arriba: un icono puesto en todas las filas la
-      // pasaría igual.
+    testWidgets('y en uno firmado y en uno entregado también', (tester) async {
+      // **Lo contrario de lo que esta prueba decía hasta el 2026-12-15.** Era
+      // el control de la de arriba, con el argumento de que un icono puesto en
+      // todas las filas la pasaría igual. Desde su hallazgo 5 va en todas: lo
+      // que lo distingue ahora es lo que dice la confirmación, y eso se mide en
+      // el grupo de abajo.
       await enVerPlan(tester, [
         planDePrueba(id: 'p-aprobado', estado: EstadoPlan.aprobado),
         planDePrueba(id: 'p-publicado', estado: EstadoPlan.publicado),
       ]);
 
-      expect(find.byKey(const Key('borrar-plan-p-aprobado')), findsNothing);
-      expect(find.byKey(const Key('borrar-plan-p-publicado')), findsNothing);
+      expect(find.byKey(const Key('borrar-plan-p-aprobado')), findsOneWidget);
+      expect(find.byKey(const Key('borrar-plan-p-publicado')), findsOneWidget);
+    });
+
+    testWidgets('pero no en un mesociclo de un macrociclo', (tester) async {
+      // EL CONTROL que queda: su decisión fue sobre el estado, no sobre la
+      // estructura. El macrociclo guarda los identificadores de sus
+      // mesociclos, así que quitar uno desde aquí lo dejaría apuntando a un
+      // plan que no existe.
+      await enVerPlan(tester, [
+        planDePrueba(id: 'p-meso', estado: EstadoPlan.borrador)
+            .copiarCon(macrocicloId: 'macro-1'),
+      ]);
+
+      expect(find.byKey(const Key('borrar-plan-p-meso')), findsNothing);
+    });
+  });
+
+  group('T049 — y la confirmación dice qué se pierde', () {
+    testWidgets('cuántas sesiones', (tester) async {
+      await enVerPlan(tester, [
+        planDePrueba(id: 'p-borrador', estado: EstadoPlan.borrador),
+      ]);
+
+      await tester.tap(find.byKey(const Key('borrar-plan-p-borrador')));
+      await tester.pumpAndSettle();
+
+      // **Primero se comprueba que hay diálogo.** Sin esto, un diálogo que no
+      // se abriera dejaría pasar la prueba por no encontrar nada.
+      expect(find.byKey(const Key('confirmar-borrar-plan')), findsOneWidget);
+      expect(find.textContaining('sesion'), findsOneWidget);
+    });
+
+    testWidgets('y que está entregado, cuando lo está', (tester) async {
+      await enVerPlan(tester, [
+        planDePrueba(id: 'p-publicado', estado: EstadoPlan.publicado),
+      ]);
+
+      await tester.tap(find.byKey(const Key('borrar-plan-p-publicado')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('confirmar-borrar-plan')), findsOneWidget);
+      expect(
+        find.textContaining('Está entregado'),
+        findsOneWidget,
+        reason: 'borrar lo entregado se pregunta igual que borrar un borrador',
+      );
+    });
+
+    testWidgets('y de un borrador no dice que esté entregado', (tester) async {
+      // EL CONTROL de la de arriba: una frase fija pasaría las dos.
+      await enVerPlan(tester, [
+        planDePrueba(id: 'p-borrador', estado: EstadoPlan.borrador),
+      ]);
+
+      await tester.tap(find.byKey(const Key('borrar-plan-p-borrador')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('confirmar-borrar-plan')), findsOneWidget);
+      expect(find.textContaining('Está entregado'), findsNothing);
     });
   });
 

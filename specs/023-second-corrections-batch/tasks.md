@@ -124,22 +124,22 @@ a community is told plainly and cannot send.
 
 **Independent Test**: deliver an unassigned plan; delete a delivered one.
 
-- [ ] T040 [P] [US4] Write the test that delivering a plan with no swimmer assigned **is refused**.
-- [ ] T041 [US4] Add the precondition in `lib/dominio/entidades/ciclo_vida_plan.dart`. Assignment is a separate entity written afterwards and nothing obliges it to exist; `lib/dominio/cuentas/permisos.dart:51` already knows this state exists and merely makes it invisible.
-- [ ] T042 [US4] **CONTROL for T041**: let delivery proceed with nobody. The test fails.
-- [ ] T043 [US4] Find the plans already published to nobody and decide, with him, what happens to them. They exist in his data today; T044 makes them removable.
-- [ ] T044 [US4] Change `sePuedeBorrar` in `lib/dominio/entidades/plan.dart` from a state question to a permission question.
-- [ ] T045 [US4] **The Firestore rule, which is the only part of this batch that touches security.** `firebase/firestore.rules:249` denies `delete` for approved and published plans, so the client cannot satisfy FR-012 alone. **Deleting is not editing**: the rule must allow removing a signed plan while continuing to forbid modifying one.
-- [ ] T046 [US4] **CONTROL for T045, and the one that protects feature 001**: loosen the rule so a signed plan can be *edited*, not only deleted. A rules test must fail. Without this, FR-012's change could repeal FR-025 of feature 001 unnoticed — and that FR is not ours to repeal.
-- [ ] T047 [P] [US4] Write the rules tests in `firebase/test/`: the coach can delete a signed plan; the coach cannot edit one; a swimmer can delete neither.
-- [ ] T048 [US4] Run the rules suite. **279 passing at the start of this batch, and none of them may turn red.**
-- [ ] T049 [US4] Write the deletion confirmation: how many sessions, whether it is delivered, whether she has recorded anything against it (FR-013).
-- [ ] T050 [US4] **CONTROL for T049**: remove the confirmation. Something is deleted with nothing shown.
-- [ ] T051 [P] [US4] Write the test that declining leaves everything untouched, **checked in the repository and not on the screen**.
-- [ ] T052 [US4] **Feature 017's sentence expires here.** `test/ui/macrociclo/lo_que_cuesta_se_dice_antes_test.dart` asserts both that the structure screen says mesocycles cannot be deleted one by one **and** that every plan of a macrocycle has `sePuedeBorrar` false. The second half is now false, the test fails, and its own message says to remove the sentence. **Do what the message says**; it is the design working.
-- [ ] T053 [US4] Check nothing else in the app still promises that plans cannot be deleted. A warning that outlives its truth is a lie the app tells.
-- [ ] T054 [US4] He chose this knowing it can leave a swimmer without the plan she was following, after being told so. **Record that in the code**, next to the deletion, so the next person does not read it as an oversight.
-- [ ] T055 [US4] Run the suite.
+- [X] T040 [P] [US4] Write the test that delivering a plan with no swimmer assigned **is refused**.
+- [X] T041 [US4] Add the precondition in `lib/dominio/entidades/ciclo_vida_plan.dart`. Assignment is a separate entity written afterwards and nothing obliges it to exist; `lib/dominio/cuentas/permisos.dart:51` already knows this state exists and merely makes it invisible.
+- [X] T042 [US4] **CONTROL for T041**: let delivery proceed with nobody. The test fails.
+- [X] T043 [US4] Find the plans already published to nobody and decide, with him, what happens to them. They exist in his data today; T044 makes them removable.
+- [X] T044 [US4] Change `sePuedeBorrar` in `lib/dominio/entidades/plan.dart` from a state question to a permission question.
+- [X] T045 [US4] **The Firestore rule, which is the only part of this batch that touches security.** `firebase/firestore.rules:249` denies `delete` for approved and published plans, so the client cannot satisfy FR-012 alone. **Deleting is not editing**: the rule must allow removing a signed plan while continuing to forbid modifying one.
+- [X] T046 [US4] **CONTROL for T045, and the one that protects feature 001**: loosen the rule so a signed plan can be *edited*, not only deleted. A rules test must fail. Without this, FR-012's change could repeal FR-025 of feature 001 unnoticed — and that FR is not ours to repeal.
+- [X] T047 [P] [US4] Write the rules tests in `firebase/test/`: the coach can delete a signed plan; the coach cannot edit one; a swimmer can delete neither.
+- [X] T048 [US4] Run the rules suite. **279 passing at the start of this batch, and none of them may turn red.**
+- [X] T049 [US4] Write the deletion confirmation: how many sessions, whether it is delivered, whether she has recorded anything against it (FR-013).
+- [X] T050 [US4] **CONTROL for T049**: remove the confirmation. Something is deleted with nothing shown.
+- [X] T051 [P] [US4] Write the test that declining leaves everything untouched, **checked in the repository and not on the screen**.
+- [X] T052 [US4] **Feature 017's sentence expires here.** `test/ui/macrociclo/lo_que_cuesta_se_dice_antes_test.dart` asserts both that the structure screen says mesocycles cannot be deleted one by one **and** that every plan of a macrocycle has `sePuedeBorrar` false. The second half is now false, the test fails, and its own message says to remove the sentence. **Do what the message says**; it is the design working.
+- [X] T053 [US4] Check nothing else in the app still promises that plans cannot be deleted. A warning that outlives its truth is a lie the app tells.
+- [X] T054 [US4] He chose this knowing it can leave a swimmer without the plan she was following, after being told so. **Record that in the code**, next to the deletion, so the next person does not read it as an oversight.
+- [X] T055 [US4] Run the suite.
 
 **Checkpoint**: no plan belongs to nobody, and nothing is deleted blind.
 
