@@ -26,8 +26,8 @@ feature 018's finding 7 hid for a whole feature behind exactly that.
 **Purpose**: know the ground before moving it, and write down the two numbers a
 later control will be measured against.
 
-- [ ] T001 Record the baseline: run `flutter test` and `flutter analyze` on the branch and note the counts here and in the PR body. Expected at branch point: **3423 passing, 1 skipped, analyze clean**. A control is only meaningful against a known start.
-- [ ] T002 [P] Record the second baseline, the one this feature is most likely to fool itself with: run `flutter test test/dominio/macrociclo/` and note which tests already pass for the leftover-weeks arithmetic. Research §1 says the behaviour exists; this is the evidence that a test written in T020 is **not** new coverage until its control is measured.
+- [X] T001 Record the baseline: run `flutter test` and `flutter analyze` on the branch and note the counts here and in the PR body. Expected at branch point: **3423 passing, 1 skipped, analyze clean**. A control is only meaningful against a known start.
+- [X] T002 [P] Record the second baseline, the one this feature is most likely to fool itself with: run `flutter test test/dominio/macrociclo/` and note which tests already pass for the leftover-weeks arithmetic. Research §1 says the behaviour exists; this is the evidence that a test written in T020 is **not** new coverage until its control is measured.
 
 ---
 
@@ -36,10 +36,47 @@ later control will be measured against.
 **Purpose**: the one field every story needs. Nothing in Phase 3+ can start
 before this.
 
-- [ ] T003 Write the test first: `test/dominio/generacion/el_alcance_pedido_test.dart` — a request that says nothing means the days it means today, and a request can say «macrociclo». Expect it to fail to compile; that is the point.
-- [ ] T004 Add the span to `PeticionGeneracion` in `lib/dominio/generacion/peticion.dart`: two values — **a handful of days** (default) and **a whole macrocycle**. Not a free number of weeks: weeks are decided on the structure screen, where they already live (data-model, FR-001).
-- [ ] T005 Run `flutter test test/dominio/generacion/` — T003 passes and **every existing generator test still passes untouched**. That second half is the contract from `contracts/README.md` §1: a request that does not say otherwise behaves exactly as today.
-- [ ] T006 **CONTROL** — make the default the macrocycle instead of the days. Expect a **broad** failure across existing generator tests. Record how many. If it fails narrowly, the default is not actually load-bearing and T005's claim is weaker than it reads. Restore.
+- [X] T003 Write the test first: `test/dominio/generacion/el_alcance_pedido_test.dart` — a request that says nothing means the days it means today, and a request can say «macrociclo». Expect it to fail to compile; that is the point.
+- [X] T004 Add the span to `PeticionGeneracion` in `lib/dominio/generacion/peticion.dart`: two values — **a handful of days** (default) and **a whole macrocycle**. Not a free number of weeks: weeks are decided on the structure screen, where they already live (data-model, FR-001).
+- [X] T005 Run `flutter test test/dominio/generacion/` — T003 passes and **every existing generator test still passes untouched**. That second half is the contract from `contracts/README.md` §1: a request that does not say otherwise behaves exactly as today.
+- [X] T006 **CONTROL** — make the default the macrocycle instead of the days. Expect a **broad** failure across existing generator tests. Record how many. If it fails narrowly, the default is not actually load-bearing and T005's claim is weaker than it reads. Restore.
+
+### What Phases 1 and 2 measured, 2026-12-15
+
+**T001 baseline**: 3423 passing, 1 skipped, `flutter analyze` clean.
+
+**T002 found two tasks already done, and it is why T002 exists.**
+
+- `test/dominio/macrociclo/esqueleto_propuesto_test.dart:114` already carries
+  **«Acumulación se queda con lo que sobre»**, with the reason written in: «es la
+  que absorbe la longitud del macrociclo, porque es la general». His Q1 answer
+  was already locked, not merely implemented. **T031 must therefore test a
+  different case or it is a duplicate** — see T031's note.
+- **FR-013 is already built and tested**: the same file carries «con la
+  competencia hoy» and «con la competencia ya pasada», both asserting
+  `hayEsqueleto` is false with a readable reason. **T044 and T045 need no
+  change** — see their entries.
+
+**T006's control did not do what the task predicted, and that is the finding.**
+The task expected «a broad failure across existing generator tests». Flipping the
+default to `macrociclo` failed **exactly one test**: T003's own «no decir nada
+es pedir los días». 467 of 468 kept passing.
+
+The reason is plain once measured: **nothing reads `alcance` yet**. A field no
+code consults cannot break anything by changing its default, so T005's claim —
+every existing generator test still passes untouched — is true but trivially so
+at this point. The prediction was wrong because it assumed a wiring that Phase 2
+deliberately does not do.
+
+**So T006 is re-run at the end of Phase 3**, once the field is read, where the
+broad failure it describes becomes a real measurement. Recorded here rather than
+quietly rewriting the expectation: a control whose prediction missed is worth
+more written down than erased.
+
+**One thing fixed in passing.** T003's first test originally went through the
+helper, which has its own default — so it was measuring the helper, not the
+request, and would have stayed green if the real default changed. It now builds
+a `PeticionGeneracion` by hand and omits the argument for real.
 
 ---
 
@@ -98,7 +135,7 @@ exists; and nothing was asked twice.
 
 ### The leftover weeks (FR-010) — a lock on behaviour that already exists
 
-- [ ] T031 [P] [US2] Write `test/dominio/macrociclo/las_semanas_que_sobran_test.dart`: for a span between two offered ones, realización and transformación keep their caps and **accumulation carries the difference**. **This will pass immediately** — T002 recorded why. It is not coverage until T032 measures it.
+- [ ] T031 [P] [US2] Write `test/dominio/macrociclo/las_semanas_que_sobran_test.dart`: for a span **between two offered ones** — 11 weeks, where no ready-made shape fits — realización and transformación keep their caps and **accumulation carries the difference**. **T002 changed what this task is for.** `esqueleto_propuesto_test.dart:114` already asserts the same rule at 14 weeks, which is one of the offered spans; writing that again would be a second source of the same fact. What is **not** covered is the in-between span, which is the case FR-010 is actually about. Test that, and say in the file's header that the 14-week case lives elsewhere.
 - [ ] T032 [US2] **CONTROL** for T031 — reorder the three assignments in `lib/dominio/macrociclo/esqueleto_propuesto.dart` so the leftover lands on transformación. T031 must fail **and only it**. If other tests fail too, the lock is measuring something broader than it claims and must be narrowed. Restore.
 - [ ] T033 [US2] Say it on screen in `lib/ui/macrociclo/estructura.dart`: that the weeks the ready-made shape does not account for went to accumulation (FR-010). The arithmetic does not change — research §1.
 
@@ -117,8 +154,8 @@ exists; and nothing was asked twice.
 ### His edits, and the dates that cannot work
 
 - [ ] T043 [P] [US2] Write the test that his edits stand: editing a block's phase or weeks is not overwritten by a re-proposal (FR-012). Check whether `test/dominio/macrociclo/esqueleto_editable_test.dart` already covers this; if it does, **say so and do not duplicate it** — a second test of the same fact is a second source of it.
-- [ ] T044 [US2] Refuse a competition date that is today or in the past, with a reason, before any skeleton is proposed (FR-013), in `lib/dominio/macrociclo/esqueleto_propuesto.dart`.
-- [ ] T045 [P] [US2] Write its test, both cases: today, and a past date.
+- [X] T044 [US2] ~~Refuse a competition date that is today or in the past~~ **No change was needed.** `esqueleto_propuesto.dart` already returns no skeleton with a readable reason for both cases, and it does it before any block is built. Verified on the current tree, not assumed: see T045.
+- [X] T045 [P] [US2] ~~Write its test, both cases~~ **Already written, and found by T002.** `test/dominio/macrociclo/esqueleto_propuesto_test.dart:225-247` carries «con la competencia hoy», «con la competencia ya pasada» and a third that checks all three reasons are readable and free of jargon. Writing them again would be a duplicate; FR-013 is closed by what exists.
 
 **Checkpoint**: quickstart V2 walks clean.
 
