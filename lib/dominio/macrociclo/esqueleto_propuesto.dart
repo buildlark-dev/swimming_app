@@ -71,6 +71,97 @@ class EsqueletoPropuesto {
   final int? diasHastaLaCompetencia;
 
   bool get hayEsqueleto => bloques.isNotEmpty;
+
+  /// Cuánto falta, cuando falta (017, FR-011).
+  ///
+  /// **Dice los dos números, no que «no cabe».** «No cabe» obliga al
+  /// entrenador a deducir cuánto se ha quedado corto a partir de tres quejas
+  /// sueltas de bloque; esto le dice las semanas que hay y las que las fases
+  /// piden, que es con lo que decide.
+  ///
+  /// **No decide nada.** Él dijo que aquí no hay regla fija: la app nombra el
+  /// problema y le ofrece las salidas, y elige él, cada vez. Todas las salidas
+  /// cuestan algo real —una fase fuera, o un mínimo roto—, así que poner un
+  /// valor por defecto sería el software eligiendo qué parte de su metodología
+  /// se sacrifica, callando, en una fecha que él no escogió. Es la regla R3
+  /// del principio I: ante datos faltantes el sistema pregunta.
+  ///
+  /// **Se calcula, no se guarda**: dos valores que ya están —la fecha y hoy—
+  /// lo determinan, y una tercera copia podría discrepar de ellos.
+  DeficitDelEsqueleto? get deficit {
+    final dias = diasHastaLaCompetencia;
+    if (dias == null || dias <= 0) return null;
+
+    final pidenLasFases = semanasMinimasDeUnMacrociclo;
+    final hay = dias ~/ 7;
+    if (hay >= pidenLasFases) return null;
+
+    return DeficitDelEsqueleto(
+      semanasQueHay: hay,
+      semanasQuePidenLasFases: pidenLasFases,
+    );
+  }
+}
+
+/// Lo mínimo que un macrociclo ATR entero necesita, en semanas.
+///
+/// Sale de los mínimos que Issurin publica para cada fase —acumulación 2,
+/// transformación 2, realización 1— y **no de un número escrito a mano**. El
+/// día que la metodología mueva una ventana, esto se mueve con ella; un 5
+/// suelto se quedaría atrás sin que nada avisara.
+int get semanasMinimasDeUnMacrociclo => FaseAtr.values.fold(
+  0,
+  (suma, fase) => suma + fase.semanasSegunIssurin.$1,
+);
+
+/// Faltan semanas, y cuántas (017, FR-011).
+class DeficitDelEsqueleto {
+  const DeficitDelEsqueleto({
+    required this.semanasQueHay,
+    required this.semanasQuePidenLasFases,
+  });
+
+  /// Las que hay entre hoy y la competencia.
+  final int semanasQueHay;
+
+  /// Las que las fases piden como mínimo.
+  final int semanasQuePidenLasFases;
+
+  int get semanasQueFaltan => semanasQuePidenLasFases - semanasQueHay;
+
+  /// Las tres salidas, **ofrecidas y no elegidas** (FR-011, FR-011a).
+  ///
+  /// Cada una dice lo que cuesta antes de que él la toque: qué fase se cae, o
+  /// qué mínimo se rompe. Una lista de botones sin precio no es una elección
+  /// informada, es un trámite.
+  List<SalidaDelDeficit> get salidas => const [
+    SalidaDelDeficit(
+      queHacer: 'Elegir otra fecha',
+      queCuesta:
+          'No se construye nada todavía. Es la única salida que no rompe '
+          'ninguna ventana publicada.',
+    ),
+    SalidaDelDeficit(
+      queHacer: 'El macrociclo más corto que la metodología admite',
+      queCuesta:
+          'Cabe la afinación y poco más: acumulación y transformación se '
+          'quedan en su mínimo, y lo que no quepa no se entrena.',
+    ),
+    SalidaDelDeficit(
+      queHacer: 'Comprimirlo y seguir',
+      queCuesta:
+          'Algún bloque queda por debajo de lo que Issurin publica. La '
+          'auditoría lo dirá y la decisión queda marcada como suya.',
+    ),
+  ];
+}
+
+/// Una salida del déficit, con su precio a la vista.
+class SalidaDelDeficit {
+  const SalidaDelDeficit({required this.queHacer, required this.queCuesta});
+
+  final String queHacer;
+  final String queCuesta;
 }
 
 /// Días enteros entre dos fechas, **por fecha y no por horas transcurridas**.

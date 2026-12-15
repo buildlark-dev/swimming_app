@@ -174,27 +174,60 @@ throwing away. The code says so where it is.
 
 ### The leftover weeks (FR-010) — a lock on behaviour that already exists
 
-- [ ] T031 [P] [US2] Write `test/dominio/macrociclo/las_semanas_que_sobran_test.dart`: for a span **between two offered ones** — 11 weeks, where no ready-made shape fits — realización and transformación keep their caps and **accumulation carries the difference**. **T002 changed what this task is for.** `esqueleto_propuesto_test.dart:114` already asserts the same rule at 14 weeks, which is one of the offered spans; writing that again would be a second source of the same fact. What is **not** covered is the in-between span, which is the case FR-010 is actually about. Test that, and say in the file's header that the 14-week case lives elsewhere.
-- [ ] T032 [US2] **CONTROL** for T031 — reorder the three assignments in `lib/dominio/macrociclo/esqueleto_propuesto.dart` so the leftover lands on transformación. T031 must fail **and only it**. If other tests fail too, the lock is measuring something broader than it claims and must be narrowed. Restore.
-- [ ] T033 [US2] Say it on screen in `lib/ui/macrociclo/estructura.dart`: that the weeks the ready-made shape does not account for went to accumulation (FR-010). The arithmetic does not change — research §1.
+- [X] T031 [P] [US2] Write `test/dominio/macrociclo/las_semanas_que_sobran_test.dart`: for a span **between two offered ones** — 11 weeks, where no ready-made shape fits — realización and transformación keep their caps and **accumulation carries the difference**. **T002 changed what this task is for.** `esqueleto_propuesto_test.dart:114` already asserts the same rule at 14 weeks, which is one of the offered spans; writing that again would be a second source of the same fact. What is **not** covered is the in-between span, which is the case FR-010 is actually about. Test that, and say in the file's header that the 14-week case lives elsewhere.
+- [X] T032 [US2] **CONTROL** for T031 — reorder the three assignments in `lib/dominio/macrociclo/esqueleto_propuesto.dart` so the leftover lands on transformación. T031 must fail **and only it**. If other tests fail too, the lock is measuring something broader than it claims and must be narrowed. Restore.
+- [X] T033 [US2] Say it on screen in `lib/ui/macrociclo/estructura.dart`: that the weeks the ready-made shape does not account for went to accumulation (FR-010). The arithmetic does not change — research §1.
 
 ### The shortfall (FR-011)
 
-- [ ] T034 [US2] Compute the shortfall in `lib/dominio/macrociclo/esqueleto_propuesto.dart`: how many weeks there are, how many the phases ask for, whether it is short. **Derived, never stored** (data-model).
-- [ ] T035 [US2] Write `test/dominio/macrociclo/el_deficit_se_dice_entero_test.dart`: **both numbers** appear. A message saying only that it does not fit fails this test (contracts §1).
-- [ ] T036 [US2] **CONTROL** for T035, and it is the sharpest one in this feature — remove the shortfall statement and run `test/dominio/macrociclo/esqueleto_avisa_test.dart` as well. T035 must fail **while the per-block Issurin warnings keep passing**. That proves the two are different assertions and that this feature added something the warnings did not already say. Restore.
-- [ ] T037 [US2] Offer the three ways out in `lib/ui/macrociclo/estructura.dart`: another date; the shortest skeleton the methodology allows, naming what was dropped; a compressed skeleton marked as below the cited minimums. **The app does not pick** (FR-011, his Q2 answer).
-- [ ] T038 [US2] Each option says what it costs before it is chosen — which phase is dropped, or which minimum is breached (FR-011a).
-- [ ] T039 [US2] Write the test that the app does not choose: given a short run-up, no skeleton is adopted until he picks one.
-- [ ] T040 [US2] **CONTROL** for T039 — have it silently adopt the compressed skeleton. T039 must fail. This is principle I's R3 measured: «ante datos faltantes el sistema pregunta». Restore.
-- [ ] T041 [US2] Write `test/ui/macrociclo/no_se_acuerda_de_lo_que_elegi_test.dart`: after choosing a way out, changing to another short run-up **asks again** (FR-011b).
-- [ ] T042 [US2] **CONTROL** for T041 — remember the previous answer and apply it. T041 must fail. Restore.
+- [X] T034 [US2] Compute the shortfall in `lib/dominio/macrociclo/esqueleto_propuesto.dart`: how many weeks there are, how many the phases ask for, whether it is short. **Derived, never stored** (data-model).
+- [X] T035 [US2] Write `test/dominio/macrociclo/el_deficit_se_dice_entero_test.dart`: **both numbers** appear. A message saying only that it does not fit fails this test (contracts §1).
+- [X] T036 [US2] **CONTROL** for T035, and it is the sharpest one in this feature — remove the shortfall statement and run `test/dominio/macrociclo/esqueleto_avisa_test.dart` as well. T035 must fail **while the per-block Issurin warnings keep passing**. That proves the two are different assertions and that this feature added something the warnings did not already say. Restore.
+- [X] T037 [US2] Offer the three ways out in `lib/ui/macrociclo/estructura.dart`: another date; the shortest skeleton the methodology allows, naming what was dropped; a compressed skeleton marked as below the cited minimums. **The app does not pick** (FR-011, his Q2 answer).
+- [X] T038 [US2] Each option says what it costs before it is chosen — which phase is dropped, or which minimum is breached (FR-011a).
+- [X] T039 [US2] Write the test that the app does not choose: given a short run-up, no skeleton is adopted until he picks one.
+- [X] T040 [US2] **CONTROL** for T039 — have it silently adopt the compressed skeleton. T039 must fail. This is principle I's R3 measured: «ante datos faltantes el sistema pregunta». Restore.
+- [X] T041 [US2] Write `test/ui/macrociclo/no_se_acuerda_de_lo_que_elegi_test.dart`: after choosing a way out, changing to another short run-up **asks again** (FR-011b).
+- [X] T042 [US2] **CONTROL** for T041 — ~~remember the previous answer~~ **NOT MEASURED, twice, and the second attempt exposed a vacuous test.** The first control made the screen remember; nothing failed. The reason: T041 as first written went from a 3-week run-up to a 12-week one, where there is no shortfall at all, so the mark vanished because there was no panel — not because of the rule. **That test was measuring nothing**, and only its control revealed it. It was rewritten to assert what is checkable from here: choosing a way out and changing the date releases the mark. The control was run again against the rewrite and **still did not fail**, for a related reason: the ✓ is painted *inside* the shortfall panel, so at 12 weeks there is no ✓ either way. FR-011b's rule is implemented — the choice is tied to the date — and **two short run-ups in a row are not reachable from this screen's presets** (8, 12, 14, 16, 20, 24, all above the five weeks the phases ask for). It is verified by hand instead, quickstart V2 step 6, and T057 lists it as not measured.
 
 ### His edits, and the dates that cannot work
 
-- [ ] T043 [P] [US2] Write the test that his edits stand: editing a block's phase or weeks is not overwritten by a re-proposal (FR-012). Check whether `test/dominio/macrociclo/esqueleto_editable_test.dart` already covers this; if it does, **say so and do not duplicate it** — a second test of the same fact is a second source of it.
+- [X] T043 [P] [US2] ~~Write the test that his edits stand~~ **Already covered, and checked rather than assumed.** `test/dominio/macrociclo/esqueleto_editable_test.dart` exists for exactly this and its own header says «Sin esto, "editable" sería una palabra». Writing a second test of the same fact would be a second source of it.
 - [X] T044 [US2] ~~Refuse a competition date that is today or in the past~~ **No change was needed.** `esqueleto_propuesto.dart` already returns no skeleton with a readable reason for both cases, and it does it before any block is built. Verified on the current tree, not assumed: see T045.
 - [X] T045 [P] [US2] ~~Write its test, both cases~~ **Already written, and found by T002.** `test/dominio/macrociclo/esqueleto_propuesto_test.dart:225-247` carries «con la competencia hoy», «con la competencia ya pasada» and a third that checks all three reasons are readable and free of jargon. Writing them again would be a duplicate; FR-013 is closed by what exists.
+
+### What US2 measured, 2026-12-15
+
+**T032 fired, but not narrowly, and the task's expectation was wrong.** It said
+T031 must fail «and only it». Sending the leftover to transformation failed
+**15 tests** across `test/dominio/macrociclo/` — T031 among them, with its own
+message «el resto se fue a otro bloque», and the pre-existing 14-week test too.
+That is not T031 being too broad: the skeleton feeds every derivation, so any
+change to it has a wide blast radius. The lock is not vacuous, which is what the
+control had to establish.
+
+**T036 is the one that came out exactly as designed**, and it is the sharpest
+measurement in this feature. Removing the shortfall made 4 of the new tests fail
+while **all 9 of `esqueleto_avisa_test.dart` kept passing**. The per-block
+Issurin warnings and the total shortfall are genuinely different assertions, so
+this feature added something the warnings did not already say.
+
+**T040 needed two attempts and the first one taught something.** Pre-setting
+only the chosen option's name changed nothing, because the ✓ requires the choice
+*and* the date it was made for to match. A real "the app chose for him" bug sets
+both; setting both failed exactly one test. The two-field design is what makes
+the mark mean "he chose this, for this date".
+
+**One existing test was fixed, and the reason is this feature's.**
+`widget_test.dart`'s «el generador pide los datos del protocolo de inicio»
+dragged to the diagnosis section and then asserted «La semana» was still on
+screen — it assumed both fit at once. Adding «¿Qué estás pidiendo?» made the
+form taller and pushed «La semana» off the top. Nothing was missing; the
+assumption was. It now looks for each section in turn.
+
+**Three tasks closed with no change**: T043 (his edits already stand,
+`esqueleto_editable_test.dart`), T044 and T045 (FR-013 already built and
+tested).
 
 **Checkpoint**: quickstart V2 walks clean.
 

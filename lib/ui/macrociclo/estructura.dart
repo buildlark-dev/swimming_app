@@ -117,6 +117,15 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
   int _duracion = 90;
   int _piscina = 25;
 
+  /// Qué salida del déficit eligió, y **para qué fecha** (FR-011b).
+  ///
+  /// Va atada a la fecha a propósito: cambiar de competencia es un déficit
+  /// distinto, con otras semanas y otro precio, y aplicarle lo que contestó
+  /// para la anterior sería recordar una decisión que no tomó. Él dijo que
+  /// aquí se pregunta **cada vez**.
+  String? _salidaElegida;
+  DateTime? _salidaElegidaPara;
+
   bool _trabajando = false;
   String? _problema;
   List<Impedimento> _impedimentos = const [];
@@ -367,6 +376,8 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                       Duration(days: semanas * 7 - 1),
                     );
                     _bloques = const [];
+                    _salidaElegida = null;
+                    _salidaElegidaPara = null;
                   }),
                   porQue: _propuesto.porQue,
                 ),
@@ -430,6 +441,74 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                       label: const Text('Añadir un bloque al principio'),
                     ),
                   ),
+
+                  // **El total, que los avisos por bloque no dicen** (FR-011).
+                  //
+                  // Los avisos de abajo se quejan bloque a bloque de salirse
+                  // de la ventana publicada. Con cinco semanas y unas fases
+                  // que piden ocho, eso son tres quejas sueltas de las que él
+                  // tiene que deducir el número. Esto lo dice.
+                  if (_propuesto.deficit case final falta?) ...[
+                    const SizedBox(height: Espaciado.normal),
+                    Aviso(
+                      key: const Key('estructura-deficit'),
+                      tono: TonoDeAviso.cuidado,
+                      titulo:
+                          'Hay ${falta.semanasQueHay} '
+                          '${falta.semanasQueHay == 1 ? 'semana' : 'semanas'} '
+                          'y las fases piden '
+                          '${falta.semanasQuePidenLasFases}',
+                      mensaje:
+                          'Faltan ${falta.semanasQueFaltan}. No elijo por '
+                          'usted: cada salida cuesta algo distinto y la '
+                          'decisión es suya.',
+                      detalles: [
+                        for (final salida in falta.salidas)
+                          LineaDeAviso(
+                            icono: Icons.alt_route_outlined,
+                            texto: '${salida.queHacer} — ${salida.queCuesta}',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Espaciado.corto),
+                    for (final salida in falta.salidas)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: Espaciado.corto,
+                        ),
+                        child: OutlinedButton(
+                          key: Key('deficit-salida-${falta.salidas.indexOf(salida)}'),
+                          onPressed: () => setState(() {
+                            _salidaElegida = salida.queHacer;
+                            _salidaElegidaPara = _competencia;
+                          }),
+                          child: Text(
+                            _salidaElegida == salida.queHacer &&
+                                    _salidaElegidaPara == _competencia
+                                ? '✓ ${salida.queHacer}'
+                                : salida.queHacer,
+                          ),
+                        ),
+                      ),
+                  ],
+
+                  // **De dónde salieron las semanas que ningún cupo explica**
+                  // (FR-010, su decisión del 2026-12-14). La aritmética ya era
+                  // ésta; lo que faltaba era decirlo.
+                  // Se mira **la propuesta**, no `_bloques`: eso último está
+                  // vacío hasta que él toca algo, y la frase tiene que estar
+                  // desde que se ve el esqueleto.
+                  if (_propuesto.deficit == null &&
+                      _propuesto.bloques.length > 1) ...[
+                    const SizedBox(height: Espaciado.corto),
+                    Text(
+                      key: const Key('estructura-donde-van-las-que-sobran'),
+                      'Lo que ningún lapso redondo explica se lo queda '
+                      'Acumulación: afinación y transformación conservan las '
+                      'duraciones que cita la sección 12.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
 
                   if (_avisos.isNotEmpty) ...[
                     const SizedBox(height: Espaciado.normal),
