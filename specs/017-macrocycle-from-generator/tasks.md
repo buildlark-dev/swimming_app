@@ -292,7 +292,7 @@ warn — it decorates.
 - [X] T059 Walk the Pixel 7 AVD — quickstart V7, and repeat V1 and V2 there. Record what is found, **including what could not be tested**: the soft keyboard is not reachable with `adb input text`, and saying so is part of the record.
 - [X] T060 Update `docs/ROADMAP.md`: the 017 row, and anything the walks found that is **his** rather than this feature's — those go to the roadmap, not into this branch.
 - [X] T061 Update the PR body for review, in English, covering what Phase 0 changed about the size of the work.
-- [ ] T062 **His own findings.** Hand the feature to the coach to walk and test himself, collect what he reports, and correct it here. His walk is not a repetition of T058 and T059: those are walked by someone who knows what the code was meant to do, and he is the one who knows what the methodology was meant to do. Every finding of his is written down **in his words first**, before it is interpreted — feature 018 began when three of his ten findings turned out not to be what they looked like, and the words he used were what made that visible. Each one is then sorted in the open: what is this feature's to fix goes in this branch; what is his own decision, or belongs to another feature, goes to `docs/ROADMAP.md` with the reason, rather than being guessed at. This task closes when he says it closes.
+- [~] T062 **His own findings.** Hand the feature to the coach to walk and test himself, collect what he reports, and correct it here. His walk is not a repetition of T058 and T059: those are walked by someone who knows what the code was meant to do, and he is the one who knows what the methodology was meant to do. Every finding of his is written down **in his words first**, before it is interpreted — feature 018 began when three of his ten findings turned out not to be what they looked like, and the words he used were what made that visible. Each one is then sorted in the open: what is this feature's to fix goes in this branch; what is his own decision, or belongs to another feature, goes to `docs/ROADMAP.md` with the reason, rather than being guessed at. This task closes when he says it closes.
 
 ### T057 — The audit of the controls, 2026-12-15
 
@@ -335,6 +335,41 @@ segments) + 5 (what the generator carries) + 4 (one confirmation) + 1 (born draf
 with T053 measured inside it) + 3 (the two reads) + 5 (the leftover weeks) + 8 (the shortfall
 and its ways out) + 6 (no default, no memory) + 6 (what it costs). A jump nobody
 can explain is tests that measure nothing; this one adds up.
+
+### T062 — his own walk, 2026-12-15
+
+**Nine findings, and they are written down in his words first** in
+`docs/recorridos/2026-12-15-los-nueve-hallazgos-del-entrenador.md`, before any
+interpretation. Six have their cause located in the code; one is proven with a
+test that fails today; three need reproducing before anything is touched, and
+which is which is stated.
+
+**One of the nine is this feature's: H8**, the macrocycle demanding on the
+record what the generator already carries. `faltasParaElMacrociclo` reads
+`Nadador`; the generator's style and target event live in
+`PeticionGeneracion`. The two doors disagree about where one fact lives — and
+for plans it was already settled the other way, measured in
+`el_estilo_sale_de_la_peticion_test.dart`. It is 017's because the collision
+only exists since this feature opened the generator door. It stays in this
+branch, as this task says.
+
+**The other eight belong to a new corrections batch**, as 018 was: they touch
+onboarding, the consent gate, the plan lifecycle and the swimmer's screen —
+four earlier features. Folding them in would stop this PR being «the macrocycle
+from the generator».
+
+**The sharpest of the nine, and the eleventh time this shape appears**: the
+onboarding writes the category as the enum name (`iniciacion`) and the app
+reads it by display name (`iniciación`). Three of five categories are lost
+silently; two survive by a coincidence of spelling. A test over one category
+would have passed.
+
+**Three decisions he made today**, recorded in that document: the volume
+minimum warns instead of blocking; pool length enters the estimate with a
+conservative value marked as our assumption; and any plan can be deleted with a
+confirmation that names what is lost. The third expires T049 by design.
+
+This task stays open until he says it closes.
 
 ---
 
