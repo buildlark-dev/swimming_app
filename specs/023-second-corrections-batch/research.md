@@ -344,3 +344,55 @@ rather than merely permitted.
 Nothing refuses for that reason any more, so the sentence had stopped denying
 anything and started misdirecting — sending him to look for a permission he
 already has. It is gone; the macrocycle reason is the only one left.
+
+---
+
+## US5 closed, 2026-12-15
+
+| Control | What happened |
+|---|---|
+| **T057** — make the minimum volume block again | **Fired.** |
+| **T062** — stop the pool length counting | **Fired**, with its own message: «la longitud de piscina no llegó a la cuenta». |
+
+### Nothing was pinning the table
+
+Doubling every pace broke **no test at all**. The two that existed were loose
+enough to pass either way — 2.000 m still does not fit in 20 minutes at
+50 m/min, and still fits in 90. So his confirmed numbers are now pinned, all
+five, together with both readings of his sentence: Precompetitive is exactly 50
+and the mean of the five is exactly 50. The next person to change them has to
+mean it.
+
+### His words are in the file, because they change how the numbers read
+
+> «Las sesiones llevan ese tiempo de nado efectivo, lo demás es el tiempo de
+> explicación.»
+
+These minutes are **effective swimming**, not session length. Sixty declared
+minutes in Precompetitive are 36 of swimming and 24 of explaining, correcting
+and resting between sets. That is why a volume that «does not fit» in the
+declared minutes is almost never an impediment — it is a different split of the
+same hour — and the warning now says so to him directly.
+
+### Warnings are a second channel, not a softer impediment
+
+An impediment says «this cannot be generated». A warning says «this comes out
+like so, and you decide». Putting them in one list would force every reader to
+tell them apart, and whoever forgot would block again. So `avisos()` sits beside
+`validar()`, the way `ValidacionFase` already sat beside both.
+
+What remains an impediment of duration is a negative session — not a preference
+of his, but something that does not exist.
+
+### The pool length, with the warning he was given
+
+Short course is the fast one: twice the walls, and a wall pushes harder than a
+stroke. Adding the length therefore makes 50 m ask for **more** minutes, against
+what he was after. Two percent, chosen short on purpose: 43 seconds on the 36
+swimming minutes of an 1.800 m precompetitive session. What unblocked his 60
+minutes is the volume warning instead of blocking, not this.
+
+T063's fourth test is the control for the other three: `EstimacionDuracion`
+could accept the length while the validation never passed it, which is exactly
+what happened before — the field existed on the request and never reached the
+arithmetic.

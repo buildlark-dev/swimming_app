@@ -152,18 +152,18 @@ not fit is warned about rather than refused.
 
 **Independent Test**: ask for Precompetitivo at 60 minutes.
 
-- [ ] T056 [P] [US5] Write the test that a 60-minute precompetitive request **generates**. It is refused today.
-- [ ] T057 [US5] Put his five confirmed paces into `lib/dominio/generacion/ritmos.dart`: Iniciación 25, Tecnificación 35, Precompetitivo 50, Competitivo 65, Alto Rendimiento 75.
-- [ ] T058 [US5] Write **his sentence, in his words**, where those numbers live: «Las sesiones llevan ese tiempo de nado efectivo, lo demás es el tiempo de explicación». Without it the next reader will think 36 minutes for a 60-minute session is a bug. Record that he confirmed the table on 2026-12-15 and that the two ends were checked against the pool.
-- [ ] T059 [US5] **CONTROL for T057**: revert one pace. The minutes a warning quotes change, and a test that asserts the quoted number fails.
-- [ ] T060 [US5] Turn the volume check in `lib/dominio/generacion/validacion_peticion.dart:202` from a blocking impediment into a warning (FR-015).
-- [ ] T061 [US5] **CONTROL for T060**: make it block again. The 60-minute test fails. This is the change that actually unblocks him.
-- [ ] T062 [P] [US5] Write the test that the warning says **how much volume fits** in the declared minutes, not only that the minimum does not (FR-016).
-- [ ] T063 [US5] Record on the plan that it was generated past the warning (FR-017), in the shape the generator already uses for assumptions.
-- [ ] T064 [US5] Add the pool length to the estimate at **2% slower for 50 m**, declared as an assumption of ours in the same voice as the pace.
-- [ ] T065 [US5] Write next to it that this makes a 50 m pool ask for **more** minutes, not fewer, and that it is under a minute on a 36-minute session. He asked for it after being told; the note is so nobody later reads it as a mistake or as the thing that unblocked the 60 minutes.
-- [ ] T066 [P] [US5] Write the test that the pool changes the estimate, and that the change is small. A factor nobody can feel is a factor nobody will maintain correctly.
-- [ ] T067 [US5] Run the suite.
+- [X] T056 [P] [US5] Write the test that a 60-minute precompetitive request **generates**. It is refused today.
+- [X] T057 [US5] Put his five confirmed paces into `lib/dominio/generacion/ritmos.dart`: Iniciación 25, Tecnificación 35, Precompetitivo 50, Competitivo 65, Alto Rendimiento 75.
+- [X] T058 [US5] Write **his sentence, in his words**, where those numbers live: «Las sesiones llevan ese tiempo de nado efectivo, lo demás es el tiempo de explicación». Without it the next reader will think 36 minutes for a 60-minute session is a bug. Record that he confirmed the table on 2026-12-15 and that the two ends were checked against the pool.
+- [X] T059 [US5] **CONTROL for T057**: revert one pace. The minutes a warning quotes change, and a test that asserts the quoted number fails.
+- [X] T060 [US5] Turn the volume check in `lib/dominio/generacion/validacion_peticion.dart:202` from a blocking impediment into a warning (FR-015).
+- [X] T061 [US5] **CONTROL for T060**: make it block again. The 60-minute test fails. This is the change that actually unblocks him.
+- [X] T062 [P] [US5] Write the test that the warning says **how much volume fits** in the declared minutes, not only that the minimum does not (FR-016).
+- [X] T063 [US5] Record on the plan that it was generated past the warning (FR-017), in the shape the generator already uses for assumptions.
+- [X] T064 [US5] Add the pool length to the estimate at **2% slower for 50 m**, declared as an assumption of ours in the same voice as the pace.
+- [X] T065 [US5] Write next to it that this makes a 50 m pool ask for **more** minutes, not fewer, and that it is under a minute on a 36-minute session. He asked for it after being told; the note is so nobody later reads it as a mistake or as the thing that unblocked the 60 minutes.
+- [X] T066 [P] [US5] Write the test that the pool changes the estimate, and that the change is small. A factor nobody can feel is a factor nobody will maintain correctly.
+- [X] T067 [US5] Run the suite.
 
 **Checkpoint**: the app advises and he decides.
 
