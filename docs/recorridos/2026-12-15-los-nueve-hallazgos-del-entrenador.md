@@ -331,8 +331,8 @@ rápido que su vecina.
 ### Dónde estoy menos seguro, y qué miraría usted
 
 Las tres del medio salen de su número y de la aritmética. **Las dos de los
-extremos son mías**, y son las que le pediría comprobar contra lo que ve en la
-piscina:
+extremos eran mías**, y eran las que le pedí comprobar contra lo que ve en la
+piscina — **las confirmó las dos** (ver abajo):
 
 - **Iniciación a 25 m/min**: ¿sus sesiones de iniciación son de 20-30 minutos
   de nado efectivo, o de bastante menos?
@@ -343,6 +343,26 @@ Y lo que baja el riesgo de todo esto: **con el bloqueo convertido en aviso
 —decisión suya de hoy— ninguno de estos cinco números puede volver a impedirle
 generar nada.** Solo deciden qué dice el aviso. Equivocarse en uno cuesta una
 frase mal calibrada, no un plan que no se puede hacer.
+
+### Confirmada por él, 2026-12-15
+
+> La propuesta de los m/min encaja muy bien. Las sesiones llevan ese tiempo de
+> nado efectivo, lo demás es el tiempo de explicación, así está bien.
+
+**Y con eso la tabla deja de ser una estimación nuestra y pasa a ser suya.** Los
+dos extremos, que eran los únicos que no salían de su número, quedan
+confirmados contra lo que ve en la piscina.
+
+Lo que añade esa frase es más importante que la confirmación, y hay que
+escribirlo donde viven los números: **estos minutos son de nado efectivo, no de
+sesión completa.** Una sesión de Precompetitivo de 60 minutos declarados son 36
+de nado y 24 de explicación, y la cuenta cuadra con holgura. La comprobación
+compara nado efectivo contra duración declarada, así que se equivoca siempre
+del lado seguro: si sobra tiempo para explicar, mejor.
+
+Esa frase va **en `ritmos.dart`, con sus palabras**, porque es lo único que
+explica por qué 36 minutos de nado caben en una sesión de 60 sin que falte
+nada.
 
 ### Dónde se codifica
 
