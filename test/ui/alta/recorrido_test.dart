@@ -285,6 +285,109 @@ void main() {
       expect(estado.problemaDelAcudiente, isNull);
     });
   });
+
+  group('T074 — el botón de continuar sobrevive al selector de fecha', () {
+    /// Su hallazgo 7, del recorrido del 2026-12-15:
+    ///
+    /// > En el alta, cuando se organiza la fecha de nacimiento desde el botón
+    /// > de editar, al cerrar el widget, se distorsiona el tamaño de la página
+    /// > y queda oculto el botón de continuar.
+    ///
+    /// **No se reprodujo leyendo.** Esta pantalla tiene la forma que debería
+    /// impedirlo: un `Expanded` con el scroll dentro y el botón fuera. Así que
+    /// estas pruebas atacan lo que no se ve en el código —la pantalla corta, el
+    /// teclado comiéndose el alto, y la segunda vuelta por el botón que ya
+    /// lleva fecha, que es el dato con el que él acotó dónde mirar—.
+    ///
+    /// Lo que fijan es la **propiedad** y no la causa: pase lo que pase con el
+    /// selector, el botón de continuar tiene que seguir donde se pueda tocar.
+    /// Una prueba así sigue valiendo el día que la causa resulte ser otra.
+    Future<void> enElPasoDeLaFecha(
+      WidgetTester tester, {
+      double alto = 900,
+    }) async {
+      // El nombre se pone en el estado y no tecleándolo: lo que esta prueba
+      // mide es el paso siguiente, y pasar por el teclado aquí solo añade
+      // maneras de fallar que no son la que se busca.
+      final estado = estadoCon()..escribirNombre('Ana María Restrepo');
+      await abrir(tester, estado);
+      tester.view.physicalSize = Size(400, alto);
+      await tester.pumpAndSettle();
+
+      await continuar(tester);
+      await tester.pumpAndSettle();
+
+      // **Primero, que estamos donde creemos.** Sin esto, un paso que no
+      // cargara dejaría pasar todo lo de abajo por no encontrar nada.
+      expect(find.byKey(const Key('alta-elegir-fecha')), findsOneWidget);
+    }
+
+    Future<void> elegirLaFecha(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('alta-elegir-fecha')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byType(DatePickerDialog),
+        findsOneWidget,
+        reason: 'no abrió el selector: esto no mide nada',
+      );
+
+      await tester.tap(find.text('Listo'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('al cerrarlo, el botón sigue y se puede tocar', (tester) async {
+      await enElPasoDeLaFecha(tester);
+      await elegirLaFecha(tester);
+
+      expect(find.byKey(const Key('alta-siguiente')), findsOneWidget);
+
+      // **Que esté pintado no basta: tiene que poderse tocar.** Un botón
+      // empujado fuera de la pantalla sigue existiendo en el árbol, que es
+      // justo la forma del defecto que él describe.
+      await continuar(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('alta-elegir-fecha')), findsNothing);
+    });
+
+    testWidgets('y por el botón de EDITAR, que es como él lo vio', (
+      tester,
+    ) async {
+      // La segunda vuelta no es la misma que la primera: el selector abre sobre
+      // la fecha ya elegida y no sobre el valor por defecto.
+      await enElPasoDeLaFecha(tester);
+      await elegirLaFecha(tester);
+      await elegirLaFecha(tester);
+
+      expect(find.byKey(const Key('alta-siguiente')), findsOneWidget);
+      await continuar(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('alta-elegir-fecha')), findsNothing);
+    });
+
+    testWidgets('y en una pantalla corta, con el teclado comiendo el alto', (
+      tester,
+    ) async {
+      // 600 de alto es un teléfono con el teclado abierto encima, y el inset de
+      // abajo es lo que el teclado le quita al `Scaffold`. Se pone a mano
+      // porque en una prueba no hay teclado que abrir, y es la condición que
+      // más se parece a «se distorsiona el tamaño de la página».
+      await enElPasoDeLaFecha(tester, alto: 600);
+      await elegirLaFecha(tester);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('alta-siguiente')), findsOneWidget);
+      await continuar(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('alta-elegir-fecha')), findsNothing);
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------
