@@ -371,6 +371,40 @@ confirmation that names what is lost. The third expires T049 by design.
 
 This task stays open until he says it closes.
 
+- [X] T063 [US1] **A4 — the macrocycle accepts what the generator carries** (his finding 8). `faltasParaElMacrociclo` demanded the target style and event **on the record**; the generator asks for both in its own form and keeps them in `PeticionGeneracion`. One door read one object and the other read the other. A `_fichaDelMacrociclo` overlay fills **only what the record lacks** and feeds the gate, the derivation and the style-table warning. Four controls, three fired and the fourth caught a test of mine that measured nothing — see below.
+
+### T063 — what A4 measured, and the control that caught my own test
+
+**His finding was right twice over.** Behind it was a disagreement older than
+this feature: for plans the style **comes from the request**, measured in
+`test/dominio/auditoria/el_estilo_sale_de_la_peticion_test.dart`, and
+`nadador.dart` explains why demanding the target event on the record was
+circular. For macrocycles it still came from the record.
+
+**The overlay fills the gap; it does not overwrite him.** If the record already
+carries a style or an event, the record wins. His complaint was being told
+something is missing that is not; that is fixed by filling. Overwriting a
+record he filled deliberately is a different decision and it is his.
+
+**What it deliberately does not touch.** `modeloDeLaPrueba` and
+`modeloDelNadador` keep coming from `sugerenciasDesdeLaFicha(widget.ficha)` —
+the raw record, without the overlay — because they are steps 2 and 3 of section
+4 and principle IV reserves them for him. Widening the overlay that far would
+have made the existing constitutional test pass over the top of itself. **A
+constitutional test is not softened to fit a fix.**
+
+| Control | What happened |
+|---|---|
+| The gate reads the raw record again | **Fired.** «dijo que faltaba lo que venía puesto en el generador». |
+| No generator at all, record still empty | **Fired** as the test's own second half: the gate must stay shut when nobody supplies the two fields, or opening it altogether would pass. |
+| The record's own values get overwritten | **Fired**: 'Pecho' would reach the screen for a swimmer whose record says Libre. |
+| The overlay reaches the model suggestions | **Did not fire the first time, and that is the finding.** The test passed with **zero text fields on screen**: both models live behind the competition date, and without `competenciaInicial` the form is never built. It was passing for lack of anything to find — the same shape as T042. Fixed by giving the test a date **and** an assertion that the fields exist at all; it then fired on the sabotage as designed. |
+
+The fourth row is why controls are measured instead of reasoned about. A test
+that passes because it found nothing is indistinguishable, from the outside,
+from one that passes because the code is right.
+
+
 ---
 
 ## Dependencies

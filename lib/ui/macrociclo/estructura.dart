@@ -198,7 +198,58 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
     _ => const [1, 2, 3, 4, 5, 6, 7],
   };
 
-  List<FaltaEnPerfil> get _faltas => faltasParaElMacrociclo(widget.ficha);
+  /// La ficha con la que se construye el macrociclo.
+  ///
+  /// **El hallazgo 8 de su recorrido, y era una incoherencia de verdad.** La
+  /// compuerta `faltasParaElMacrociclo` exige `estiloObjetivo` y
+  /// `pruebaObjetivo` **en la ficha**; el generador los pregunta en su propio
+  /// formulario y los guarda en la `PeticionGeneracion`, que es otro objeto.
+  /// Pedir el macrociclo desde el generador llevaba los dos al mismo sitio y
+  /// la compuerta solo miraba uno: «falta la prueba objetivo» sobre algo que
+  /// él acababa de escribir dos pantallas antes.
+  ///
+  /// Y detrás había una discrepancia anterior a esta feature: **para los
+  /// planes, el estilo sale de la petición** —medido en
+  /// `test/dominio/auditoria/el_estilo_sale_de_la_peticion_test.dart`, y
+  /// `nadador.dart` explica por qué exigir la prueba en la ficha era
+  /// circular—. Para los macrociclos salía de la ficha. Las dos puertas no
+  /// estaban de acuerdo sobre dónde vive el mismo hecho.
+  ///
+  /// ## Rellena el hueco; no pisa lo que él escribió
+  ///
+  /// Si la ficha ya trae estilo o prueba, **gana la ficha**. El generador solo
+  /// aporta lo que falta. Su queja era el aviso de que falta algo que sí está,
+  /// y eso se arregla rellenando; pisar una ficha que él llenó a conciencia es
+  /// otra decisión y es suya, no mía.
+  ///
+  /// ## Lo que esto NO toca, a propósito
+  ///
+  /// `modeloDeLaPrueba` y `modeloDelNadador` siguen saliendo de
+  /// `sugerenciasDesdeLaFicha(widget.ficha)` —la ficha cruda, sin esta
+  /// mezcla— porque son los pasos 2 y 3 de la sección 4 y el principio IV los
+  /// reserva para él. Lo mide la prueba que ya existe: nada de la petición
+  /// aparece en esos dos campos. **Ampliar esta mezcla hasta ahí habría hecho
+  /// pasar esa prueba por encima**, y una prueba constitucional no se ablanda
+  /// para que quepa un arreglo.
+  ///
+  /// El nombre del macrociclo tampoco: sigue naciendo de la ficha, y vacío si
+  /// ella no dice nada.
+  Nadador get _fichaDelMacrociclo {
+    final delGenerador = widget.desdeElGenerador;
+    if (delGenerador == null) return widget.ficha;
+
+    final faltaElEstilo = widget.ficha.estiloObjetivo == null;
+    final faltaLaPrueba = widget.ficha.pruebaObjetivo.trim().isEmpty;
+    if (!faltaElEstilo && !faltaLaPrueba) return widget.ficha;
+
+    return widget.ficha.copiarCon(
+      estiloObjetivo: faltaElEstilo ? delGenerador.estiloObjetivo : null,
+      pruebaObjetivo: faltaLaPrueba ? delGenerador.pruebaObjetivo : null,
+    );
+  }
+
+  List<FaltaEnPerfil> get _faltas =>
+      faltasParaElMacrociclo(_fichaDelMacrociclo);
 
   Categoria get _categoria => widget.ficha.categoria ?? Categoria.iniciacion;
 
@@ -250,8 +301,8 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
   /// derive un macrociclo entero y el muro aparezca al aprobar: eso es trabajo
   /// tirado y una explicación que llega tarde.
   bool get _elEstiloNoTieneFila =>
-      widget.ficha.estiloObjetivo != null &&
-      PriorizacionEstilos.para(widget.ficha.estiloObjetivo!) == null;
+      _fichaDelMacrociclo.estiloObjetivo != null &&
+      PriorizacionEstilos.para(_fichaDelMacrociclo.estiloObjetivo!) == null;
 
   /// Los bloques de verdad: los de él si los tocó, los propuestos si no.
   List<BloqueConfirmado> get _bloquesActuales => _bloques.isEmpty
@@ -333,7 +384,9 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
 
       final derivado = derivarMacrociclo(
         estructura: estructura,
-        ficha: widget.ficha,
+        // La ficha con lo que el generador trajo: si la derivación recibiera
+        // la cruda, repartiría el volumen sin saber hacia qué estilo.
+        ficha: _fichaDelMacrociclo,
         biblioteca: widget.biblioteca,
         versionMetodologia: widget.versionMetodologia,
         nombre: _nombre.text.trim(),
@@ -393,6 +446,7 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                 // M7, regla R3: se dice qué falta en lugar de proponer un
                 // esqueleto construido sobre huecos.
                 Aviso(
+                  key: const Key('estructura-faltas'),
                   tono: TonoDeAviso.error,
                   titulo:
                       'Falta completar la ficha de '
@@ -641,7 +695,7 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                       tono: TonoDeAviso.cuidado,
                       titulo:
                           'La tabla de priorización no tiene fila para '
-                          '${widget.ficha.estiloObjetivo!.nombre}',
+                          '${_fichaDelMacrociclo.estiloObjetivo!.nombre}',
                       mensaje:
                           'Se puede derivar, pero la auditoría de la sección '
                           '16 no podrá aprobar lo que salga hasta que usted '

@@ -226,6 +226,68 @@ algo— para que nunca se borre a ciegas.
 
 ---
 
+## 3-bis. Dos correcciones suyas, del 2026-12-15 por la tarde
+
+### El ritmo no es 25, es 50 — y eso rompe la rampa entera
+
+Sus palabras:
+
+> El supuesto de 25/min está mal, más bien debería poner 50/min, está más
+> cercano a la realidad.
+
+Con 50 m/min, Precompetitivo necesita **36 minutos** para sus 1800 m en vez de
+72, y una sesión de 60 pasa de sobra. Eso resuelve el hallazgo 3 de raíz.
+
+**Pero no puedo cambiar solo ese número, y conviene que lo vea escrito.** La
+tabla entera es ésta, y las categorías de arriba están **por debajo** del valor
+que usted acaba de dar:
+
+| Categoría | Ritmo hoy | Volumen mínimo | Minutos que pide hoy |
+|---|---|---|---|
+| Iniciación | 15 m/min | 500 m | 34 |
+| Tecnificación | 18 m/min | 800 m | 45 |
+| **Precompetitivo** | **25 m/min** → usted dice **50** | 1800 m | 72 → **36** |
+| Competitivo | 33 m/min | 4000 m | 121 |
+| Alto Rendimiento | 40 m/min | 5000 m | 125 |
+
+Si Precompetitivo pasa a 50 y Competitivo se queda en 33, **una nadadora
+competitiva nadaría más lento que una precompetitiva**, que no puede ser. O la
+rampa entera estaba escalada a la mitad, o los números de arriba también son
+suyos de revisar.
+
+**No los invento.** Lo que haré en la tarea C1-bis es pedirle los cinco, con
+esta tabla delante, y dejarlos todos en el mismo sitio donde ya viven. Y como
+el bloqueo pasa a ser aviso (su otra decisión), ningún número de éstos vuelve a
+impedirle generar nada: deciden qué dice el aviso.
+
+### El hallazgo 6 tiene fecha de nacimiento: la feature 015
+
+Sus palabras:
+
+> Los planes fueron aprobados desde "Ver Planes" y desde el "Generador" y no
+> cambiaron de estado Borrador. Pero esto pasó desde las pruebas que hice desde
+> la Feat 015, antes de eso sí funcionaba.
+
+**Esto deja de ser «hay que reproducirlo» y pasa a ser una regresión con
+sospechoso.** `CicloVidaPlan.aprobar` (`ciclo_vida_plan.dart:47`) hace una cosa
+antes que nada: le pide los impedimentos a la auditoría, y **si hay alguno
+devuelve `TransicionRechazada` y el plan se queda en borrador**. La 015
+introdujo la repetición compuesta —`25 Rozando superficie + 25N`—, que es una
+forma de serie que no existía cuando se escribieron los criterios.
+
+La hipótesis, que **hay que medir y no dar por buena**: algún criterio de la
+auditoría no sabe leer una repetición compuesta, devuelve impedimento, la
+aprobación se rechaza, y las dos pantallas por las que usted pasó no se lo
+dicen con claridad. Encajan las tres cosas que usted contó: que falla desde la
+015, que falla desde dos pantallas distintas, y que el plan se queda donde
+estaba.
+
+La tarea B1 deja de ser «reproducir a ciegas» y pasa a ser: aprobar un plan con
+repetición compuesta y otro sin ella, y ver si solo falla el primero. Si fallan
+los dos, la hipótesis era falsa y se dice.
+
+---
+
 ## 4. El flujo de tareas
 
 Ordenado por dependencia, no por número de hallazgo. **Cada tarea lleva su
@@ -257,8 +319,11 @@ escribe en un sitio y se lee en otro.
 
 ### Bloque B · Los estados del plan
 
-- **B1 · Reproducir H6 antes de tocar nada.** Desde qué pantalla aprobó. Si no
-  se reproduce, se dice que no se reprodujo y no se arregla a ciegas.
+- **B1 · La regresión de la 015** (H6). Ya no es a ciegas: aprobar un plan
+  **con** repetición compuesta y otro **sin** ella, y ver si solo falla el
+  primero. Las dos mitades son la prueba; sin la segunda, cualquier fallo de
+  aprobación pasaría por éste. Si fallan los dos, la hipótesis era falsa y se
+  dice así.
 - **B2 · Publicar exige nadador** (H5-a). Y una revisión de los que ya están
   publicados sin nadie.
 - **B3 · Borrar cualquier plan, con su coste dicho** (H5-b, su decisión de
@@ -271,6 +336,9 @@ escribe en un sitio y se lee en otro.
 
 - **C1 · El volumen avisa en vez de bloquear** (H3, su decisión). El aviso dice
   cuánto cabe de verdad en los minutos declarados, no solo que no cabe.
+- **C1-bis · Los cinco ritmos, con sus cifras** (su corrección de hoy). Con la
+  tabla de la sección 3-bis delante, porque cambiar solo el de Precompetitivo
+  dejaría a las categorías de arriba nadando más lento que él.
 - **C2 · La piscina entra en la cuenta** (H3, su decisión), con el valor
   conservador y marcado como supuesto, y con la advertencia de arriba escrita
   al lado para que nadie lo lea como una mejora que no es.
