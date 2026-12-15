@@ -153,6 +153,7 @@ exists; and nothing was asked twice.
 - [ ] T059 Walk the Pixel 7 AVD — quickstart V7, and repeat V1 and V2 there. Record what is found, **including what could not be tested**: the soft keyboard is not reachable with `adb input text`, and saying so is part of the record.
 - [ ] T060 Update `docs/ROADMAP.md`: the 017 row, and anything the walks found that is **his** rather than this feature's — those go to the roadmap, not into this branch.
 - [ ] T061 Update the PR body for review, in English, covering what Phase 0 changed about the size of the work.
+- [ ] T062 **His own findings.** Hand the feature to the coach to walk and test himself, collect what he reports, and correct it here. His walk is not a repetition of T058 and T059: those are walked by someone who knows what the code was meant to do, and he is the one who knows what the methodology was meant to do. Every finding of his is written down **in his words first**, before it is interpreted — feature 018 began when three of his ten findings turned out not to be what they looked like, and the words he used were what made that visible. Each one is then sorted in the open: what is this feature's to fix goes in this branch; what is his own decision, or belongs to another feature, goes to `docs/ROADMAP.md` with the reason, rather than being guessed at. This task closes when he says it closes.
 
 ---
 
@@ -172,6 +173,8 @@ Phase 2 (T003-T006) ─── blocking: the span exists
     └─→ US3 (T046-T052) ─── P3. Needs the door.
             ↓
         Phase 6 (T053-T061)
+            ↓
+        T062 ─── his walk, his findings. Closes when he says so.
 ```
 
 **US2's domain half is independent of US1.** T031, T032, T034, T035, T036, T044
@@ -210,6 +213,10 @@ he asked for it: ask for a macrocycle where he already is, confirm once, get one
 block anything, and if it slipped, the feature would still be honest — but a coach
 would discover the undeletable mesocycles by having them.
 
-**Total: 61 tasks, 11 of them controls** (T006, T008, T011, T015, T018,
-T025, T029, T032, T036, T040, T042). The controls are listed in the plan's
+**Total: 62 tasks, 11 of them controls** (T006, T008, T011, T015, T018,
+T025, T029, T032, T036, T040, T042).
+
+**T062 is the last task and it is his.** Everything before it can be finished by
+building and measuring; that one cannot be closed from inside this session, and
+the feature is not done until he has walked it and said so. The controls are listed in the plan's
 "Negative controls this feature owes" and audited in T057.
