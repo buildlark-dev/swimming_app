@@ -1,0 +1,169 @@
+# Phase 0 — what was measured, 2026-12-15
+
+Five measurements. **One refuted the hypothesis this feature's spec was
+written around**, and refuting it found the real cause. One found a security
+rule that genuinely blocks a requirement — read directly this time, not
+inferred, because feature 017's Phase 0 declared a critical path that did not
+exist by reasoning from one file's documentation instead of reading the other's
+code.
+
+---
+
+## 1. The approval regression: the hypothesis was wrong, and measuring it found the cause
+
+**What was assumed** (spec Assumptions, FR-010): that feature 015's composite
+repetition produces an impediment the audit criteria predate, that approval is
+therefore refused, and that the plan stays in draft.
+
+**First signal, and it was misleading.** `criterios.dart` mentions `tramos`
+**zero times**, and so does `agregacion_plan.dart`. That looks like proof the
+criteria cannot see composite repetitions.
+
+**What the measurement showed.** A generated precompetitive plan was approved
+twice: once plain, once with `4x50 (35N + 15A3)` inserted into its first part,
+each stretch carrying its own zone.
+
+| | Result |
+|---|---|
+| Without the composite | `TransicionHecha`, no impediments |
+| **With the composite** | **`TransicionHecha`, no impediments** |
+
+The composite's `repartoPorZona` returns `[140 m A1, 60 m A3]`, so
+`metrosSinZona` is 0 and the blocking zone criterion is satisfied. The zero
+mentions of `tramos` were a red herring: `metrosPorZona` iterates
+`serie.repartoPorZona`, and feature 015 added that very loop with the comment
+explaining why — «Por tramo, no por serie».
+
+**The hypothesis is abandoned, as FR-010 requires.**
+
+### And then the real cause, which is older and simpler
+
+`lib/ui/planes/pantalla_plan.dart:75` — `_aprobar()`:
+
+```
+case TransicionHecha(:final plan):
+  setState(() => _plan = plan);
+  ScaffoldMessenger…showSnackBar('Plan aprobado bajo la metodología …
+                                  Queda bloqueado contra edición.')
+```
+
+**It updates local state, tells him it is approved and locked, and writes
+nothing.** The file contains no persistence call of any kind. Its constructor
+takes `plan`, `versionMetodologia`, `nadadores`, `conConsentimiento`,
+`yaAsignados` and **`alEntregar`** — there is a callback for delivering and
+none for approving.
+
+**And both of the routes he named land there.** `hub.dart:814` and
+`planes_del_entrenador.dart:361` both build `PantallaPlan` with `alEntregar`
+and no approve callback. That is why it failed from two different screens.
+
+`cola_del_entrenador.dart:740` *does* call `guardarAprobado`, which is why
+feature 018's walk never caught this: that walk approved from the queue.
+
+**Why he connected it to feature 015 is not explained by any of this**, and the
+honest answer is that it is probably coincidence of when he began exercising
+that screen. The defect does not depend on composite repetitions — measured —
+and the screen's approve path has not been touched since feature 016's width
+pass, which changed layout and not persistence.
+
+**The snackbar is the worst part.** It does not merely fail silently: it tells
+him the plan is approved and locked against editing, which is false. FR-009
+asks screens to say when approval is refused; this screen says the opposite of
+the truth when it succeeds locally and never lands.
+
+---
+
+## 2. The category round trip: proven, and the blast radius is three of five
+
+Written by onboarding as the enum name (`estado_alta.dart:365` sends
+`categoria.name`); read by display name (`serializacion.dart:599` calls
+`Categoria.porNombre`, which compares against `categoria.nombre`).
+
+| Stored | Looked for | |
+|---|---|---|
+| `iniciacion` | `iniciación` | **lost** |
+| `tecnificacion` | `tecnificación` | **lost** |
+| `precompetitivo` | `precompetitivo` | survives |
+| `competitivo` | `competitivo` | survives |
+| `altoRendimiento` | `alto rendimiento` | **lost** |
+
+A test written over the five fails on the first: «el alta guardó "iniciacion" y
+al leerla volvió null». **A test written with precompetitivo would have
+passed**, which is why FR-003 requires all five.
+
+The server side is correct and was nearly blamed in error:
+`firebase/functions/src/perfil.ts:157` writes the category, and the compiled
+`lib/perfil.js:121` matches. The fault is entirely on the reading side.
+
+---
+
+## 3. Deleting any plan needs a Firestore rule change — read, not inferred
+
+`firebase/firestore.rules:249`:
+
+```
+allow delete: if esEntrenador() && !planExistenteEsInmutable();
+```
+
+and `planExistenteEsInmutable()` is true for `aprobado` and `publicado`. **So
+FR-012 cannot be satisfied on the rules as they stand**: the client could offer
+the control and the server would refuse the write.
+
+This is the one part of this batch that touches security, and unlike feature
+017's Phase 0 claim, it was established by reading the rule itself. It needs
+its own rules tests in `firebase/test/`, and the existing suite — 279 passing —
+has to stay green.
+
+**It also reopens a question the rule was answering.** Immutability exists
+because an approved plan carries his signature (FR-025 of feature 001). Letting
+him delete one is not the same as letting him edit one, and the rule has to
+distinguish those two, not simply drop the condition.
+
+---
+
+## 4. The community question already exists, in the right vocabulary
+
+`lib/dominio/comunidad/membresia.dart` has a sealed `DondeEsta` with
+`Pertenece`, `Esperando`, `NoHaPedido` and `LeDijeronQueNo`, and `Nadador`
+carries `comunidadId` and `pertenenciaTerminadaEn`.
+
+So the gate at `peticion_del_nadador.dart:194` is not missing a concept — it is
+asking the wrong one of two that both exist. `ficha == null` stood in for «has
+a coach» until feature 013's demo month began creating records for strangers,
+and the two stopped being the same thing.
+
+**And one constitutional point constrains the fix.** Principle VI says letting
+a subscription lapse does not end a membership. So the gate asks about
+belonging, not about paying, and `pertenenciaTerminadaEn` is the only thing
+that ends it.
+
+---
+
+## 5. The pool factor is real but tiny, and it works against what he wants
+
+`EstimacionDuracion` takes only the category. Adding pool length is what he
+asked for, and the measurement of its size matters more than the mechanism:
+short course is **faster**, because there are twice as many push-offs, so a
+50 m pool should ask for slightly **more** minutes.
+
+At the confirmed precompetitive pace of 50 m/min, 1800 m takes 36 minutes; a 2%
+penalty is **under one minute**. Decision: 2%, declared in the same place and
+in the same voice as the pace itself — an assumption of ours, not a rule of
+his.
+
+**He was told this when he asked for it**, and asked for it anyway. What
+unblocks his 60-minute session is FR-015, which turns the refusal into a
+warning; this changes only the wording of that warning.
+
+---
+
+## 6. Feature 017's expiring sentence will fire here
+
+`test/ui/macrociclo/lo_que_cuesta_se_dice_antes_test.dart` asserts both that
+the structure screen says mesocycles cannot be deleted one by one **and** that
+every plan of a macrocycle has `sePuedeBorrar` false. FR-012 makes the second
+half false, the test fails, and its own failure message says to remove the
+sentence.
+
+**That is the design working, not a problem to route around.** It is the only
+task in this batch that announces itself.
