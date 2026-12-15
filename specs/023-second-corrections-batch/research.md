@@ -167,3 +167,40 @@ sentence.
 
 **That is the design working, not a problem to route around.** It is the only
 task in this batch that announces itself.
+
+---
+
+## US1 closed, 2026-12-15 — what the controls measured
+
+**FR-010 is discharged.** The spec required the approval regression to be
+**measured, not assumed**, and to record the contradiction if the measurement
+disagreed with the hypothesis. It disagreed: a generated plan approves cleanly
+with a composite repetition inserted. The hypothesis is abandoned and the real
+cause — `PantallaPlan` approving in memory — was found by abandoning it.
+
+| Control | What happened |
+|---|---|
+| **T008** — keep the snackbar, remove the write | **Fired, and it is the sharpest measurement in this batch.** Three storage tests failed while **thirteen** other tests in `test/ui/planes/` kept passing, including every one that reads the screen. That is exactly the condition that hid this: the screen told the truth about itself and a lie about the world. |
+| **T013** — swallow the write failure | **Fired.** Both of T014's tests failed. |
+| **T011** — the queue path still persists | **Already covered, and not rewritten.** `cola_del_entrenador_test.dart` carries «**y queda firmado, no en borrador**» from feature 018. Writing a second one would have added a test and measured nothing new. |
+
+### What T016 found
+
+Only one screen approved in memory. `revisar_macrociclo.dart` looked like a
+second case — it builds plans with `EstadoPlan.aprobado` inside a `setState` —
+but it calls `firmarElMacrociclo` with both repositories first, so the local
+state is a mirror of a write that happened. It is correct.
+
+### Two things the implementation changed beyond the obvious
+
+**The order.** The write now happens **before** the message, and a failed write
+produces «No se pudo guardar la firma» instead of the success text. The
+original defect was not that the write was missing; it was that the message
+claimed it had happened. A silent failure gets discovered. A message asserting
+something that did not happen gets believed.
+
+**The callback had to be threaded through four widgets, not one.**
+`planes_del_entrenador.dart` is a chain of three — the screen, the list, the
+row — and `contenidos.dart` sits above them. All four passed `alEntregar` and
+none had anything for approving, which is the shape of the defect: a screen
+that could deliver but not sign.

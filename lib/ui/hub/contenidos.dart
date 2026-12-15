@@ -107,6 +107,7 @@ class ContextoDelHub {
     required this.alGenerar,
     required this.alRevisarPlan,
     required this.alEntregar,
+    this.alAprobar,
     this.alBorrarElPlan,
     required this.uid,
     required this.repositorioPerfil,
@@ -223,6 +224,10 @@ class ContextoDelHub {
   final void Function(MicrocicloGenerado) alGenerar;
   final Future<void> Function() alRevisarPlan;
   final Future<void> Function(Plan, List<String>) alEntregar;
+
+  /// Guardar la firma. Hallazgo 6 de su recorrido: la pantalla de un plan
+  /// aprobaba en memoria y no escribía nada.
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
 
   /// Borrar un plan en borrador (hallazgo 2 de la PWA).
   final Future<void> Function(Plan)? alBorrarElPlan;
@@ -361,6 +366,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       nadadores: ctx.nadadores,
       versionMetodologia: ctx.versionMetodologia,
       alEntregar: ctx.alEntregar,
+      alAprobar: ctx.alAprobar,
       alEmpezarUnMacrociclo: ctx.alEmpezarUnMacrociclo == null
           ? null
           : (ficha) => ctx.alEmpezarUnMacrociclo!(ficha),

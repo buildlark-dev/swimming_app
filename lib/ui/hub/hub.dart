@@ -816,9 +816,21 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           versionMetodologia: widget.recursos.versionMetodologia,
           nadadores: nadadores,
           alEntregar: _entregar,
+          // **Sin esto la firma no aterrizaba** (hallazgo 6 de su recorrido).
+          // Esta pantalla llevaba callback para entregar y ninguno para
+          // aprobar, y los dos sitios que la montan lo omitían igual.
+          alAprobar: _firmar,
         ),
       ),
     );
+  }
+
+  /// Guarda la firma del entrenador sobre un plan.
+  ///
+  /// Junto al plan va la instantánea de auditoría que la feature 001 guarda
+  /// con cada firma: qué criterios cumplía el plan el día que se firmó.
+  Future<void> _firmar(Plan firmado, Map<String, dynamic> auditoria) async {
+    await _repos.planes.guardarAprobado(firmado, auditoria);
   }
 
   /// Borra un plan en borrador y recarga la lista (hallazgo 2 de la PWA).
@@ -1107,6 +1119,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       alGenerar: _abrirGenerado,
       alRevisarPlan: _revisarPlan,
       alEntregar: _entregar,
+      alAprobar: _firmar,
       // **Sin condición de servidor**, al revés que los macrociclos de aquí
       // debajo: borrar funciona igual en los dos modos, porque el repositorio
       // de planes existe en los dos. Un control se esconde cuando no puede

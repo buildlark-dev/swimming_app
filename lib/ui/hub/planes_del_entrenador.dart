@@ -30,6 +30,7 @@ class PlanesDelEntrenador extends StatefulWidget {
     required this.nadadores,
     required this.versionMetodologia,
     required this.alEntregar,
+    this.alAprobar,
     this.queMirar = QueMirar.todos,
     this.idsQueMirar,
     this.alQuitarElFiltro,
@@ -45,6 +46,11 @@ class PlanesDelEntrenador extends StatefulWidget {
   final RepositorioNadadores nadadores;
   final String versionMetodologia;
   final Future<void> Function(Plan, List<String>) alEntregar;
+
+  /// Qué hacer con la firma. **La otra mitad del hallazgo 6 de su recorrido**:
+  /// esta vista y el hub montan la misma pantalla, y las dos la montaban sin
+  /// nada con lo que guardar lo aprobado.
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
 
   /// Qué grupo se está mirando, porque se tocó un número de la portada.
   final QueMirar queMirar;
@@ -172,6 +178,7 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 versionMetodologia: widget.versionMetodologia,
                 asignaciones: widget.asignaciones,
                 alEntregar: widget.alEntregar,
+                alAprobar: widget.alAprobar,
                 alBuscar: (texto) => setState(() => _busqueda = texto),
                 alFiltrar: (id) => setState(() => _nadadorFiltrado = id),
                 queMirar: widget.idsQueMirar == null ? null : widget.queMirar,
@@ -202,6 +209,7 @@ class _ListaDePlanes extends StatelessWidget {
     required this.versionMetodologia,
     required this.asignaciones,
     required this.alEntregar,
+    this.alAprobar,
     required this.alBuscar,
     required this.alFiltrar,
     this.queMirar,
@@ -216,6 +224,7 @@ class _ListaDePlanes extends StatelessWidget {
   final String versionMetodologia;
   final List<Asignacion> asignaciones;
   final Future<void> Function(Plan, List<String>) alEntregar;
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
   final ValueChanged<String> alBuscar;
   final ValueChanged<String?> alFiltrar;
 
@@ -290,6 +299,7 @@ class _ListaDePlanes extends StatelessWidget {
                   if (a.planId == plan.id) a.nadadorId,
               ],
               alEntregar: alEntregar,
+              alAprobar: alAprobar,
               alBorrarElPlan: alBorrarElPlan,
             ),
             const SizedBox(height: Espaciado.normal),
@@ -306,6 +316,7 @@ class _FilaDePlan extends StatelessWidget {
     required this.nadadores,
     required this.yaAsignados,
     required this.alEntregar,
+    this.alAprobar,
     this.alBorrarElPlan,
   });
 
@@ -314,6 +325,7 @@ class _FilaDePlan extends StatelessWidget {
   final List<Nadador> nadadores;
   final List<String> yaAsignados;
   final Future<void> Function(Plan, List<String>) alEntregar;
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
   final Future<void> Function(Plan)? alBorrarElPlan;
 
   /// Pregunta antes, y dice que no hay vuelta.
@@ -364,6 +376,7 @@ class _FilaDePlan extends StatelessWidget {
             nadadores: nadadores,
             yaAsignados: yaAsignados,
             alEntregar: (publicado, ids) => alEntregar(publicado, ids),
+            alAprobar: alAprobar,
           ),
         ),
       ),

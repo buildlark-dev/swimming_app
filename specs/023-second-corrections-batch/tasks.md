@@ -31,8 +31,8 @@ reaches the swimmer.
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the baseline before touching anything: `flutter test`, `flutter analyze`, and `cd firebase; npm test`. Expected at the start of this batch: 3479 Dart tests passing with 1 skipped, analyze clean, 279 rules tests passing. A final count nobody can account for is tests that measure nothing.
-- [ ] T002 Read `docs/recorridos/2026-12-15-los-nueve-hallazgos-del-entrenador.md` and confirm each of the eight findings still reproduces on the current branch. Any that no longer does is struck from this batch **with the reason written down**, not silently dropped.
+- [X] T001 Record the baseline before touching anything: `flutter test`, `flutter analyze`, and `cd firebase; npm test`. Expected at the start of this batch: 3479 Dart tests passing with 1 skipped, analyze clean, 279 rules tests passing. A final count nobody can account for is tests that measure nothing.
+- [X] T002 Read `docs/recorridos/2026-12-15-los-nueve-hallazgos-del-entrenador.md` and confirm each of the eight findings still reproduces on the current branch. Any that no longer does is struck from this batch **with the reason written down**, not silently dropped.
 
 ---
 
@@ -57,16 +57,16 @@ that offers approval, and a refusal says what refused it.
 
 **Independent Test**: approve from «Ver Plan», leave, come back.
 
-- [ ] T007 [US1] Write the test that approval **lands in storage**, not on screen: approve, then read the plan back from the repository and assert its state. Reading the screen is what made this invisible for weeks.
-- [ ] T008 [US1] **CONTROL for T007**: keep the snackbar and remove the write. The storage test must fail while every screen-reading test keeps passing. **This is the sharpest control in the batch** — it reproduces exactly the condition that hid the bug.
-- [ ] T009 [US1] Persist the approval in `lib/ui/planes/pantalla_plan.dart`. The screen has no persistence callback at all today; it needs one, in the shape `cola_del_entrenador.dart:740` already uses, including the audit snapshot that feature 001 stores alongside.
-- [ ] T010 [US1] Pass that callback from **both** call sites: `lib/ui/hub/hub.dart:814` and `lib/ui/hub/planes_del_entrenador.dart:361`. Both build the same screen with `alEntregar` and no approval callback, which is why it failed from two places.
-- [ ] T011 [P] [US1] Write the test that the **generator queue path still works**. It persists today; fixing the other screen must not break it. Without this, a refactor that unified the two could take the working one down with it.
-- [ ] T012 [US1] Write the test that a refused approval **says what refused it** (FR-009), and that the plan stays in draft.
-- [ ] T013 [US1] **CONTROL for T012**: swallow the refusal and show nothing. The test fails. A button that does nothing and does not explain why is a defect whatever the cause.
-- [ ] T014 [US1] Fix the message. Today a successful local approval claims the plan is «aprobado … Queda bloqueado contra edición» while nothing was written — **it says the opposite of the truth**, which is worse than silence. The message must follow the write, not the intention.
-- [ ] T015 [US1] Record in `specs/023-second-corrections-batch/research.md` that FR-010 is **discharged**: the composite-repetition hypothesis was measured and refuted, and the real cause was found by refuting it. The spec required measuring, not believing, and the measurement is what paid.
-- [ ] T016 [US1] Run the full suite and confirm nothing else approved in memory. If another screen does the same, it belongs here, not in a later batch.
+- [X] T007 [US1] Write the test that approval **lands in storage**, not on screen: approve, then read the plan back from the repository and assert its state. Reading the screen is what made this invisible for weeks.
+- [X] T008 [US1] **CONTROL for T007**: keep the snackbar and remove the write. The storage test must fail while every screen-reading test keeps passing. **This is the sharpest control in the batch** — it reproduces exactly the condition that hid the bug.
+- [X] T009 [US1] Persist the approval in `lib/ui/planes/pantalla_plan.dart`. The screen has no persistence callback at all today; it needs one, in the shape `cola_del_entrenador.dart:740` already uses, including the audit snapshot that feature 001 stores alongside.
+- [X] T010 [US1] Pass that callback from **both** call sites: `lib/ui/hub/hub.dart:814` and `lib/ui/hub/planes_del_entrenador.dart:361`. Both build the same screen with `alEntregar` and no approval callback, which is why it failed from two places.
+- [X] T011 [P] [US1] Write the test that the **generator queue path still works**. It persists today; fixing the other screen must not break it. Without this, a refactor that unified the two could take the working one down with it.
+- [X] T012 [US1] Write the test that a refused approval **says what refused it** (FR-009), and that the plan stays in draft.
+- [X] T013 [US1] **CONTROL for T012**: swallow the refusal and show nothing. The test fails. A button that does nothing and does not explain why is a defect whatever the cause.
+- [X] T014 [US1] Fix the message. Today a successful local approval claims the plan is «aprobado … Queda bloqueado contra edición» while nothing was written — **it says the opposite of the truth**, which is worse than silence. The message must follow the write, not the intention.
+- [X] T015 [US1] Record in `specs/023-second-corrections-batch/research.md` that FR-010 is **discharged**: the composite-repetition hypothesis was measured and refuted, and the real cause was found by refuting it. The spec required measuring, not believing, and the measurement is what paid.
+- [X] T016 [US1] Run the full suite and confirm nothing else approved in memory. If another screen does the same, it belongs here, not in a later batch.
 
 **Checkpoint**: he can sign, and what he signs is still signed tomorrow.
 

@@ -27,6 +27,7 @@ class PantallaPlan extends StatefulWidget {
     this.conConsentimiento = const <String>{},
     this.yaAsignados = const <String>[],
     this.alEntregar,
+    this.alAprobar,
   });
 
   final Plan plan;
@@ -58,6 +59,31 @@ class PantallaPlan extends StatefulWidget {
   /// de consentimiento de ese nadador.
   final void Function(Plan publicado, List<String> nadadoresIds)? alEntregar;
 
+  /// Qué hacer con el plan **ya firmado**.
+  ///
+  /// ## El hallazgo 6 de su recorrido del 2026-12-15
+  ///
+  /// Hasta aquí esta pantalla aprobaba en memoria: cambiaba `_plan`, sacaba un
+  /// mensaje diciendo que el plan quedaba «bloqueado contra edición», y **no
+  /// escribía nada**. El entrenador volvía al día siguiente y el plan seguía
+  /// en borrador. Sus palabras: «Los planes aprobados actualmente no están
+  /// cambiando el estado, siguen en "borrador"».
+  ///
+  /// Aprobó desde «Ver Planes» y desde el «Generador», y las dos rutas
+  /// construyen esta misma pantalla —`hub.dart` y `planes_del_entrenador.dart`
+  /// la montaban con `alEntregar` y sin nada para aprobar—. La cola del
+  /// entrenador sí persiste, y por eso el recorrido de la feature 018 no lo
+  /// cazó: aquel aprobaba desde la cola.
+  ///
+  /// **Lo peor no era que fallara, sino que dijera lo contrario.** Un fallo
+  /// silencioso se descubre; un mensaje que afirma lo que no pasó se cree.
+  ///
+  /// Recibe las dos cosas que la feature 001 guarda juntas: el plan firmado y
+  /// la instantánea de qué criterios cumplía el día de la firma.
+  final Future<void> Function(Plan firmado, Map<String, dynamic> auditoria)?
+  alAprobar;
+
+
   @override
   State<PantallaPlan> createState() => _PantallaPlanState();
 }
@@ -88,6 +114,27 @@ class _PantallaPlanState extends State<PantallaPlan> {
 
     switch (resultado) {
       case TransicionHecha(:final plan):
+        // **Primero se guarda, y solo después se dice.** El orden es el
+        // hallazgo 6: antes se decía y no se guardaba, y el mensaje afirmaba
+        // algo que no había pasado.
+        final revisado = _auditoria.evaluar(plan);
+        try {
+          await widget.alAprobar?.call(plan, <String, dynamic>{
+            'cumpleTodo': revisado.apruebaSinBloqueos,
+            'criterios': {
+              for (final criterio in revisado.criterios)
+                criterio.id: criterio.cumple,
+            },
+          });
+        } catch (problema) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('No se pudo guardar la firma: $problema')),
+          );
+          return;
+        }
+
+        if (!mounted) return;
         setState(() => _plan = plan);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
