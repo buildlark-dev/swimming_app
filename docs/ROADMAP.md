@@ -27,7 +27,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | **Merged** |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
-| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **In review** — nine of ten closed; finding 7 waits on a methodology decision |
+| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **In review** — all ten closed, 82 of 82 tasks, both walks done; waiting on his merge |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
