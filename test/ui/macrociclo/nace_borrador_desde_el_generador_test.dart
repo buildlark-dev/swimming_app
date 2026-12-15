@@ -91,5 +91,18 @@ void main() {
         reason: 'un mesociclo llegó firmado sin que él lo firmara',
       );
     }
+
+    // **T053 (FR-017): queda donde queda lo de siempre.** Las dos puertas
+    // guardan con la misma llamada, así que es verdad por construcción. Se
+    // mide igual: «por construcción» es un argumento, y el principio III pide
+    // una medida. Esta es la lectura por la que el entrenador encuentra los
+    // macrociclos de los suyos, vengan de donde vengan.
+    final suyos = await repos.macrociclos.macrocicloPorNadador();
+    expect(
+      suyos['n-ana'],
+      isNotNull,
+      reason: 'confirmado desde el generador y no aparece donde los demás',
+    );
   });
 }
+

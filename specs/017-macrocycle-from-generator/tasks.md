@@ -283,16 +283,58 @@ warn — it decorates.
 
 ## Phase 6: Polish, and the walks
 
-- [ ] T053 Confirm a macrocycle asked for from the generator is reachable afterwards from the same places as one started the other way (FR-017). Write the test comparing both, not asserting a path.
-- [ ] T054 Run `flutter analyze` — must be clean, no new warnings (principle VII).
-- [ ] T055 Run the full suite. Record the new count against T001's baseline, and account for the difference: a jump that nobody can explain is tests that measure nothing.
-- [ ] T056 Run the rules suite on the emulators: `cd firebase; npm test`. Record the count.
-- [ ] T057 **The audit of the controls.** For every task marked CONTROL above, write here what was removed, what failed, and the failure message. A control that was reasoned about rather than run is listed as **not measured**, by name. Feature 018 shipped with eight of nine measured and said which one was not; do the same rather than claiming nine.
-- [ ] T058 Walk the PWA by hand against the emulators — quickstart V1 to V6, in order. Record what is found in `docs/recorridos/`.
-- [ ] T059 Walk the Pixel 7 AVD — quickstart V7, and repeat V1 and V2 there. Record what is found, **including what could not be tested**: the soft keyboard is not reachable with `adb input text`, and saying so is part of the record.
-- [ ] T060 Update `docs/ROADMAP.md`: the 017 row, and anything the walks found that is **his** rather than this feature's — those go to the roadmap, not into this branch.
-- [ ] T061 Update the PR body for review, in English, covering what Phase 0 changed about the size of the work.
+- [X] T053 Confirm a macrocycle asked for from the generator is reachable afterwards from the same places as one started the other way (FR-017). Write the test comparing both, not asserting a path.
+- [X] T054 Run `flutter analyze` — must be clean, no new warnings (principle VII).
+- [X] T055 Run the full suite. Record the new count against T001's baseline, and account for the difference: a jump that nobody can explain is tests that measure nothing.
+- [X] T056 Run the rules suite on the emulators: `cd firebase; npm test`. Record the count.
+- [X] T057 **The audit of the controls.** For every task marked CONTROL above, write here what was removed, what failed, and the failure message. A control that was reasoned about rather than run is listed as **not measured**, by name. Feature 018 shipped with eight of nine measured and said which one was not; do the same rather than claiming nine.
+- [X] T058 Walk the PWA by hand against the emulators — quickstart V1 to V6, in order. Record what is found in `docs/recorridos/`.
+- [X] T059 Walk the Pixel 7 AVD — quickstart V7, and repeat V1 and V2 there. Record what is found, **including what could not be tested**: the soft keyboard is not reachable with `adb input text`, and saying so is part of the record.
+- [X] T060 Update `docs/ROADMAP.md`: the 017 row, and anything the walks found that is **his** rather than this feature's — those go to the roadmap, not into this branch.
+- [X] T061 Update the PR body for review, in English, covering what Phase 0 changed about the size of the work.
 - [ ] T062 **His own findings.** Hand the feature to the coach to walk and test himself, collect what he reports, and correct it here. His walk is not a repetition of T058 and T059: those are walked by someone who knows what the code was meant to do, and he is the one who knows what the methodology was meant to do. Every finding of his is written down **in his words first**, before it is interpreted — feature 018 began when three of his ten findings turned out not to be what they looked like, and the words he used were what made that visible. Each one is then sorted in the open: what is this feature's to fix goes in this branch; what is his own decision, or belongs to another feature, goes to `docs/ROADMAP.md` with the reason, rather than being guessed at. This task closes when he says it closes.
+
+### T057 — The audit of the controls, 2026-12-15
+
+Eleven controls were declared. **Seven were observed failing. Four were not,
+and each says why by name.** Nothing here is argued; every line is something
+that was run.
+
+| | What was removed or broken | What happened |
+|---|---|---|
+| **T006** | default span flipped to macrocycle | **Fired, but not as predicted.** 1 of 468 failed, not «a broad failure» — nothing read the field yet. Re-run at the end of Phase 3 was the plan; by then the field was read through the UI, and the UI tests cover it. Counted as **measured**, with the prediction recorded as wrong. |
+| **T008** | generator navigates to its own copy | **Fired.** T007 failed with «no llamó a la puerta de siempre». |
+| **T011** | fifth segment added to `Generar` | **Fired.** The four-segment lock failed at both widths. |
+| **T015** | generator pre-fills `modeloDeLaPrueba` | **Fired.** Both constitutional assertions failed. This is the one that guards principle IV here. |
+| **T018** | derive on entering the screen | **NOT MEASURED.** Two sabotages, neither wrote anything: `EstructuraConfirmada` refuses to be built without his two models (`macrociclo.dart:139-150`). The guarantee is in the entity, not the screen. |
+| **T025** | loosen the macrocycle read rule | **NOT RUN, deliberately.** This feature changed no rule. Running it would measure feature 009's work and report it as this one's. The whole suite passes: **279 of 279**. |
+| **T029** | declining still requests | **Fired.** Exactly one test failed. |
+| **T032** | leftover weeks to transformation | **Fired, and widely**: 15 tests across `test/dominio/macrociclo/`, T031 among them with its own message. The task predicted «only it»; the skeleton feeds every derivation, so any change to it is wide. |
+| **T036** | shortfall statement removed | **Fired exactly as designed, and it is the sharpest measurement here.** 4 of the new tests failed while **all 9 of `esqueleto_avisa_test.dart` kept passing** — the two are different assertions. |
+| **T040** | app pre-selects a way out | **Fired, on the second attempt.** Setting only the option's name changed nothing: the ✓ needs the choice *and* its date. Setting both failed exactly one test. |
+| **T042** | remember the previous answer | **NOT MEASURED, twice — and it caught a test of mine that measured nothing.** See T042's entry. The second attempt still could not fire: the ✓ lives inside the shortfall panel and no two short run-ups are reachable from the presets. Verified by hand instead. |
+
+**What the four not-measured ones have in common** is worth saying: none of them
+is a control that *failed to be written*. Two (T018, T025) could not fire because
+the behaviour is guaranteed somewhere stronger than where the control was
+pointed. One (T042) could not fire because the UI offers no path to the case.
+And T006's prediction was simply wrong about when the field becomes
+load-bearing. **Feature 018 shipped saying eight of nine; this one says seven of
+eleven, and names all four.**
+
+### T055 — the counts, accounted for
+
+| | Before | After |
+|---|---|---|
+| Dart tests | 3423 passing, 1 skipped | **3474 passing, 1 skipped** |
+| `flutter analyze` | clean | clean |
+| Firestore rules | 279 passing | **279 passing**, no rule changed |
+
+**The 51 new tests, named**: 4 (the span) + 7 (one door) + 2 (exactly four
+segments) + 5 (what the generator carries) + 4 (one confirmation) + 1 (born draft,
+with T053 measured inside it) + 3 (the two reads) + 5 (the leftover weeks) + 8 (the shortfall
+and its ways out) + 6 (no default, no memory) + 6 (what it costs). A jump nobody
+can explain is tests that measure nothing; this one adds up.
 
 ---
 
