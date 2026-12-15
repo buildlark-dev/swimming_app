@@ -174,18 +174,24 @@ before confirming.
 - **FR-009**: The proposed skeleton MUST be counted back from the competition date
   using the block durations section 12 cites, as it already is.
 - **FR-010**: When the competition date does not fall on one of the offered spans,
-  the system MUST propose a skeleton that covers the real span exactly, and MUST
-  state how it placed the weeks that the ready-made shape does not account for.
-  [NEEDS CLARIFICATION: which block absorbs the leftover weeks — the accumulation
-  block, the last block before tapering, spread across all of them, or does the
-  coach place them himself?]
+  the system MUST propose a skeleton that covers the real span exactly, placing
+  every week the ready-made shape does not account for in the **accumulation
+  block**, and MUST state that it did so. Transformation and tapering keep the
+  lengths section 12 cites; accumulation is the block that stretches or shrinks.
+  *(Decided by the coach on 2026-12-14.)*
 - **FR-011**: When there is less time between today and the competition than the
-  proposed phases need, the system MUST say so before the coach confirms anything,
+  proposed phases need, the system MUST name the shortfall before the coach
+  confirms anything — how many weeks there are and how many the phases ask for —
   and MUST NOT present a skeleton that stops short of the competition without
-  saying so. [NEEDS CLARIFICATION: what is offered in that case — refuse and ask
-  for another date, offer the shortest skeleton the methodology allows and name
-  what was dropped, or propose a compressed skeleton and mark it as below the
-  cited minimums?]
+  saying so. **It MUST NOT choose what to do about it.** It offers the coach the
+  ways out and he picks, every time: another date, the shortest skeleton the
+  methodology allows with what was dropped named, or a compressed skeleton marked
+  as below the cited minimums. *(Decided by the coach on 2026-12-14: no fixed
+  rule — the app asks.)*
+- **FR-011a**: Each option offered under FR-011 MUST say what it costs before it
+  is chosen: which phase is dropped, or which minimum is breached.
+- **FR-011b**: The system MUST NOT remember a previous answer to FR-011 and apply
+  it to the next short run-up. The decision is taken per case.
 - **FR-012**: The coach's edits to a block — its phase, its number of weeks — MUST
   stand, and MUST NOT be overwritten by a re-proposal. Steps 2 and 3 of section 4
   are his.
@@ -206,9 +212,15 @@ before confirming.
 - **FR-017**: A macrocycle asked for from the generator MUST be reachable
   afterwards from the same places a macrocycle started the other way is reachable.
 - **FR-018**: Asking for a macrocycle MUST NOT silently replace, truncate or
-  interleave with a macrocycle already in flight for the same swimmer.
-  [NEEDS CLARIFICATION: when one is already in flight, is the second refused,
-  allowed alongside it, or offered as a replacement the coach confirms?]
+  interleave with a macrocycle already in flight for the same swimmer. When one is
+  in flight, the system MUST offer to **replace** it and MUST NOT act until the
+  coach confirms that replacement explicitly. One macrocycle lives per swimmer at
+  a time; replacing is a deliberate act, never a side effect of asking.
+  *(Decided by the coach on 2026-12-14.)*
+- **FR-018a**: The offer to replace MUST state what is being replaced — which
+  macrocycle, and how much of it has already been swum — before the coach answers.
+- **FR-018b**: Declining the replacement MUST leave the existing macrocycle
+  untouched and derive nothing.
 
 ### Key Entities
 
@@ -264,6 +276,24 @@ before confirming.
   IV, M9).
 - **Nothing about what is already derived changes.** A macrocycle created through
   the existing door behaves exactly as it does today.
+
+## What he decided, 2026-12-14
+
+Three questions were left open because principle IV reserves steps 2 and 3 of
+section 4 to him. He answered all three:
+
+| | Question | His answer |
+|---|---|---|
+| **Q1** | Which block absorbs the weeks a ready-made span does not account for | **Accumulation.** The longest and least date-sensitive block stretches; transformation and tapering keep their cited lengths. |
+| **Q2** | What happens when the run-up is shorter than the phases need | **No fixed rule — the app asks.** It names the shortfall and offers the ways out; he picks, every time. |
+| **Q3** | What happens when a macrocycle is already in flight | **Offer to replace, and he confirms.** One macrocycle per swimmer at a time, and replacing is never a side effect. |
+
+**Q2 is the one with teeth.** The other two are rules the app follows; this one
+is a rule that the app must *not* decide. It is principle I's R3 — «ante datos
+faltantes el sistema pregunta» — applied to a case where every available answer
+costs something real: a phase dropped, or a minimum breached. A default here
+would be the software choosing which part of his methodology to give up, quietly,
+on a date he did not pick. That is why FR-011b forbids remembering the answer.
 
 ## Dependencies
 

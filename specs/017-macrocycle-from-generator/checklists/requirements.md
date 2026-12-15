@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [X] No [NEEDS CLARIFICATION] markers remain
 - [X] Requirements are testable and unambiguous
 - [X] Success criteria are measurable
 - [X] Success criteria are technology-agnostic (no implementation details)
@@ -27,19 +27,18 @@
 - [X] All functional requirements have clear acceptance criteria
 - [X] User scenarios cover primary flows
 - [X] Feature meets measurable outcomes defined in Success Criteria
-- [ ] No implementation details leak into specification
+- [X] No implementation details leak into specification
 
 ## Notes
 
-**Three [NEEDS CLARIFICATION] markers remain, all of them methodology, all of them
-his** (FR-010, FR-011, FR-018). They are not gaps that a reasonable default could
-close: principle IV reserves steps 2 and 3 of section 4 to the coach, and picking
-a block to absorb leftover weeks, or deciding what a too-short run-up is allowed
-to drop, is exactly that. Guessing would be the software taking his decision.
+**All items pass as of 2026-12-14.** The three [NEEDS CLARIFICATION] markers
+were methodology the constitution reserves to the coach, and he answered all
+three the same day; FR-010, FR-011 and FR-018 now carry his decisions, and the
+spec records them together under «What he decided».
 
-**On "no implementation details"**: the spec names `PriorizacionEstilos`, the
-`borrador` state, and section 12's block durations. These are kept on purpose —
-they are the project's own vocabulary and the constitution's, not a tech stack,
+**On "no implementation details"**: the spec names , the
+ state, and section 12’s block durations. These are kept on purpose —
+they are the project’s own vocabulary and the constitution’s, not a tech stack,
 and removing them would make three requirements untestable.
 
-Items marked incomplete require answers before `/speckit-plan`.
+Ready for `/speckit-plan`.
