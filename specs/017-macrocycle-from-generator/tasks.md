@@ -89,25 +89,38 @@ exists; and nothing was asked twice.
 
 ### The control that must exist before the door does
 
-- [ ] T007 [US1] Write `test/ui/generacion/una_sola_puerta_test.dart` with the lock that matters most here: **the generator's path reaches `PantallaEstructura` and does not construct a second screen of its own**. Read the widget tree for the type, do not match on a title. Feature 018's swimmer-list lock failed three times by matching the wrong thing, and its own control caught all three.
-- [ ] T008 [US1] **CONTROL** for T007 — point the generator's path at a freshly built copy of the structure screen instead. T007 must fail. Without this, T007 passes for any screen that happens to be on top. Restore.
+- [X] T007 [US1] Write `test/ui/generacion/una_sola_puerta_test.dart` with the lock that matters most here: **the generator's path reaches `PantallaEstructura` and does not construct a second screen of its own**. Read the widget tree for the type, do not match on a title. Feature 018's swimmer-list lock failed three times by matching the wrong thing, and its own control caught all three.
+- [X] T008 [US1] **CONTROL** for T007 — point the generator's path at a freshly built copy of the structure screen instead. T007 must fail. Without this, T007 passes for any screen that happens to be on top. Restore.
 
 ### The door
 
-- [ ] T009 [US1] Add the span control to the request form in `lib/ui/generacion/pantalla_peticion.dart`, **inside the Generador tab**. Two options, the days selected by default.
-- [ ] T010 [US1] Add the four-segment lock to `test/ui/hub/` — a test asserting the `Generar` strip in `lib/ui/hub/contenidos.dart` has exactly **four** `ButtonSegment`s. Research §5: four already ask 331 px of text against a Pixel 7's 380, and the 013 walk found the fourth clipped. This test exists so a fifth cannot arrive quietly.
-- [ ] T011 [US1] **CONTROL** for T010 — add a fifth segment. T010 must fail. Restore.
-- [ ] T012 [US1] Name the swimmer when the span is a macrocycle, in `lib/ui/generacion/pantalla_peticion.dart`. Research §4: derivation requires a `Nadador`, the request names none. **Do not synthesise one from the request** — rejected in the plan's Complexity Tracking, because it would put a swimmer-shaped object with nobody behind it through `faltasParaElMacrociclo`.
-- [ ] T013 [US1] Route to `PantallaEstructura` in `lib/ui/macrociclo/estructura.dart` **pre-filled**, carrying from the request the three fields `EstructuraConfirmada` takes from it: `diasPorSemana`, `duracionSesionMinutos`, `longitudPiscina` (data-model).
-- [ ] T014 [US1] Write `test/ui/macrociclo/lo_que_viene_del_generador_test.dart`: those three arrive filled, and **`modeloDeLaPrueba` and `modeloDelNadador` arrive empty**. The second half is the constitutional one — steps 2 and 3 of section 4 are his, and the generator must never supply them (FR-004, principle IV).
-- [ ] T015 [US1] **CONTROL** for T014 — have the generator pre-fill the event model from the request's target event. The second half of T014 must fail. This is the control that protects principle IV in this feature; measure it and record the message. Restore.
+- [X] T009 [US1] Add the span control to the request form in `lib/ui/generacion/pantalla_peticion.dart`, **inside the Generador tab**. Two options, the days selected by default.
+- [X] T010 [US1] Add the four-segment lock to `test/ui/hub/` — a test asserting the `Generar` strip in `lib/ui/hub/contenidos.dart` has exactly **four** `ButtonSegment`s. Research §5: four already ask 331 px of text against a Pixel 7's 380, and the 013 walk found the fourth clipped. This test exists so a fifth cannot arrive quietly.
+- [X] T011 [US1] **CONTROL** for T010 — add a fifth segment. T010 must fail. Restore.
+- [X] T012 [US1] Name the swimmer when the span is a macrocycle, in `lib/ui/generacion/pantalla_peticion.dart`. Research §4: derivation requires a `Nadador`, the request names none. **Do not synthesise one from the request** — rejected in the plan's Complexity Tracking, because it would put a swimmer-shaped object with nobody behind it through `faltasParaElMacrociclo`.
+- [X] T013 [US1] Route to `PantallaEstructura` in `lib/ui/macrociclo/estructura.dart` **pre-filled**, carrying from the request the three fields `EstructuraConfirmada` takes from it: `diasPorSemana`, `duracionSesionMinutos`, `longitudPiscina` (data-model).
+- [X] T014 [US1] Write `test/ui/macrociclo/lo_que_viene_del_generador_test.dart`: those three arrive filled, and **`modeloDeLaPrueba` and `modeloDelNadador` arrive empty**. The second half is the constitutional one — steps 2 and 3 of section 4 are his, and the generator must never supply them (FR-004, principle IV).
+- [X] T015 [US1] **CONTROL** for T014 — have the generator pre-fill the event model from the request's target event. The second half of T014 must fail. This is the control that protects principle IV in this feature; measure it and record the message. Restore.
 
 ### One confirmation, and nothing before it
 
-- [ ] T016 [US1] Write `test/ui/macrociclo/una_confirmacion_desde_las_dos_puertas_test.dart`: count the confirmations on the generator's path and on the `Nadadores` path and assert they are **the same number**. Comparing the two doors is the assertion; a fixed count would pass if both grew a step (FR-007).
-- [ ] T017 [US1] Write the test that backing out derives nothing: the repositories are untouched after entering the structure screen from the generator and leaving without confirming (FR-006, FR-008). Assert on the repositories, not on the screen.
-- [ ] T018 [US1] **CONTROL** for T017 — derive on entering the screen rather than on confirming. T017 must fail. Restore.
-- [ ] T019 [US1] Write the test that what the new door derives is born `borrador` and is marked with how it was generated (FR-005). Assert on the saved object, not by reading `derivar_macrociclo.dart`.
+- [X] T016 [US1] Write `test/ui/macrociclo/una_confirmacion_desde_las_dos_puertas_test.dart`: count the confirmations on the generator's path and on the `Nadadores` path and assert they are **the same number**. Comparing the two doors is the assertion; a fixed count would pass if both grew a step (FR-007).
+- [X] T017 [US1] Write the test that backing out derives nothing: the repositories are untouched after entering the structure screen from the generator and leaving without confirming (FR-006, FR-008). Assert on the repositories, not on the screen.
+- [X] T018 [US1] **CONTROL** for T017 — ~~derive on entering the screen rather than on confirming~~ **NOT MEASURED, and the reason is better than the control.** Two sabotages were tried and neither could make the screen derive. The first called `_confirmar()` on the first frame; it never ran, because `_sePuedeConfirmar` is false while his two models are empty. The second bypassed that guard and took the proposed skeleton first; it still wrote nothing.
+
+  **The guarantee is not in the screen.** `EstructuraConfirmada`'s factory
+  (`macrociclo.dart:139-150`) throws `EstructuraInvalida` when
+  `modeloDeLaPrueba` or `modeloDelNadador` is empty, with the reason in the
+  message: «lo aporta el entrenador y ninguna fórmula lo deriva». So a
+  macrocycle **cannot be built** without the two things the constitution
+  reserves to him, however the UI is sabotaged — which is a stronger result
+  than the control was trying to prove.
+
+  T017 is still a real test: it reads the repositories, so it would catch an
+  unwanted write. What is not proven is that it would catch *this* bug, because
+  this bug cannot be written from here. Listed as **not measured** rather than
+  claimed, and T057 repeats it by name.
+- [X] T019 [US1] Write the test that what the new door derives is born `borrador` and is marked with how it was generated (FR-005). Assert on the saved object, not by reading `derivar_macrociclo.dart`.
 
 ### One in flight (FR-018) — the only part that touches the security rules
 

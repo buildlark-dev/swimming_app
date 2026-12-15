@@ -25,6 +25,7 @@ import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/macrociclo/derivar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/esqueleto_propuesto.dart';
@@ -57,6 +58,7 @@ class PantallaEstructura extends StatefulWidget {
     required this.alConfirmar,
     this.indiceTerminos,
     this.alVolver,
+    this.desdeElGenerador,
     this.competenciaInicial,
   });
 
@@ -69,6 +71,17 @@ class PantallaEstructura extends StatefulWidget {
   /// monta: con un plan sin fase ATR, media pantalla no se pintaba en ninguna
   /// prueba.
   final DateTime? competenciaInicial;
+
+  /// Lo que él ya escribió en el generador, si viene de ahí (017, FR-004).
+  ///
+  /// **Tres campos y no siete.** `EstructuraConfirmada` tiene siete, y estos
+  /// son los tres que la petición de generación ya contiene: los días, la
+  /// duración y la piscina. De los cuatro que faltan, dos salen del esqueleto y
+  /// del reloj — y **dos son suyos**: `modeloDeLaPrueba` y
+  /// `modeloDelNadador`, que son los pasos 2 y 3 de la sección 4. El generador
+  /// no los trae ni puede: que los trajera sería el software tomando su
+  /// decisión, que es lo que el principio IV reserva.
+  final PeticionGeneracion? desdeElGenerador;
 
   final Nadador ficha;
   final Biblioteca biblioteca;
@@ -133,6 +146,23 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                 ? (categoria.sesionesPorSemana / 2).ceil()
                 : categoria.sesionesPorSemana,
           );
+
+    // **Lo del generador pisa lo de la categoría, y en ese orden.** Si viene de
+    // ahí, él acaba de decirlo con la mano; el valor de la categoría es lo que
+    // se ofrece cuando nadie ha dicho nada. Preguntárselo otra vez sería
+    // preguntarle dos veces lo mismo, que es el defecto que la 017 arregla.
+    final delGenerador = widget.desdeElGenerador;
+    if (delGenerador != null) {
+      _duracion = delGenerador.duracionSesionMinutos;
+      _piscina = delGenerador.longitudPiscina;
+
+      final dias = delGenerador.diasDisponibles
+          .map((d) => d.weekday)
+          .toSet()
+          .toList()
+        ..sort();
+      if (dias.isNotEmpty) _diasPorSemana = dias;
+    }
   }
 
   @override

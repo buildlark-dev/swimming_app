@@ -37,6 +37,7 @@ import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart'
 import 'package:natacion_app/dominio/calculo/el_plan_de_ahora.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
@@ -899,11 +900,19 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// Los dos actos van en dos pantallas: confirmar la estructura y, con lo
   /// guardado, revisar para firmar y entregar. **La navegación está aquí**
   /// porque el HUB es quien tiene los repositorios.
-  Future<void> _empezarUnMacrociclo(Nadador ficha) async {
+  /// **Una sola puerta, también desde el generador** (017). Cuando la petición
+  /// viene de ahí, llega en `desdeElGenerador` y prerrellena lo que él ya
+  /// escribió. No hay una segunda navegación ni una segunda pantalla: lo que la
+  /// 017 añade es desde dónde se llama a esto.
+  Future<void> _empezarUnMacrociclo(
+    Nadador ficha, {
+    PeticionGeneracion? desdeElGenerador,
+  }) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (contextoDeLaRuta) => PantallaEstructura(
           ficha: ficha,
+          desdeElGenerador: desdeElGenerador,
           biblioteca: widget.recursos.biblioteca,
           indiceTerminos: widget.recursos.indiceTerminos,
           versionMetodologia: widget.recursos.versionMetodologia,
