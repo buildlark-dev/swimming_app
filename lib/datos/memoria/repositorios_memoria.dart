@@ -58,11 +58,15 @@ class RepositorioPlanesMemoria implements RepositorioPlanes {
 
   @override
   Future<List<Plan>> listar({Categoria? categoria, EstadoPlan? estado}) async {
-    return _planes.values.where((plan) {
-      if (categoria != null && plan.categoria != categoria) return false;
-      if (estado != null && plan.estado != estado) return false;
-      return true;
-    }).toList();
+    return _planes.values
+        .where((plan) {
+          if (categoria != null && plan.categoria != categoria) return false;
+          if (estado != null && plan.estado != estado) return false;
+          return true;
+        })
+        // MEDICION: el doble deja de mentir, como Firestore.
+        .map((plan) => plan.copiarCon(sesiones: const []))
+        .toList();
   }
 
   @override

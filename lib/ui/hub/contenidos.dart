@@ -109,6 +109,7 @@ class ContextoDelHub {
     required this.alEntregar,
     this.alAprobar,
     this.alBorrarElPlan,
+    this.cargarElPlan,
     required this.uid,
     required this.repositorioPerfil,
     this.nadadorId,
@@ -231,6 +232,9 @@ class ContextoDelHub {
 
   /// Borrar un plan en borrador (hallazgo 2 de la PWA).
   final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Lee un plan entero, con sus sesiones (su hallazgo 8).
+  final Future<Plan?> Function(String id)? cargarElPlan;
 
   /// Empezar un macrociclo para un nadador (feature 009).
   ///
@@ -374,6 +378,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       quienTieneMacrociclo: ctx.quienTieneMacrociclo,
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
       alBorrarElPlan: ctx.alBorrarElPlan,
+      cargarElPlan: ctx.cargarElPlan,
     ),
     // El `Análisis` del entrenador (feature 010). El destino llevaba desde la
     // 007 con un «todavía no» que nombraba a esta feature por su número.

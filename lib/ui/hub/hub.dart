@@ -1148,6 +1148,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // de planes existe en los dos. Un control se esconde cuando no puede
       // terminar lo que empieza (H12), y este puede.
       alBorrarElPlan: _borrarElPlan,
+      cargarElPlan: _repos.planes.obtener,
       // Sin servidor no se ofrece: un macrociclo que no se puede guardar es
       // una pantalla que no puede terminar lo que empieza (H12).
       alEmpezarUnMacrociclo: widget.recursos.firestore == null

@@ -222,6 +222,7 @@ class _PantallaPlanState extends State<PantallaPlan> {
     final alternancia = const ReglaAlternanciaTecnificacion().comprobar(_plan);
 
     return Scaffold(
+      key: const Key('pantalla-plan'),
       appBar: AppBar(
         title: Text(_plan.nombre),
         actions: [
@@ -236,6 +237,12 @@ class _PantallaPlanState extends State<PantallaPlan> {
       ),
       floatingActionButton: switch (_plan.estado) {
         EstadoPlan.borrador => FloatingActionButton.extended(
+          // **Etiqueta propia, o choca con el botón del HUB.** Dos
+          // `FloatingActionButton` sin `heroTag` comparten la etiqueta por
+          // defecto, y durante la transición los dos viven en el árbol a la
+          // vez. Estuvo latente hasta el 2026-12-16 porque ninguna prueba
+          // había abierto esta pantalla desde la lista.
+          heroTag: 'aprobar-el-plan',
           onPressed: _aprobar,
           icon: const Icon(Icons.verified_outlined),
           label: const Text('Aprobar'),
@@ -243,6 +250,7 @@ class _PantallaPlanState extends State<PantallaPlan> {
         // Un plan aprobado todavía no es de nadie. Publicarlo y asignarlo es lo
         // que lo convierte en el entrenamiento de alguien.
         EstadoPlan.aprobado => FloatingActionButton.extended(
+          heroTag: 'entregar-el-plan',
           onPressed: _entregar,
           icon: const Icon(Icons.send_outlined),
           label: const Text('Entregar al nadador'),

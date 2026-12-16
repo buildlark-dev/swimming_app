@@ -98,6 +98,7 @@ class _PantallaPerfilesState extends State<PantallaPerfiles> {
       appBar: AppBar(title: const Text('Nadadores')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('nuevo-perfil'),
+        heroTag: 'nuevo-perfil',
         onPressed: _nuevoPerfil,
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Nuevo perfil'),

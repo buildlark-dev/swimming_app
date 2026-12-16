@@ -218,4 +218,49 @@ void main() {
       );
     });
   });
+
+  group('A1 — el plan se abre con sus sesiones', () {
+    testWidgets('el detalle no dice cero de un plan que tiene sesiones', (
+      tester,
+    ) async {
+      // **Su hallazgo 8 del recorrido del 2026-12-16**, con sus palabras: «al
+      // ir al plan aprobado tampoco muestra distribución de plan, de hecho,
+      // dice 0m 0 sesiones».
+      //
+      // La causa, medida: `listar()` construye cada plan desde su documento y
+      // no lee la subcolección `sesiones`; `obtener(id)` sí. Esta pantalla se
+      // abría con la copia de la lista, así que decía cero de un plan que
+      // tiene doce.
+      //
+      // Y por qué ninguna prueba lo vio: **el doble en memoria mentía**. Su
+      // `listar()` devolvía los planes enteros, así que la pantalla parecía
+      // correcta en todas las pruebas y fallaba solo contra Firestore. El
+      // doble se corrigió el 2026-12-16 y esta prueba es la primera que puede
+      // medir la diferencia.
+      await enVerPlan(tester, [
+        planDePrueba(id: 'p-con-sesiones', estado: EstadoPlan.aprobado),
+      ]);
+
+      // La regla de la 017: afirmar primero que existe lo que se va a mirar.
+      expect(find.byKey(const Key('plan-p-con-sesiones')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('plan-p-con-sesiones')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('pantalla-plan')),
+        findsOneWidget,
+        reason: 'sin la pantalla abierta esta prueba no comprueba nada',
+      );
+
+      // `planDePrueba` siembra tres sesiones.
+      expect(
+        find.text('0'),
+        findsNothing,
+        reason: 'un cero aquí es el plan leído sin su subcolección',
+      );
+      expect(find.text('3'), findsOneWidget);
+    });
+  });
+
 }

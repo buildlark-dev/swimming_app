@@ -39,6 +39,7 @@ class PlanesDelEntrenador extends StatefulWidget {
     this.quienTieneMacrociclo = const {},
     this.alSacarDeLaComunidad,
     this.alBorrarElPlan,
+    this.cargarElPlan,
   });
 
   final List<Plan> planes;
@@ -88,6 +89,9 @@ class PlanesDelEntrenador extends StatefulWidget {
   /// no haya dónde borrar, y entonces la fila no lleva el control en lugar de
   /// llevarlo apagado (H12).
   final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
+  final Future<Plan?> Function(String id)? cargarElPlan;
 
   @override
   State<PlanesDelEntrenador> createState() => _PlanesDelEntrenadorState();
@@ -184,6 +188,7 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 queMirar: widget.idsQueMirar == null ? null : widget.queMirar,
                 alQuitarElFiltro: widget.alQuitarElFiltro,
                 alBorrarElPlan: widget.alBorrarElPlan,
+                cargarElPlan: widget.cargarElPlan,
               ),
               PantallaPerfiles(
                 repositorio: widget.nadadores,
@@ -215,6 +220,7 @@ class _ListaDePlanes extends StatelessWidget {
     this.queMirar,
     this.alQuitarElFiltro,
     this.alBorrarElPlan,
+    this.cargarElPlan,
   });
 
   final List<Plan> planes;
@@ -232,6 +238,9 @@ class _ListaDePlanes extends StatelessWidget {
   final QueMirar? queMirar;
   final VoidCallback? alQuitarElFiltro;
   final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
+  final Future<Plan?> Function(String id)? cargarElPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -301,6 +310,7 @@ class _ListaDePlanes extends StatelessWidget {
               alEntregar: alEntregar,
               alAprobar: alAprobar,
               alBorrarElPlan: alBorrarElPlan,
+            cargarElPlan: cargarElPlan,
             ),
             const SizedBox(height: Espaciado.normal),
           ],
@@ -318,6 +328,7 @@ class _FilaDePlan extends StatelessWidget {
     required this.alEntregar,
     this.alAprobar,
     this.alBorrarElPlan,
+    this.cargarElPlan,
   });
 
   final Plan plan;
@@ -327,6 +338,9 @@ class _FilaDePlan extends StatelessWidget {
   final Future<void> Function(Plan, List<String>) alEntregar;
   final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
   final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
+  final Future<Plan?> Function(String id)? cargarElPlan;
 
   /// Pregunta antes, y dice que no hay vuelta.
   ///
@@ -405,23 +419,56 @@ class _FilaDePlan extends StatelessWidget {
     if (seguro ?? false) await borrar(plan);
   }
 
+
+  /// Abre el detalle del plan, **leído por su identificador**.
+  ///
+  /// Su hallazgo 8 del recorrido del 2026-12-16: el detalle de un plan
+  /// aprobado decía «0 m» y «0 sesiones» de un plan que tenía doce.
+  ///
+  /// La causa, medida: `listar()` construye cada plan desde su documento y no
+  /// lee la subcolección `sesiones` —Firestore no las trae con el padre—, así
+  /// que **todos** los planes de esta lista llegan sin ellas. `obtener(id)` sí
+  /// las lee, y es lo que la pantalla de la nadadora ya hacía.
+  ///
+  /// La lista se queda como está, a propósito: muestra veinte filas y no
+  /// necesita ninguna sesión. Hacer que `listar()` las leyera sería una
+  /// lectura más por fila para pintar algo que no se pinta.
+  ///
+  /// Si la lectura falla se abre con la copia de la lista: ver el plan sin sus
+  /// sesiones es peor que verlo entero, pero es mejor que un toque que no hace
+  /// nada.
+  Future<void> _abrir(BuildContext context) async {
+    final id = plan.id;
+    var completo = plan;
+
+    if (id != null && cargarElPlan != null) {
+      final leido = await cargarElPlan!(id);
+      if (leido != null) completo = leido;
+    }
+
+    if (!context.mounted) return;
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PantallaPlan(
+          plan: completo,
+          versionMetodologia: versionMetodologia,
+          nadadores: nadadores,
+          yaAsignados: yaAsignados,
+          alEntregar: (publicado, ids) => alEntregar(publicado, ids),
+          alAprobar: alAprobar,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
 
     return Tarjeta(
-      alPulsar: () => Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => PantallaPlan(
-            plan: plan,
-            versionMetodologia: versionMetodologia,
-            nadadores: nadadores,
-            yaAsignados: yaAsignados,
-            alEntregar: (publicado, ids) => alEntregar(publicado, ids),
-            alAprobar: alAprobar,
-          ),
-        ),
-      ),
+      key: Key('plan-${plan.id}'),
+      alPulsar: () => _abrir(context),
       child: Row(
         children: [
           Expanded(

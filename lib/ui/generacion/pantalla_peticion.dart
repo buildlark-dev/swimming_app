@@ -281,11 +281,16 @@ class _PantallaPeticionState extends State<PantallaPeticion> {
                 ? null
                 : FloatingActionButton.extended(
                     key: const Key('peticion-pedir-macrociclo'),
+                    // Etiqueta propia: el HUB tiene varias pantallas vivas a
+                    // la vez y sus botones flotantes comparten la etiqueta por
+                    // defecto. Ver `pantalla_plan.dart`.
+                    heroTag: 'pedir-el-macrociclo',
                     onPressed: _pedirElMacrociclo,
                     icon: const Icon(Icons.calendar_month_outlined),
                     label: const Text('Pedir el macrociclo'),
                   ))
           : FloatingActionButton.extended(
+              heroTag: 'generar-la-semana',
               onPressed: _generar,
               icon: const Icon(Icons.auto_awesome_outlined),
               label: const Text('Generar la semana'),
