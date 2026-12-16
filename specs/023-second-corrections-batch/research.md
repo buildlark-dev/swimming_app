@@ -447,3 +447,86 @@ guarantee that lives somewhere a test cannot reach.
 Every UI test in this batch asserts first that what it is about to look at
 exists. It caught two things that would otherwise have passed silently: the
 approval dialog in T012, and the date picker in T070.
+
+---
+
+## The findings of his own walk of 2026-12-16, and what measuring them turned up
+
+Eight tasks were added to `tasks.md` as Phase 10 after the implement had
+closed, from the twelve findings he reported walking the deployed PWA from his
+phone. What follows is only what measuring them taught that the tasks did not
+already say.
+
+### A4 — the duplicate was not in the button, and it was in two places
+
+One shape, twice: **the plan's identifier had two homes.** In the editor,
+`leAsignaronId` wrote `_planId` while `planRevisado` — the plan that travels to
+be signed — was built from `_planGenerado`, which kept none. Measured:
+
+```text
+planId=plan-1  planRevisado.id=null
+```
+
+In the coach's queue, an answered petition reopens from «Ya respondidas» with
+its button live, and the draft is regenerated in memory with no identifier, so
+`resultado.plan.id ?? guardarBorrador(...)` skipped the plan the petition
+already pointed at. Measured: `boton habilitado=true`, `planes guardados=1`,
+with the earlier plan orphaned.
+
+A third measurement is worth recording because it caught a test cheating: the
+double-tap test looked for the button by its text, and **passed with the lock
+removed**, because while signing the label reads «Firmando…» and the finder
+matched nothing. It was measuring the label. It looks for the button by type
+now.
+
+### A5 — which handlers shared the stale-read gap
+
+Removing `_recargar` from each call site in turn, over 3540 tests:
+
+| Where | What falls |
+|---|---|
+| `_firmar` | **1** |
+| `_borrarElPlan` | **2** |
+| `_entregar` | **none at first, 1 once A7 unblocked the test** |
+
+Delivery had the reload in code and no test, and the reason was not laziness:
+its dialog could not be driven from the hub at all. That turned out to be
+finding 9.
+
+### A7 — the gate nobody answered
+
+The task offered two hypotheses, and the answer was a third. `PantallaPlan`
+takes `conConsentimiento`, the set of who may receive a plan, and its default is
+the empty set — chosen fail-closed on purpose, with its reason written beside
+it. **Neither route passed it.** Not the hub's `_revisarPlan`, not the list's
+`_abrir`. So the delivery dialog marked *everybody* as lacking consent, adult or
+child, before the server was ever asked. Her date of birth was beside the point.
+
+This is the project's recurring defect in its quietest form: a fact with a home
+nobody writes to. It does not show up as a wrong value — it shows up as a
+permanently closed door that looks like policy.
+
+The rule now lives in `lib/dominio/consentimiento/quien_puede_recibir.dart`,
+called from both routes, because the question is asked from two places and two
+calculations that resemble each other are two places to be wrong. The age rule
+in `edad.dart` was not touched.
+
+### A divergence found on the way, and left for him to decide
+
+The client and the server do not answer «is this person an adult?» the same way.
+
+- `edad.dart` prefers the **date of birth**, and falls back to
+  `declaraSerMayorDeEdad` for accounts created before feature 006 (decision D2).
+- `esMayorDeEdad` in `firestore.rules` reads **only** `fechaNacimiento`.
+
+So a swimmer who self-registered declaring adulthood and has no date is offered
+a checkbox the server will refuse. It is narrow — swimmers the coach enrols get
+the date field from US3 — and it is **not** closed here, because closing it
+either way is his call: tightening the client holds back adults the domain rule
+accepts, and loosening the rule makes a self-declaration sufficient proof of
+majority on the server. Recorded, not decided.
+
+What *was* done is the part that needed no decision: the dialog now says **what
+is missing**. With no date of birth the age rule answers «menor» by its third
+case, which is correct, but the old message sent him to ask a guardian who may
+not exist. It names the record field instead.

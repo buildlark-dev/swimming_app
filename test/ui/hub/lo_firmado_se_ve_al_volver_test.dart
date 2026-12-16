@@ -21,20 +21,20 @@
 /// |---|---|
 /// | `_firmar` | **1**: la de aquí abajo |
 /// | `_borrarElPlan` | **2**, en `borrar_un_borrador_test.dart` |
-/// | `_entregar` | **ninguna** |
+/// | `_entregar` | **ninguna**, y ahora **1** |
 ///
-/// Entregar **tiene** la recarga en el código, así que en la app funciona; lo
-/// que no tiene es prueba. Queda dicho como NO MEDIDO y con su razón, que no es
-/// pereza: el diálogo de entrega no se puede conducir desde el HUB todavía.
-/// Nadie le pasa `conConsentimiento` a `PantallaPlan` —ni el HUB ni la lista—,
-/// y su valor por omisión es el conjunto vacío, así que la entrega está cerrada
-/// a todo el mundo. **Eso es el hallazgo 9 y se arregla en A7**; cuando esté,
-/// esta prueba de entrega se puede escribir y se escribe.
+/// Entregar tenía la recarga en el código y ninguna prueba, y la razón no era
+/// pereza: el diálogo de entrega no se podía conducir desde el HUB, porque
+/// nadie le pasaba `conConsentimiento` a `PantallaPlan` y la entrega estaba
+/// cerrada a todo el mundo. Eso resultó ser el hallazgo 9, y A7 lo arregló.
+/// Así que la prueba que faltaba está escrita abajo y **el hueco de entregar ya
+/// está medido**: quitada su recarga, cae.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/cuentas/cuenta.dart';
+import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
@@ -69,8 +69,21 @@ void main() {
               as MicrocicloGenerado)
           .plan;
 
+  /// Una adulta, para que la puerta de consentimiento la deje recibir (A7).
+  final adulta = Nadador(
+    id: 'n-adulta',
+    nombre: 'Carolina Agudelo',
+    fechaNacimiento: DateTime(hoy.year - 30, 5, 20),
+    categoria: Categoria.precompetitivo,
+    estiloObjetivo: Estilo.libre,
+    pruebaObjetivo: '200 Libre',
+  );
+
   Future<void> generarYFirmar(WidgetTester tester) async {
-    await abrirHub(tester, await montarHub(rol: Rol.entrenador));
+    await abrirHub(
+      tester,
+      await montarHub(rol: Rol.entrenador, nadadores: [adulta]),
+    );
 
     await tester.tap(find.text(Destino.generar.etiqueta).last);
     await tester.pumpAndSettle();
@@ -126,6 +139,58 @@ void main() {
             'tal cual. «Hay que cerrar y volver a abrir la app»',
       );
       expect(find.text('Borrador'), findsNothing);
+    });
+
+    testWidgets('y al entregarlo, tampoco hay que reabrir nada', (
+      tester,
+    ) async {
+      // **La que A5 dejó pendiente**, y que A7 desbloqueó. Entregar tenía su
+      // recarga desde siempre y ninguna prueba la medía.
+      await generarYFirmar(tester);
+
+      final entregar = find.widgetWithText(
+        FloatingActionButton,
+        'Entregar al nadador',
+      );
+      expect(
+        entregar,
+        findsOneWidget,
+        reason: 'la firma no dejó el plan aprobado: esto no mide la entrega',
+      );
+      await tester.tap(entregar);
+      await tester.pumpAndSettle();
+
+      final casilla = find.widgetWithText(CheckboxListTile, 'Carolina Agudelo');
+      expect(
+        casilla,
+        findsOneWidget,
+        reason: 'no se abrió el diálogo de entrega',
+      );
+      expect(
+        tester.widget<CheckboxListTile>(casilla).enabled,
+        isTrue,
+        reason: 'la puerta de consentimiento retiene a una adulta (hallazgo 9)',
+      );
+      await tester.tap(casilla);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Publicar y entregar'));
+      await tester.pumpAndSettle();
+
+      await volverAlHub(tester);
+      await tester.tap(find.text(Destino.verPlan.etiqueta).last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('ver-plan-del-entrenador')),
+        findsOneWidget,
+        reason: 'no se llegó a «Ver Plan»: esto no mide nada',
+      );
+      expect(
+        find.text('Publicado'),
+        findsWidgets,
+        reason: 'la lista no se enteró de la entrega',
+      );
     });
   });
 }

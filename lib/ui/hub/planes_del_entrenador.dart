@@ -38,6 +38,7 @@ class PlanesDelEntrenador extends StatefulWidget {
     this.alVerSuMacrociclo,
     this.quienTieneMacrociclo = const {},
     this.alSacarDeLaComunidad,
+    this.quienPuedeRecibir,
     this.alBorrarElPlan,
     this.cargarElPlan,
   });
@@ -52,6 +53,15 @@ class PlanesDelEntrenador extends StatefulWidget {
   /// esta vista y el hub montan la misma pantalla, y las dos la montaban sin
   /// nada con lo que guardar lo aprobado.
   final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
+
+  /// A quiénes se les puede entregar un plan, de entre los que se le pasen.
+  ///
+  /// **A7 de la 023, su hallazgo 9**: «el consentimiento sigue impidiendo
+  /// entregar a un nadador mayor de edad». `PantallaPlan` pide ese conjunto y
+  /// su valor por omisión es el vacío —fallar cerrado—; esta vista, que es una
+  /// de las dos que la montan, no se lo pasaba nunca. Resultado: el diálogo de
+  /// entrega marcaba a todo el mundo como sin consentimiento.
+  final Future<Set<String>> Function(List<Nadador>)? quienPuedeRecibir;
 
   /// Qué grupo se está mirando, porque se tocó un número de la portada.
   final QueMirar queMirar;
@@ -103,6 +113,10 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
   String? _nadadorFiltrado;
   List<Nadador> _suyos = const [];
 
+  /// Quiénes pueden recibir un plan. **Vacío hasta que se sepa**, igual que en
+  /// `PantallaPlan`: ante la duda no se entrega.
+  Set<String> _conConsentimiento = const <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -113,6 +127,16 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
     try {
       final nadadores = await widget.nadadores.listar();
       if (mounted) setState(() => _suyos = nadadores);
+
+      // **Y quiénes de ellos pueden recibir un plan** (A7). Se pregunta aquí,
+      // donde la lista de nadadores ya está leída, para no leerla dos veces.
+      // La regla vive en `quienPuedeRecibirPlan`, la misma que usa el HUB por
+      // su ruta: dos cálculos que se parecen serían dos sitios donde
+      // equivocarse, y equivocarse en esto lo paga una familia.
+      final pueden = await widget.quienPuedeRecibir?.call(nadadores);
+      if (mounted && pueden != null) {
+        setState(() => _conConsentimiento = pueden);
+      }
     } on FalloDeDatos {
       // Sin nadadores que listar, el filtro no aparece y los planes se siguen
       // viendo. Es un filtro, no una condición para trabajar.
@@ -189,6 +213,7 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 alQuitarElFiltro: widget.alQuitarElFiltro,
                 alBorrarElPlan: widget.alBorrarElPlan,
                 cargarElPlan: widget.cargarElPlan,
+                conConsentimiento: _conConsentimiento,
               ),
               PantallaPerfiles(
                 repositorio: widget.nadadores,
@@ -221,6 +246,7 @@ class _ListaDePlanes extends StatelessWidget {
     this.alQuitarElFiltro,
     this.alBorrarElPlan,
     this.cargarElPlan,
+    this.conConsentimiento = const <String>{},
   });
 
   final List<Plan> planes;
@@ -233,6 +259,11 @@ class _ListaDePlanes extends StatelessWidget {
   final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
   final ValueChanged<String> alBuscar;
   final ValueChanged<String?> alFiltrar;
+
+  /// Quiénes pueden recibir un plan (A7, su hallazgo 9). Vacío por omisión,
+  /// como en `PantallaPlan`: no se entrega a nadie mientras no conste que
+  /// puede.
+  final Set<String> conConsentimiento;
 
   /// El grupo que se vino a mirar desde la portada, si vino alguno.
   final QueMirar? queMirar;
@@ -310,7 +341,8 @@ class _ListaDePlanes extends StatelessWidget {
               alEntregar: alEntregar,
               alAprobar: alAprobar,
               alBorrarElPlan: alBorrarElPlan,
-            cargarElPlan: cargarElPlan,
+              cargarElPlan: cargarElPlan,
+              conConsentimiento: conConsentimiento,
             ),
             const SizedBox(height: Espaciado.normal),
           ],
@@ -329,6 +361,7 @@ class _FilaDePlan extends StatelessWidget {
     this.alAprobar,
     this.alBorrarElPlan,
     this.cargarElPlan,
+    this.conConsentimiento = const <String>{},
   });
 
   final Plan plan;
@@ -340,6 +373,9 @@ class _FilaDePlan extends StatelessWidget {
   final Future<void> Function(Plan)? alBorrarElPlan;
 
   /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
+
+  /// Quiénes pueden recibir un plan (A7, su hallazgo 9).
+  final Set<String> conConsentimiento;
   final Future<Plan?> Function(String id)? cargarElPlan;
 
   /// Pregunta antes, y dice que no hay vuelta.
@@ -455,6 +491,7 @@ class _FilaDePlan extends StatelessWidget {
           versionMetodologia: versionMetodologia,
           nadadores: nadadores,
           yaAsignados: yaAsignados,
+          conConsentimiento: conConsentimiento,
           alEntregar: (publicado, ids) => alEntregar(publicado, ids),
           alAprobar: alAprobar,
         ),

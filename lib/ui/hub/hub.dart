@@ -23,6 +23,7 @@ import 'package:natacion_app/ui/comunidad/elegir_comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/comunidad/solicitud_de_ingreso.dart';
 import 'package:natacion_app/datos/firestore/mis_nadadores.dart';
+import 'package:natacion_app/dominio/consentimiento/quien_puede_recibir.dart';
 import 'package:natacion_app/datos/firestore/molestias_firestore.dart';
 import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
 import 'package:natacion_app/datos/firestore/consentimientos.dart';
@@ -801,13 +802,35 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     await _nadador.sincronizar();
   }
 
+  /// A quiénes se les puede entregar un plan hoy.
+  ///
+  /// **A7 de la 023, su hallazgo 9**: «el consentimiento sigue impidiendo
+  /// entregar a un nadador mayor de edad». La causa medida no era la edad:
+  /// `PantallaPlan` espera este conjunto, su valor por omisión es el conjunto
+  /// vacío —elegido así para fallar cerrado— y **nadie se lo pasaba nunca**.
+  /// Ni esta ruta ni la de «Ver Plan». El diálogo de entrega marcaba a todo el
+  /// mundo como sin consentimiento, adulta o menor.
+  ///
+  /// La regla vive en `quienPuedeRecibirPlan` y no aquí, porque la pregunta se
+  /// hace desde dos sitios y dos cálculos que se parecen son dos sitios donde
+  /// equivocarse.
+  Future<Set<String>> _quienPuedeRecibir(List<Nadador> nadadores) =>
+      quienPuedeRecibirPlan(
+        nadadores: nadadores,
+        constancias: _constancias,
+        referencia: DateTime.now(),
+      );
+
   /// Abre el plan que se está revisando para aprobarlo y entregarlo.
   Future<void> _revisarPlan() async {
     final plan = _editor.planRevisado;
     if (plan == null) return;
 
     final nadadores = await _repos.nadadores.listar();
+    final conConsentimiento = await _quienPuedeRecibir(nadadores);
     if (!mounted) return;
+
+    final planId = plan.id;
 
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -815,6 +838,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           plan: plan,
           versionMetodologia: widget.recursos.versionMetodologia,
           nadadores: nadadores,
+          conConsentimiento: conConsentimiento,
+          // También faltaba por aquí: sin esto, un plan ya entregado a alguien
+          // no lo mostraba marcado y se le podía entregar dos veces.
+          yaAsignados: planId == null
+              ? const []
+              : _asignaciones
+                    .where((a) => a.planId == planId)
+                    .map((a) => a.nadadorId)
+                    .toList(),
           alEntregar: _entregar,
           // **Sin esto la firma no aterrizaba** (hallazgo 6 de su recorrido).
           // Esta pantalla llevaba callback para entregar y ninguno para
@@ -1156,6 +1188,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       irAVerPlan: () => setState(() => _destino = Destino.verPlan),
       alGenerar: _abrirGenerado,
       alRevisarPlan: _revisarPlan,
+      quienPuedeRecibir: _quienPuedeRecibir,
       alEntregar: _entregar,
       alAprobar: _firmar,
       // **Sin condición de servidor**, al revés que los macrociclos de aquí

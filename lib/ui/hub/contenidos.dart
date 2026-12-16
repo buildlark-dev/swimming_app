@@ -108,6 +108,7 @@ class ContextoDelHub {
     required this.alRevisarPlan,
     required this.alEntregar,
     this.alAprobar,
+    this.quienPuedeRecibir,
     this.alBorrarElPlan,
     this.cargarElPlan,
     required this.uid,
@@ -229,6 +230,14 @@ class ContextoDelHub {
   /// Guardar la firma. Hallazgo 6 de su recorrido: la pantalla de un plan
   /// aprobaba en memoria y no escribía nada.
   final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
+
+  /// A quiénes se les puede entregar un plan, de entre los que se le pasen.
+  ///
+  /// **A7 de la 023, su hallazgo 9.** `PantallaPlan` pide este conjunto y su
+  /// valor por omisión es el vacío, elegido así para fallar cerrado; nadie se
+  /// lo pasaba, así que la entrega estaba cerrada a todo el mundo. Lo contesta
+  /// el HUB, que es quien tiene el lector de constancias.
+  final Future<Set<String>> Function(List<Nadador>)? quienPuedeRecibir;
 
   /// Borrar un plan en borrador (hallazgo 2 de la PWA).
   final Future<void> Function(Plan)? alBorrarElPlan;
@@ -371,6 +380,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       versionMetodologia: ctx.versionMetodologia,
       alEntregar: ctx.alEntregar,
       alAprobar: ctx.alAprobar,
+      quienPuedeRecibir: ctx.quienPuedeRecibir,
       alEmpezarUnMacrociclo: ctx.alEmpezarUnMacrociclo == null
           ? null
           : (ficha) => ctx.alEmpezarUnMacrociclo!(ficha),

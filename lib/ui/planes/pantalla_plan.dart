@@ -536,6 +536,19 @@ class _DialogoEntregaState extends State<_DialogoEntrega> {
                                   puede
                                       ? (nadador.categoria?.nombre ??
                                             'Sin categoría')
+                                      // **Qué falta, no «no puedes»** (A7).
+                                      // Sin fecha de nacimiento la regla de
+                                      // edad contesta «menor» por su tercer
+                                      // caso, y decirle que pida el
+                                      // consentimiento de un acudiente que
+                                      // quizá no exista lo manda a buscar lo
+                                      // que no le falta. Lo que le falta es un
+                                      // dato de la ficha, y se dice así.
+                                      : nadador.fechaNacimiento == null
+                                      ? 'Falta su fecha de nacimiento. Ponla '
+                                            'en su ficha, en la pestaña '
+                                            'Nadadores, y podrás entregarle '
+                                            'el plan.'
                                       : 'Sin consentimiento del acudiente: '
                                             'pídelo antes de entregarle un plan',
                                 ),
