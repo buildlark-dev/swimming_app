@@ -98,7 +98,20 @@ class _PantallaPlanState extends State<PantallaPlan> {
     versionMetodologia: widget.versionMetodologia,
   );
 
+  /// Hay una firma en camino.
+  ///
+  /// **Segunda mitad de A4** (su hallazgo 6). Arreglado el identificador, dos
+  /// toques ya no crean dos planes, pero sí dos firmas sobre el mismo: medido,
+  /// `escrituras=2`. El botón sigue vivo mientras la escritura va en camino, y
+  /// en su teléfono eso son segundos. Contra Firestore la segunda llega a un
+  /// plan ya inmutable y la regla la rechaza, así que vería un error **después**
+  /// de que la pantalla le dijera que todo fue bien.
+  bool _firmando = false;
+
   Future<void> _aprobar() async {
+    // Un segundo toque mientras la primera firma va en camino no abre otro
+    // diálogo. No es cosmético: es lo que impide la segunda escritura.
+    if (_firmando) return;
     final justificaciones = await showDialog<List<Justificacion>>(
       context: context,
       builder: (_) => DialogoAprobacion(plan: _plan, auditoria: _auditoria),
@@ -118,6 +131,7 @@ class _PantallaPlanState extends State<PantallaPlan> {
         // hallazgo 6: antes se decía y no se guardaba, y el mensaje afirmaba
         // algo que no había pasado.
         final revisado = _auditoria.evaluar(plan);
+        setState(() => _firmando = true);
         try {
           await widget.alAprobar?.call(plan, <String, dynamic>{
             'cumpleTodo': revisado.apruebaSinBloqueos,
@@ -127,6 +141,9 @@ class _PantallaPlanState extends State<PantallaPlan> {
             },
           });
         } catch (problema) {
+          // El cerrojo se baja también cuando falla: si no, un fallo de red
+          // dejaría el botón apagado para siempre y él no podría reintentar.
+          if (mounted) setState(() => _firmando = false);
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('No se pudo guardar la firma: $problema')),
@@ -135,7 +152,10 @@ class _PantallaPlanState extends State<PantallaPlan> {
         }
 
         if (!mounted) return;
-        setState(() => _plan = plan);
+        setState(() {
+          _plan = plan;
+          _firmando = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -243,9 +263,17 @@ class _PantallaPlanState extends State<PantallaPlan> {
           // vez. Estuvo latente hasta el 2026-12-16 porque ninguna prueba
           // había abierto esta pantalla desde la lista.
           heroTag: 'aprobar-el-plan',
-          onPressed: _aprobar,
-          icon: const Icon(Icons.verified_outlined),
-          label: const Text('Aprobar'),
+          // Apagado mientras la firma va en camino, y diciéndolo: un botón que
+          // deja de responder sin explicar por qué se vuelve a pulsar.
+          onPressed: _firmando ? null : _aprobar,
+          icon: _firmando
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.verified_outlined),
+          label: Text(_firmando ? 'Firmando…' : 'Aprobar'),
         ),
         // Un plan aprobado todavía no es de nadie. Publicarlo y asignarlo es lo
         // que lo convierte en el entrenamiento de alguien.

@@ -854,6 +854,21 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     }
 
     await _repos.planes.guardarAprobado(plan, auditoria);
+
+    // **Y la lista se entera.** A5 de la 023, su hallazgo 7: «al aprobar no se
+    // actualiza en tiempo real, hay que cerrar y volver a abrir la app».
+    //
+    // Entregar recarga y borrar recarga; firmar era el único que escribía y
+    // volvía a una lista que seguía siendo la de antes, con el plan todavía en
+    // «Borrador» y el recuento de «esperando tu firma» sin bajar. Medido: el
+    // hueco es de la firma sola, los otros dos no lo comparten.
+    //
+    // Se recarga **después** de escribir y dentro de lo que la pantalla espera,
+    // porque hasta que la lista lo refleja la firma no ha aterrizado del todo
+    // para quien mira. `_recargar` atrapa sus propios fallos, así que una
+    // recarga que falle no se cuenta como una firma que falló: eso sería
+    // mentir al revés.
+    await _recargar();
   }
 
   /// Borra un plan en borrador y recarga la lista (hallazgo 2 de la PWA).

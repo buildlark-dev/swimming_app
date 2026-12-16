@@ -53,6 +53,20 @@ class EstadoEditor extends ChangeNotifier {
   void leAsignaronId(String id) {
     if (_planId == id) return;
     _planId = id;
+    // **Y queda también en el plan, que es la única casa que importa.**
+    //
+    // A4 de la 023, su hallazgo 6: «si le doy varias veces en aprobar se
+    // siguen aprobando y crea varios planes». `planRevisado` se construye
+    // desde `_planGenerado`, y mientras el identificador vivió solo aquí ese
+    // plan viajaba a firmarse sin él. Firmar un plan sin identificador lo hace
+    // nacer como borrador primero, así que cada firma dejaba **un plan de
+    // más**: el que ya existía desde que se generó la semana, y el nuevo.
+    //
+    // Medido antes de tocarlo: `planId=plan-1  planRevisado.id=null`. Es la
+    // duodécima aparición del mismo defecto del proyecto —un hecho con dos
+    // escrituras, y quien escribe y quien lee conocen cada uno la suya—, y por
+    // eso el arreglo es una sola casa y no un candado en el botón.
+    _planGenerado = _planGenerado?.copiarCon(id: id);
     notifyListeners();
   }
 
@@ -254,6 +268,10 @@ class EstadoEditor extends ChangeNotifier {
   /// lo que la feature 002 persigue.
   void abrirGenerado(Plan plan) {
     _planGenerado = plan;
+    // El identificador lo trae el plan, o no hay ninguno todavía. Sin esta
+    // línea, la segunda semana generada heredaría el identificador de la
+    // primera y se guardaría encima: el mismo defecto mirando al otro lado.
+    _planId = plan.id;
     _sesionesDelPlan = List<Sesion>.from(plan.sesiones);
     _indiceAbierta = 0;
     _categoria = plan.categoria;

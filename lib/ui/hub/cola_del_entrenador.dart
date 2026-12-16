@@ -659,6 +659,7 @@ class _LaPeticionAbiertaState extends State<_LaPeticionAbierta> {
           motivo: _motivo,
           faltaElMotivo: _faltaElMotivo,
           noSePudoResponder: _noSePudoResponder,
+          yaRespondida: !widget.peticion.estaAbierta,
           puedeAprobar: _puedeAprobar(borrador),
           alRechazar: _rechazar,
           alAprobar: () => _aprobar(borrador),
@@ -671,6 +672,18 @@ class _LaPeticionAbiertaState extends State<_LaPeticionAbierta> {
   /// **La misma auditoría que sus propios planes**, no una más suave: aprobar
   /// un plan que no la pasa sería firmar algo que él mismo no firmaría.
   bool _puedeAprobar(BorradorDePeticion? borrador) {
+    // **Una petición ya respondida no se responde otra vez.** A4 de la 023,
+    // su hallazgo 6: «si le doy varias veces en aprobar se siguen aprobando y
+    // crea varios planes».
+    //
+    // Una respondida se abre igual desde «Ya respondidas», y el botón seguía
+    // encendido. Y lo que creaba era un plan **nuevo**: el borrador se vuelve
+    // a generar en memoria al abrir la petición, sin identificador, así que
+    // `resultado.plan.id ?? guardarBorrador(...)` se saltaba el plan al que la
+    // petición ya señalaba y nacía otro. Medido: botón habilitado, un plan de
+    // más, y el anterior huérfano.
+    if (!widget.peticion.estaAbierta) return false;
+
     final resultado = borrador?.resultado;
     if (resultado is! MicrocicloGenerado) return false;
     return Auditoria().evaluar(resultado.plan).apruebaSinBloqueos;
@@ -703,9 +716,18 @@ class _LaPeticionAbiertaState extends State<_LaPeticionAbierta> {
     }
   }
 
+  /// Hay una respuesta en camino, aquí igual que en la pantalla del plan.
+  bool _respondiendo = false;
+
   Future<void> _aprobar(BorradorDePeticion? borrador) async {
     final resultado = borrador?.resultado;
     if (resultado is! MicrocicloGenerado) return;
+
+    // Dos toques mientras la escritura va en camino son dos planes. El estado
+    // de la petición cierra el segundo intento *después*; esto lo cierra
+    // mientras el primero todavía no ha vuelto.
+    if (_respondiendo) return;
+    setState(() => _respondiendo = true);
 
     try {
       // **Primero se guarda, después se firma.** El borrador se genera en
@@ -753,6 +775,9 @@ class _LaPeticionAbiertaState extends State<_LaPeticionAbierta> {
       );
       widget.alVolver();
     } catch (problema) {
+      // Se baja también cuando falla, o un fallo de red dejaría el botón
+      // apagado para siempre y no podría reintentar.
+      if (mounted) setState(() => _respondiendo = false);
       _decirQueNoSePudo(problema);
     }
   }
@@ -959,6 +984,7 @@ class _LaRespuesta extends StatelessWidget {
     required this.motivo,
     required this.faltaElMotivo,
     required this.noSePudoResponder,
+    required this.yaRespondida,
     required this.puedeAprobar,
     required this.alRechazar,
     required this.alAprobar,
@@ -967,6 +993,12 @@ class _LaRespuesta extends StatelessWidget {
   final TextEditingController motivo;
   final bool faltaElMotivo;
   final String? noSePudoResponder;
+
+  /// Esta petición ya tiene respuesta. El botón está apagado **y se dice por
+  /// qué**: uno que deja de responder sin explicarse se vuelve a pulsar, que
+  /// es exactamente cómo él acabó con varios planes.
+  final bool yaRespondida;
+
   final bool puedeAprobar;
   final VoidCallback alRechazar;
   final VoidCallback alAprobar;
@@ -1007,6 +1039,18 @@ class _LaRespuesta extends StatelessWidget {
             mensaje: noSePudoResponder!,
           ),
         ],
+        if (yaRespondida) ...[
+          const SizedBox(height: Espaciado.corto),
+          const Aviso(
+            tono: TonoDeAviso.informativo,
+            icono: Icons.task_alt_outlined,
+            claveDelMensaje: Key('peticion-ya-respondida'),
+            mensaje:
+                'Ya respondiste esta petición. Aprobarla otra vez crearía un '
+                'plan nuevo y dejaría el anterior sin dueño, así que el botón '
+                'está apagado.',
+          ),
+        ],
         const SizedBox(height: Espaciado.amplio),
         Wrap(
           spacing: Espaciado.corto,
@@ -1020,7 +1064,11 @@ class _LaRespuesta extends StatelessWidget {
             ),
             OutlinedButton.icon(
               key: const Key('rechazar-peticion'),
-              onPressed: alRechazar,
+              // Apagado por lo mismo: rechazar una petición ya aprobada
+              // cambiaría la decisión y dejaría el plan sin dueño. Dejar este
+              // encendido y el otro apagado sería incoherente delante de un
+              // aviso que dice que ya está respondida.
+              onPressed: yaRespondida ? null : alRechazar,
               icon: const Icon(Icons.close),
               label: const Text('Rechazar'),
             ),

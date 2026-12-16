@@ -288,6 +288,108 @@ void main() {
       expect(cola.repo.cerradas.single.planId, isNotNull);
     });
 
+    testWidgets('A4 — una petición ya respondida no se vuelve a aprobar', (
+      tester,
+    ) async {
+      // **Su hallazgo 6, el segundo sitio**: «si le doy varias veces en
+      // aprobar se siguen aprobando y crea varios planes». Una petición ya
+      // respondida se abre igual desde «Ya respondidas» y el botón seguía
+      // encendido.
+      //
+      // Y lo que creaba era un plan **nuevo**, no una segunda firma del mismo:
+      // el borrador se regenera en memoria al abrir la petición, sin
+      // identificador, así que `resultado.plan.id ?? guardarBorrador(...)` se
+      // saltaba el plan al que la petición ya señalaba. Medido antes de
+      // arreglarlo: `boton habilitado=true`, `planes guardados=1` — uno de
+      // más, con `p-ya-existe` quedando huérfano.
+      final cola = await montarCola(
+        tester,
+        peticiones: [
+          peticionDe(
+            'n-ana',
+            competenciaEnDias: 20,
+            estado: EstadoDePeticion.aprobada,
+            planId: 'p-ya-existe',
+            respondidaEn: hoy,
+          ),
+        ],
+      );
+
+      await tester.tap(find.byKey(const Key('abrir-peticion-n-ana')));
+      await tester.pumpAndSettle();
+
+      // **Primero, que el botón exista.** Sin esto, una pantalla que no lo
+      // pintara pasaría esta prueba igual: es la regla de la 017.
+      final boton = find.byKey(const Key('aprobar-peticion'));
+      expect(boton, findsOneWidget, reason: 'no se abrió la petición');
+
+      expect(
+        tester.widget<FilledButton>(boton).onPressed,
+        isNull,
+        reason: 'deja aprobar otra vez algo ya aprobado',
+      );
+
+      await tester.tap(boton);
+      await tester.pumpAndSettle();
+
+      expect(
+        cola.planes.guardados,
+        isEmpty,
+        reason: 'creó un plan nuevo y dejó «p-ya-existe» sin dueño',
+      );
+    });
+
+    testWidgets('y la pantalla dice por qué el botón está apagado', (
+      tester,
+    ) async {
+      // EL CONTROL de la de arriba. Apagar el botón y callarse es el defecto
+      // con otra cara: un botón que deja de responder sin explicarse se vuelve
+      // a pulsar, que es cómo él acabó con varios planes.
+      await montarCola(
+        tester,
+        peticiones: [
+          peticionDe(
+            'n-ana',
+            competenciaEnDias: 20,
+            estado: EstadoDePeticion.aprobada,
+            planId: 'p-ya-existe',
+            respondidaEn: hoy,
+          ),
+        ],
+      );
+
+      await tester.tap(find.byKey(const Key('abrir-peticion-n-ana')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('peticion-ya-respondida')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('EL CONTROL: una que sigue abierta sí se puede aprobar', (
+      tester,
+    ) async {
+      // Sin esta, apagar el botón para todo el mundo pasaría las dos de
+      // arriba. Es la lección de US2 de esta misma feature: la puerta se mide
+      // por sus dos mitades.
+      await montarCola(
+        tester,
+        peticiones: [peticionDe('n-ana', competenciaEnDias: 20)],
+      );
+
+      await tester.tap(find.byKey(const Key('abrir-peticion-n-ana')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('aprobar-peticion')))
+            .onPressed,
+        isNotNull,
+      );
+      expect(find.byKey(const Key('peticion-ya-respondida')), findsNothing);
+    });
+
     testWidgets('**y queda firmado, no en borrador**', (tester) async {
       // Dejarlo en `borrador` obligaría al entrenador a buscarlo en el editor
       // y aprobarlo otra vez, con la petición diciendo «Aprobada» mientras
