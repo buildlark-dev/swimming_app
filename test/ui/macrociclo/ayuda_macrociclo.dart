@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/macrociclo/derivar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/esqueleto_propuesto.dart';
 import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
@@ -59,10 +60,14 @@ Widget montarEstructura({
   required RepositoriosDelMacrociclo repos,
   Nadador ficha = fichaCompleta,
   void Function(MacrocicloGuardado)? alConfirmar,
+  PeticionGeneracion? desdeElGenerador,
+  DateTime? competenciaInicial,
 }) => MaterialApp(
   theme: Tema.claro(),
   home: PantallaEstructura(
     ficha: ficha,
+    desdeElGenerador: desdeElGenerador,
+    competenciaInicial: competenciaInicial,
     biblioteca: bibliotecaReal(),
     versionMetodologia: '3.6.0',
     hoy: hoyDePrueba,

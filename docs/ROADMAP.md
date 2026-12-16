@@ -27,8 +27,8 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **014** The session generator | What the engine produces has to be trainable, true to the phase that was asked for, and explainable part by part | Merged |
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | **Merged** |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
-| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **In review** — all ten closed, 82 of 82 tasks, both walks done; waiting on his merge |
-| **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | Planned |
+| **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **Merged** |
+| **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | **In review** — 62 of 62 tasks, both walks done, 3474 tests, rules untouched at 279; three findings below |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -889,3 +889,34 @@ because it is next.
 
 The order is the coach's to change. Moving a feature changes what later specs can
 assume, so the change belongs in a commit of its own, not inside a feature's work.
+
+## What 017 found and did not fix
+
+The walk of 2026-12-15 turned up three things. Two belong to 017 and are small;
+the third belongs to the derivation and is not 017's to touch.
+
+**1. An incomplete record is discovered after asking, not before.** Asking for a
+macrocycle for a swimmer with no category walks all the way to the structure
+screen and only there says «Falta la categoría: sin ella no se puede validar el
+volumen». The refusal is right — a macrocycle is not derived for someone the
+coach has not modelled — but the «¿Para quién?» list offers her like any other.
+The check can be made when the list is painted. **017's own**, because the door
+is new.
+
+**2. The floating button covers a name in the swimmer list.** With someone
+picked, «Pedir el macrociclo» is drawn over a row and hides the surname. Same
+family as the three places 018 found. **017's own**, because the list is new.
+
+**3. A week of a macrocycle produces no session and nothing says so.** A
+14-week structure with three marked days yields **13 microcycles and 39
+sessions** where the arithmetic says 14 and 42; the first block gives 21 where
+it should give 24. The reason stays inside the derivation's own warnings and
+the review screen does not raise it. This is why FR-014 says «hasta 42» rather
+than a flat figure: an exact promise that does not come true is worse than no
+promise. **Not 017's** — the derivation is 009's — and it wants a decision of
+its own: either the derivation stops losing the week, or it says out loud which
+week it dropped and why.
+
+**And one thing that was tested but not walked**: a style the priority table
+does not cover (backstroke) warns before deriving. Measured in both directions
+in the tests; no seeded swimmer swims backstroke, so no walk.

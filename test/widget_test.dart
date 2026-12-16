@@ -81,16 +81,25 @@ void main() {
     await abrirApp(tester);
     await irAGenerar(tester);
 
+    // **Cada sección se busca por separado** (017). Antes se bajaba hasta el
+    // diagnóstico y se afirmaban las dos a la vez, dando por hecho que cabían
+    // juntas en pantalla. La 017 añadió «¿Qué estás pidiendo?» arriba, el
+    // formulario creció, y «La semana» se salía por el techo al llegar abajo:
+    // la prueba fallaba sin que faltara ninguna sección. Lo que quiere decir
+    // es que el protocolo de inicio está entero, no que quepa de una vez.
     expect(find.text('El nadador o el grupo'), findsOneWidget);
 
-    await tester.dragUntilVisible(
-      find.text('Diagnóstico y limitaciones'),
-      find.byType(ListView).first,
-      const Offset(0, -300),
-    );
-
-    expect(find.text('La semana'), findsOneWidget);
-    expect(find.text('Diagnóstico y limitaciones'), findsOneWidget);
+    for (final seccion in const [
+      'La semana',
+      'Diagnóstico y limitaciones',
+    ]) {
+      await tester.dragUntilVisible(
+        find.text(seccion),
+        find.byType(ListView).first,
+        const Offset(0, -300),
+      );
+      expect(find.text(seccion), findsOneWidget, reason: 'falta «$seccion»');
+    }
   });
 
   testWidgets('el generador avisa de que las lesiones no modifican el plan', (

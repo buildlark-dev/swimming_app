@@ -15,6 +15,7 @@
 /// Esta prueba mide las dos cosas: que los cuatro están, y que nada se sale.
 library;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/cuentas/cuenta.dart';
@@ -48,6 +49,36 @@ void main() {
         ]) {
           expect(find.text(cual), findsOneWidget, reason: 'falta «$cual»');
         }
+      });
+
+      testWidgets('y son exactamente cuatro, ni uno más (T010, 017)', (
+        tester,
+      ) async {
+        // **Lo de arriba comprueba que los cuatro están; esto, que no hay un
+        // quinto.** No es lo mismo, y la diferencia importa: con los cuatro
+        // nombrados uno a uno, un quinto segmento pasaría sin que nada se
+        // quejara, y esta tira ya no cabe. Las cuentas están en
+        // `contenidos.dart`: cuatro piden 331 px de texto, un Pixel 7 tiene
+        // 380, y `SegmentedButton` añade su propio relleno encima. El
+        // recorrido del quickstart de la 013 encontró «Demostración» cortada
+        // con los iconos ya quitados.
+        //
+        // La 017 lo necesita porque su primer impulso era poner el alcance
+        // aquí. Va dentro de la pestaña Generador, y este candado es lo que
+        // impide que vuelva.
+        await enGenerar(tester, ancho);
+
+        final selector = tester.widget<SegmentedButton<int>>(
+          find.byType(SegmentedButton<int>),
+        );
+
+        expect(
+          selector.segments,
+          hasLength(4),
+          reason:
+              'la tira de Generar creció: a este ancho el quinto no se ve al '
+              'abrir, que es como la 018 midió que se pierde una opción',
+        );
       });
 
       testWidgets('y nada se sale de la pantalla', (tester) async {

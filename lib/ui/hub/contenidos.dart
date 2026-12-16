@@ -18,6 +18,7 @@ import 'package:natacion_app/dominio/cuentas/cuenta.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/hub/destino.dart';
@@ -231,7 +232,11 @@ class ContextoDelHub {
   /// **La navegación la hace el HUB**, que es quien tiene los repositorios.
   /// Pasarlos por aquí habría metido tres campos más en un contexto que ya
   /// lleva treinta, para que esta función los volviera a repartir.
-  final void Function(Nadador)? alEmpezarUnMacrociclo;
+  /// Empezar un macrociclo. **Una sola puerta** (009, y desde la 017 también
+  /// desde el generador): quien llama trae opcionalmente lo que el entrenador
+  /// ya escribió, y la pantalla de estructura es la misma.
+  final void Function(Nadador, {PeticionGeneracion? desdeElGenerador})?
+  alEmpezarUnMacrociclo;
 
   /// Abrir el macrociclo que un nadador ya tiene (feature 009).
   final void Function(Nadador)? alVerSuMacrociclo;
@@ -356,7 +361,9 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       nadadores: ctx.nadadores,
       versionMetodologia: ctx.versionMetodologia,
       alEntregar: ctx.alEntregar,
-      alEmpezarUnMacrociclo: ctx.alEmpezarUnMacrociclo,
+      alEmpezarUnMacrociclo: ctx.alEmpezarUnMacrociclo == null
+          ? null
+          : (ficha) => ctx.alEmpezarUnMacrociclo!(ficha),
       alVerSuMacrociclo: ctx.alVerSuMacrociclo,
       quienTieneMacrociclo: ctx.quienTieneMacrociclo,
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
@@ -565,6 +572,28 @@ class _GenerarDelEntrenadorState extends State<_GenerarDelEntrenador> {
               PantallaPeticion(
                 biblioteca: ctx.biblioteca,
                 indiceTerminos: ctx.indiceTerminos,
+                // La misma llamada que usa la lista de nadadores, con lo que
+                // él acaba de escribir encima (017).
+                cargarNadadores: ctx.alEmpezarUnMacrociclo == null
+                    ? null
+                    : ctx.nadadores.listar,
+                // Borradores incluidos: `macrocicloPorNadador` no filtra
+                // por estado, y el caso que importa es el de hace una hora.
+                macrocicloEnCurso: ctx.macrociclosDelEntrenador == null
+                    ? null
+                    : (nadadorId) async {
+                        final cual = await ctx.macrociclosDelEntrenador!
+                            .macrocicloPorNadador();
+                        final id = cual[nadadorId];
+                        if (id == null) return null;
+                        return ctx.macrociclosDelEntrenador!.obtener(id);
+                      },
+                alPedirMacrociclo: ctx.alEmpezarUnMacrociclo == null
+                    ? null
+                    : (ficha, peticion) => ctx.alEmpezarUnMacrociclo!(
+                        ficha,
+                        desdeElGenerador: peticion,
+                      ),
                 alGenerar: (generado) {
                   // Lo generado se abre en el editor, aquí mismo.
                   ctx.alGenerar(generado);

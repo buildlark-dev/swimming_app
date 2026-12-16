@@ -9,6 +9,23 @@ import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
 
+/// Qué se está pidiendo: unos días sueltos o el macrociclo entero (017).
+///
+/// **Dos valores y no un número de semanas.** Cuántas semanas dura cada fase se
+/// decide en la pantalla de estructura, contando hacia atrás desde la
+/// competencia, y ahí es donde ya vive esa decisión. Un número de semanas aquí
+/// sería una segunda fuente de la misma verdad, que es la forma exacta del
+/// defecto que este proyecto lleva diez veces encontrando.
+enum AlcancePedido {
+  /// Los días que se le pidan, entre uno y siete. Lo que la app hace desde la
+  /// feature 002, y lo que una petición significa si no dice nada.
+  unosDias,
+
+  /// El macrociclo entero. No deriva nada por sí mismo: lleva a la misma
+  /// confirmación de estructura de la feature 009, que es el único motor.
+  macrociclo,
+}
+
 class PeticionGeneracion {
   const PeticionGeneracion({
     required this.categoria,
@@ -26,6 +43,7 @@ class PeticionGeneracion {
     this.semanaDelMesociclo,
     this.semanasDelMesociclo,
     this.ritmoCriticoPor100,
+    this.alcance = AlcancePedido.unosDias,
   });
 
   final Categoria categoria;
@@ -41,6 +59,11 @@ class PeticionGeneracion {
   /// selección de ejercicios. Es lo que hace que dos semanas consecutivas no
   /// salgan idénticas sin necesidad de azar.
   final String componenteAcentuado;
+
+  /// Qué alcance se pide. **Por defecto los días**, a propósito: una petición
+  /// escrita antes de la 017 no lo nombra y tiene que seguir significando
+  /// exactamente lo que significaba. Su prueba lo fija y su control lo mide.
+  final AlcancePedido alcance;
 
   final List<DateTime> diasDisponibles;
 

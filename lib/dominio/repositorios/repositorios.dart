@@ -127,6 +127,17 @@ abstract class RepositorioMacrociclos {
   ///
   /// Si un nadador tuviera más de uno, gana **el de la competencia más
   /// próxima**, que es con el que está trabajando.
+  ///
+  /// **Y se queda, aunque desde la 017 solo deba haber uno vivo** (FR-018).
+  /// Pedir otro ofrece reemplazar el que haya, así que en teoría este
+  /// desempate no se usa nunca más. En la práctica hay datos de antes de esa
+  /// regla, y pueden tener varios: borrarlo haría que leerlos se rompiera o
+  /// eligiera al azar. Una regla nueva no cambia lo que ya está escrito.
+  ///
+  /// **Esta es además la lectura que ve borradores**, y por eso FR-018 no
+  /// necesitó método nuevo: no filtra por estado, a propósito, porque el
+  /// entrenador tiene que poder volver a uno que firmó y no entregó. La otra,
+  /// `deNadador`, sí filtra y no debe dejar de hacerlo.
   Future<Map<String, String>> macrocicloPorNadador();
 
   /// Guarda un borrador. Devuelve el identificador asignado.

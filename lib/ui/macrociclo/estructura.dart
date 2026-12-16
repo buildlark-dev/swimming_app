@@ -25,9 +25,11 @@ import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/macrociclo/derivar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/esqueleto_propuesto.dart';
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
@@ -57,6 +59,7 @@ class PantallaEstructura extends StatefulWidget {
     required this.alConfirmar,
     this.indiceTerminos,
     this.alVolver,
+    this.desdeElGenerador,
     this.competenciaInicial,
   });
 
@@ -69,6 +72,17 @@ class PantallaEstructura extends StatefulWidget {
   /// monta: con un plan sin fase ATR, media pantalla no se pintaba en ninguna
   /// prueba.
   final DateTime? competenciaInicial;
+
+  /// Lo que él ya escribió en el generador, si viene de ahí (017, FR-004).
+  ///
+  /// **Tres campos y no siete.** `EstructuraConfirmada` tiene siete, y estos
+  /// son los tres que la petición de generación ya contiene: los días, la
+  /// duración y la piscina. De los cuatro que faltan, dos salen del esqueleto y
+  /// del reloj — y **dos son suyos**: `modeloDeLaPrueba` y
+  /// `modeloDelNadador`, que son los pasos 2 y 3 de la sección 4. El generador
+  /// no los trae ni puede: que los trajera sería el software tomando su
+  /// decisión, que es lo que el principio IV reserva.
+  final PeticionGeneracion? desdeElGenerador;
 
   final Nadador ficha;
   final Biblioteca biblioteca;
@@ -104,6 +118,15 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
   int _duracion = 90;
   int _piscina = 25;
 
+  /// Qué salida del déficit eligió, y **para qué fecha** (FR-011b).
+  ///
+  /// Va atada a la fecha a propósito: cambiar de competencia es un déficit
+  /// distinto, con otras semanas y otro precio, y aplicarle lo que contestó
+  /// para la anterior sería recordar una decisión que no tomó. Él dijo que
+  /// aquí se pregunta **cada vez**.
+  String? _salidaElegida;
+  DateTime? _salidaElegidaPara;
+
   bool _trabajando = false;
   String? _problema;
   List<Impedimento> _impedimentos = const [];
@@ -133,6 +156,23 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                 ? (categoria.sesionesPorSemana / 2).ceil()
                 : categoria.sesionesPorSemana,
           );
+
+    // **Lo del generador pisa lo de la categoría, y en ese orden.** Si viene de
+    // ahí, él acaba de decirlo con la mano; el valor de la categoría es lo que
+    // se ofrece cuando nadie ha dicho nada. Preguntárselo otra vez sería
+    // preguntarle dos veces lo mismo, que es el defecto que la 017 arregla.
+    final delGenerador = widget.desdeElGenerador;
+    if (delGenerador != null) {
+      _duracion = delGenerador.duracionSesionMinutos;
+      _piscina = delGenerador.longitudPiscina;
+
+      final dias = delGenerador.diasDisponibles
+          .map((d) => d.weekday)
+          .toSet()
+          .toList()
+        ..sort();
+      if (dias.isNotEmpty) _diasPorSemana = dias;
+    }
   }
 
   @override
@@ -158,7 +198,58 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
     _ => const [1, 2, 3, 4, 5, 6, 7],
   };
 
-  List<FaltaEnPerfil> get _faltas => faltasParaElMacrociclo(widget.ficha);
+  /// La ficha con la que se construye el macrociclo.
+  ///
+  /// **El hallazgo 8 de su recorrido, y era una incoherencia de verdad.** La
+  /// compuerta `faltasParaElMacrociclo` exige `estiloObjetivo` y
+  /// `pruebaObjetivo` **en la ficha**; el generador los pregunta en su propio
+  /// formulario y los guarda en la `PeticionGeneracion`, que es otro objeto.
+  /// Pedir el macrociclo desde el generador llevaba los dos al mismo sitio y
+  /// la compuerta solo miraba uno: «falta la prueba objetivo» sobre algo que
+  /// él acababa de escribir dos pantallas antes.
+  ///
+  /// Y detrás había una discrepancia anterior a esta feature: **para los
+  /// planes, el estilo sale de la petición** —medido en
+  /// `test/dominio/auditoria/el_estilo_sale_de_la_peticion_test.dart`, y
+  /// `nadador.dart` explica por qué exigir la prueba en la ficha era
+  /// circular—. Para los macrociclos salía de la ficha. Las dos puertas no
+  /// estaban de acuerdo sobre dónde vive el mismo hecho.
+  ///
+  /// ## Rellena el hueco; no pisa lo que él escribió
+  ///
+  /// Si la ficha ya trae estilo o prueba, **gana la ficha**. El generador solo
+  /// aporta lo que falta. Su queja era el aviso de que falta algo que sí está,
+  /// y eso se arregla rellenando; pisar una ficha que él llenó a conciencia es
+  /// otra decisión y es suya, no mía.
+  ///
+  /// ## Lo que esto NO toca, a propósito
+  ///
+  /// `modeloDeLaPrueba` y `modeloDelNadador` siguen saliendo de
+  /// `sugerenciasDesdeLaFicha(widget.ficha)` —la ficha cruda, sin esta
+  /// mezcla— porque son los pasos 2 y 3 de la sección 4 y el principio IV los
+  /// reserva para él. Lo mide la prueba que ya existe: nada de la petición
+  /// aparece en esos dos campos. **Ampliar esta mezcla hasta ahí habría hecho
+  /// pasar esa prueba por encima**, y una prueba constitucional no se ablanda
+  /// para que quepa un arreglo.
+  ///
+  /// El nombre del macrociclo tampoco: sigue naciendo de la ficha, y vacío si
+  /// ella no dice nada.
+  Nadador get _fichaDelMacrociclo {
+    final delGenerador = widget.desdeElGenerador;
+    if (delGenerador == null) return widget.ficha;
+
+    final faltaElEstilo = widget.ficha.estiloObjetivo == null;
+    final faltaLaPrueba = widget.ficha.pruebaObjetivo.trim().isEmpty;
+    if (!faltaElEstilo && !faltaLaPrueba) return widget.ficha;
+
+    return widget.ficha.copiarCon(
+      estiloObjetivo: faltaElEstilo ? delGenerador.estiloObjetivo : null,
+      pruebaObjetivo: faltaLaPrueba ? delGenerador.pruebaObjetivo : null,
+    );
+  }
+
+  List<FaltaEnPerfil> get _faltas =>
+      faltasParaElMacrociclo(_fichaDelMacrociclo);
 
   Categoria get _categoria => widget.ficha.categoria ?? Categoria.iniciacion;
 
@@ -168,6 +259,50 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
     hoy: widget.hoy,
     categoria: _categoria,
   );
+
+  /// Cuántas sesiones va a crear esto (017, FR-014).
+  ///
+  /// **Es un techo, y por eso dice «hasta».** Cuenta los días marcados que
+  /// caen dentro de los bloques, que es lo que la derivación recorre. Pero la
+  /// derivación puede quedarse corta: medido el 2026-12-15, un macrociclo de
+  /// 14 semanas con tres días marcados prometía 42 y creó 39 —21 en el primer
+  /// bloque donde la cuenta da 24—, porque alguna semana no produjo sesión y
+  /// la razón quedó en los avisos de la derivación. **Prometer un número
+  /// exacto que luego no sale sería peor que no prometer nada**, así que se
+  /// dice el techo y se dice que lo es. Queda anotado para su recorrido.
+  int get _cuantasSesiones {
+    if (_diasPorSemana.isEmpty) return 0;
+
+    // **Día a día, no semanas redondas por días marcados.** Esa cuenta daba
+    // 42 donde la derivación creaba 39: los bloques no empiezan en lunes ni
+    // acaban en domingo, así que la primera y la última semana van partidas.
+    // Un número que se pasa por tres es peor que ninguno, porque es con el que
+    // él decide si pulsa.
+    final marcados = _diasPorSemana.toSet();
+    var sesiones = 0;
+
+    for (final bloque in _bloquesActuales) {
+      for (
+        var dia = bloque.desde;
+        !dia.isAfter(bloque.hasta);
+        dia = dia.add(const Duration(days: 1))
+      ) {
+        if (marcados.contains(dia.weekday)) sesiones++;
+      }
+    }
+
+    return sesiones;
+  }
+
+  /// Si el estilo objetivo no tiene fila en la tabla de priorización (FR-016).
+  ///
+  /// **Espalda no la tiene.** Es una decisión suya pendiente, anotada en el
+  /// roadmap, y esta feature no la resuelve. Lo que no puede pasar es que se
+  /// derive un macrociclo entero y el muro aparezca al aprobar: eso es trabajo
+  /// tirado y una explicación que llega tarde.
+  bool get _elEstiloNoTieneFila =>
+      _fichaDelMacrociclo.estiloObjetivo != null &&
+      PriorizacionEstilos.para(_fichaDelMacrociclo.estiloObjetivo!) == null;
 
   /// Los bloques de verdad: los de él si los tocó, los propuestos si no.
   List<BloqueConfirmado> get _bloquesActuales => _bloques.isEmpty
@@ -249,7 +384,9 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
 
       final derivado = derivarMacrociclo(
         estructura: estructura,
-        ficha: widget.ficha,
+        // La ficha con lo que el generador trajo: si la derivación recibiera
+        // la cruda, repartiría el volumen sin saber hacia qué estilo.
+        ficha: _fichaDelMacrociclo,
         biblioteca: widget.biblioteca,
         versionMetodologia: widget.versionMetodologia,
         nombre: _nombre.text.trim(),
@@ -309,6 +446,7 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                 // M7, regla R3: se dice qué falta en lugar de proponer un
                 // esqueleto construido sobre huecos.
                 Aviso(
+                  key: const Key('estructura-faltas'),
                   tono: TonoDeAviso.error,
                   titulo:
                       'Falta completar la ficha de '
@@ -337,6 +475,8 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                       Duration(days: semanas * 7 - 1),
                     );
                     _bloques = const [];
+                    _salidaElegida = null;
+                    _salidaElegidaPara = null;
                   }),
                   porQue: _propuesto.porQue,
                 ),
@@ -400,6 +540,74 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                       label: const Text('Añadir un bloque al principio'),
                     ),
                   ),
+
+                  // **El total, que los avisos por bloque no dicen** (FR-011).
+                  //
+                  // Los avisos de abajo se quejan bloque a bloque de salirse
+                  // de la ventana publicada. Con cinco semanas y unas fases
+                  // que piden ocho, eso son tres quejas sueltas de las que él
+                  // tiene que deducir el número. Esto lo dice.
+                  if (_propuesto.deficit case final falta?) ...[
+                    const SizedBox(height: Espaciado.normal),
+                    Aviso(
+                      key: const Key('estructura-deficit'),
+                      tono: TonoDeAviso.cuidado,
+                      titulo:
+                          'Hay ${falta.semanasQueHay} '
+                          '${falta.semanasQueHay == 1 ? 'semana' : 'semanas'} '
+                          'y las fases piden '
+                          '${falta.semanasQuePidenLasFases}',
+                      mensaje:
+                          'Faltan ${falta.semanasQueFaltan}. No elijo por '
+                          'usted: cada salida cuesta algo distinto y la '
+                          'decisión es suya.',
+                      detalles: [
+                        for (final salida in falta.salidas)
+                          LineaDeAviso(
+                            icono: Icons.alt_route_outlined,
+                            texto: '${salida.queHacer} — ${salida.queCuesta}',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Espaciado.corto),
+                    for (final salida in falta.salidas)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: Espaciado.corto,
+                        ),
+                        child: OutlinedButton(
+                          key: Key('deficit-salida-${falta.salidas.indexOf(salida)}'),
+                          onPressed: () => setState(() {
+                            _salidaElegida = salida.queHacer;
+                            _salidaElegidaPara = _competencia;
+                          }),
+                          child: Text(
+                            _salidaElegida == salida.queHacer &&
+                                    _salidaElegidaPara == _competencia
+                                ? '✓ ${salida.queHacer}'
+                                : salida.queHacer,
+                          ),
+                        ),
+                      ),
+                  ],
+
+                  // **De dónde salieron las semanas que ningún cupo explica**
+                  // (FR-010, su decisión del 2026-12-14). La aritmética ya era
+                  // ésta; lo que faltaba era decirlo.
+                  // Se mira **la propuesta**, no `_bloques`: eso último está
+                  // vacío hasta que él toca algo, y la frase tiene que estar
+                  // desde que se ve el esqueleto.
+                  if (_propuesto.deficit == null &&
+                      _propuesto.bloques.length > 1) ...[
+                    const SizedBox(height: Espaciado.corto),
+                    Text(
+                      key: const Key('estructura-donde-van-las-que-sobran'),
+                      'Lo que ningún lapso redondo explica se lo queda '
+                      'Acumulación: afinación y transformación conservan las '
+                      'duraciones que cita la sección 12.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
 
                   if (_avisos.isNotEmpty) ...[
                     const SizedBox(height: Espaciado.normal),
@@ -468,6 +676,34 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                     'entre niveles. Hasta entonces no se ha guardado nada.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  // **Lo que cuesta, antes y no después** (FR-014, FR-015).
+                  if (_cuantasSesiones > 0)
+                    Text(
+                      key: const Key('estructura-cuantas-sesiones'),
+                      'Van a crearse hasta $_cuantasSesiones sesiones. Los '
+                      'mesociclos que salgan de aquí no se pueden borrar uno '
+                      'a uno todavía: para deshacerlo habría que reemplazar '
+                      'el macrociclo entero.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+
+                  // **El muro de espalda, dicho antes de derivar** (FR-016).
+                  if (_elEstiloNoTieneFila) ...[
+                    const SizedBox(height: Espaciado.corto),
+                    Aviso(
+                      key: const Key('estructura-estilo-sin-fila'),
+                      tono: TonoDeAviso.cuidado,
+                      titulo:
+                          'La tabla de priorización no tiene fila para '
+                          '${_fichaDelMacrociclo.estiloObjetivo!.nombre}',
+                      mensaje:
+                          'Se puede derivar, pero la auditoría de la sección '
+                          '16 no podrá aprobar lo que salga hasta que usted '
+                          'decida cómo se reparte el volumen para ese estilo. '
+                          'Se lo decimos ahora y no al aprobar.',
+                    ),
+                  ],
+
                   const SizedBox(height: Espaciado.normal),
                   BotonPrincipal(
                     clave: const Key('confirmar-la-estructura'),
