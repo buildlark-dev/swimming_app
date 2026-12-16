@@ -829,8 +829,31 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   ///
   /// Junto al plan va la instantánea de auditoría que la feature 001 guarda
   /// con cada firma: qué criterios cumplía el plan el día que se firmó.
+  ///
+  /// ## Un plan del generador todavía no existe en ninguna parte
+  ///
+  /// **Lo encontró el recorrido de la 023, y el arreglo de US1 lo destapó.**
+  /// Lo que llega aquí desde «Revisar y entregar» es el plan que el editor
+  /// tiene en memoria: se generó, se revisó y **nunca se guardó**, así que no
+  /// tiene identificador. Firmarlo fallaba con «Un plan aprobado debe tener
+  /// identificador» —correctamente, y diciéndolo— pero lo que él quiere es
+  /// firmar, no enterarse de un detalle de almacenamiento.
+  ///
+  /// La cola del entrenador ya resolvió esto mismo en la feature 018, y su
+  /// prueba se llama «**el borrador se guarda antes de firmarlo**». Aquí se
+  /// hace igual: si no tiene identificador, primero nace como borrador y
+  /// después se firma. Dos escrituras, como allí, porque son dos hechos.
   Future<void> _firmar(Plan firmado, Map<String, dynamic> auditoria) async {
-    await _repos.planes.guardarAprobado(firmado, auditoria);
+    var plan = firmado;
+
+    if (plan.id == null) {
+      final id = await _repos.planes.guardarBorrador(
+        plan.copiarCon(estado: EstadoPlan.borrador),
+      );
+      plan = plan.copiarCon(id: id);
+    }
+
+    await _repos.planes.guardarAprobado(plan, auditoria);
   }
 
   /// Borra un plan en borrador y recarga la lista (hallazgo 2 de la PWA).

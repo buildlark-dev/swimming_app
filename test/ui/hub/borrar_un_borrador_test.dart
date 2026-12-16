@@ -108,6 +108,48 @@ void main() {
       );
     });
 
+    testWidgets('y no inventa un número de sesiones que no tiene', (
+      tester,
+    ) async {
+      // **Lo encontró el recorrido, no una prueba.** La lista lee el documento
+      // del plan y no su subcolección de sesiones, así que `plan.sesiones` está
+      // siempre vacío aquí. La primera versión de esta frase decía «y sus 0
+      // sesiones» de un plan entregado que tenía doce.
+      //
+      // `sesiones: 0` es lo que la lista de verdad entrega, no una rareza.
+      await enVerPlan(tester, [
+        planDePrueba(
+          id: 'p-publicado',
+          estado: EstadoPlan.publicado,
+          sesiones: 0,
+        ),
+      ]);
+
+      await tester.tap(find.byKey(const Key('borrar-plan-p-publicado')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('confirmar-borrar-plan')), findsOneWidget);
+      expect(
+        find.textContaining('0 sesiones'),
+        findsNothing,
+        reason: 'un cero tranquiliza, y es peor que no decir nada',
+      );
+      expect(find.textContaining('con sus sesiones'), findsOneWidget);
+    });
+
+    testWidgets('y no deja asteriscos de Markdown en pantalla', (tester) async {
+      // También del recorrido: `Text` no interpreta Markdown y los asteriscos
+      // salían literales.
+      await enVerPlan(tester, [
+        planDePrueba(id: 'p-publicado', estado: EstadoPlan.publicado),
+      ]);
+
+      await tester.tap(find.byKey(const Key('borrar-plan-p-publicado')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('**'), findsNothing);
+    });
+
     testWidgets('y de un borrador no dice que esté entregado', (tester) async {
       // EL CONTROL de la de arriba: una frase fija pasaría las dos.
       await enVerPlan(tester, [

@@ -380,6 +380,49 @@ async function sembrarParaPeticiones(entrenadorUid) {
     'Lucía Mesa',
   );
 
+// --- Sin comunidad, y con el alta terminada (C14, feature 023) ---------
+  //
+  // **Su hallazgo 1-a**: «Con cuenta de prueba que no pertenece a ninguna
+  // comunidad pude solicitar un entrenamiento y la app dio el aviso de
+  // "Esperando a tu entrenador"». Hasta aquí ningún nadador sembrado estaba
+  // sin entrenador, así que ese caso no se podía recorrer sin crear la cuenta
+  // a mano cada vez.
+  //
+  // Ficha SIN `comunidadId`: terminó el alta, existe, y no la ve nadie. Es
+  // exactamente lo que el alta produce cuando alguien elige «Todavía no».
+  await db.collection('nadadores').doc('n-sin-grupo').set({
+    nombre: 'Daniela Ocampo',
+    fechaNacimiento: '2009-06-18',
+    categoria: 'tecnificacion',
+    estiloObjetivo: 'espalda',
+    pruebaObjetivo: '100 Espalda',
+  });
+
+  const sinGrupo = await cuentaDe(
+    'nadadora.singrupo@ejemplo.test',
+    'n-sin-grupo',
+    'Daniela Ocampo',
+  );
+
+  // --- Una adulta que inscribió el entrenador (C15, feature 023) ---------
+  //
+  // **Su hallazgo 4**: «El consentimiento de acudiente está bloqueando
+  // entregar un plan a un nadador que es mayor de edad». Es el estado en el
+  // que llegaba TODA persona que él inscribe, porque la ficha que él llena no
+  // tenía dónde poner la fecha de nacimiento.
+  //
+  // Va **sin `fechaNacimiento` y sin declaración**, a propósito: así el
+  // recorrido puede ver la puerta cerrada, abrirla poniéndole la fecha desde
+  // la ficha, y comprobar que se abre. Con la fecha ya puesta no habría nada
+  // que recorrer.
+  await db.collection('nadadores').doc('n-adulta').set({
+    comunidadId: entrenadorUid,
+    nombre: 'Carolina Agudelo',
+    categoria: 'competitivo',
+    estiloObjetivo: 'libre',
+    pruebaObjetivo: '400 Libre',
+  });
+
   // --- Los días frontera (C8) -------------------------------------------
   //
   // 15 → Realización, 16 → Transformación, 44 → Acumulación. Son las tres
@@ -732,5 +775,11 @@ async function sembrarLaDemostracion(entrenadorUid) {
 
   console.log(
     `Menor s/permiso: nadadora.demo@ejemplo.test / ${CLAVE} (n-demo-menor, de nadie)`,
+  );
+  console.log(
+    `Sin grupo:      nadadora.singrupo@ejemplo.test / ${CLAVE} (n-sin-grupo, de nadie)`,
+  );
+  console.log(
+    'Adulta del entrenador: Carolina Agudelo (n-adulta), sin fecha de nacimiento',
   );
 }

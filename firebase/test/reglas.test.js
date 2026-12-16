@@ -283,6 +283,64 @@ test('ni sus sesiones', async () => {
   );
 });
 
+test('las sesiones de un plan firmado SI se borran, porque el plan se borra', async () => {
+  // **Hueco de la propia 023, que encontro el recorrido del 2026-12-15.** Se
+  // afloja el borrado del documento del plan y no el de sus sesiones, que es
+  // lo que el repositorio borra PRIMERO porque Firestore no borra
+  // subcolecciones. El resultado era un «no se pudo» sobre algo que la app
+  // acababa de ofrecer.
+  await entorno.withSecurityRulesDisabled(async (contexto) => {
+    const db = contexto.firestore();
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .set({ ...planBorrador, estado: 'publicado' });
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .set({ objetivoTecnico: 'x' });
+  });
+
+  await assertSucceeds(
+    comoEntrenador()
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .delete()
+  );
+});
+
+test('pero no se modifican: borrar no es editar, tambien aqui', async () => {
+  // EL CONTROL de la de arriba. Si `allow delete` se hubiera escrito como
+  // `allow write`, esta pasaria y el FR-025 quedaria derogado por la puerta de
+  // atras: una firma sobre un contenido que ya no es el que se firmo.
+  await entorno.withSecurityRulesDisabled(async (contexto) => {
+    const db = contexto.firestore();
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .set({ ...planBorrador, estado: 'publicado' });
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .set({ objetivoTecnico: 'x' });
+  });
+
+  await assertFails(
+    comoEntrenador()
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .update({ objetivoTecnico: 'otro' })
+  );
+});
+
 test('y un nadador no borra un plan firmado, ni entregado a el', async () => {
   // Aflojar el borrado para el entrenador no lo afloja para nadie mas.
   await darDeAlta('u-n1', 'n1', { conConsentimiento: true });

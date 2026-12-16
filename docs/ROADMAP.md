@@ -28,7 +28,8 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | **Merged** |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
 | **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **Merged** |
-| **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | **In review** — 62 of 62 tasks, both walks done, 3474 tests, rules untouched at 279; three findings below |
+| **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | **In review** — 62 of 62 tasks plus A4, both walks done, 3479 tests, rules untouched at 279; three findings below, two of them now fixed in 023 |
+| **023** The second corrections batch | Eight findings of his own walk of 2026-12-15: the signature that never landed, the category lost on reading, the adult treated as a minor, plans delivered to nobody, the volume that blocked instead of warning, and the four fixed deadlines | **In review** — 7 of 7 stories, 3530 tests, rules 282; one finding of his not reproduced and left alone |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -894,6 +895,8 @@ assume, so the change belongs in a commit of its own, not inside a feature's wor
 
 The walk of 2026-12-15 turned up three things. Two belong to 017 and are small;
 the third belongs to the derivation and is not 017's to touch.
+
+**1. ~~An incomplete record is discovered after asking, not before.~~ RESOLVED IN 023, and it was not what it looked like.** The swimmer whose record looked incomplete — Lucía Mesa — **had** her category all along. The app could not read it: the onboarding wrote the enum name and the reader looked for the display name, so three of five categories came back null. What was reported here as the gate working correctly on a deliberately incomplete record was that bug, seen and misfiled. Fixed in 023 US2. The original text follows.
 
 **1. An incomplete record is discovered after asking, not before.** Asking for a
 macrocycle for a swimmer with no category walks all the way to the structure

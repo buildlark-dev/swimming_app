@@ -347,17 +347,33 @@ class _FilaDePlan extends StatelessWidget {
   /// entregado de doce no son la misma pregunta, y hasta aquí se hacían con las
   /// mismas palabras.
   String get _queSePierde {
+    // **El número solo si se sabe** (lo encontró el recorrido del 2026-12-15).
+    //
+    // La primera versión decía «y sus $n sesiones» siempre, y desde esta lista
+    // el número era siempre cero: `listar()` lee el documento del plan y no su
+    // subcolección de sesiones. Un plan entregado de doce sesiones se
+    // anunciaba como «sus 0 sesiones».
+    //
+    // Es el mismo defecto que esta tanda lleva cerrando, cometido aquí mismo:
+    // una frase que afirma algo que quien la escribe no sabe. Y era peor que
+    // callar, porque un cero tranquiliza.
     final cuantas = plan.sesiones.length;
-    final sesiones = cuantas == 1 ? '1 sesión' : '$cuantas sesiones';
+    final sesiones = switch (cuantas) {
+      0 => 'con sus sesiones',
+      1 => 'con su única sesión',
+      _ => 'con sus $cuantas sesiones',
+    };
 
+    // Sin asteriscos: esto es un `Text`, no Markdown, y en el recorrido
+    // salieron literales en pantalla.
     final entregado = switch (plan.estado) {
       EstadoPlan.publicado =>
-        ' **Está entregado**: quien lo esté siguiendo se queda sin él.',
+        ' Está entregado: quien lo esté siguiendo se queda sin él.',
       EstadoPlan.aprobado => ' Está firmado, con su fecha y su metodología.',
       EstadoPlan.borrador => '',
     };
 
-    return 'Se borra «${plan.nombre}» y sus $sesiones.$entregado '
+    return 'Se borra «${plan.nombre}» $sesiones.$entregado '
         'No se puede deshacer.';
   }
 

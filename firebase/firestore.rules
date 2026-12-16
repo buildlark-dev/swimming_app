@@ -276,7 +276,24 @@ service cloud.firestore {
                         && elPlan().estado == 'publicado'
                         && leEstaAsignado(planId));
 
-        allow write: if esEntrenador() && !estadoEsInmutable(elPlan().estado);
+        // Crear y modificar una sesion: solo mientras el plan no esta firmado.
+        // Es el FR-025 de la feature 001 y no se toca.
+        allow create, update: if esEntrenador()
+                              && !estadoEsInmutable(elPlan().estado);
+
+        // **Borrarla: siempre que sea el entrenador** (su hallazgo 5).
+        //
+        // Lo encontro el recorrido del 2026-12-15, y era un hueco de la propia
+        // 023: se aflojo el borrado del documento del plan y no el de sus
+        // sesiones, que es lo que el repositorio borra PRIMERO. Firestore no
+        // borra subcolecciones, asi que si las sesiones no se pueden borrar,
+        // borrar el plan falla entero y el entrenador ve un «no se pudo» sobre
+        // algo que la app le acaba de ofrecer.
+        //
+        // Sigue sin poder MODIFICARLAS: borrar un plan entero deja un hueco
+        // que se ve; cambiarle una serie por detras deja una firma sobre un
+        // contenido que ya no es el que se firmo.
+        allow delete: if esEntrenador();
       }
     }
 

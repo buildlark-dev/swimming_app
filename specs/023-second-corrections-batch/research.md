@@ -416,3 +416,34 @@ go.
 
 Adding is not replacing. The four shortcuts and «No lo sé» all stay — they are
 what serves most of the time, and typing a date is more work.
+
+---
+
+## T082 — the audit of every declared control, by name
+
+Twelve were declared in `plan.md`. **Twelve fired.** Feature 017 closed at seven
+of eleven and named the four that did not; this batch has none to name, and the
+reason is worth stating plainly: every control here was written against a
+behaviour that already existed and could be removed, rather than against a
+guarantee that lives somewhere a test cannot reach.
+
+| # | Control | Result |
+|---|---|---|
+| 1 | Read only the display spelling | **Fired**, naming exactly `iniciacion`, `tecnificacion`, `altoRendimiento` — three, not one. |
+| 2 | Let the gate ask `ficha == null` again | **Fired**: the no-community half failed, the with-community half stayed green. |
+| 3 | Remove the age field from the record | **Fired**: the adult is held again. |
+| 4 | Make the age rule lenient | **Fired, four tests.** The control that protects Ley 1581. |
+| 5 | Drop the persistence from the approve path | **Fired** — measured by the same sabotage as 6, which is the stricter form of it. |
+| 6 | Keep the snackbar, lose the write | **Fired, and it is the sharpest measurement in this batch**: three storage tests fell while **thirteen** others in the same directory kept passing, every one of them a test that reads the screen. |
+| 7 | Let delivery proceed with no swimmer | **Fired**, and it also exposed three existing tests that published to nobody. |
+| 8 | Remove the deletion cost dialog | **Fired.** |
+| 9 | Loosen the rule to allow *editing* a signed plan | **Fired, three rules tests** — including this batch's own «pero BORRAR NO ES EDITAR» falling beside feature 001's two originals, which is what proves it guards the distinction. |
+| 10 | Turn the volume warning back into a refusal | **Fired.** |
+| 11 | Revert Precompetitive's pace to 25 | **Fired, four tests.** |
+| 12 | Remove the exact-date control | **Fired, four tests.** |
+
+### And the standing rule from feature 017 held
+
+Every UI test in this batch asserts first that what it is about to look at
+exists. It caught two things that would otherwise have passed silently: the
+approval dialog in T012, and the date picker in T070.

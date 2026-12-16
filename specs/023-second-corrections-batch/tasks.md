@@ -41,10 +41,10 @@ reaches the swimmer.
 **Purpose**: the walk cases this batch needs do not exist in the seed today, and
 without them V1 and V3 cannot be walked at all.
 
-- [ ] T003 [P] Seed a swimmer whose category is **Iniciación** in `firebase/functions/tools/sembrar-emulador.js`. Precompetitivo survives the category bug by a coincidence of spelling, so every existing seeded swimmer is useless for proving it.
-- [ ] T004 [P] Seed an account that completed onboarding and **belongs to no community**, for V2. Today every seeded swimmer has a coach.
-- [ ] T005 [P] Seed an **adult** swimmer enrolled by the coach, with no date of birth, for V3 — that is the state every swimmer he enrols is in today.
-- [ ] T006 Confirm the seed still produces what feature 018 and 017 depended on. Adding cases must not move the counts those walks quote.
+- [X] T003 [P] Seed a swimmer whose category is **Iniciación** in `firebase/functions/tools/sembrar-emulador.js`. Precompetitivo survives the category bug by a coincidence of spelling, so every existing seeded swimmer is useless for proving it.
+- [X] T004 [P] Seed an account that completed onboarding and **belongs to no community**, for V2. Today every seeded swimmer has a coach.
+- [X] T005 [P] Seed an **adult** swimmer enrolled by the coach, with no date of birth, for V3 — that is the state every swimmer he enrols is in today.
+- [X] T006 Confirm the seed still produces what feature 018 and 017 depended on. Adding cases must not move the counts those walks quote.
 
 **Checkpoint**: the emulators can show every case this batch is about.
 
@@ -193,11 +193,11 @@ not fit is warned about rather than refused.
 **Independent Test**: walk onboarding on the web and on the phone, entering the
 date through the edit button.
 
-- [ ] T074 [US7] **Reproduce it first.** `lib/ui/alta/pantalla_alta.dart:90` has the shape that should prevent this — `Expanded` with the scroll inside and the button outside — so the cause is not visible by reading. He hit it entering through the **edit button**, which is the detail that narrows where to look.
-- [ ] T075 [US7] If it does not reproduce, **say so** and close it as not reproduced. Do not change layout that reads correctly on the strength of a description.
-- [ ] T076 [US7] Fix it once reproduced, and write a test that fails against the broken version.
-- [ ] T077 [US7] **CONTROL for T076**: restore the broken condition. The test fails. If no condition can be restored because the fix was a guess, this is reported as NOT MEASURED.
-- [ ] T078 [US7] Walk the whole of onboarding, on web and on the Pixel 7. This is the screen that decides whether somebody ever becomes a user.
+- [X] T074 [US7] **Reproduce it first.** `lib/ui/alta/pantalla_alta.dart:90` has the shape that should prevent this — `Expanded` with the scroll inside and the button outside — so the cause is not visible by reading. He hit it entering through the **edit button**, which is the detail that narrows where to look.
+- [X] T075 [US7] If it does not reproduce, **say so** and close it as not reproduced. Do not change layout that reads correctly on the strength of a description.
+- [X] T076 [US7] Fix it once reproduced, and write a test that fails against the broken version.
+- [X] T077 [US7] **CONTROL for T076**: restore the broken condition. The test fails. If no condition can be restored because the fix was a guess, this is reported as NOT MEASURED.
+- [X] T078 [US7] Walk the whole of onboarding, on web and on the Pixel 7. This is the screen that decides whether somebody ever becomes a user.
 
 **Checkpoint**: a stranger can finish signing up.
 
@@ -205,15 +205,15 @@ date through the edit button.
 
 ## Phase 10: Polish and walks
 
-- [ ] T079 `flutter analyze`, clean.
-- [ ] T080 `flutter test`, and **account for the change from the 3479 baseline one group at a time**. A jump nobody can explain is tests that measure nothing.
-- [ ] T081 `cd firebase; npm test` — 279 plus the new deletion rules tests, none of the 279 red.
-- [ ] T082 **The audit of every declared control, by name.** Twelve were declared in plan.md. Each is reported as fired, or as **NOT MEASURED with its reason**. Feature 017 closed at seven of eleven and named the four; this batch reports the same way, whatever the number turns out to be.
-- [ ] T083 Walk the PWA against the emulators: quickstart V1 to V9.
-- [ ] T084 Walk the Pixel 7: V1, V2, V8 and V9 at minimum — the swimmer's screens and onboarding, which are where a phone differs most.
-- [ ] T085 Update `docs/ROADMAP.md`: this batch's row, and strike the two items it resolves from the 017 findings list.
-- [ ] T086 Write the walk in `docs/recorridos/`, in Spanish, with what was found and what was not.
-- [ ] T087 Write the PR body in `specs/023-second-corrections-batch/pr.md`, in English.
+- [X] T079 `flutter analyze`, clean.
+- [X] T080 `flutter test`, and **account for the change from the 3479 baseline one group at a time**. A jump nobody can explain is tests that measure nothing.
+- [X] T081 `cd firebase; npm test` — 279 plus the new deletion rules tests, none of the 279 red.
+- [X] T082 **The audit of every declared control, by name.** Twelve were declared in plan.md. Each is reported as fired, or as **NOT MEASURED with its reason**. Feature 017 closed at seven of eleven and named the four; this batch reports the same way, whatever the number turns out to be.
+- [X] T083 Walk the PWA against the emulators: quickstart V1 to V9.
+- [X] T084 Walk the Pixel 7: V1, V2, V8 and V9 at minimum — the swimmer's screens and onboarding, which are where a phone differs most.
+- [X] T085 Update `docs/ROADMAP.md`: this batch's row, and strike the two items it resolves from the 017 findings list.
+- [X] T086 Write the walk in `docs/recorridos/`, in Spanish, with what was found and what was not.
+- [X] T087 Write the PR body in `specs/023-second-corrections-batch/pr.md`, in English.
 - [ ] T088 **His own walk and findings.** Hand the batch to him to walk and test himself, collect what he reports in **his words first**, and sort each one in the open: what is this batch's goes in this branch, what belongs elsewhere goes to the roadmap with its reason. This is the task that found all nine of these. It closes when he says it closes.
 
 ---
