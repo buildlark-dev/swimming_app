@@ -194,7 +194,7 @@ void main() {
   group('publicación', () {
     test('solo se publica lo aprobado', () {
       final borrador = constructor.planAcumulacionCorrecto();
-      final resultado = ciclo.publicar(borrador);
+      final resultado = ciclo.publicar(borrador, para: const ['n-ana']);
 
       expect(resultado, isA<TransicionRechazada>());
     });
@@ -202,7 +202,7 @@ void main() {
     test('un plan aprobado se publica', () {
       final plan = constructor.planAcumulacionCorrecto();
       final aprobado = (ciclo.aprobar(plan) as TransicionHecha).plan;
-      final publicado = ciclo.publicar(aprobado);
+      final publicado = ciclo.publicar(aprobado, para: const ['n-ana']);
 
       expect(publicado, isA<TransicionHecha>());
       expect((publicado as TransicionHecha).plan.estado, EstadoPlan.publicado);

@@ -150,11 +150,30 @@ void main() {
       expect(fallo.resumen, contains('no usa el modelo ATR'));
     });
 
-    test('una sesión demasiado corta no genera', () {
-      final fallo = fallar(valida().copiarCon(duracionSesionMinutos: 20));
+    test('una sesión corta SÍ genera, y lo dice (hallazgo 3)', () {
+      // **Esta prueba decía lo contrario hasta el 2026-12-15.** El volumen
+      // mínimo de la categoría era un impedimento que bloqueaba, y por eso
+      // Precompetitivo rechazaba sesiones de 60 minutos. Su decisión, textual:
+      // «Avisar, y que usted decida».
+      //
+      // Lo que se comprueba ahora es que genera **y avisa**: dejar de bloquear
+      // sin decir nada sería cambiar un defecto por otro.
+      final resultado = generador.generar(
+        valida().copiarCon(duracionSesionMinutos: 20),
+      );
+
+      expect(resultado, isA<MicrocicloGenerado>());
+      final generado = resultado as MicrocicloGenerado;
+      expect(generado.avisos, isNotEmpty);
+      expect(generado.avisos.join(' '), contains('1800 m'));
+    });
+
+    test('y una duración negativa sigue siendo imposible', () {
+      // Lo único que queda como impedimento de duración: no es una preferencia
+      // suya, es que no existe.
+      final fallo = fallar(valida().copiarCon(duracionSesionMinutos: -1));
 
       expect(fallo.tiene(TipoImpedimento.duracionInsuficiente), isTrue);
-      expect(fallo.resumen, contains('1800 m'));
     });
 
     test('acentuar velocidad en Acumulación no genera', () {

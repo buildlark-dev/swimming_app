@@ -58,11 +58,22 @@ class RepositorioPlanesMemoria implements RepositorioPlanes {
 
   @override
   Future<List<Plan>> listar({Categoria? categoria, EstadoPlan? estado}) async {
-    return _planes.values.where((plan) {
-      if (categoria != null && plan.categoria != categoria) return false;
-      if (estado != null && plan.estado != estado) return false;
-      return true;
-    }).toList();
+    return _planes.values
+        .where((plan) {
+          if (categoria != null && plan.categoria != categoria) return false;
+          if (estado != null && plan.estado != estado) return false;
+          return true;
+        })
+        // **El doble no miente: Firestore lee el documento y no la
+        // subcolección.**
+        //
+        // Hasta A1 de la 023 esto devolvía los planes enteros, sesiones
+        // incluidas, y por eso ninguna prueba de UI podía ver el «0 m, 0
+        // sesiones» que él encontró en la app: el fallo existía solo contra
+        // Firestore. Ponerlo honesto costó exactamente una prueba de 3532, y
+        // era una que se apoyaba en la mentira.
+        .map((plan) => plan.copiarCon(sesiones: const []))
+        .toList();
   }
 
   @override
@@ -377,7 +388,8 @@ class RepositorioNadadoresMemoria implements RepositorioNadadores {
   Future<Map<String, dynamic>> exportar(String id) async {
     final nadador = _nadadores[id];
     if (nadador == null) throw FalloDeDatos('No existe el nadador $id');
-    return nadadorAJson(nadador);
+    // Lo que ella se lleva se escribe para leerse, no para guardarse.
+    return nadadorParaExportar(nadador);
   }
 }
 

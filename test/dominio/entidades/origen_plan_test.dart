@@ -98,7 +98,7 @@ void main() {
       );
       final aprobado = (ciclo.aprobar(generado) as TransicionHecha).plan;
 
-      final publicado = ciclo.publicar(aprobado);
+      final publicado = ciclo.publicar(aprobado, para: const ['n-ana']);
 
       expect((publicado as TransicionHecha).plan.origen, OrigenPlan.automatico);
     });

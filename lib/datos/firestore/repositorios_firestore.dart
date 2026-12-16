@@ -411,7 +411,8 @@ class RepositorioNadadoresFirestore implements RepositorioNadadores {
   Future<Map<String, dynamic>> exportar(String id) async {
     final nadador = await obtener(id);
     if (nadador == null) throw FalloDeDatos('No existe el nadador $id');
-    return nadadorAJson(nadador);
+    // Lo que ella se lleva se escribe para leerse, no para guardarse.
+    return nadadorParaExportar(nadador);
   }
 }
 

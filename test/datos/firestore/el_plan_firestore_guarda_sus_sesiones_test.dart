@@ -87,20 +87,39 @@ void main() {
     );
   });
 
-  test('y la regla que lo prohíbe sigue ahí', () {
+  test('y la regla que lo prohíbe sigue ahí, partida en dos a propósito', () {
     // Si alguien relajara la regla «para que firmar funcione», el arreglo
     // correcto se perdería y con él FR-025. Que esté escrita es parte del
     // contrato.
+    //
+    // **La 023 la partió, y la partió para no derogarla.** Hasta el 2026-12-15
+    // era un `allow write` único, que cubre crear, modificar y borrar. Su
+    // hallazgo 5 pide poder borrar un plan entregado, y Firestore no borra
+    // subcolecciones: el repositorio borra las sesiones primero, así que con
+    // un `write` cerrado el borrado entero fallaba. Lo encontró el recorrido,
+    // no una prueba.
+    //
+    // Así que crear y modificar siguen cerrados —que es FR-025— y borrar se
+    // abre por separado. Un `allow write` abierto habría conseguido lo mismo
+    // y habría derogado el FR-025 de paso.
     final reglas = File('firebase/firestore.rules').readAsStringSync();
 
     expect(
       reglas,
-      contains(
-        "allow write: if esEntrenador() && !estadoEsInmutable(elPlan().estado);",
-      ),
+      contains('allow create, update: if esEntrenador()'),
       reason:
-          'las sesiones de un plan firmado no se escriben: es FR-025 y es lo '
-          'que obliga a que `guardarAprobado` no las toque',
+          'las sesiones de un plan firmado no se crean ni se modifican: es '
+          'FR-025 y es lo que obliga a que `guardarAprobado` no las toque',
+    );
+    expect(
+      reglas,
+      contains('!estadoEsInmutable(elPlan().estado)'),
+      reason: 'la condición de inmutabilidad se fue con la regla',
+    );
+    expect(
+      reglas,
+      isNot(contains('allow write: if esEntrenador() && !estadoEsInmutable')),
+      reason: 'volvió el write único: borrar y editar vuelven a ser lo mismo',
     );
   });
 

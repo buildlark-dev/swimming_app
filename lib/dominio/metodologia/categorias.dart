@@ -106,10 +106,38 @@ enum Categoria {
   /// programas de dos meses: sesión 1 de Pecho, sesión 2 de Mariposa.
   bool get tieneAlternanciaObligatoria => this == Categoria.tecnificacion;
 
+  /// Busca una categoría por cómo se escribe, **en sus dos escrituras**.
+  ///
+  /// ## Por qué acepta dos (hallazgos 9 y 1-b de su recorrido del 2026-12-15)
+  ///
+  /// La misma categoría se guardaba de dos maneras y aquí solo se buscaba una:
+  ///
+  /// - El alta la manda al servidor como el **nombre del enum**
+  ///   —`estado_alta.dart` manda `categoria.name`, `perfil.ts` lo escribe—, y
+  ///   la siembra del emulador hace lo mismo.
+  /// - El Dart la escribe como el **nombre que se muestra**
+  ///   —`serializacion.dart` escribe `categoria.nombre`—.
+  ///
+  /// Aquí se comparaba solo contra `nombre`, así que `iniciacion`,
+  /// `tecnificacion` y `altoRendimiento` volvían nulas. `precompetitivo` y
+  /// `competitivo` sobrevivían **por casualidad de cómo se escriben**, que es
+  /// lo que hizo que ninguna prueba lo cazara: cualquiera hecha con una de
+  /// esas dos pasaba.
+  ///
+  /// Para él eso era una nadadora dada de alta correctamente a la que la app
+  /// le decía «tu entrenador debe completar tu categoría».
+  ///
+  /// ## Esto es un camino de migración, no una tolerancia permanente
+  ///
+  /// Aceptar dos escrituras **al leer** cura cada ficha existente en cuanto se
+  /// lee, sin reescribir datos y sin que él vuelva a teclear nada. Escribir
+  /// dos es lo que causó esto, y por eso lo que escribe se unifica aparte. El
+  /// día que no quede ningún dato con la escritura vieja, esta mitad sobra.
   static Categoria? porNombre(String nombre) {
     final buscado = nombre.trim().toLowerCase();
     for (final categoria in Categoria.values) {
       if (categoria.nombre.toLowerCase() == buscado) return categoria;
+      if (categoria.name.toLowerCase() == buscado) return categoria;
     }
     return null;
   }

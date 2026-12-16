@@ -69,9 +69,24 @@ void main() {
     estiloObjetivo: Estilo.libre,
   );
 
-  const sinConsentimiento = Nadador(
+  /// Una menor **con su fecha de nacimiento puesta**, y sin constancia.
+  ///
+  /// La fecha es lo que la separa del caso de abajo: desde A7 el diálogo
+  /// distingue «falta su fecha de nacimiento» de «falta el consentimiento»,
+  /// porque mandar a pedirle permiso al acudiente de alguien cuya edad no
+  /// consta es mandarlo a buscar lo que no le falta.
+  final sinConsentimiento = Nadador(
     id: 'n2',
     nombre: 'Nadador sin autorización',
+    fechaNacimiento: DateTime(2015, 3, 1),
+    categoria: Categoria.precompetitivo,
+    estiloObjetivo: Estilo.libre,
+  );
+
+  /// Y alguien de quien no se sabe la edad: ni fecha ni declaración.
+  const sinFecha = Nadador(
+    id: 'n3',
+    nombre: 'Nadador sin fecha',
     categoria: Categoria.precompetitivo,
     estiloObjetivo: Estilo.libre,
   );
@@ -86,7 +101,7 @@ void main() {
         home: PantallaPlan(
           plan: planAprobado(),
           versionMetodologia: '3.6.0',
-          nadadores: const [conConsentimiento, sinConsentimiento],
+          nadadores: [conConsentimiento, sinConsentimiento, sinFecha],
           conConsentimiento: permitidos,
           alEntregar: alEntregar,
         ),
@@ -128,6 +143,22 @@ void main() {
       find.textContaining('Sin consentimiento del acudiente'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('y a quien no tiene fecha se le dice que falta la fecha', (
+    tester,
+  ) async {
+    // **A7.** Sin fecha de nacimiento la regla de edad contesta «menor» por su
+    // tercer caso —«sin nada, menor»—, que es correcto y lleva su razón
+    // escrita. Pero el mensaje mandaba a pedir el consentimiento de un
+    // acudiente que puede no existir. Lo que falta es un dato de la ficha.
+    await abrirEntrega(tester, permitidos: {'n1'});
+
+    expect(
+      find.textContaining('Falta su fecha de nacimiento'),
+      findsOneWidget,
+    );
+    expect(casillaDe(tester, sinFecha.nombre).enabled, isFalse);
   });
 
   testWidgets('sin ningún consentimiento no se puede marcar a nadie', (

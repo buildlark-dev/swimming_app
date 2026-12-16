@@ -107,7 +107,10 @@ class ContextoDelHub {
     required this.alGenerar,
     required this.alRevisarPlan,
     required this.alEntregar,
+    this.alAprobar,
+    this.quienPuedeRecibir,
     this.alBorrarElPlan,
+    this.cargarElPlan,
     required this.uid,
     required this.repositorioPerfil,
     this.nadadorId,
@@ -224,8 +227,23 @@ class ContextoDelHub {
   final Future<void> Function() alRevisarPlan;
   final Future<void> Function(Plan, List<String>) alEntregar;
 
+  /// Guardar la firma. Hallazgo 6 de su recorrido: la pantalla de un plan
+  /// aprobaba en memoria y no escribía nada.
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
+
+  /// A quiénes se les puede entregar un plan, de entre los que se le pasen.
+  ///
+  /// **A7 de la 023, su hallazgo 9.** `PantallaPlan` pide este conjunto y su
+  /// valor por omisión es el vacío, elegido así para fallar cerrado; nadie se
+  /// lo pasaba, así que la entrega estaba cerrada a todo el mundo. Lo contesta
+  /// el HUB, que es quien tiene el lector de constancias.
+  final Future<Set<String>> Function(List<Nadador>)? quienPuedeRecibir;
+
   /// Borrar un plan en borrador (hallazgo 2 de la PWA).
   final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Lee un plan entero, con sus sesiones (su hallazgo 8).
+  final Future<Plan?> Function(String id)? cargarElPlan;
 
   /// Empezar un macrociclo para un nadador (feature 009).
   ///
@@ -361,6 +379,8 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       nadadores: ctx.nadadores,
       versionMetodologia: ctx.versionMetodologia,
       alEntregar: ctx.alEntregar,
+      alAprobar: ctx.alAprobar,
+      quienPuedeRecibir: ctx.quienPuedeRecibir,
       alEmpezarUnMacrociclo: ctx.alEmpezarUnMacrociclo == null
           ? null
           : (ficha) => ctx.alEmpezarUnMacrociclo!(ficha),
@@ -368,6 +388,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       quienTieneMacrociclo: ctx.quienTieneMacrociclo,
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
       alBorrarElPlan: ctx.alBorrarElPlan,
+      cargarElPlan: ctx.cargarElPlan,
     ),
     // El `Análisis` del entrenador (feature 010). El destino llevaba desde la
     // 007 con un «todavía no» que nombraba a esta feature por su número.
@@ -462,6 +483,9 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       comunidades: ctx.comunidades,
       alSalirDeLaComunidad: ctx.alSalirDeLaComunidad,
       dondeEsta: ctx.dondeEsta,
+      // **Y escuchándolo** (A6, su hallazgo 4): la página de «Con quién
+      // entrenas» se empuja al Navigator y no la vuelve a construir nadie.
+      dondeEstaEnVivo: ctx.nadador.dondeEstaEnVivo,
       nombreDeMiComunidad: ctx.nombreDeMiComunidad,
       alRetirarSolicitud: ctx.alRetirarSolicitud,
       alPedirEntrar: ctx.alPedirEntrar,

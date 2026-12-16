@@ -210,8 +210,12 @@ test('un nadador no borra un plan, ni en borrador', async () => {
   );
 });
 
-test('no se puede borrar un plan publicado', async () => {
-  // Un plan publicado es lo que alguien esta entrenando.
+test('el entrenador SI puede borrar un plan publicado', async () => {
+  // Su hallazgo 5, 2026-12-15: no habia por donde quitar lo que habia
+  // publicado hacia nadie. Esta prueba decia lo contrario, con el motivo de
+  // que un plan publicado es lo que alguien esta entrenando. El motivo era
+  // bueno y lo decidio igual, advertido de que puede dejar a una nadadora sin
+  // el plan que seguia.
   await sembrar(async (db) => {
     await db
       .collection('planes')
@@ -219,12 +223,12 @@ test('no se puede borrar un plan publicado', async () => {
       .set({ ...planBorrador, estado: 'publicado' });
   });
 
-  await assertFails(
+  await assertSucceeds(
     comoEntrenador().collection('planes').doc('p-publicado').delete(),
   );
 });
 
-test('no se puede borrar un plan aprobado', async () => {
+test('y uno aprobado', async () => {
   await entorno.withSecurityRulesDisabled(async (contexto) => {
     await contexto
       .firestore()
@@ -233,8 +237,126 @@ test('no se puede borrar un plan aprobado', async () => {
       .set({ ...planBorrador, estado: 'aprobado' });
   });
 
-  await assertFails(
+  await assertSucceeds(
     comoEntrenador().collection('planes').doc('p-aprobado').delete(),
+  );
+});
+
+test('pero BORRAR NO ES EDITAR: lo firmado sigue sin modificarse', async () => {
+  // **La prueba que protege el FR-025 de la feature 001, que no es nuestro
+  // para derogarlo.** Al aflojar el borrado se afloja el mismo predicado que
+  // protege la edicion, y la diferencia entre las dos cosas no se razona: se
+  // mide. Quitar un plan entero deja un hueco que se ve; modificarlo por
+  // detras deja una firma sobre un contenido que ya no es el que se firmo.
+  await entorno.withSecurityRulesDisabled(async (contexto) => {
+    await contexto
+      .firestore()
+      .collection('planes')
+      .doc('p-firmado')
+      .set({ ...planBorrador, estado: 'aprobado' });
+  });
+
+  await assertFails(
+    comoEntrenador()
+      .collection('planes')
+      .doc('p-firmado')
+      .update({ nombre: 'otro nombre' }),
+  );
+});
+
+test('ni sus sesiones', async () => {
+  await entorno.withSecurityRulesDisabled(async (contexto) => {
+    await contexto
+      .firestore()
+      .collection('planes')
+      .doc('p-firmado')
+      .set({ ...planBorrador, estado: 'aprobado' });
+  });
+
+  await assertFails(
+    comoEntrenador()
+      .collection('planes')
+      .doc('p-firmado')
+      .collection('sesiones')
+      .doc('s1')
+      .set({ objetivoTecnico: 'x' }),
+  );
+});
+
+test('las sesiones de un plan firmado SI se borran, porque el plan se borra', async () => {
+  // **Hueco de la propia 023, que encontro el recorrido del 2026-12-15.** Se
+  // afloja el borrado del documento del plan y no el de sus sesiones, que es
+  // lo que el repositorio borra PRIMERO porque Firestore no borra
+  // subcolecciones. El resultado era un «no se pudo» sobre algo que la app
+  // acababa de ofrecer.
+  await entorno.withSecurityRulesDisabled(async (contexto) => {
+    const db = contexto.firestore();
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .set({ ...planBorrador, estado: 'publicado' });
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .set({ objetivoTecnico: 'x' });
+  });
+
+  await assertSucceeds(
+    comoEntrenador()
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .delete()
+  );
+});
+
+test('pero no se modifican: borrar no es editar, tambien aqui', async () => {
+  // EL CONTROL de la de arriba. Si `allow delete` se hubiera escrito como
+  // `allow write`, esta pasaria y el FR-025 quedaria derogado por la puerta de
+  // atras: una firma sobre un contenido que ya no es el que se firmo.
+  await entorno.withSecurityRulesDisabled(async (contexto) => {
+    const db = contexto.firestore();
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .set({ ...planBorrador, estado: 'publicado' });
+    await db
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .set({ objetivoTecnico: 'x' });
+  });
+
+  await assertFails(
+    comoEntrenador()
+      .collection('planes')
+      .doc('p-con-sesiones')
+      .collection('sesiones')
+      .doc('s1')
+      .update({ objetivoTecnico: 'otro' })
+  );
+});
+
+test('y un nadador no borra un plan firmado, ni entregado a el', async () => {
+  // Aflojar el borrado para el entrenador no lo afloja para nadie mas.
+  await darDeAlta('u-n1', 'n1', { conConsentimiento: true });
+  await sembrar(async (db) => {
+    await db
+      .collection('planes')
+      .doc('p-suyo')
+      .set({ ...planBorrador, estado: 'publicado' });
+    await db
+      .collection('asignaciones')
+      .doc('a1')
+      .set({ planId: 'p-suyo', nadadorId: 'n1' });
+  });
+
+  await assertFails(
+    comoNadador('u-n1').collection('planes').doc('p-suyo').delete(),
   );
 });
 

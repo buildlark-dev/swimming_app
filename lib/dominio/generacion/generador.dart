@@ -78,6 +78,13 @@ class Generador {
     final vacios = <VacioDeBiblioteca>[];
     final avisos = <String>[];
 
+    // **Lo que avisa y no impide** (su hallazgo 3, 2026-12-15). El volumen
+    // mínimo de la categoría dejó de bloquear y pasó a decirse: el plan se
+    // genera y él decide si recorta el volumen o alarga la sesión.
+    for (final aviso in _validacion.avisos(peticion)) {
+      avisos.add(aviso.explicacion);
+    }
+
     // La comprobación de duración se apoya en una estimación nuestra, no en
     // una regla del entrenador: queda declarada dentro del plan.
     supuestos.add(

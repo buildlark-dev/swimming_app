@@ -249,8 +249,8 @@ void main() {
       await abrir(tester);
 
       final ultimo = await repos.planes.obtener('plan-3');
-      final sesion =
-          (ultimo ?? (await repos.planes.listar()).last).sesiones.last;
+      // `obtener` y no `listar`: la lista no trae sesiones (ver abajo).
+      final sesion = ultimo!.sesiones.last;
 
       final tile = find.byKey(Key('sesion-${sesion.id}'));
       await tester.ensureVisible(tile);
@@ -583,7 +583,18 @@ void main() {
       // mes y día pondría enero antes que noviembre y la prueba mentiría en
       // la dirección cómoda.
       final cuandoEs = <String, DateTime>{};
-      for (final plan in await repos.planes.listar()) {
+      // **Por id, no por la lista.** Desde el 2026-12-16 el doble en memoria
+      // deja de mentir: `listar()` devuelve los planes sin sus sesiones,
+      // igual que Firestore, que lee el documento y no la subcolección. Esta
+      // prueba se apoyaba en la mentira para buscar las fechas, y fue la única
+      // de las 3532 que lo hacía.
+      final losTres = <Plan>[];
+      for (final id in ['plan-1', 'plan-2', 'plan-3']) {
+        final plan = await repos.planes.obtener(id);
+        if (plan != null) losTres.add(plan);
+      }
+
+      for (final plan in losTres) {
         for (final sesion in plan.sesiones) {
           if (sesion.id != null && sesion.fecha != null) {
             cuandoEs[sesion.id!] = sesion.fecha!;

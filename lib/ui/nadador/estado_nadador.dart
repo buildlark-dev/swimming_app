@@ -184,12 +184,25 @@ class EstadoNadador extends ChangeNotifier {
   /// Nula mientras nadie lo haya averiguado. Sin servidor se queda así, y la
   /// pantalla no dice nada de pertenencias, que es lo correcto: en modo local
   /// no hay comunidades.
-  DondeEsta? get dondeEsta => _dondeEsta;
+  DondeEsta? get dondeEsta => _dondeEsta.value;
+
+  /// Lo mismo, para quien tenga que repintarse solo cuando esto cambie.
+  ///
+  /// **A6 de la 023, su hallazgo 4.** Ajustes abre «Con quién entrenas» como
+  /// una página propia, empujada al `Navigator`: se construye una vez, con el
+  /// valor de ese momento, y **nada la vuelve a construir**. Así que pedía
+  /// entrar, el HUB se enteraba de que pasaba a esperar, y esa página seguía
+  /// diciéndole que no está con ningún entrenador, con el botón de pedir
+  /// todavía encendido.
+  ///
+  /// Es un valor y no una copia: `dondeEsta` lee de aquí, así que no hay dos
+  /// sitios donde el mismo hecho pueda discrepar.
+  ValueListenable<DondeEsta?> get dondeEstaEnVivo => _dondeEsta;
 
   /// Cuándo dejó de pertenecer, si le pasó (FR-026). Sale de su propia ficha:
   /// lo escribe el servidor al terminar la pertenencia.
   DateTime? get pertenenciaTerminadaEn => _nadador?.pertenenciaTerminadaEn;
-  DondeEsta? _dondeEsta;
+  final ValueNotifier<DondeEsta?> _dondeEsta = ValueNotifier<DondeEsta?>(null);
 
   /// Lo que se averiguó sobre su pertenencia.
   ///
@@ -197,7 +210,7 @@ class EstadoNadador extends ChangeNotifier {
   /// acepten recibe `Pertenece`, la pantalla se repinta y ella no tiene que
   /// tocar nada para que el cartel desaparezca.
   void anotarDondeEsta(DondeEsta donde) {
-    _dondeEsta = donde;
+    _dondeEsta.value = donde;
     notifyListeners();
   }
 
@@ -265,6 +278,7 @@ class EstadoNadador extends ChangeNotifier {
     // el escenario C7 de la feature 004 — todavía sin caminar, y no es cosa
     // de empeorarlo mientras nadie lo mira.
     sincronizador.parar();
+    _dondeEsta.dispose();
     super.dispose();
   }
 

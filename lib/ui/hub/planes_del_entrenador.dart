@@ -30,6 +30,7 @@ class PlanesDelEntrenador extends StatefulWidget {
     required this.nadadores,
     required this.versionMetodologia,
     required this.alEntregar,
+    this.alAprobar,
     this.queMirar = QueMirar.todos,
     this.idsQueMirar,
     this.alQuitarElFiltro,
@@ -37,7 +38,9 @@ class PlanesDelEntrenador extends StatefulWidget {
     this.alVerSuMacrociclo,
     this.quienTieneMacrociclo = const {},
     this.alSacarDeLaComunidad,
+    this.quienPuedeRecibir,
     this.alBorrarElPlan,
+    this.cargarElPlan,
   });
 
   final List<Plan> planes;
@@ -45,6 +48,20 @@ class PlanesDelEntrenador extends StatefulWidget {
   final RepositorioNadadores nadadores;
   final String versionMetodologia;
   final Future<void> Function(Plan, List<String>) alEntregar;
+
+  /// Qué hacer con la firma. **La otra mitad del hallazgo 6 de su recorrido**:
+  /// esta vista y el hub montan la misma pantalla, y las dos la montaban sin
+  /// nada con lo que guardar lo aprobado.
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
+
+  /// A quiénes se les puede entregar un plan, de entre los que se le pasen.
+  ///
+  /// **A7 de la 023, su hallazgo 9**: «el consentimiento sigue impidiendo
+  /// entregar a un nadador mayor de edad». `PantallaPlan` pide ese conjunto y
+  /// su valor por omisión es el vacío —fallar cerrado—; esta vista, que es una
+  /// de las dos que la montan, no se lo pasaba nunca. Resultado: el diálogo de
+  /// entrega marcaba a todo el mundo como sin consentimiento.
+  final Future<Set<String>> Function(List<Nadador>)? quienPuedeRecibir;
 
   /// Qué grupo se está mirando, porque se tocó un número de la portada.
   final QueMirar queMirar;
@@ -83,6 +100,9 @@ class PlanesDelEntrenador extends StatefulWidget {
   /// llevarlo apagado (H12).
   final Future<void> Function(Plan)? alBorrarElPlan;
 
+  /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
+  final Future<Plan?> Function(String id)? cargarElPlan;
+
   @override
   State<PlanesDelEntrenador> createState() => _PlanesDelEntrenadorState();
 }
@@ -92,6 +112,10 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
   String _busqueda = '';
   String? _nadadorFiltrado;
   List<Nadador> _suyos = const [];
+
+  /// Quiénes pueden recibir un plan. **Vacío hasta que se sepa**, igual que en
+  /// `PantallaPlan`: ante la duda no se entrega.
+  Set<String> _conConsentimiento = const <String>{};
 
   @override
   void initState() {
@@ -103,6 +127,16 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
     try {
       final nadadores = await widget.nadadores.listar();
       if (mounted) setState(() => _suyos = nadadores);
+
+      // **Y quiénes de ellos pueden recibir un plan** (A7). Se pregunta aquí,
+      // donde la lista de nadadores ya está leída, para no leerla dos veces.
+      // La regla vive en `quienPuedeRecibirPlan`, la misma que usa el HUB por
+      // su ruta: dos cálculos que se parecen serían dos sitios donde
+      // equivocarse, y equivocarse en esto lo paga una familia.
+      final pueden = await widget.quienPuedeRecibir?.call(nadadores);
+      if (mounted && pueden != null) {
+        setState(() => _conConsentimiento = pueden);
+      }
     } on FalloDeDatos {
       // Sin nadadores que listar, el filtro no aparece y los planes se siguen
       // viendo. Es un filtro, no una condición para trabajar.
@@ -172,11 +206,14 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 versionMetodologia: widget.versionMetodologia,
                 asignaciones: widget.asignaciones,
                 alEntregar: widget.alEntregar,
+                alAprobar: widget.alAprobar,
                 alBuscar: (texto) => setState(() => _busqueda = texto),
                 alFiltrar: (id) => setState(() => _nadadorFiltrado = id),
                 queMirar: widget.idsQueMirar == null ? null : widget.queMirar,
                 alQuitarElFiltro: widget.alQuitarElFiltro,
                 alBorrarElPlan: widget.alBorrarElPlan,
+                cargarElPlan: widget.cargarElPlan,
+                conConsentimiento: _conConsentimiento,
               ),
               PantallaPerfiles(
                 repositorio: widget.nadadores,
@@ -202,11 +239,14 @@ class _ListaDePlanes extends StatelessWidget {
     required this.versionMetodologia,
     required this.asignaciones,
     required this.alEntregar,
+    this.alAprobar,
     required this.alBuscar,
     required this.alFiltrar,
     this.queMirar,
     this.alQuitarElFiltro,
     this.alBorrarElPlan,
+    this.cargarElPlan,
+    this.conConsentimiento = const <String>{},
   });
 
   final List<Plan> planes;
@@ -216,13 +256,22 @@ class _ListaDePlanes extends StatelessWidget {
   final String versionMetodologia;
   final List<Asignacion> asignaciones;
   final Future<void> Function(Plan, List<String>) alEntregar;
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
   final ValueChanged<String> alBuscar;
   final ValueChanged<String?> alFiltrar;
+
+  /// Quiénes pueden recibir un plan (A7, su hallazgo 9). Vacío por omisión,
+  /// como en `PantallaPlan`: no se entrega a nadie mientras no conste que
+  /// puede.
+  final Set<String> conConsentimiento;
 
   /// El grupo que se vino a mirar desde la portada, si vino alguno.
   final QueMirar? queMirar;
   final VoidCallback? alQuitarElFiltro;
   final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
+  final Future<Plan?> Function(String id)? cargarElPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +339,10 @@ class _ListaDePlanes extends StatelessWidget {
                   if (a.planId == plan.id) a.nadadorId,
               ],
               alEntregar: alEntregar,
+              alAprobar: alAprobar,
               alBorrarElPlan: alBorrarElPlan,
+              cargarElPlan: cargarElPlan,
+              conConsentimiento: conConsentimiento,
             ),
             const SizedBox(height: Espaciado.normal),
           ],
@@ -306,7 +358,10 @@ class _FilaDePlan extends StatelessWidget {
     required this.nadadores,
     required this.yaAsignados,
     required this.alEntregar,
+    this.alAprobar,
     this.alBorrarElPlan,
+    this.cargarElPlan,
+    this.conConsentimiento = const <String>{},
   });
 
   final Plan plan;
@@ -314,25 +369,96 @@ class _FilaDePlan extends StatelessWidget {
   final List<Nadador> nadadores;
   final List<String> yaAsignados;
   final Future<void> Function(Plan, List<String>) alEntregar;
+  final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
   final Future<void> Function(Plan)? alBorrarElPlan;
+
+  /// Quiénes pueden recibir un plan (A7, su hallazgo 9).
+  final Set<String> conConsentimiento;
+  final Future<Plan?> Function(String id)? cargarElPlan;
 
   /// Pregunta antes, y dice que no hay vuelta.
   ///
   /// **Un borrado no se hace a un toque.** Es la única acción de esta pantalla
   /// que destruye algo, y el plan lleva sus sesiones dentro: un toque mal dado
   /// en una lista de veinte filas no puede deshacerse.
+  ///
+  /// ## Qué se pierde, dicho antes (FR-013 de la 023)
+  ///
+  /// Desde su hallazgo 5 se puede borrar **cualquier** plan, lo entregado
+  /// incluido. Él lo decidió advertido de que puede dejar a una nadadora sin el
+  /// plan que estaba siguiendo, y lo que hace honesta esa decisión es que la
+  /// confirmación diga qué se lleva por delante: cuántas sesiones y si está
+  /// entregado.
+  ///
+  /// «No se puede deshacer» ya estaba y se queda. Lo que faltaba era el
+  /// tamaño: borrar un borrador de tres sesiones y borrar un mesociclo
+  /// entregado de doce no son la misma pregunta, y hasta aquí se hacían con las
+  /// mismas palabras.
+  String _queSePierde(Plan plan) {
+    // **El número solo si se sabe** (lo encontró el recorrido del 2026-12-15).
+    //
+    // La primera versión decía «y sus $n sesiones» siempre, y desde esta lista
+    // el número era siempre cero: `listar()` lee el documento del plan y no su
+    // subcolección de sesiones. Un plan entregado de doce sesiones se
+    // anunciaba como «sus 0 sesiones».
+    //
+    // Es el mismo defecto que esta tanda lleva cerrando, cometido aquí mismo:
+    // una frase que afirma algo que quien la escribe no sabe. Y era peor que
+    // callar, porque un cero tranquiliza.
+    //
+    // **A3**: aquel arreglo era la mitad. Callar el número era honesto y
+    // seguía siendo poco: borrar tres sesiones y borrar doce no son la misma
+    // pregunta, que es justo lo que esta frase existe para decir. Desde A1 el
+    // plan se puede leer entero por su identificador, así que ahora se lee
+    // antes de preguntar y el número es el de verdad. La rama del cero se
+    // queda para cuando la lectura no llegue: seguir sin saber es posible, y
+    // entonces se calla igual que antes.
+    final cuantas = plan.sesiones.length;
+    final sesiones = switch (cuantas) {
+      0 => 'con sus sesiones',
+      1 => 'con su única sesión',
+      _ => 'con sus $cuantas sesiones',
+    };
+
+    // Sin asteriscos: esto es un `Text`, no Markdown, y en el recorrido
+    // salieron literales en pantalla.
+    final entregado = switch (plan.estado) {
+      EstadoPlan.publicado =>
+        ' Está entregado: quien lo esté siguiendo se queda sin él.',
+      EstadoPlan.aprobado => ' Está firmado, con su fecha y su metodología.',
+      EstadoPlan.borrador => '',
+    };
+
+    return 'Se borra «${plan.nombre}» $sesiones.$entregado '
+        'No se puede deshacer.';
+  }
+
   Future<void> _preguntarYBorrar(BuildContext context) async {
     final borrar = alBorrarElPlan;
     if (borrar == null) return;
+
+    // **Se lee el plan entero antes de preguntar** (A3). La fila tiene la
+    // copia de la lista, que viene sin sesiones; el aviso necesita saber
+    // cuántas se lleva por delante. Mismo camino que `_abrir`.
+    //
+    // Si la lectura falla se pregunta con lo que hay, y entonces la frase
+    // calla el número en vez de inventarlo: perder el tamaño es peor que
+    // perder el borrado.
+    var completo = plan;
+    final id = plan.id;
+    if (id != null && cargarElPlan != null) {
+      final leido = await cargarElPlan!(id);
+      if (leido != null) completo = leido;
+    }
+
+    if (!context.mounted) return;
 
     final seguro = await showDialog<bool>(
       context: context,
       builder: (contexto) => AlertDialog(
         key: const Key('confirmar-borrar-plan'),
         title: const Text('¿Borrar este plan?'),
-        content: Text(
-          'Se borra «${plan.nombre}» con sus sesiones. No se puede deshacer.',
-        ),
+        content: Text(_queSePierde(completo)),
         actions: [
           TextButton(
             key: const Key('no-borrar-el-plan'),
@@ -351,22 +477,57 @@ class _FilaDePlan extends StatelessWidget {
     if (seguro ?? false) await borrar(plan);
   }
 
+
+  /// Abre el detalle del plan, **leído por su identificador**.
+  ///
+  /// Su hallazgo 8 del recorrido del 2026-12-16: el detalle de un plan
+  /// aprobado decía «0 m» y «0 sesiones» de un plan que tenía doce.
+  ///
+  /// La causa, medida: `listar()` construye cada plan desde su documento y no
+  /// lee la subcolección `sesiones` —Firestore no las trae con el padre—, así
+  /// que **todos** los planes de esta lista llegan sin ellas. `obtener(id)` sí
+  /// las lee, y es lo que la pantalla de la nadadora ya hacía.
+  ///
+  /// La lista se queda como está, a propósito: muestra veinte filas y no
+  /// necesita ninguna sesión. Hacer que `listar()` las leyera sería una
+  /// lectura más por fila para pintar algo que no se pinta.
+  ///
+  /// Si la lectura falla se abre con la copia de la lista: ver el plan sin sus
+  /// sesiones es peor que verlo entero, pero es mejor que un toque que no hace
+  /// nada.
+  Future<void> _abrir(BuildContext context) async {
+    final id = plan.id;
+    var completo = plan;
+
+    if (id != null && cargarElPlan != null) {
+      final leido = await cargarElPlan!(id);
+      if (leido != null) completo = leido;
+    }
+
+    if (!context.mounted) return;
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PantallaPlan(
+          plan: completo,
+          versionMetodologia: versionMetodologia,
+          nadadores: nadadores,
+          yaAsignados: yaAsignados,
+          conConsentimiento: conConsentimiento,
+          alEntregar: (publicado, ids) => alEntregar(publicado, ids),
+          alAprobar: alAprobar,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
 
     return Tarjeta(
-      alPulsar: () => Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => PantallaPlan(
-            plan: plan,
-            versionMetodologia: versionMetodologia,
-            nadadores: nadadores,
-            yaAsignados: yaAsignados,
-            alEntregar: (publicado, ids) => alEntregar(publicado, ids),
-          ),
-        ),
-      ),
+      key: Key('plan-${plan.id}'),
+      alPulsar: () => _abrir(context),
       child: Row(
         children: [
           Expanded(

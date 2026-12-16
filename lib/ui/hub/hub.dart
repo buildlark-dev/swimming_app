@@ -23,6 +23,7 @@ import 'package:natacion_app/ui/comunidad/elegir_comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/comunidad/solicitud_de_ingreso.dart';
 import 'package:natacion_app/datos/firestore/mis_nadadores.dart';
+import 'package:natacion_app/dominio/consentimiento/quien_puede_recibir.dart';
 import 'package:natacion_app/datos/firestore/molestias_firestore.dart';
 import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
 import 'package:natacion_app/datos/firestore/consentimientos.dart';
@@ -545,7 +546,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     }
 
     return () async {
-      final pidio = await pedirEntrarEnUnaComunidad(
+      final pedida = await pedirEntrarEnUnaComunidad(
         context,
         comunidades: comunidades,
         solicitudes: solicitudes,
@@ -554,9 +555,28 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         // es leerla a ella antes de aceptarla (garantía F3).
         miNombre: _nadador.nadador?.nombre ?? '',
       );
+      if (pedida == null || !mounted) return;
+
       // Si pidió, lo que las pantallas le digan a partir de ahora tiene que
       // ser verdad sin que ella haga nada más.
-      if (pidio && mounted) await _abrirMiPerfil();
+      await _abrirMiPerfil();
+      if (!mounted) return;
+
+      // **Y se lo dice** (A6, su hallazgo 4): «cuando pido unirme a una
+      // comunidad no me da ningún aviso». La hoja se cerraba y nada más, que
+      // sobre una escritura que ya se fue al servidor es indistinguible de no
+      // haber hecho nada.
+      //
+      // Nombrando la comunidad, que es lo que le dice que la app entendió
+      // cuál, y diciendo qué falta ahora: la respuesta no la da la app.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Pediste entrar en ${pedida.nombre}. Tu entrenador tiene que '
+            'aceptarte; mientras tanto puedes usar la app igual.',
+          ),
+        ),
+      );
     };
   }
 
@@ -801,13 +821,35 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     await _nadador.sincronizar();
   }
 
+  /// A quiénes se les puede entregar un plan hoy.
+  ///
+  /// **A7 de la 023, su hallazgo 9**: «el consentimiento sigue impidiendo
+  /// entregar a un nadador mayor de edad». La causa medida no era la edad:
+  /// `PantallaPlan` espera este conjunto, su valor por omisión es el conjunto
+  /// vacío —elegido así para fallar cerrado— y **nadie se lo pasaba nunca**.
+  /// Ni esta ruta ni la de «Ver Plan». El diálogo de entrega marcaba a todo el
+  /// mundo como sin consentimiento, adulta o menor.
+  ///
+  /// La regla vive en `quienPuedeRecibirPlan` y no aquí, porque la pregunta se
+  /// hace desde dos sitios y dos cálculos que se parecen son dos sitios donde
+  /// equivocarse.
+  Future<Set<String>> _quienPuedeRecibir(List<Nadador> nadadores) =>
+      quienPuedeRecibirPlan(
+        nadadores: nadadores,
+        constancias: _constancias,
+        referencia: DateTime.now(),
+      );
+
   /// Abre el plan que se está revisando para aprobarlo y entregarlo.
   Future<void> _revisarPlan() async {
     final plan = _editor.planRevisado;
     if (plan == null) return;
 
     final nadadores = await _repos.nadadores.listar();
+    final conConsentimiento = await _quienPuedeRecibir(nadadores);
     if (!mounted) return;
+
+    final planId = plan.id;
 
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -815,10 +857,69 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           plan: plan,
           versionMetodologia: widget.recursos.versionMetodologia,
           nadadores: nadadores,
+          conConsentimiento: conConsentimiento,
+          // También faltaba por aquí: sin esto, un plan ya entregado a alguien
+          // no lo mostraba marcado y se le podía entregar dos veces.
+          yaAsignados: planId == null
+              ? const []
+              : _asignaciones
+                    .where((a) => a.planId == planId)
+                    .map((a) => a.nadadorId)
+                    .toList(),
           alEntregar: _entregar,
+          // **Sin esto la firma no aterrizaba** (hallazgo 6 de su recorrido).
+          // Esta pantalla llevaba callback para entregar y ninguno para
+          // aprobar, y los dos sitios que la montan lo omitían igual.
+          alAprobar: _firmar,
         ),
       ),
     );
+  }
+
+  /// Guarda la firma del entrenador sobre un plan.
+  ///
+  /// Junto al plan va la instantánea de auditoría que la feature 001 guarda
+  /// con cada firma: qué criterios cumplía el plan el día que se firmó.
+  ///
+  /// ## Un plan del generador todavía no existe en ninguna parte
+  ///
+  /// **Lo encontró el recorrido de la 023, y el arreglo de US1 lo destapó.**
+  /// Lo que llega aquí desde «Revisar y entregar» es el plan que el editor
+  /// tiene en memoria: se generó, se revisó y **nunca se guardó**, así que no
+  /// tiene identificador. Firmarlo fallaba con «Un plan aprobado debe tener
+  /// identificador» —correctamente, y diciéndolo— pero lo que él quiere es
+  /// firmar, no enterarse de un detalle de almacenamiento.
+  ///
+  /// La cola del entrenador ya resolvió esto mismo en la feature 018, y su
+  /// prueba se llama «**el borrador se guarda antes de firmarlo**». Aquí se
+  /// hace igual: si no tiene identificador, primero nace como borrador y
+  /// después se firma. Dos escrituras, como allí, porque son dos hechos.
+  Future<void> _firmar(Plan firmado, Map<String, dynamic> auditoria) async {
+    var plan = firmado;
+
+    if (plan.id == null) {
+      final id = await _repos.planes.guardarBorrador(
+        plan.copiarCon(estado: EstadoPlan.borrador),
+      );
+      plan = plan.copiarCon(id: id);
+    }
+
+    await _repos.planes.guardarAprobado(plan, auditoria);
+
+    // **Y la lista se entera.** A5 de la 023, su hallazgo 7: «al aprobar no se
+    // actualiza en tiempo real, hay que cerrar y volver a abrir la app».
+    //
+    // Entregar recarga y borrar recarga; firmar era el único que escribía y
+    // volvía a una lista que seguía siendo la de antes, con el plan todavía en
+    // «Borrador» y el recuento de «esperando tu firma» sin bajar. Medido: el
+    // hueco es de la firma sola, los otros dos no lo comparten.
+    //
+    // Se recarga **después** de escribir y dentro de lo que la pantalla espera,
+    // porque hasta que la lista lo refleja la firma no ha aterrizado del todo
+    // para quien mira. `_recargar` atrapa sus propios fallos, así que una
+    // recarga que falle no se cuenta como una firma que falló: eso sería
+    // mentir al revés.
+    await _recargar();
   }
 
   /// Borra un plan en borrador y recarga la lista (hallazgo 2 de la PWA).
@@ -1106,12 +1207,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       irAVerPlan: () => setState(() => _destino = Destino.verPlan),
       alGenerar: _abrirGenerado,
       alRevisarPlan: _revisarPlan,
+      quienPuedeRecibir: _quienPuedeRecibir,
       alEntregar: _entregar,
+      alAprobar: _firmar,
       // **Sin condición de servidor**, al revés que los macrociclos de aquí
       // debajo: borrar funciona igual en los dos modos, porque el repositorio
       // de planes existe en los dos. Un control se esconde cuando no puede
       // terminar lo que empieza (H12), y este puede.
       alBorrarElPlan: _borrarElPlan,
+      cargarElPlan: _repos.planes.obtener,
       // Sin servidor no se ofrece: un macrociclo que no se puede guardar es
       // una pantalla que no puede terminar lo que empieza (H12).
       alEmpezarUnMacrociclo: widget.recursos.firestore == null

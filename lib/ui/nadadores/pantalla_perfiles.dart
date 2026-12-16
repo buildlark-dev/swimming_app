@@ -97,6 +97,8 @@ class _PantallaPerfilesState extends State<PantallaPerfiles> {
     return Scaffold(
       appBar: AppBar(title: const Text('Nadadores')),
       floatingActionButton: FloatingActionButton.extended(
+        key: const Key('nuevo-perfil'),
+        heroTag: 'nuevo-perfil',
         onPressed: _nuevoPerfil,
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Nuevo perfil'),
@@ -230,18 +232,60 @@ class _DialogoPerfil extends StatefulWidget {
 class _DialogoPerfilState extends State<_DialogoPerfil> {
   final TextEditingController _nombre = TextEditingController();
   final TextEditingController _prueba = TextEditingController();
+
+  /// La fecha de nacimiento, escrita a mano como AAAA-MM-DD.
+  ///
+  /// ## Por qué un campo de texto y no un selector (US3 de la 023)
+  ///
+  /// Su hallazgo 4: «El consentimiento de acudiente está bloqueando entregar un
+  /// plan a un nadador que es mayor de edad». La regla de edad era correcta;
+  /// lo que faltaba era este campo. Sin él, **toda persona que él inscribe
+  /// llegaba a la puerta sin fecha y sin declaración**, y la regla —con su buen
+  /// motivo— la trataba como menor. Una mujer de treinta años incluida.
+  ///
+  /// Se escribe en vez de elegirse por dos razones:
+  ///
+  /// 1. Él inscribe a un grupo de una sentada. Teclear `1996-04-12` es más
+  ///    rápido que recorrer veintiocho años hacia atrás en un calendario, y
+  ///    más aún repetido quince veces.
+  /// 2. Su hallazgo 7 es justo que el selector de fecha del alta le deja
+  ///    oculto el botón de continuar. Meter aquí el mismo widget antes de
+  ///    saber por qué pasa eso sería sembrar el mismo defecto en otro sitio.
+  final TextEditingController _nacimiento = TextEditingController();
+
   Categoria? _categoria;
   Estilo? _estilo;
+
+  /// La fecha escrita, si se puede leer. Nula si está vacía o mal escrita.
+  ///
+  /// **Nula no es un error aquí**: la fecha es opcional, porque él puede no
+  /// saberla el día que inscribe a alguien. Lo que pasa entonces es lo que la
+  /// regla de edad ya decía: sin fecha, menor, y hace falta el acudiente.
+  DateTime? get _fechaNacimiento {
+    final texto = _nacimiento.text.trim();
+    if (texto.isEmpty) return null;
+    return DateTime.tryParse(texto);
+  }
+
+  /// Si lo escrito no se puede leer como fecha, se dice **antes** de guardar.
+  String? get _problemaDeLaFecha {
+    final texto = _nacimiento.text.trim();
+    if (texto.isEmpty) return null;
+    if (_fechaNacimiento == null) return 'Escríbela como 2012-04-30.';
+    return null;
+  }
 
   @override
   void dispose() {
     _nombre.dispose();
     _prueba.dispose();
+    _nacimiento.dispose();
     super.dispose();
   }
 
   Nadador get _nadador => Nadador(
     nombre: _nombre.text.trim(),
+    fechaNacimiento: _fechaNacimiento,
     categoria: _categoria,
     estiloObjetivo: _estilo,
     pruebaObjetivo: _prueba.text.trim(),
@@ -259,12 +303,14 @@ class _DialogoPerfilState extends State<_DialogoPerfil> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Campo(
+              key: const Key('perfil-nombre'),
               etiqueta: 'Nombre',
               controlador: _nombre,
               alCambiar: (_) => setState(() {}),
             ),
             const SizedBox(height: 8),
             CampoDeOpciones<Categoria>(
+              key: const Key('perfil-categoria'),
               etiqueta: 'Categoría',
               valor: _categoria,
               opciones: Categoria.values,
@@ -273,6 +319,7 @@ class _DialogoPerfilState extends State<_DialogoPerfil> {
             ),
             const SizedBox(height: 8),
             CampoDeOpciones<Estilo>(
+              key: const Key('perfil-estilo'),
               etiqueta: 'Estilo objetivo',
               valor: _estilo,
               opciones: const [
@@ -287,9 +334,22 @@ class _DialogoPerfilState extends State<_DialogoPerfil> {
             ),
             const SizedBox(height: 8),
             Campo(
+              key: const Key('perfil-prueba'),
               etiqueta: 'Prueba objetivo',
               controlador: _prueba,
               pista: '100 Libre',
+            ),
+            const SizedBox(height: 8),
+            Campo(
+              key: const Key('perfil-fecha-nacimiento'),
+              etiqueta: 'Fecha de nacimiento',
+              controlador: _nacimiento,
+              pista: '2012-04-30',
+              ayuda:
+                  'Sin ella hace falta el permiso de un acudiente, aunque sea '
+                  'mayor de edad.',
+              problema: _problemaDeLaFecha,
+              alCambiar: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             for (final falta in faltas)

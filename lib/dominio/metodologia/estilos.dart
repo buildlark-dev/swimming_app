@@ -25,6 +25,11 @@ enum Estilo {
     final buscado = texto.trim().toLowerCase();
     for (final estilo in Estilo.values) {
       if (estilo.nombre.toLowerCase() == buscado) return estilo;
+      // **Y el nombre del enum**, que es como lo escriben el servidor y la
+      // siembra. `Estilo.combinado` se muestra como «CI», así que guardado
+      // como «combinado» no volvía: el mismo defecto que la categoría, en un
+      // segundo sitio, encontrado al mirar qué más se guardaba igual.
+      if (estilo.name.toLowerCase() == buscado) return estilo;
     }
     const equivalencias = <String, Estilo>{
       'crol': Estilo.libre,

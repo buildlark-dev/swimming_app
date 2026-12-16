@@ -100,14 +100,29 @@ void main() {
       expect((await repo.obtener('p1'))!.estado, EstadoPlan.aprobado);
     });
 
-    test('se puede publicar: publicar no es entregar a nadie', () {
-      // Un plan publicado sin asignar no es de nadie, y por eso publicarlo no
-      // toca los datos de nadie.
+    test('publicar hacia alguien se puede; hacia nadie ya no', () {
+      // **Esta prueba decía lo contrario hasta el 2026-12-15.** Se llamaba
+      // «publicar no es entregar a nadie» y afirmaba que un plan se podía
+      // publicar sin asignar, con el argumento de que así no tocaba los datos
+      // de nadie. El argumento era bueno y la conclusión no: su hallazgo 5 es
+      // que eso deja planes que parecen entregados y no lo están.
+      //
+      // Lo que esta prueba protegía sigue en pie —no hace falta consentimiento
+      // para PUBLICAR, solo para asignar— y se comprueba abajo con un nadador
+      // que no lo tiene.
       final resultado = ciclo.publicar(
         borrador().copiarCon(estado: EstadoPlan.aprobado),
+        para: const ['n-sin-permiso'],
       );
 
       expect(resultado, isA<TransicionHecha>());
+
+      final haciaNadie = ciclo.publicar(
+        borrador().copiarCon(estado: EstadoPlan.aprobado),
+        para: const [],
+      );
+
+      expect(haciaNadie, isA<TransicionRechazada>());
     });
   });
 

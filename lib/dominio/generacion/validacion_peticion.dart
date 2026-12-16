@@ -199,24 +199,76 @@ class ValidacionPeticion {
     }
   }
 
-  void _duracion(PeticionGeneracion peticion, List<Impedimento> impedimentos) {
+  /// Lo que hay que decirle sin impedirle nada.
+  ///
+  /// ## Por qué existe este segundo canal (su hallazgo 3, 2026-12-15)
+  ///
+  /// Sus palabras: «al generar un plan debe ser más flexible para aprobar
+  /// cuando se trata de duración por minutos y distancia de piscina. Esto hay
+  /// que corregirlo ya que para Precompetitivo no acepta sesiones de 60 min».
+  ///
+  /// El volumen mínimo de la categoría era un impedimento que bloqueaba, y
+  /// bloqueaba de verdad: 1.800 m a 25 m/min son 72 minutos, así que una sesión
+  /// de 60 se rechazaba entera. Él lo decidió así de claro —«Avisar, y que
+  /// usted decida»— y es lo que ya hacen las duraciones de fase de Issurin.
+  ///
+  /// **No es lo mismo que un impedimento y por eso no vive en la misma lista.**
+  /// Un impedimento dice «no se puede generar». Un aviso dice «esto sale así, y
+  /// usted sabrá». Meterlos juntos obligaría a cada quien que lee la lista a
+  /// distinguirlos, y quien se olvidara volvería a bloquear.
+  List<Impedimento> avisos(PeticionGeneracion peticion) {
+    final avisos = <Impedimento>[];
+    _elVolumenQueCabe(peticion, avisos);
+    return avisos;
+  }
+
+  /// Cuánto volumen cabe de verdad en los minutos declarados.
+  ///
+  /// Dice **cuánto cabe**, no solo que no cabe: su hallazgo pedía las dos
+  /// cosas, y saber que caben 1.200 de los 1.800 es lo que le deja decidir si
+  /// recorta el volumen o alarga la sesión.
+  void _elVolumenQueCabe(
+    PeticionGeneracion peticion,
+    List<Impedimento> avisos,
+  ) {
     if (peticion.duracionSesionMinutos <= 0) return;
 
-    final estimacion = EstimacionDuracion(peticion.categoria);
-    final rango = peticion.categoria.volumenPorSesion;
-    final minimo = rango.minimo;
+    final estimacion = EstimacionDuracion(
+      peticion.categoria,
+      longitudPiscina: peticion.longitudPiscina,
+    );
+    final minimo = peticion.categoria.volumenPorSesion.minimo;
+    if (estimacion.cabe(minimo, peticion.duracionSesionMinutos)) return;
 
-    if (!estimacion.cabe(minimo, peticion.duracionSesionMinutos)) {
+    final caben = estimacion.metrosEn(peticion.duracionSesionMinutos);
+
+    avisos.add(
+      Impedimento(
+        tipo: TipoImpedimento.duracionInsuficiente,
+        campo: 'duracionSesionMinutos',
+        explicacion:
+            'En ${peticion.duracionSesionMinutos} minutos de nado caben unos '
+            '$caben m a ${estimacion.ritmoAjustado} m/min, y '
+            '${peticion.categoria.nombre} pide $minimo m por sesión. '
+            'Se genera igual: usted decide si recorta el volumen o alarga la '
+            'sesión. Recuerde que los minutos declarados incluyen el tiempo de '
+            'explicación, que no es tiempo de nado.',
+      ),
+    );
+  }
+
+  void _duracion(PeticionGeneracion peticion, List<Impedimento> impedimentos) {
+    // **El volumen mínimo ya no impide nada**: pasó a `avisos`, por su decisión
+    // del 2026-12-15. Lo que queda aquí es lo único que sigue siendo imposible
+    // y no una preferencia: una sesión de cero minutos o menos.
+    if (peticion.duracionSesionMinutos < 0) {
       impedimentos.add(
         Impedimento(
           tipo: TipoImpedimento.duracionInsuficiente,
           campo: 'duracionSesionMinutos',
           explicacion:
-              '${peticion.categoria.nombre} exige al menos $minimo m '
-              'por sesión, que a un ritmo estimado de '
-              '${estimacion.ritmoMetrosPorMinuto} m/min necesitan unos '
-              '${estimacion.minutosPara(minimo)} minutos, y se declararon '
-              '${peticion.duracionSesionMinutos}.',
+              'La duración de la sesión no puede ser negativa, y se '
+              'declararon ${peticion.duracionSesionMinutos} minutos.',
         ),
       );
     }

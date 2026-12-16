@@ -39,6 +39,7 @@ void main() {
         tester,
         ficha: const Nadador(
           id: 'n-ana',
+          comunidadId: 'c-entrenador',
           nombre: 'Ana María Restrepo',
           estiloObjetivo: Estilo.libre,
           pruebaObjetivo: '200 Libre',
@@ -70,6 +71,7 @@ void main() {
         tester,
         ficha: const Nadador(
           id: 'n-ana',
+          comunidadId: 'c-entrenador',
           nombre: 'Ana María Restrepo',
           categoria: Categoria.precompetitivo,
           estiloObjetivo: Estilo.libre,
@@ -86,6 +88,7 @@ void main() {
         tester,
         ficha: const Nadador(
           id: 'n-ana',
+          comunidadId: 'c-entrenador',
           nombre: 'Ana María Restrepo',
           estiloObjetivo: Estilo.libre,
           pruebaObjetivo: '200 Libre',

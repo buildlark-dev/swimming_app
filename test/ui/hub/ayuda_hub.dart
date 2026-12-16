@@ -147,6 +147,10 @@ Future<Widget> montarHub({
   // servidor que la resuelve.
   OperacionesDelServidor? operaciones,
   RepositorioSolicitudes? solicitudes,
+  // A6 de la 023: sin esto el botón de «Pedir entrar» no existe —el HUB lo
+  // ofrece solo cuando hay repositorio de comunidades—, así que el recorrido
+  // de pedir entrar no se podía conducir desde una prueba.
+  RepositorioComunidades? comunidades,
 }) async {
   SharedPreferences.setMockInitialValues({});
 
@@ -210,6 +214,7 @@ Future<Widget> montarHub({
         registrosLocales: repoRegistros,
         registrosDelServidor: repoRegistros,
         solicitudes: solicitudes,
+        comunidades: comunidades,
       ),
     ),
   );

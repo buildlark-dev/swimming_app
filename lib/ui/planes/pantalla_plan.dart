@@ -27,6 +27,7 @@ class PantallaPlan extends StatefulWidget {
     this.conConsentimiento = const <String>{},
     this.yaAsignados = const <String>[],
     this.alEntregar,
+    this.alAprobar,
   });
 
   final Plan plan;
@@ -58,6 +59,31 @@ class PantallaPlan extends StatefulWidget {
   /// de consentimiento de ese nadador.
   final void Function(Plan publicado, List<String> nadadoresIds)? alEntregar;
 
+  /// Qué hacer con el plan **ya firmado**.
+  ///
+  /// ## El hallazgo 6 de su recorrido del 2026-12-15
+  ///
+  /// Hasta aquí esta pantalla aprobaba en memoria: cambiaba `_plan`, sacaba un
+  /// mensaje diciendo que el plan quedaba «bloqueado contra edición», y **no
+  /// escribía nada**. El entrenador volvía al día siguiente y el plan seguía
+  /// en borrador. Sus palabras: «Los planes aprobados actualmente no están
+  /// cambiando el estado, siguen en "borrador"».
+  ///
+  /// Aprobó desde «Ver Planes» y desde el «Generador», y las dos rutas
+  /// construyen esta misma pantalla —`hub.dart` y `planes_del_entrenador.dart`
+  /// la montaban con `alEntregar` y sin nada para aprobar—. La cola del
+  /// entrenador sí persiste, y por eso el recorrido de la feature 018 no lo
+  /// cazó: aquel aprobaba desde la cola.
+  ///
+  /// **Lo peor no era que fallara, sino que dijera lo contrario.** Un fallo
+  /// silencioso se descubre; un mensaje que afirma lo que no pasó se cree.
+  ///
+  /// Recibe las dos cosas que la feature 001 guarda juntas: el plan firmado y
+  /// la instantánea de qué criterios cumplía el día de la firma.
+  final Future<void> Function(Plan firmado, Map<String, dynamic> auditoria)?
+  alAprobar;
+
+
   @override
   State<PantallaPlan> createState() => _PantallaPlanState();
 }
@@ -72,7 +98,20 @@ class _PantallaPlanState extends State<PantallaPlan> {
     versionMetodologia: widget.versionMetodologia,
   );
 
+  /// Hay una firma en camino.
+  ///
+  /// **Segunda mitad de A4** (su hallazgo 6). Arreglado el identificador, dos
+  /// toques ya no crean dos planes, pero sí dos firmas sobre el mismo: medido,
+  /// `escrituras=2`. El botón sigue vivo mientras la escritura va en camino, y
+  /// en su teléfono eso son segundos. Contra Firestore la segunda llega a un
+  /// plan ya inmutable y la regla la rechaza, así que vería un error **después**
+  /// de que la pantalla le dijera que todo fue bien.
+  bool _firmando = false;
+
   Future<void> _aprobar() async {
+    // Un segundo toque mientras la primera firma va en camino no abre otro
+    // diálogo. No es cosmético: es lo que impide la segunda escritura.
+    if (_firmando) return;
     final justificaciones = await showDialog<List<Justificacion>>(
       context: context,
       builder: (_) => DialogoAprobacion(plan: _plan, auditoria: _auditoria),
@@ -88,7 +127,35 @@ class _PantallaPlanState extends State<PantallaPlan> {
 
     switch (resultado) {
       case TransicionHecha(:final plan):
-        setState(() => _plan = plan);
+        // **Primero se guarda, y solo después se dice.** El orden es el
+        // hallazgo 6: antes se decía y no se guardaba, y el mensaje afirmaba
+        // algo que no había pasado.
+        final revisado = _auditoria.evaluar(plan);
+        setState(() => _firmando = true);
+        try {
+          await widget.alAprobar?.call(plan, <String, dynamic>{
+            'cumpleTodo': revisado.apruebaSinBloqueos,
+            'criterios': {
+              for (final criterio in revisado.criterios)
+                criterio.id: criterio.cumple,
+            },
+          });
+        } catch (problema) {
+          // El cerrojo se baja también cuando falla: si no, un fallo de red
+          // dejaría el botón apagado para siempre y él no podría reintentar.
+          if (mounted) setState(() => _firmando = false);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('No se pudo guardar la firma: $problema')),
+          );
+          return;
+        }
+
+        if (!mounted) return;
+        setState(() {
+          _plan = plan;
+          _firmando = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -142,7 +209,7 @@ class _PantallaPlanState extends State<PantallaPlan> {
     // Publicar y asignar son **dos escrituras distintas**, y tienen que serlo:
     // el plan cambia de estado y nada más, y cada entrega es un documento
     // propio que pasa por la puerta de consentimiento de ese nadador.
-    final resultado = _ciclo.publicar(_plan);
+    final resultado = _ciclo.publicar(_plan, para: elegidos);
 
     if (!mounted) return;
 
@@ -152,12 +219,11 @@ class _PantallaPlanState extends State<PantallaPlan> {
         widget.alEntregar?.call(plan, elegidos);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            // Ya no hay rama para «todavía no es de nadie»: entregar sin
+            // nadie dejó de ser posible (su hallazgo 5).
             content: Text(
-              elegidos.isEmpty
-                  ? 'Plan publicado. Todavía no es de nadie: asígnalo para que '
-                        'alguien lo vea.'
-                  : 'Entregado a ${elegidos.length} nadador'
-                        '${elegidos.length == 1 ? '' : 'es'}. Ya lo ven en su app.',
+              'Entregado a ${elegidos.length} nadador'
+              '${elegidos.length == 1 ? '' : 'es'}. Ya lo ven en su app.',
             ),
           ),
         );
@@ -176,6 +242,7 @@ class _PantallaPlanState extends State<PantallaPlan> {
     final alternancia = const ReglaAlternanciaTecnificacion().comprobar(_plan);
 
     return Scaffold(
+      key: const Key('pantalla-plan'),
       appBar: AppBar(
         title: Text(_plan.nombre),
         actions: [
@@ -190,13 +257,28 @@ class _PantallaPlanState extends State<PantallaPlan> {
       ),
       floatingActionButton: switch (_plan.estado) {
         EstadoPlan.borrador => FloatingActionButton.extended(
-          onPressed: _aprobar,
-          icon: const Icon(Icons.verified_outlined),
-          label: const Text('Aprobar'),
+          // **Etiqueta propia, o choca con el botón del HUB.** Dos
+          // `FloatingActionButton` sin `heroTag` comparten la etiqueta por
+          // defecto, y durante la transición los dos viven en el árbol a la
+          // vez. Estuvo latente hasta el 2026-12-16 porque ninguna prueba
+          // había abierto esta pantalla desde la lista.
+          heroTag: 'aprobar-el-plan',
+          // Apagado mientras la firma va en camino, y diciéndolo: un botón que
+          // deja de responder sin explicar por qué se vuelve a pulsar.
+          onPressed: _firmando ? null : _aprobar,
+          icon: _firmando
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.verified_outlined),
+          label: Text(_firmando ? 'Firmando…' : 'Aprobar'),
         ),
         // Un plan aprobado todavía no es de nadie. Publicarlo y asignarlo es lo
         // que lo convierte en el entrenamiento de alguien.
         EstadoPlan.aprobado => FloatingActionButton.extended(
+          heroTag: 'entregar-el-plan',
           onPressed: _entregar,
           icon: const Icon(Icons.send_outlined),
           label: const Text('Entregar al nadador'),
@@ -454,6 +536,19 @@ class _DialogoEntregaState extends State<_DialogoEntrega> {
                                   puede
                                       ? (nadador.categoria?.nombre ??
                                             'Sin categoría')
+                                      // **Qué falta, no «no puedes»** (A7).
+                                      // Sin fecha de nacimiento la regla de
+                                      // edad contesta «menor» por su tercer
+                                      // caso, y decirle que pida el
+                                      // consentimiento de un acudiente que
+                                      // quizá no exista lo manda a buscar lo
+                                      // que no le falta. Lo que le falta es un
+                                      // dato de la ficha, y se dice así.
+                                      : nadador.fechaNacimiento == null
+                                      ? 'Falta su fecha de nacimiento. Ponla '
+                                            'en su ficha, en la pestaña '
+                                            'Nadadores, y podrás entregarle '
+                                            'el plan.'
                                       : 'Sin consentimiento del acudiente: '
                                             'pídelo antes de entregarle un plan',
                                 ),

@@ -21,15 +21,19 @@ import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 
-/// Abre la hoja y devuelve `true` si pidió entrar en alguna.
-Future<bool> pedirEntrarEnUnaComunidad(
+/// Abre la hoja y devuelve **en cuál** pidió entrar, o nulo si no pidió.
+///
+/// Devolvía `true` a secas, y A6 pide nombrar la comunidad al confirmárselo:
+/// «pediste entrar en Club Acuático del Valle» le dice que la app entendió
+/// cuál, y «listo» no. Quien sabe cuál es esta hoja.
+Future<Comunidad?> pedirEntrarEnUnaComunidad(
   BuildContext context, {
   required RepositorioComunidades comunidades,
   required RepositorioSolicitudes solicitudes,
   required String nadadorId,
   required String miNombre,
 }) async {
-  final pedida = await showModalBottomSheet<bool>(
+  final pedida = await showModalBottomSheet<Comunidad>(
     context: context,
     isScrollControlled: true,
     builder: (_) => ElegirComunidad(
@@ -39,7 +43,7 @@ Future<bool> pedirEntrarEnUnaComunidad(
       miNombre: miNombre,
     ),
   );
-  return pedida ?? false;
+  return pedida;
 }
 
 class ElegirComunidad extends StatefulWidget {
@@ -109,7 +113,7 @@ class _ElegirComunidadState extends State<ElegirComunidad> {
           nombre: widget.miNombre,
         ),
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(comunidad);
     } catch (problema) {
       if (!mounted) return;
       setState(() {
@@ -181,7 +185,7 @@ class _ElegirComunidadState extends State<ElegirComunidad> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 key: const Key('ahora-no'),
-                onPressed: () => Navigator.of(context).pop(false),
+                onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Ahora no'),
               ),
             ),

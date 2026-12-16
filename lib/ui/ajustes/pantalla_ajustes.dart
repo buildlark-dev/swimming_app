@@ -10,6 +10,7 @@
 /// de ellos sigue en `Ver Plan`.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/ajustes/un_ajuste.dart';
 import 'package:natacion_app/ui/componentes/fila_con_icono.dart';
@@ -48,6 +49,7 @@ class PantallaAjustes extends StatefulWidget {
     this.comunidades,
     this.alSalirDeLaComunidad,
     this.dondeEsta,
+    this.dondeEstaEnVivo,
     this.nombreDeMiComunidad,
     this.alRetirarSolicitud,
     this.alPedirEntrar,
@@ -92,6 +94,19 @@ class PantallaAjustes extends StatefulWidget {
   /// esta pantalla le ofrece salir, retirar lo que pidió, o nada.
   final DondeEsta? dondeEsta;
 
+  /// Lo mismo que [dondeEsta], pero enterándose de los cambios.
+  ///
+  /// **A6 de la 023, su hallazgo 4.** «Con quién entrenas» se abre como una
+  /// página propia, empujada al `Navigator`, y una página empujada se
+  /// construye una vez: el `setState` del HUB no la vuelve a construir. Así
+  /// que ella pedía entrar, el HUB se enteraba de que pasaba a esperar, y esa
+  /// página seguía diciéndole que no está con ningún entrenador —con el botón
+  /// de pedir encendido, invitándola a pedir otra vez lo que ya pidió—.
+  ///
+  /// Nulo en modo local y en las pruebas que no lo necesitan: entonces manda
+  /// [dondeEsta] y la página se queda como estaba, que es lo de antes.
+  final ValueListenable<DondeEsta?>? dondeEstaEnVivo;
+
   /// El nombre con el que lo reconoce: el letrero que el entrenador organizó.
   final String? nombreDeMiComunidad;
 
@@ -110,6 +125,20 @@ class PantallaAjustes extends StatefulWidget {
 }
 
 class _PantallaAjustesState extends State<PantallaAjustes> {
+  /// El valor fijo, para cuando no hay nadie a quien escuchar.
+  ///
+  /// Se crea una vez y no cada `build`: un `ValueNotifier` nuevo por
+  /// construcción dejaría oyentes colgando de uno que ya nadie mira.
+  late final ValueNotifier<DondeEsta?> _laFoto = ValueNotifier(
+    widget.dondeEsta,
+  );
+
+  @override
+  void dispose() {
+    _laFoto.dispose();
+    super.dispose();
+  }
+
   Perfil? _perfil;
   ConstanciaDeConsentimiento? _constancia;
   bool _cargando = true;
@@ -307,13 +336,19 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                 alAbrir: () => UnAjuste.abrir(
                   context,
                   titulo: 'Con quién entrenas',
-                  child: MiPertenencia(
-                    dondeEsta: widget.dondeEsta,
-                    nombreDeLaComunidad: widget.nombreDeMiComunidad,
-                    alSalir: widget.alSalirDeLaComunidad,
-                    alRetirarSolicitud: widget.alRetirarSolicitud,
-                    alPedirEntrar: widget.alPedirEntrar,
-                    yaTienePlan: widget.yaTienePlan,
+                  // **Escuchando, no una foto** (A6). La tarjeta de dentro
+                  // cambia sola cuando ella pide entrar, sin que haya que
+                  // salir y volver a entrar en esta página.
+                  child: ValueListenableBuilder<DondeEsta?>(
+                    valueListenable: widget.dondeEstaEnVivo ?? _laFoto,
+                    builder: (_, donde, _) => MiPertenencia(
+                      dondeEsta: donde,
+                      nombreDeLaComunidad: widget.nombreDeMiComunidad,
+                      alSalir: widget.alSalirDeLaComunidad,
+                      alRetirarSolicitud: widget.alRetirarSolicitud,
+                      alPedirEntrar: widget.alPedirEntrar,
+                      yaTienePlan: widget.yaTienePlan,
+                    ),
                   ),
                 ),
               ),

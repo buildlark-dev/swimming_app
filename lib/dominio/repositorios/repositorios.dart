@@ -40,11 +40,19 @@ class FalloDeDatos implements Exception {
 /// cuerpo aquí obligaría a copiar la frase en las dos, y dos copias de una
 /// explicación son dos explicaciones que pueden empezar a decir cosas
 /// distintas.
-String noSeBorra(Plan plan) => plan.macrocicloId != null
-    ? 'Este plan es un bloque de un macrociclo: se quita desde su '
-          'macrociclo, no desde aquí.'
-    : 'Un plan firmado o entregado no se borra: lleva su firma, y uno '
-          'entregado es lo que alguien está entrenando.';
+/// ## Por qué ya no hay dos ramas (T053 de la 023)
+///
+/// Tenía una segunda: «un plan firmado o entregado no se borra». Desde su
+/// hallazgo 5 sí se borra, así que esa frase dejó de negar nada y pasó a ser un
+/// aviso que sobrevivió a su verdad. Una de esas es una mentira que cuenta la
+/// app, y es peor que el silencio: manda al entrenador a buscar un permiso que
+/// ya tiene.
+///
+/// Queda el único motivo que de verdad impide borrar: que el plan sea un bloque
+/// de un macrociclo que lo señala.
+String noSeBorra(Plan plan) =>
+    'Este plan es un bloque de un macrociclo: se quita desde su macrociclo, '
+    'no desde aquí.';
 
 abstract class RepositorioPlanes {
   Future<Plan?> obtener(String id);
