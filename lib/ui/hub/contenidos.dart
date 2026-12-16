@@ -483,6 +483,9 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       comunidades: ctx.comunidades,
       alSalirDeLaComunidad: ctx.alSalirDeLaComunidad,
       dondeEsta: ctx.dondeEsta,
+      // **Y escuchándolo** (A6, su hallazgo 4): la página de «Con quién
+      // entrenas» se empuja al Navigator y no la vuelve a construir nadie.
+      dondeEstaEnVivo: ctx.nadador.dondeEstaEnVivo,
       nombreDeMiComunidad: ctx.nombreDeMiComunidad,
       alRetirarSolicitud: ctx.alRetirarSolicitud,
       alPedirEntrar: ctx.alPedirEntrar,

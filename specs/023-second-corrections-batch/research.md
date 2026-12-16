@@ -530,3 +530,83 @@ What *was* done is the part that needed no decision: the dialog now says **what
 is missing**. With no date of birth the age rule answers «menor» by its third
 case, which is correct, but the old message sent him to ask a guardian who may
 not exist. It names the record field instead.
+
+### A8 — the verdict on his finding 10, measured
+
+The task fixed the criterion in advance so the answer would not depend on
+anyone's impression: if her record **has** the event and the target style and
+the gate still refuses, it is US2's reading defect coming out through another
+field and it belongs in this batch; if it **has neither**, the gate is telling
+the truth and the flow is what is wrong, and it belongs outside with findings 5
+and 11.
+
+**The gate is telling the truth. Finding 10 goes outside this batch.**
+
+Measured in two steps, in
+`test/dominio/macrociclo/por_que_se_niega_el_macrociclo_test.dart`:
+
+1. The reading is sound. A record written with the enum spelling and one written
+   with the display spelling both come back whole, `Estilo.combinado` included —
+   which is where the defect would have hidden, since it displays as «CI».
+   `faltasParaElMacrociclo` is empty for both. So nothing US2 fixed is leaking
+   out through this field.
+2. A record as sign-up leaves it is missing exactly those two fields.
+   `firebase/functions/src/perfil.ts` writes three things into `nadadores` —
+   name, date of birth and, if given, category — and never the event or the
+   target style. No other server function writes them either: `comunidad.ts`
+   only touches membership. So whoever registers reaches «Empezar un
+   macrociclo» without the two things the gate asks for, and the gate asks for
+   them because they are not there.
+
+The control: with both fields set, the gate lets him through. Without it, a gate
+that refused everything would have produced the same verdict off a broken gate
+instead of an incomplete record.
+
+The coach **can** fill both — `pantalla_perfiles.dart` has the fields — but the
+refusal does not lead there; it ends there. That is the same shape as A6: a door
+that names a path owes the path an answer. It is recorded here and left for the
+feature that takes findings 5 and 11.
+
+### A6 — a door that names a path owes the path an answer
+
+His finding 4: «cuando pido unirme a una comunidad no me da ningún aviso, ni me
+muestra que quedó pendiente». Two complaints, and they had two different causes.
+
+The first is plain: the sheet wrote the request and closed, and nothing was
+said. Over a write that already went to the server, silence is indistinguishable
+from having done nothing. `pedirEntrarEnUnaComunidad` now returns **which**
+community it asked, instead of a bare `true`, so the message can name it — «listo»
+would not tell her the app understood which one — and say what is missing next.
+
+The second is the recurring defect again, in a shape worth naming because it will
+recur: **Ajustes opens «Con quién entrenas» as its own page, pushed onto the
+`Navigator`.** A pushed page is built once. The hub's `setState` rebuilds the hub,
+not a route above it, so the card kept saying she is with no coach, with the ask
+button still live — inviting her to ask again for what she had just asked.
+
+The fix keeps one home: `EstadoNadador` holds `dondeEsta` in a `ValueNotifier`
+and exposes it as a `ValueListenable`; `dondeEsta` reads from it, so there is no
+second copy to disagree. The pushed page listens.
+
+Controls: replace the listenable with the snapshot → the pending test falls;
+remove the message → the message test falls. That second one only measures
+anything because the test looks for the text **inside the `SnackBar`**. Scoped to
+the whole screen it passed with the message removed, because the «Lo que
+pediste» card names the community too — it was measuring the other half of the
+fix. That is the second test in this phase caught measuring the wrong thing, and
+both were caught the same way: by removing the behaviour and watching nothing
+happen.
+
+### A3 — my own fix of 2026-12-15 was half of one
+
+The deletion confirmation was corrected that day to stop claiming a count it did
+not have: «con sus 0 sesiones» became «con sus sesiones». That was honest and it
+was not enough. Deleting three sessions and deleting twelve are not the same
+question, which is the only reason this sentence exists.
+
+A1 made the whole plan readable by id, so the row now reads it before asking and
+names the real number. The zero branch stays for a read that does not arrive:
+not knowing is still possible, and then it says nothing, as before.
+
+Control: open the dialog with the list's copy again → the new test falls, and
+only that one.

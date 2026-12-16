@@ -111,12 +111,15 @@ void main() {
     testWidgets('y no inventa un número de sesiones que no tiene', (
       tester,
     ) async {
-      // **Lo encontró el recorrido, no una prueba.** La lista lee el documento
-      // del plan y no su subcolección de sesiones, así que `plan.sesiones` está
-      // siempre vacío aquí. La primera versión de esta frase decía «y sus 0
-      // sesiones» de un plan entregado que tenía doce.
+      // **Lo encontró el recorrido, no una prueba.** La primera versión de
+      // esta frase decía «y sus 0 sesiones» de un plan entregado que tenía
+      // doce, porque la lista lee el documento del plan y no su subcolección
+      // de sesiones.
       //
-      // `sesiones: 0` es lo que la lista de verdad entrega, no una rareza.
+      // Desde A3 el plan se lee entero antes de preguntar, así que el caso que
+      // esta prueba cubre ya no es el normal: es el de un plan que de verdad
+      // **no tiene** ninguna sesión. La frase tiene que seguir callando el
+      // número ahí, porque un cero tranquiliza.
       await enVerPlan(tester, [
         planDePrueba(
           id: 'p-publicado',
@@ -135,6 +138,36 @@ void main() {
         reason: 'un cero tranquiliza, y es peor que no decir nada',
       );
       expect(find.textContaining('con sus sesiones'), findsOneWidget);
+    });
+
+    testWidgets('A3 — y cuando sí lo sabe, lo dice', (tester) async {
+      // **La otra mitad de aquel arreglo** (A3). Callar el número era honesto
+      // y seguía siendo poco: borrar tres sesiones y borrar doce no son la
+      // misma pregunta, que es para lo que esta frase existe.
+      //
+      // `planDePrueba` siembra tres sesiones, y el HUB las guarda en el
+      // repositorio de sesiones igual que Firestore. La fila las pide por el
+      // identificador antes de preguntar.
+      await enVerPlan(tester, [
+        planDePrueba(id: 'p-publicado', estado: EstadoPlan.publicado),
+      ]);
+
+      await tester.tap(find.byKey(const Key('borrar-plan-p-publicado')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('confirmar-borrar-plan')),
+        findsOneWidget,
+        reason: 'no se abrió la confirmación: esto no mide nada',
+      );
+      expect(
+        find.textContaining('con sus 3 sesiones'),
+        findsOneWidget,
+        reason:
+            'sigue callando un número que ya puede saber: desde A1 el plan se '
+            'lee entero por su identificador',
+      );
+      expect(find.textContaining('con sus sesiones'), findsNothing);
     });
 
     testWidgets('y no deja asteriscos de Markdown en pantalla', (tester) async {

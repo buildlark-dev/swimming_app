@@ -546,7 +546,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     }
 
     return () async {
-      final pidio = await pedirEntrarEnUnaComunidad(
+      final pedida = await pedirEntrarEnUnaComunidad(
         context,
         comunidades: comunidades,
         solicitudes: solicitudes,
@@ -555,9 +555,28 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         // es leerla a ella antes de aceptarla (garantía F3).
         miNombre: _nadador.nadador?.nombre ?? '',
       );
+      if (pedida == null || !mounted) return;
+
       // Si pidió, lo que las pantallas le digan a partir de ahora tiene que
       // ser verdad sin que ella haga nada más.
-      if (pidio && mounted) await _abrirMiPerfil();
+      await _abrirMiPerfil();
+      if (!mounted) return;
+
+      // **Y se lo dice** (A6, su hallazgo 4): «cuando pido unirme a una
+      // comunidad no me da ningún aviso». La hoja se cerraba y nada más, que
+      // sobre una escritura que ya se fue al servidor es indistinguible de no
+      // haber hecho nada.
+      //
+      // Nombrando la comunidad, que es lo que le dice que la app entendió
+      // cuál, y diciendo qué falta ahora: la respuesta no la da la app.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Pediste entrar en ${pedida.nombre}. Tu entrenador tiene que '
+            'aceptarte; mientras tanto puedes usar la app igual.',
+          ),
+        ),
+      );
     };
   }
 

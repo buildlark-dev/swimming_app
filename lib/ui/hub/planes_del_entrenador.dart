@@ -372,8 +372,6 @@ class _FilaDePlan extends StatelessWidget {
   final Future<void> Function(Plan, Map<String, dynamic>)? alAprobar;
   final Future<void> Function(Plan)? alBorrarElPlan;
 
-  /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
-
   /// Quiénes pueden recibir un plan (A7, su hallazgo 9).
   final Set<String> conConsentimiento;
   final Future<Plan?> Function(String id)? cargarElPlan;
@@ -396,7 +394,7 @@ class _FilaDePlan extends StatelessWidget {
   /// tamaño: borrar un borrador de tres sesiones y borrar un mesociclo
   /// entregado de doce no son la misma pregunta, y hasta aquí se hacían con las
   /// mismas palabras.
-  String get _queSePierde {
+  String _queSePierde(Plan plan) {
     // **El número solo si se sabe** (lo encontró el recorrido del 2026-12-15).
     //
     // La primera versión decía «y sus $n sesiones» siempre, y desde esta lista
@@ -407,6 +405,14 @@ class _FilaDePlan extends StatelessWidget {
     // Es el mismo defecto que esta tanda lleva cerrando, cometido aquí mismo:
     // una frase que afirma algo que quien la escribe no sabe. Y era peor que
     // callar, porque un cero tranquiliza.
+    //
+    // **A3**: aquel arreglo era la mitad. Callar el número era honesto y
+    // seguía siendo poco: borrar tres sesiones y borrar doce no son la misma
+    // pregunta, que es justo lo que esta frase existe para decir. Desde A1 el
+    // plan se puede leer entero por su identificador, así que ahora se lee
+    // antes de preguntar y el número es el de verdad. La rama del cero se
+    // queda para cuando la lectura no llegue: seguir sin saber es posible, y
+    // entonces se calla igual que antes.
     final cuantas = plan.sesiones.length;
     final sesiones = switch (cuantas) {
       0 => 'con sus sesiones',
@@ -431,12 +437,28 @@ class _FilaDePlan extends StatelessWidget {
     final borrar = alBorrarElPlan;
     if (borrar == null) return;
 
+    // **Se lee el plan entero antes de preguntar** (A3). La fila tiene la
+    // copia de la lista, que viene sin sesiones; el aviso necesita saber
+    // cuántas se lleva por delante. Mismo camino que `_abrir`.
+    //
+    // Si la lectura falla se pregunta con lo que hay, y entonces la frase
+    // calla el número en vez de inventarlo: perder el tamaño es peor que
+    // perder el borrado.
+    var completo = plan;
+    final id = plan.id;
+    if (id != null && cargarElPlan != null) {
+      final leido = await cargarElPlan!(id);
+      if (leido != null) completo = leido;
+    }
+
+    if (!context.mounted) return;
+
     final seguro = await showDialog<bool>(
       context: context,
       builder: (contexto) => AlertDialog(
         key: const Key('confirmar-borrar-plan'),
         title: const Text('¿Borrar este plan?'),
-        content: Text(_queSePierde),
+        content: Text(_queSePierde(completo)),
         actions: [
           TextButton(
             key: const Key('no-borrar-el-plan'),
