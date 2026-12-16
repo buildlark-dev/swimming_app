@@ -64,7 +64,14 @@ class RepositorioPlanesMemoria implements RepositorioPlanes {
           if (estado != null && plan.estado != estado) return false;
           return true;
         })
-        // MEDICION: el doble deja de mentir, como Firestore.
+        // **El doble no miente: Firestore lee el documento y no la
+        // subcolección.**
+        //
+        // Hasta A1 de la 023 esto devolvía los planes enteros, sesiones
+        // incluidas, y por eso ninguna prueba de UI podía ver el «0 m, 0
+        // sesiones» que él encontró en la app: el fallo existía solo contra
+        // Firestore. Ponerlo honesto costó exactamente una prueba de 3532, y
+        // era una que se apoyaba en la mentira.
         .map((plan) => plan.copiarCon(sesiones: const []))
         .toList();
   }

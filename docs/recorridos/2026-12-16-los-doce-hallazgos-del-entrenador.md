@@ -180,3 +180,95 @@ pantalla que construyó la 017: **va fuera, con el 5 y el 11**.
 un defecto de aritmética debajo de lo que parece un problema de presentación, y
 es otra vez el defecto de siempre: un número calculado de una forma y mostrado
 de otra.
+
+---
+
+## Lo que salió al medirlo, el 2026-12-16 por la tarde
+
+Las ocho tareas que esta tanda abrió están cerradas. Lo que sigue es solo lo que
+la medición cambió respecto de lo que escribí arriba, que es lo que vale la pena
+conservar: lo demás está en los mensajes de los commits.
+
+### El hallazgo 6 no estaba donde yo dije, y estaba en dos sitios
+
+Escribí que había que medir dónde nace el duplicado: si en el estado de la
+petición o en la escritura del plan. **Era ninguna de las dos**, y era la misma
+forma dos veces: **el identificador del plan tenía dos casas.**
+
+En el editor, lo que viaja a firmarse se construye desde el plan generado, que
+se quedaba sin el identificador que el guardado le había dado. Medido:
+`planId=plan-1  planRevisado.id=null`. Y un plan sin identificador nace como
+borrador antes de firmarse, así que cada firma dejaba un plan de más.
+
+En la cola, una petición ya respondida se abre otra vez desde «Ya respondidas»
+con el botón encendido, y el borrador se vuelve a generar en memoria sin
+identificador: creaba un plan **nuevo** y dejaba huérfano aquel al que la
+petición ya señalaba.
+
+### El hallazgo 9 no era la fecha de nadie
+
+Las dos hipótesis de arriba estaban las dos equivocadas. La pantalla del plan
+pide un conjunto —quiénes pueden recibir— cuyo valor por omisión es el conjunto
+vacío, elegido así a propósito para fallar cerrado. **Nadie se lo pasaba**, ni
+por el HUB ni por la lista. Así que el diálogo de entrega marcaba a todo el
+mundo como sin consentimiento, adulta o menor, antes de que el servidor llegara
+a opinar. Su fecha de nacimiento no tenía nada que ver.
+
+Es el defecto de siempre en su forma más callada: un hecho con una casa a la que
+nadie escribe. No se nota como un valor equivocado; se nota como una puerta
+cerrada que parece una decisión.
+
+**Y una cosa que no cerré, porque es suya para decidir.** El cliente y el
+servidor no contestan igual a «¿esta persona es mayor de edad?». El cliente
+prefiere la fecha de nacimiento y, si no la hay, acepta la declaración de las
+cuentas viejas; la regla del servidor mira **solo** la fecha. Así que alguien que
+se registró declarándose mayor y sin fecha recibiría una casilla que el servidor
+va a rechazar. Es estrecho —a quien usted inscribe, la US3 le pone la fecha— y
+las dos salidas tienen coste: apretar el cliente retiene a adultos que la regla
+del dominio acepta, y aflojar el servidor convierte una autodeclaración en prueba
+suficiente de mayoría de edad. Queda escrito, sin decidir.
+
+### El hallazgo 10: la puerta dice la verdad
+
+Medido con el criterio que yo mismo fijé arriba, y sale el segundo caso:
+
+- La lectura está sana. Una ficha guardada con una escritura y otra con la otra
+  vuelven las dos enteras, «CI» incluido, que es donde el defecto de la US2 se
+  habría escondido.
+- Una ficha nacida del alta **no tiene** prueba ni estilo objetivo. El alta
+  escribe tres cosas —nombre, fecha de nacimiento y, si viene, categoría— y
+  nunca esas dos. Ninguna otra función del servidor las escribe tampoco.
+
+Así que **el hallazgo 10 va fuera de esta tanda, con el 5 y el 11.** Usted puede
+poner las dos en la ficha; lo que falta es que la negativa le lleve allí en vez
+de terminar ahí. Es la misma forma que el hallazgo 4: una puerta que nombra un
+camino le debe una respuesta al camino.
+
+### El hallazgo 4 tenía dos causas, no una
+
+«No me da ningún aviso» y «ni me muestra que quedó pendiente» no eran lo mismo.
+Lo primero era silencio a secas. Lo segundo es que «Con quién entrenas» se abre
+como una página propia, empujada encima de las demás, y una página empujada se
+construye una vez: el HUB se enteraba de que usted pasaba a esperar y esa página
+seguía diciendo lo de antes, con el botón de pedir encendido, invitándola a pedir
+otra vez lo que acababa de pedir.
+
+### Y dos pruebas mías que medían lo que no era
+
+Las dos se cazaron igual: quitando el comportamiento y viendo que no pasaba nada.
+
+- La del doble toque buscaba el botón por su texto, y pasaba con el cerrojo
+  quitado porque mientras firma el botón dice «Firmando…» y no lo encontraba.
+  Estaba midiendo la etiqueta.
+- La del aviso al pedir entrar buscaba el nombre de la comunidad por toda la
+  pantalla, y pasaba con el aviso quitado porque la tarjeta de «Lo que pediste»
+  también lo nombra. Estaba midiendo la otra mitad del arreglo.
+
+### Lo que queda pendiente de esta lista
+
+- **Hallazgo 2** (los 250 m) sigue sin medir: va con el 1 en la feature de la
+  sesión legible, y la aritmética hay que comprobarla antes de tocar nada.
+- **Hallazgos 1, 2, 3, 5, 11 y 12** siguen fuera de esta tanda, y ahora el 10
+  con ellos.
+- Las features que los recogen **no están creadas todavía**: espero su aviso,
+  como quedamos.

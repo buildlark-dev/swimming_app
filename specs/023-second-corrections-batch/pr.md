@@ -98,17 +98,79 @@ Lucía Mesa **had** her category all along. The report that the macrocycle scree
 correctly refused her on a deliberately incomplete record was this bug, seen and
 misfiled.
 
+## Phase 10 — what his own walk of the deployed PWA found
+
+He walked the deployed app from his phone and reported twelve more findings.
+Six were sorted into this batch, which is where the eight `A` tasks come from;
+the rest are written up with their classification in
+`docs/recorridos/2026-12-16-los-doce-hallazgos-del-entrenador.md`. The
+measurements are in `research.md`. Three things are worth stating here because
+they changed what the batch is.
+
+### One defect wearing three faces, and all three are the project's own shape
+
+A fact with two homes, or with a home nobody writes to:
+
+- **A1, A3** (his finding 8). `listar()` reads a plan's document and not its
+  sessions subcollection, and the detail screen was opened with the list's copy:
+  «0 m, 0 sesiones» of a plan that has twelve. The in-memory double was
+  returning whole plans, so **no UI test could see it** — the bug existed only
+  against Firestore. Making the double honest cost exactly one test of 3532, and
+  that test was leaning on the lie.
+- **A4** (his finding 6). The plan's identifier lived in `_planId` while the
+  plan that travels to be signed was built from `_planGenerado`, which kept
+  none. Measured: `planId=plan-1  planRevisado.id=null`. A plan with no
+  identifier is born as a draft before being signed, so every signature left one
+  plan too many. In the coach's queue, the same shape produced a *new* plan and
+  orphaned the one the petition already pointed at.
+- **A7** (his finding 9). `PantallaPlan` takes the set of who may receive a
+  plan, defaulting to empty, chosen fail-closed on purpose. **Neither route
+  passed it.** The delivery dialog marked everybody as lacking consent, adult or
+  child, before the server was ever asked. It does not look like a wrong value;
+  it looks like a permanently closed door that looks like policy.
+
+### A8: his finding 10 is sorted out of this batch
+
+The task fixed the criterion before measuring. The reading is sound — records in
+either spelling come back whole, `Estilo.combinado` included, which is where
+US2's defect would have hidden. And a record as sign-up leaves it is missing
+exactly the two fields the gate asks for: `perfil.ts` writes name, date of birth
+and category, never the event or the target style. **So the gate is telling the
+truth**, and finding 10 belongs with findings 5 and 11, outside this batch.
+
+### One divergence found, recorded and not decided
+
+The client and the server answer «is this person an adult?» differently.
+`edad.dart` prefers the date of birth and falls back to
+`declaraSerMayorDeEdad` for pre-006 accounts (decision D2); `esMayorDeEdad` in
+`firestore.rules` reads only `fechaNacimiento`. A swimmer who self-registered
+declaring adulthood with no date would be offered a checkbox the server refuses.
+It is narrow, and both ways out cost something, so it is his call. What needed
+no decision was done: the dialog now names **what** is missing instead of
+sending him to ask a guardian who may not exist.
+
+### Two of my own tests were measuring the wrong thing
+
+Both were caught the same way — by removing the behaviour and watching nothing
+happen. The double-tap test looked for the button by text and passed with the
+lock removed, because while signing the label reads «Firmando…». The join-message
+test looked for the community name anywhere on screen and passed with the
+message removed, because the «Lo que pediste» card names it too.
+
 ## Verification
 
 - `flutter analyze` — clean
-- `flutter test` — **3532 passing, 1 skipped** (3479 at the branch point)
+- `flutter test` — **3566 passing, 1 skipped** (3479 at the branch point)
 - `cd firebase; npm test` — **284 passing, 0 failing** (279 at the branch point;
   two deletion prohibitions replaced by their opposites, seven added)
 - PWA walk against seeded emulators — V1 to V8 confirmed by hand, V9 not
   reproduced
-- Walk written up in `docs/recorridos/2026-12-15-la-segunda-tanda.md`
+- Deployed to production and verified against the live site, not the log: the
+  served `main.dart.js` matches the local build by checksum
+- Walks written up in `docs/recorridos/2026-12-15-la-segunda-tanda.md` and
+  `docs/recorridos/2026-12-16-los-doce-hallazgos-del-entrenador.md`
 
-**Not done:** his own walk, which is the task that produced all nine of these
-and the one that closes the batch.
+**Still open, by his instruction:** the features that pick up findings 1, 2, 3,
+5, 10, 11 and 12 are not created yet.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -610,3 +610,39 @@ not knowing is still possible, and then it says nothing, as before.
 
 Control: open the dialog with the list's copy again → the new test falls, and
 only that one.
+
+### The audit of phase 10's controls
+
+Eight tasks, and every control fired. Each was measured by removing the
+behaviour and running the suite, never by reasoning.
+
+| Task | Control | Result |
+|---|---|---|
+| A1 | Open the detail with the list's copy again | **Fired**, 1 — and only that one |
+| A2 | — | A2 *is* A1's control |
+| A3 | Open the deletion dialog with the list's copy | **Fired**, 1 |
+| A4 | Drop the identifier from `planRevisado` | **Fired, 3** |
+| A4 | Let an answered petition be approved again | **Fired**, 1 |
+| A4 | Remove the in-flight lock, **both halves** | **Fired**, 1 — each half covers the other, so removing one alone fires nothing; recorded because a half-control that looks like a control is worse than none |
+| A4 | Remove the «ya respondida» notice | **Fired**, 1 |
+| A5 | Remove the reload after signing | **Fired**, 1 |
+| A5 | Remove the reload after delivering | **Fired**, 1 — *after* A7 made the test writable; before that, none |
+| A6 | Replace the live listenable with the snapshot | **Fired**, 1 |
+| A6 | Remove the confirmation message | **Fired**, 1 |
+| A7 | Drop the consent set on the list route | **Fired, 2** |
+| A7 | Drop it on the hub route | **Fired**, 1 |
+| A8 | Set both fields and ask the gate again | **Fired** — without it the verdict would have come off a broken gate rather than an incomplete record |
+
+### One cost added on purpose, and said out loud
+
+`quienPuedeRecibirPlan` reads one consent document per swimmer who needs a
+guardian — most of them, by his own account. That is up to one read per swimmer
+each time «Ver Plan» mounts, where before there were none, because before there
+was no answer at all.
+
+It is once per mount and not once per build, and adults short-circuit without
+any read. The cheaper design would ask only when the delivery dialog opens,
+since that is the only place the answer is used; it was not done because it puts
+a loading state in front of the dialog, and the screen currently has the set
+before it needs it. Worth revisiting if his group grows. Recorded so it is a
+decision and not an oversight.

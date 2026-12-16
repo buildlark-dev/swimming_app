@@ -29,7 +29,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
 | **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **Merged** |
 | **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | **In review** — 62 of 62 tasks plus A4, both walks done, 3479 tests, rules untouched at 279; three findings below, two of them now fixed in 023 |
-| **023** The second corrections batch | Eight findings of his own walk of 2026-12-15: the signature that never landed, the category lost on reading, the adult treated as a minor, plans delivered to nobody, the volume that blocked instead of warning, and the four fixed deadlines | **In review** — 7 of 7 stories, 3530 tests, rules 282; one finding of his not reproduced and left alone |
+| **023** The second corrections batch | Eight findings of his walk of 2026-12-15 — the signature that never landed, the category lost on reading, the adult treated as a minor, plans delivered to nobody, the volume that blocked instead of warning, the four fixed deadlines — plus six of the twelve he found walking the deployed PWA on 2026-12-16 | **In review** — 7 of 7 stories and 8 of 8 added tasks, 3566 tests, rules 284; one finding of his not reproduced and left alone, and his finding 10 measured out of this batch |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -923,3 +923,43 @@ week it dropped and why.
 **And one thing that was tested but not walked**: a style the priority table
 does not cover (backstroke) warns before deriving. Measured in both directions
 in the tests; no seeded swimmer swims backstroke, so no walk.
+
+## What 023 sorted out of itself
+
+He walked the deployed PWA from his phone on 2026-12-16 and reported twelve
+findings. Six were taken into 023 and are fixed. The rest wait for features that
+**are not created yet**, by his instruction — one feature per batch, and he says
+when. Written up with his own words first in
+`docs/recorridos/2026-12-16-los-doce-hallazgos-del-entrenador.md`.
+
+**Waiting, and why they belong together.** Findings **5**, **10** and **11** are
+one feature: a plan cannot be read before it is signed. He signed a macrocycle
+without seeing a single session, reviewing a requested plan does not show what
+the plan contains, and «Empezar un macrociclo» refuses for a record missing the
+event and the target style instead of taking him to define them. Finding 10 was
+sorted here **by measurement, not by argument**: 023 fixed the gate's reading
+first and then showed that a record as sign-up leaves it genuinely lacks both
+fields, so the gate is telling the truth and the walk is what is wrong. This is
+the most important of the three groups: a signature over invisible content is
+worse than a signature that was not being saved.
+
+Findings **1** and **2** are a second feature: the session says what it means.
+Exercise names and intensity initials are not understood, and repetitions are
+spread badly inside each part. **Finding 2 is not measured yet** and must be
+before anything is touched: if the total and the sum of the parts do not agree,
+there is broken arithmetic under what looks like a presentation problem.
+
+Findings **3** and **12** are a later batch: Análisis should start from today's
+session rather than the first, and entering a community should clear the demo
+data so it does not mix with the real thing.
+
+**And one thing recorded without deciding.** The client and the server do not
+answer «is this person an adult?» the same way: `edad.dart` prefers the date of
+birth and falls back to the declaration kept for pre-006 accounts (decision D2),
+while `esMayorDeEdad` in `firestore.rules` reads only `fechaNacimiento`. Someone
+who self-registered declaring adulthood with no date would be offered a delivery
+checkbox the server refuses. It is narrow — swimmers the coach enrols get the
+date from 023 US3 — and both ways out cost something: tightening the client holds
+back adults the domain rule accepts, loosening the rule makes a self-declaration
+sufficient proof of majority on the server. **His decision**, not a bug to close
+quietly.
