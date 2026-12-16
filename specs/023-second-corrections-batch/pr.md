@@ -165,8 +165,11 @@ message removed, because the «Lo que pediste» card names it too.
   two deletion prohibitions replaced by their opposites, seven added)
 - PWA walk against seeded emulators — V1 to V8 confirmed by hand, V9 not
   reproduced
-- Deployed to production and verified against the live site, not the log: the
-  served `main.dart.js` matches the local build by checksum
+- Deployed to production once, mid-batch, and verified against the live site
+  rather than the log: the served `main.dart.js` matched the local build by
+  checksum. **Production is behind this branch on purpose** — it still serves the
+  build from before the eight added tasks, and stays there until the findings
+  that are not in this batch are fixed too. His decision.
 - Walks written up in `docs/recorridos/2026-12-15-la-segunda-tanda.md` and
   `docs/recorridos/2026-12-16-los-doce-hallazgos-del-entrenador.md`
 
