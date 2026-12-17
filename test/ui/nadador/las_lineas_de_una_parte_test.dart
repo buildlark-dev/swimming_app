@@ -65,9 +65,20 @@ void main() {
       final lineas = lineasDe(parte);
 
       expect(lineas, hasLength(1));
-      expect(lineas.single.repeticiones, 8);
+      // **Esto decía 8, y 8 era falso** (feature 025). Cuatro series de
+      // 8×50 son 1600 metros, y la línea los guardaba; lo que declaraba
+      // eran 400. Este fixture llevaba la cifra mala escrita a mano y
+      // pasaba, que es exactamente cómo el defecto sobrevivió dos
+      // features.
+      expect(lineas.single.repeticiones, 32);
       expect(lineas.single.distancia, 50);
       expect(lineas.single.zona, Zona.a1);
+      // Y los dos números, uno contra el otro, que es lo que había que
+      // haber afirmado desde el principio.
+      expect(
+        lineas.single.repeticiones * lineas.single.distancia,
+        lineas.single.metros,
+      );
     });
 
     test('si cambia la distancia NO se juntan', () {
@@ -273,12 +284,21 @@ void main() {
 
       expect(linea.nombres, hasLength(3));
       expect(linea.seriesQueRepresenta, 3);
+      // **Esta afirmación tenía la contradicción escrita como si fuera la
+      // regla** (feature 025): multiplicaba por `nombres.length` porque
+      // `repeticiones` valía por una sola serie. Ahora vale por la tirada
+      // entera, así que el factor sobra y la relación es la honesta.
       expect(
         linea.metros,
-        linea.repeticiones * linea.distancia * linea.nombres.length,
+        linea.repeticiones * linea.distancia,
         reason:
-            'Perder un nombre es perder lo que ella tiene que hacer en esa '
-            'repetición',
+            'Una línea que se contradice a sí misma es peor que varias, '
+            'porque varias al menos son ciertas',
+      );
+      expect(
+        linea.repartos.fold(0, (suma, r) => suma + r.repeticiones),
+        linea.repeticiones,
+        reason: 'los repartos suman el conteo que la línea declara',
       );
     });
   });

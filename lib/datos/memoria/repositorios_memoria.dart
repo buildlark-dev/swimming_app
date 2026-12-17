@@ -19,6 +19,7 @@ import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/dominio/notacion/glosario.dart';
 
 class RepositorioPlanesMemoria implements RepositorioPlanes {
   /// Las sesiones van por un repositorio aparte, **como en Firestore**.
@@ -359,6 +360,24 @@ class RepositorioSesionesMemoria implements RepositorioSesiones {
   @override
   Future<void> eliminar(String planId, String sesionId) async {
     _porPlan[planId]?.remove(sesionId);
+  }
+}
+
+/// Los términos aclarados, en memoria (feature 025).
+class RepositorioGlosarioMemoria implements RepositorioGlosario {
+  RepositorioGlosarioMemoria([List<TerminoGlosario> iniciales = const []])
+    : _terminos = {
+        for (final t in iniciales) t.termino.trim().toUpperCase(): t,
+      };
+
+  final Map<String, TerminoGlosario> _terminos;
+
+  @override
+  Future<List<TerminoGlosario>> listar() async => _terminos.values.toList();
+
+  @override
+  Future<void> guardar(TerminoGlosario termino) async {
+    _terminos[termino.termino.trim().toUpperCase()] = termino;
   }
 }
 

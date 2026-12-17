@@ -52,7 +52,12 @@ void main() {
       expect(
         textos,
         contains(
-          '8×50 TEC L (A1)\nPUNTO MUERTO · TOCAR AXILA · ROZAR SUPERFICIE · PUÑOS',
+          // **Feature 025**: la cifra pasó de `8×50` a `32×50`, que es lo
+          // que esas cuatro series son de verdad, y los nombres llevan
+          // ahora cuánto le toca a cada uno. Es la forma que él pidió:
+          // «6x25 (2: así, 2: así y 2: así)».
+          '32×50 TEC L (A1)\n8: PUNTO MUERTO  8: TOCAR AXILA  '
+          '8: ROZAR SUPERFICIE  8: PUÑOS',
         ),
         reason: enfasis(textos),
       );
@@ -83,7 +88,9 @@ void main() {
 
       expect(
         textos.join(' | '),
-        contains('PUNTO MUERTO · TOCAR AXILA · ROZAR SUPERFICIE · PUÑOS'),
+        contains(
+          '8: PUNTO MUERTO  8: TOCAR AXILA  8: ROZAR SUPERFICIE  8: PUÑOS',
+        ),
         reason:
             'Perder un nombre al colapsar es perder lo que ella tiene que '
             'hacer en esa repetición. Textos en pantalla: $textos',

@@ -20,6 +20,20 @@ import 'package:natacion_app/dominio/entidades/serie.dart';
 import 'package:natacion_app/dominio/metodologia/zonas.dart';
 import 'package:natacion_app/dominio/notacion/glosario.dart';
 
+/// Lo que a un ejercicio le toca dentro de una línea agrupada.
+///
+/// **Es la forma que él pidió**: `6x25 (2: O.KICK 2: Tec L 2: BAND)`. Sin
+/// esto la línea enumeraba los nombres sin decir cuánto le toca a cada uno,
+/// que es lo que hace falta para poder nadarla.
+class RepartoDeLinea {
+  const RepartoDeLinea({required this.nombre, required this.repeticiones});
+
+  final String nombre;
+
+  /// Las repeticiones de **su** serie, no las de la línea.
+  final int repeticiones;
+}
+
 /// Una línea de la lectura: puede valer por una serie o por varias.
 class LineaDeParte {
   const LineaDeParte({
@@ -29,6 +43,7 @@ class LineaDeParte {
     required this.zona,
     required this.etiquetaTecnica,
     required this.nombres,
+    required this.repartos,
     required this.metros,
   });
 
@@ -41,6 +56,30 @@ class LineaDeParte {
   /// y eso es comprobable.
   final List<Serie> series;
 
+  /// Las repeticiones que esta línea representa, **sumando toda la tirada**.
+  ///
+  /// **Esto decía `primera.repeticiones` y era falso.** Una línea que valía
+  /// por tres series de `4×25` declaraba `4×25` y guardaba 300 metros: se
+  /// contradecía a sí misma por construcción, y el comentario de [metros]
+  /// documentaba la diferencia en vez de resolverla. Quien leyera `4×25` y
+  /// nadara cuatro veinticincos nadaba un tercio de lo planificado, y su
+  /// propia sesión se lo había dicho.
+  ///
+  /// **FR-001b, la invariante que impide que vuelva a pasar**:
+  ///
+  /// ```text
+  /// repeticiones × distancia == metros
+  /// ```
+  ///
+  /// Se cumple por construcción porque [_seJuntan] exige que todas las
+  /// series de una tirada compartan repeticiones y distancia: para `n`
+  /// series son `n × rep × dist` por los dos lados. Se escribe igual,
+  /// porque los dos números ya se separaron una vez y nada se enteró en dos
+  /// features.
+  ///
+  /// La prueba que lo guarda enfrenta los dos **entre sí**, nunca cada uno
+  /// contra una cifra escrita a mano: un fixture con el número malo dentro
+  /// pasa, y pasó.
   final int repeticiones;
   final int distancia;
 
@@ -68,6 +107,12 @@ class LineaDeParte {
   /// serie ya era una línea, y ponerle una lista de un nombre debajo añadiría
   /// texto en una pantalla que se quejaba de tener demasiado.
   final List<String> nombres;
+
+  /// Qué parte del conteo le toca a cada ejercicio, en su orden.
+  ///
+  /// **Vacía cuando la línea vale por una sola serie**, igual que [nombres]
+  /// y por la misma razón (L4): una serie ya era una línea.
+  final List<RepartoDeLinea> repartos;
 
   /// Los metros que esta línea representa.
   ///
@@ -116,7 +161,9 @@ List<LineaDeParte> lineasDe(Parte parte) {
     lineas.add(
       LineaDeParte(
         series: tirada,
-        repeticiones: primera.repeticiones,
+        // **El conteo combinado, no el de la primera.** Ver la invariante
+        // FR-001b en el campo.
+        repeticiones: tirada.length * primera.repeticiones,
         distancia: primera.distancia,
         zona: primera.zona,
         etiquetaTecnica: _etiquetaDe(primera),
@@ -127,6 +174,17 @@ List<LineaDeParte> lineasDe(Parte parte) {
         nombres: tirada.length > 1 && conNombre.length == tirada.length
             ? conNombre
             : const <String>[],
+        // **L4 otra vez**: los repartos existen solo donde hay varias y
+        // todas tienen nombre, exactamente igual que [nombres].
+        repartos: tirada.length > 1 && conNombre.length == tirada.length
+            ? [
+                for (final serie in tirada)
+                  RepartoDeLinea(
+                    nombre: _nombreDe(serie)!,
+                    repeticiones: serie.repeticiones,
+                  ),
+              ]
+            : const <RepartoDeLinea>[],
         // **L1**: la suma de verdad, no `repeticiones × distancia × cuántas`.
         metros: tirada.fold(0, (suma, serie) => suma + serie.metros),
       ),

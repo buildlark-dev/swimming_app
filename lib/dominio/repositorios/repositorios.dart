@@ -22,6 +22,7 @@ import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
 import 'package:natacion_app/dominio/peticiones/peticion.dart';
+import 'package:natacion_app/dominio/notacion/glosario.dart';
 
 /// Fallo al acceder a los datos, expresado en términos del dominio.
 class FalloDeDatos implements Exception {
@@ -204,6 +205,29 @@ abstract class RepositorioNadadores {
 
 abstract class RepositorioBiblioteca {
   Future<Biblioteca> cargar();
+}
+
+/// Los términos que **él** ha aclarado (feature 025).
+///
+/// **La casa ya existía y no tenía puerta.** `TerminoGlosario` y
+/// `Glosario(incorporados:)` están en
+/// `lib/dominio/notacion/glosario.dart` desde la feature 002, con su
+/// búsqueda normalizada y su `incorporar()` ya escritos. Lo que no existía
+/// era nadie que los guardara ni los leyera: buscar `incorporados` en todo
+/// `lib/` y `test/` fuera de ese archivo no devolvía nada. Es el defecto
+/// recurrente de este proyecto en su forma más callada —una casa a la que
+/// nadie escribe— y esto es la puerta, no una casa nueva.
+///
+/// **Local, no en memoria.** Lo que él aclare tiene que seguir ahí al
+/// cerrar la pantalla, y ella lee al borde de la piscina sin señal
+/// (FR-007). La firma de la 023 parecía guardada y no lo estaba.
+abstract class RepositorioGlosario {
+  /// Todo lo aclarado, para construir un [Glosario] con ello.
+  Future<List<TerminoGlosario>> listar();
+
+  /// Guarda una aclaración suya. **Nunca una que componga la app**: el
+  /// principio IV reserva la metodología para él.
+  Future<void> guardar(TerminoGlosario termino);
 }
 
 /// A quién se le entregó cada plan (feature 004).

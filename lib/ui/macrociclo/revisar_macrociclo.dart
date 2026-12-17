@@ -33,6 +33,7 @@ import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/planes/tabla_auditoria.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
+import 'package:natacion_app/ui/nadador/terminos_sin_significado.dart';
 
 class PantallaRevisarMacrociclo extends StatefulWidget {
   const PantallaRevisarMacrociclo({
@@ -346,6 +347,23 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
                     setState(() => _haVistoUnaSesion = true);
                   },
                 ),
+
+              // **Las palabras de este macrociclo que esperan significado**
+              // (feature 025, US3).
+              //
+              // Va aquí porque es donde él tiene las sesiones delante y
+              // está decidiendo si las firma. Convierte el hueco en una
+              // lista que puede ir llenando, en vez de algo que una
+              // nadadora descubre preguntando.
+              if (Vocabulario.de(context) case final vocabulario?) ...[
+                const SizedBox(height: Espaciado.normal),
+                TerminosSinSignificado(
+                  sesiones: [
+                    for (final mesociclo in _mesociclos) ...mesociclo.sesiones,
+                  ],
+                  vocabulario: vocabulario,
+                ),
+              ],
 
               if (_problema != null) ...[
                 const SizedBox(height: Espaciado.seccion),
