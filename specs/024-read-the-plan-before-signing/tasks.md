@@ -95,8 +95,8 @@ back on the same mesocycle still expanded. Testable without US2, US3 and US4.
 
 - [ ] T006 [P] [US1] In `test/ui/macrociclo/revisar_macrociclo_test.dart`, add tests for the hierarchy on a mesocycle card: `sesiones-mesociclo-$i` exists and starts collapsed; expanding it lists `microciclo-$i-$j` for every microcycle and `sesion-$i-$j-$k` under each; tapping a session opens it. **Assert the session's contents with `find.descendant` inside the `sesion-en-lectura` key, never against the whole screen** — `'N sesiones'` is already printed by `resumen-mesociclo-$i`, so matching that text proves nothing about the hierarchy. Assert first that what the test is about to look at exists (the 017 rule).
 - [ ] T007 [P] [US1] In `test/ui/macrociclo/revisar_macrociclo_test.dart`, add a test that the sessions the expansion lists equal the count `resumen-mesociclo-$i` already prints. Assert the equality; do not trust it.
-- [ ] T008 [P] [US1] In `test/ui/planes/`, add a new test file for the hierarchy on a single plan: each microcycle lists `sesion-de-microciclo-$id-$k` for its sessions, and a microcycle with none shows `microciclo-sin-sesiones-$id`. Use `test/ui/hub/ayuda_hub.dart`'s `planDePrueba` and `sesionDePrueba`.
-- [ ] T009 [P] [US1] In `test/ui/planes/`, add a test for FR-009: with no session opened, `no-ha-visto-las-sesiones` is present **and signing still works**; once a session has been opened, the notice is gone. **Find the signing control by type, never by the text «Aprobar»** — while signing the label reads «Firmando…», and a test that searched for «Aprobar» passed with 023's lock removed.
+- [ ] T008 [P] [US1] In a new `test/ui/planes/las_sesiones_se_pueden_abrir_test.dart`, add tests for the hierarchy on a single plan: each microcycle lists `sesion-de-microciclo-$id-$k` for its sessions, and a microcycle with none shows `microciclo-sin-sesiones-$id`. Use `test/ui/hub/ayuda_hub.dart`'s `planDePrueba` and `sesionDePrueba`.
+- [ ] T009 [P] [US1] In `test/ui/planes/las_sesiones_se_pueden_abrir_test.dart`, add a test for FR-009: with no session opened, `no-ha-visto-las-sesiones` is present **and signing still works**; once a session has been opened, the notice is gone. **Find the signing control by type, never by the text «Aprobar»** — while signing the label reads «Firmando…», and a test that searched for «Aprobar» passed with 023's lock removed.
 
 ### Implementation for User Story 1
 
@@ -129,10 +129,10 @@ and both halves are live defects found in Phase 0.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T015 [P] [US2] In `test/ui/hub/`, add a test file for reading a delivered macrocycle: a swimmer with one reaches a session from her record, and the session offers no way to alter it (FR-007). Assert first that «Ver su macrociclo» exists before tapping it.
-- [ ] T016 [P] [US2] In the same file, add a test for the dropped mesocycle: with a macrocycle of four mesocycles where the second fails to read, the screen shows `no-se-pudo-leer-mesociclo-1` and **does not** show three mesocycles numbered one to three. This is the sharper of the two defects — it does not hide a failure, it produces a plausible wrong answer.
-- [ ] T017 [P] [US2] In the same file, add a test for the macrocycle that fails to read: the button says what happened rather than doing nothing. Today a tap on it is indistinguishable from a tap that did not register.
-- [ ] T018 [P] [US2] In the same file, add a test that a swimmer with no macrocycle is told she has none, and that this message is distinct from «could not be read» (FR-008, and the spec's scenario 2).
+- [ ] T015 [P] [US2] In a new `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add tests for reading a delivered macrocycle: a swimmer with one reaches a session from her record, and the session offers no way to alter it (FR-007). Assert first that «Ver su macrociclo» exists before tapping it.
+- [ ] T016 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test for the dropped mesocycle: with a macrocycle of four mesocycles where the second fails to read, the screen shows `no-se-pudo-leer-mesociclo-1` and **does not** show three mesocycles numbered one to three. This is the sharper of the two defects — it does not hide a failure, it produces a plausible wrong answer.
+- [ ] T017 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test for the macrocycle that fails to read: the button says what happened rather than doing nothing. Today a tap on it is indistinguishable from a tap that did not register.
+- [ ] T018 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test that a swimmer with no macrocycle is told she has none, and that this message is distinct from «could not be read» (FR-008, and the spec's scenario 2).
 
 ### Implementation for User Story 2
 
@@ -162,8 +162,8 @@ spec.md and in research.md decision 4. Do not re-decide it.
 ### Tests for User Story 3 ⚠️
 
 - [ ] T021 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that a waiting request lays the draft out as its phase, its microcycles and their sessions, and that tapping a session opens it. Assert the session's contents inside `sesion-en-lectura` with `find.descendant`, not against the whole screen — the card already prints `'N sesiones'`.
-- [ ] T022 [P] [US3] In the same file, add a test that **an already-answered request still shows its draft and still cannot be answered again**. Feature 023 closed re-answering as task A4 and this story must not reopen it: assert both that the draft is readable and that `peticion-ya-respondida` is shown with the answering controls off.
-- [ ] T023 [P] [US3] In the same file, add a test that a request the generator could not fulfil still shows `no-se-puede-generar` with its summary and no hierarchy — there is no plan to detail.
+- [ ] T022 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that **an already-answered request still shows its draft and still cannot be answered again**. Feature 023 closed re-answering as task A4 and this story must not reopen it: assert both that the draft is readable and that `peticion-ya-respondida` is shown with the answering controls off.
+- [ ] T023 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that a request the generator could not fulfil still shows `no-se-puede-generar` with its summary and no hierarchy — there is no plan to detail.
 
 ### Implementation for User Story 3
 
@@ -198,11 +198,11 @@ two fields.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T026 [P] [US4] In `test/ui/macrociclo/`, add a test file for the refusal's exit: with a record missing both fields, `estructura-faltas` is shown **and** `completar-la-ficha` is offered; supplying the fields and confirming with `guardar-y-seguir` leaves the screen showing the structure rather than the notice.
-- [ ] T027 [P] [US4] In the same file, add a test that the fields were actually saved to the record — **read the record back from the repository; do not infer it from the screen**.
-- [ ] T028 [P] [US4] In the same file, add a test that declining leaves the record unchanged and starts nothing (FR-012), again by reading the record back.
-- [ ] T029 [P] [US4] In the same file, add a test that a complete record is asked for nothing: `estructura-faltas` and `completar-la-ficha` are both absent, and the structure is shown straight away.
-- [ ] T030 [P] [US4] In the same file, add a test that a record missing something **else** has that named too — the answer comes from `faltasParaElMacrociclo` and not from a list written for this screen (FR-013, and the spec's scenario 5).
+- [ ] T026 [P] [US4] In a new `test/ui/macrociclo/la_negativa_lleva_a_alguna_parte_test.dart`, add tests for the refusal's exit: with a record missing both fields, `estructura-faltas` is shown **and** `completar-la-ficha` is offered; supplying the fields and confirming with `guardar-y-seguir` leaves the screen showing the structure rather than the notice.
+- [ ] T027 [P] [US4] In `test/ui/macrociclo/la_negativa_lleva_a_alguna_parte_test.dart`, add a test that the fields were actually saved to the record — **read the record back from the repository; do not infer it from the screen**.
+- [ ] T028 [P] [US4] In `test/ui/macrociclo/la_negativa_lleva_a_alguna_parte_test.dart`, add a test that declining leaves the record unchanged and starts nothing (FR-012), again by reading the record back.
+- [ ] T029 [P] [US4] In `test/ui/macrociclo/la_negativa_lleva_a_alguna_parte_test.dart`, add a test that a complete record is asked for nothing: `estructura-faltas` and `completar-la-ficha` are both absent, and the structure is shown straight away.
+- [ ] T030 [P] [US4] In `test/ui/macrociclo/la_negativa_lleva_a_alguna_parte_test.dart`, add a test that a record missing something **else** has that named too — the answer comes from `faltasParaElMacrociclo` and not from a list written for this screen (FR-013, and the spec's scenario 5).
 
 ### Implementation for User Story 4
 
@@ -225,13 +225,13 @@ reason.** It is not quietly marked done. Feature 023 found two of its own tests
 measuring a label instead of a behaviour, and this phase is why.
 
 - [ ] T033 Measure the hierarchy on a mesocycle: remove the `sesiones-mesociclo-$i` expansion from `lib/ui/macrociclo/revisar_macrociclo.dart` and confirm a US1 test falls. Record the test's name.
-- [ ] T034 Measure FR-003's overlay: replace the superimposed opening with a pushed route and run the FR-003 test. **Expected result: nothing falls.** A pushed route also preserves the caller's position, as research.md decision 2 records. **Report this control NOT MEASURED with that reason — do not invent a failure and do not weaken the test until it fails.** If something does fall, write down what, because that would contradict the research.
-- [ ] T035 Measure FR-008 on the review screen: make `sin-sesiones-mesociclo-$i` and `no-se-pudo-leer-mesociclo-$i` render the same message and confirm a US2 test falls. If none falls, the distinction is decorative and the test is wrong, not the code.
+- [ ] T034 Measure FR-003's overlay: in `lib/ui/nadador/sesion_en_lectura.dart`, replace the superimposed opening with a pushed route and run the FR-003 test. **Expected result: nothing falls.** A pushed route also preserves the caller's position, as research.md decision 2 records. **Report this control NOT MEASURED with that reason — do not invent a failure and do not weaken the test until it fails.** If something does fall, write down what, because that would contradict the research.
+- [ ] T035 Measure FR-008 on the review screen: in `lib/ui/macrociclo/revisar_macrociclo.dart`, make `sin-sesiones-mesociclo-$i` and `no-se-pudo-leer-mesociclo-$i` render the same message and confirm a US2 test falls. If none falls, the distinction is decorative and the test is wrong, not the code.
 - [ ] T036 Measure the dropped mesocycle: restore `if (plan != null) mesociclos.add(plan)` in `lib/ui/hub/hub.dart` and confirm T016's test falls.
 - [ ] T037 Measure the silent macrocycle: restore `if (macrociclo == null) return;` in `lib/ui/hub/hub.dart` and confirm T017's test falls.
-- [ ] T038 Measure the FR-009 notice: remove `no-ha-visto-las-sesiones` and confirm T009's test falls. **Check while doing this that the test finds the signing control by type and not by the text «Aprobar»**; if it matches the label, fix the test — that exact mistake passed with 023's lock removed.
-- [ ] T039 Measure that signing stays possible: disable the signing control while no session has been opened, and confirm a test falls saying he can still sign. FR-009's two halves pull in opposite directions on purpose; both need measuring.
-- [ ] T040 Measure read-only on a signed plan: add any edit affordance to a session opened from a signed or delivered plan and confirm a test falls (FR-007).
+- [ ] T038 Measure the FR-009 notice: remove `no-ha-visto-las-sesiones` from `lib/ui/planes/pantalla_plan.dart` and `lib/ui/macrociclo/revisar_macrociclo.dart`, and confirm T009's test falls. **Check while doing this that the test finds the signing control by type and not by the text «Aprobar»**; if it matches the label, fix the test — that exact mistake passed with 023's lock removed.
+- [ ] T039 Measure that signing stays possible: in `lib/ui/planes/pantalla_plan.dart`, disable the signing control while no session has been opened, and confirm a test falls saying he can still sign. FR-009's two halves pull in opposite directions on purpose; both need measuring.
+- [ ] T040 Measure read-only on a signed plan: in `lib/ui/nadador/sesion_en_lectura.dart`, add any edit affordance to a session opened from a signed or delivered plan and confirm a test falls (FR-007).
 - [ ] T041 Measure that the gate reads the single rule: in `lib/ui/macrociclo/estructura.dart`, replace `faltasParaElMacrociclo(_fichaDelMacrociclo)` with a list written inline and confirm T030's test falls. **Note for whoever runs this: this control passed before the feature started.** The measurement proves the property is *preserved*, not that it was built. Record it that way.
 - [ ] T042 Measure that the gate was not loosened: let the macrocycle start with the two fields absent and confirm a test falls (FR-014). Then restore it, and verify `test/dominio/macrociclo/por_que_se_niega_el_macrociclo_test.dart` from 023 still passes untouched.
 
@@ -300,8 +300,8 @@ it does not.
 # Write these four together, then watch all four fail:
 Task: "T006 hierarchy on a mesocycle card in test/ui/macrociclo/revisar_macrociclo_test.dart"
 Task: "T007 the listed sessions equal the printed count, same file"
-Task: "T008 hierarchy on a single plan in test/ui/planes/"
-Task: "T009 the FR-009 notice, and signing still possible, in test/ui/planes/"
+Task: "T008 hierarchy on a single plan in test/ui/planes/las_sesiones_se_pueden_abrir_test.dart"
+Task: "T009 the FR-009 notice, and signing still possible, same file"
 ```
 
 ---
