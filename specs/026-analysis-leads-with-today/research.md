@@ -379,3 +379,35 @@ for the progress calculation. It has one now, because «which session leads» an
 twice — once to ask it how the sessions group, once with them in order — which is
 cheap over getters on a list and avoids writing the grouping in two places, which
 is how two places come to disagree.
+
+## T023 to T031 — US3, and two of its own tests were wrong before the code was
+
+**The collapsed group works**, with six tests plus the reach measurement. Two
+things went wrong on the way, and both were in what this feature wrote, not in
+what it inherited.
+
+### The count test was not measuring a count
+
+`el_conteo_es_el_grupo_test.dart` used the shared seed, which leaves **one**
+session ahead. One is announced in the singular — «Otra sesión programada», with
+no figure — so the test's regular expression found no digit and died on a null.
+**A test about a count that seeds no plural is not testing the count.** It now
+seeds its own plan with three ahead, and asserts first that the group opens more
+than one row, so it cannot silently slide back into the singular case.
+
+### T031 — The reach measurement, and the theme lock caught the implementation
+
+| Measured | Result |
+|----------|--------|
+| Control height at normal text | **≥ 48 px** |
+| Control height at 200% text | **≥ 48 px** |
+| Still opens at 200% | **yes** — tapped it and the hidden row appeared |
+| Title truncated at 200% | **no** — `didExceedMaxLines` is false |
+
+And the thing worth recording: the first version wrapped the `ExpansionTile` in a
+`Theme` to hide its divider, using `Colors.transparent`. **The V1 theme lock
+failed the build** — «solo paleta.dart define colores» — and it was right. The
+precedent this feature claimed to follow, `revisar_macrociclo.dart`, uses the
+`ExpansionTile` plain. Following it properly removed the literal and the problem.
+A lock from an earlier feature caught this one's implementation within minutes of
+it being written.

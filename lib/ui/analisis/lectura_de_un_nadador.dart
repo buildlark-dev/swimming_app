@@ -22,6 +22,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/analisis/lectura_del_nadador.dart';
+import 'package:natacion_app/dominio/analisis/respuesta_a_sesion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
@@ -321,7 +322,14 @@ class _LecturaDeUnNadadorState extends State<LecturaDeUnNadador> {
             ),
           ),
 
-        for (final respuesta in lectura.respuestas)
+        // La que encabeza y las que ya pasaron, sueltas. Las que vienen van
+        // plegadas más abajo: son la mayoría de un macrociclo en marcha —en uno
+        // derivado de 42 sesiones, el día uno son 41— y sueltas se comen la
+        // pantalla entera.
+        for (final respuesta in [
+          ?lectura.laQueEncabeza,
+          ...lectura.lasQueYaPasaron,
+        ])
           SesionYRespuesta(
             respuesta: respuesta,
             // **La pantalla no compara fechas.** Pregunta a la lectura cuál
@@ -337,7 +345,91 @@ class _LecturaDeUnNadadorState extends State<LecturaDeUnNadador> {
                 ? null
                 : () => _marcarVista(respuesta.peticion!.id),
           ),
+
+        if (lectura.lasQueVienen.isNotEmpty)
+          _LasQueVienen(
+            respuestas: lectura.lasQueVienen,
+            peticiones: widget.peticiones,
+            alMarcarVista: _marcarVista,
+          ),
+
+        // Las que no tienen fecha, al final y **fuera del grupo de arriba**: no
+        // se sabe que estén por delante, y meterlas en un grupo que se llama
+        // «programadas» sería la app afirmando que lo están (FR-006).
+        for (final respuesta in lectura.lasSinFecha)
+          SesionYRespuesta(
+            respuesta: respuesta,
+            alMarcarVista:
+                widget.peticiones == null || respuesta.peticion == null
+                ? null
+                : () => _marcarVista(respuesta.peticion!.id),
+          ),
       ],
+    );
+  }
+}
+
+/// Las sesiones que están por venir, plegadas tras una línea que las cuenta.
+///
+/// **Él lo pidió así el 2026-12-17**, sobre tres alternativas: sueltas al final,
+/// sueltas justo detrás en orden cronológico, o no enseñarlas. Están todas y
+/// ninguna estorba.
+///
+/// **El número sale de la lista que el grupo abre** (FR-009). No hay un conteo
+/// guardado en ningún sitio, así que no hay nada que pueda discrepar de lo que
+/// se ve al abrirlo: una cifra escrita a mano es justo cómo el defecto de la
+/// feature 025 sobrevivió a dos features.
+///
+/// Se pliega con `ExpansionTile`, como `revisar_macrociclo.dart` desde la
+/// feature 024: un componente propio para un solo sitio de uso no se gana el
+/// sitio (principio VII).
+class _LasQueVienen extends StatelessWidget {
+  const _LasQueVienen({
+    required this.respuestas,
+    required this.peticiones,
+    required this.alMarcarVista,
+  });
+
+  final List<RespuestaASesion> respuestas;
+  final RepositorioPeticionesDeFeedback? peticiones;
+  final void Function(String) alMarcarVista;
+
+  @override
+  Widget build(BuildContext context) {
+    final cuantas = respuestas.length;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Espaciado.normal),
+      child: Tarjeta(
+        // Sin `Theme` por encima: `revisar_macrociclo.dart` usa el
+        // `ExpansionTile` tal cual desde la feature 024, y el primer intento de
+        // aquí le quitaba el divisor con un `Colors.transparent`. El cerrojo V1
+        // del tema lo tumbó, con razón: un color escrito a mano no se adapta al
+        // modo oscuro y nadie lo comprueba contra el contraste.
+        child: ExpansionTile(
+          key: const Key('otras-sesiones-programadas'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(top: Espaciado.corto),
+          leading: const Icon(Icons.event_note_outlined),
+          title: Text(
+            key: const Key('cuantas-otras-sesiones'),
+            cuantas == 1
+                ? 'Otra sesión programada'
+                : 'Otras $cuantas sesiones programadas',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          subtitle: const Text('Todavía no las ha entrenado'),
+          children: [
+            for (final respuesta in respuestas)
+              SesionYRespuesta(
+                respuesta: respuesta,
+                alMarcarVista: peticiones == null || respuesta.peticion == null
+                    ? null
+                    : () => alMarcarVista(respuesta.peticion!.id),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
