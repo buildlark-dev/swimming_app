@@ -348,3 +348,34 @@ The plan said `conPantallaAlta` lives in `test/ui/macrociclo/ayuda_macrociclo.da
 and not in the Análisis helper. **It is in both**, with the same body;
 `test/ui/analisis/ayuda_analisis.dart` has had its own copy since feature 010. The
 new UI tests use the local one.
+
+## T017 — The gate passes, and it answers the question T008 left open
+
+| | Before US1 | After US1 |
+|---|---|---|
+| Small case, 7 sessions | first was `dentro-de-tres-meses` | **first is `hoy`** |
+| Derived macrocycle, day 1 | today's at **42 of 42** | **at 1 of 42** |
+| Derived macrocycle, two weeks in | today's at **36 of 42** | **at 1 of 42** |
+| `flutter analyze` | clean | **clean** |
+| `flutter test` | 3649 passing, 1 skipped | **3676 passing, 1 skipped** |
+
+**And the deferred question has its answer: reordering the list broke nothing.**
+T008 recorded that the three inherited assertions that moved were all the
+adherence denominator, and left open whether any inherited test asserted anything
+about order. It does not. Thirteen UI tests cover the screen that presents this
+list, plus the domain suite, and **the order could be reversed end to end without
+one of them noticing** — which is precisely how a defect visible on the first
+screen of a phone survived from feature 010 to feature 026.
+
+The only inherited domain test about order was the one named “las sesiones vienen
+de la más reciente a la más antigua”, and it seeded three past dates. The sibling
+test added at T009 is what now holds this file honest.
+
+### One design note worth recording
+
+`LecturaDelNadador` had no `hoy`, even though `leerAlNadador` already received one
+for the progress calculation. It has one now, because «which session leads» and
+«which are still ahead» are questions about a specific day. The reading is built
+twice — once to ask it how the sessions group, once with them in order — which is
+cheap over getters on a list and avoids writing the grouping in two places, which
+is how two places come to disagree.
