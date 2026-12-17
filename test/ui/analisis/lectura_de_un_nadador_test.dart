@@ -130,7 +130,9 @@ void main() {
         .widget<Text>(find.byKey(const Key('adherencia-de-n-ana')))
         .data!;
 
-    expect(adherencia, contains('1 de 3'));
+    // Cinco por la siembra de la 026, no por un cálculo distinto: ver la nota
+    // en `la_adherencia_se_lee_como_adherencia_test.dart`.
+    expect(adherencia, contains('1 de 5'));
   });
 
   testWidgets('dice bajo qué versión de metodología se construyó', (

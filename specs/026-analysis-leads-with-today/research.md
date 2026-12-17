@@ -310,3 +310,41 @@ for `laSesionQueViene`, which had the same shape.
 `git status` on `test/` showed one untracked file — the new test — and nothing
 modified. The widening changed no behaviour, which is the only outcome that
 counts as a step rather than a defect.
+
+## T007 / T008 — The blind spot opened, and what moved was not what the plan guessed
+
+`test/ui/analisis/ayuda_analisis.dart` now seeds a session dated today
+(`hoyDePrueba`) and one ahead of it, alongside the three past ones it already
+had. The three original dates and `hoyDePrueba` were left exactly as they were,
+so what moves is only what depended on everything being in the past.
+
+**Three inherited assertions moved, and all three are the same one.** They are
+named here, with the honest verdict on each:
+
+| Where | Asserted | Now | Wrong, or different? |
+|-------|----------|-----|----------------------|
+| `la_adherencia_se_lee_como_adherencia_test.dart` | «1 de 3» | «1 de 5» | **Different, not wrong.** |
+| the same file | «0 de 3» | «0 de 5» | **Different, not wrong.** |
+| `lectura_de_un_nadador_test.dart` | contains «1 de 3» | contains «1 de 5» | **Different, not wrong.** |
+
+**Said plainly, because the task asks for the distinction and inventing a finding
+would be worse than not having one**: these three are the adherence denominator,
+which counts the scheduled sessions in the seeded plan. The plan now has five
+instead of three, so five is right and three was right before. The figure still
+comes from `ProgresoEnElMacrociclo`, the feature 009 calculation this feature is
+forbidden to touch, and nothing about how it is derived changed. Each edit
+carries a comment saying so, so the next reader does not mistake it for a
+recalculation.
+
+**What did not move is the finding.** Thirteen UI tests hang off this helper and
+cover the screen that presents a list of sessions, and **not one of them failed
+when sessions ahead of today appeared in that list.** Whether any of them asserts
+anything at all about the order is a question this run cannot answer, because the
+order has not changed yet — it is answered at T017 and T045, after US1 lands.
+
+### A correction to the plan's own wording
+
+The plan said `conPantallaAlta` lives in `test/ui/macrociclo/ayuda_macrociclo.dart`
+and not in the Análisis helper. **It is in both**, with the same body;
+`test/ui/analisis/ayuda_analisis.dart` has had its own copy since feature 010. The
+new UI tests use the local one.
