@@ -70,6 +70,7 @@ void main() {
               vocabulario: Vocabulario(
                 glosario: glosario ?? Glosario(),
                 biblioteca: biblioteca,
+                child: const SizedBox.shrink(),
               ),
             ),
           ),

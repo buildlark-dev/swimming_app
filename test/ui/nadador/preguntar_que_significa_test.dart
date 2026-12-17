@@ -61,20 +61,156 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: Tema.claro(),
-        home: SesionEnLectura(
-          sesion: sesion,
-          paraElEntrenador: paraElEntrenador,
-          vocabulario: Vocabulario(
-            glosario: glosario ?? Glosario(),
-            biblioteca: biblioteca,
+      Vocabulario(
+        glosario: glosario ?? Glosario(),
+        biblioteca: biblioteca,
+        child: MaterialApp(
+          theme: Tema.claro(),
+          home: SesionEnLectura(
+            sesion: sesion,
+            paraElEntrenador: paraElEntrenador,
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('se puede preguntar entrando por donde entra la app', (
+    tester,
+  ) async {
+    // **La prueba que faltaba, y el recorrido a mano fue quien lo vio.**
+    //
+    // Todas las demás construyen `SesionEnLectura` directamente. Eso dejó
+    // pasar que `abrir` y `abrirSuperpuesta` —por donde entra la app de
+    // verdad— no llevaran el vocabulario: la suite en verde y la app sin
+    // poder preguntar nada. Es el defecto de esta feature repetido un
+    // piso más arriba: la puerta construida y nadie abriéndola.
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      Vocabulario(
+        glosario: Glosario(),
+        biblioteca: biblioteca,
+        child: MaterialApp(
+          theme: Tema.claro(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => SesionEnLectura.abrir(context, sesion: sesion),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('que-significa-A1')), findsOneWidget);
+  });
+
+  testWidgets('y entrando como él, superpuesta', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      Vocabulario(
+        glosario: Glosario(),
+        biblioteca: biblioteca,
+        child: MaterialApp(
+          theme: Tema.claro(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    SesionEnLectura.abrirSuperpuesta(context, sesion: sesion),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('que-significa-A1')), findsOneWidget);
+  });
+
+  testWidgets('con el vocabulario DEBAJO del Navigator, como en la app', (
+    tester,
+  ) async {
+    // **El segundo fallo que el recorrido encontró, y que las otras pruebas
+    // no podían ver.**
+    //
+    // Ellas instalan el vocabulario envolviendo al MaterialApp entero, o sea
+    // ARRIBA del Navigator. La app no puede hacer eso: el vocabulario
+    // necesita la Biblioteca ya cargada, y eso ocurre dentro del `home`, o
+    // sea DEBAJO. Una ruta empujada cuelga del Navigator y mira hacia
+    // arriba, así que no lo encontraba. Esta prueba monta ese árbol y no el
+    // cómodo.
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: Tema.claro(),
+        home: Vocabulario(
+          glosario: Glosario(),
+          biblioteca: biblioteca,
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => SesionEnLectura.abrir(context, sesion: sesion),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('que-significa-A1')), findsOneWidget);
+  });
+
+  testWidgets('y superpuesta, con el vocabulario igual de abajo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: Tema.claro(),
+        home: Vocabulario(
+          glosario: Glosario(),
+          biblioteca: biblioteca,
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    SesionEnLectura.abrirSuperpuesta(context, sesion: sesion),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('que-significa-A1')), findsOneWidget);
+  });
 
   testWidgets('cada palabra de la parte se puede preguntar', (tester) async {
     await montar(tester);

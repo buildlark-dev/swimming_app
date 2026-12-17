@@ -157,10 +157,10 @@ Read this before starting. Each of these is settled, and reopening one is rework
 
 ## Phase 7: Closing
 
-- [ ] T043 Run the full suite: `flutter analyze`, `flutter test`, and `cd firebase; npm test`. Compare against the T001 baseline. **Rules must still be 284 of 284.**
-- [ ] T044 Walk it by hand against the seeded emulators, as the coach and as the swimmer, following `quickstart.md`. Write it up in `docs/recorridos/` **in Spanish**, dated. **It must include the empty-table case**: if asking with zero meanings written is useless, this feature cannot be delivered before he writes seventy definitions, which is what the plan set out to avoid. Say what the walk did not cover.
-- [ ] T045 Update the 025 row in `docs/ROADMAP.md` with what landed, the test count, and the measurement outcome including the controls that did not fire.
-- [ ] T046 Write `specs/025-the-session-says-what-it-means/pr.md` in English, leading with the false count and what measuring found. **Do NOT open the PR**: the coach says when.
+- [X] T043 Run the full suite: `flutter analyze`, `flutter test`, and `cd firebase; npm test`. Compare against the T001 baseline. **Rules must still be 284 of 284.**
+- [X] T044 Walk it by hand against the seeded emulators, as the coach and as the swimmer, following `quickstart.md`. Write it up in `docs/recorridos/` **in Spanish**, dated. **It must include the empty-table case**: if asking with zero meanings written is useless, this feature cannot be delivered before he writes seventy definitions, which is what the plan set out to avoid. Say what the walk did not cover.
+- [X] T045 Update the 025 row in `docs/ROADMAP.md` with what landed, the test count, and the measurement outcome including the controls that did not fire.
+- [X] T046 Write `specs/025-the-session-says-what-it-means/pr.md` in English, leading with the false count and what measuring found. **Do NOT open the PR**: the coach says when.
 
 ---
 

@@ -25,6 +25,9 @@ import 'package:natacion_app/ui/consentimiento/pagina_del_acudiente.dart';
 import 'package:natacion_app/ui/hub/hub.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
 import 'package:provider/provider.dart';
+import 'package:natacion_app/dominio/notacion/glosario.dart';
+import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
+import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 
 /// Punto de entrada de la aplicación.
 ///
@@ -53,6 +56,28 @@ class AppNatacion extends StatefulWidget {
 }
 
 class _AppNatacionState extends State<AppNatacion> {
+  /// La Biblioteca, cargada una vez para toda la app (feature 025).
+  ///
+  /// **Vive aquí arriba por dónde tiene que quedar el vocabulario.** Las
+  /// pantallas se empujan sobre el Navigator, así que cualquier cosa
+  /// instalada dentro del `home` queda por debajo de él y una pantalla
+  /// empujada no la ve. El recorrido a mano encontró eso dos veces
+  /// seguidas: primero sin pasar el vocabulario, después pasándolo desde
+  /// un sitio que tampoco lo tenía.
+  ///
+  /// Se carga aparte de [RecursosIniciales] a propósito: aquello tumba el
+  /// arranque si falla, y esto no debe. Si no hay Biblioteca no se ofrece
+  /// preguntar, y la app sigue.
+  late final Future<Biblioteca?> _biblioteca = _cargarBiblioteca();
+
+  Future<Biblioteca?> _cargarBiblioteca() async {
+    try {
+      return await CargadorBiblioteca().cargar();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Por omisión, la del teléfono: es lo que la app hacía antes de que hubiera
   /// dónde elegir.
   Apariencia _apariencia = Apariencia.delSistema;
@@ -97,6 +122,29 @@ class _AppNatacionState extends State<AppNatacion> {
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+
+      // **El vocabulario, por encima del Navigator** (feature 025).
+      //
+      // `builder` envuelve al Navigator, así que lo que se ponga aquí es
+      // ancestro de TODAS las rutas: las cuatro pantallas desde donde se
+      // abre una sesión, y la sesión misma. Dentro del `home` no lo sería.
+      //
+      // **El glosario empieza sin términos aclarados**, que es como esta
+      // feature se entrega: lo que él escriba es metodología suya y el
+      // principio IV la reserva para él. Vacío ya contesta cada palabra
+      // por su nombre, que es más de lo que había.
+      builder: (context, child) => FutureBuilder<Biblioteca?>(
+        future: _biblioteca,
+        builder: (context, instantanea) {
+          final biblioteca = instantanea.data;
+          if (biblioteca == null) return child!;
+          return Vocabulario(
+            glosario: Glosario(),
+            biblioteca: biblioteca,
+            child: child!,
+          );
+        },
+      ),
 
       home: PantallaInicio(alElegirApariencia: _elegir),
     );

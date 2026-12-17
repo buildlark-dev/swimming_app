@@ -23,6 +23,7 @@ import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
+import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 
 /// Hoy, fijo. Una prueba que depende del día real se pone roja sola: pasó en
 /// la feature 007 con cuatro pruebas del HUB.
@@ -130,17 +131,31 @@ Widget montarRevision({
   required RepositoriosDelMacrociclo repos,
   required MacrocicloGuardado guardado,
   VoidCallback? alEntregar,
-}) => MaterialApp(
-  theme: Tema.claro(),
-  home: PantallaRevisarMacrociclo(
+  Vocabulario? vocabulario,
+}) {
+  final pantalla = PantallaRevisarMacrociclo(
     guardado: guardado,
     hoy: hoyDePrueba,
     planes: repos.planes,
     asignaciones: repos.asignaciones,
     macrociclos: repos.macrociclos,
     alEntregar: alEntregar,
-  ),
-);
+  );
+
+  // **El vocabulario va por encima del MaterialApp a propósito.**
+  //
+  // Es donde la app lo pone —en `builder`, que envuelve al Navigator—, y
+  // ponerlo más abajo haría pasar una prueba que la app no pasa: el
+  // recorrido del 2026-12-17 encontró justo eso.
+  if (vocabulario == null) {
+    return MaterialApp(theme: Tema.claro(), home: pantalla);
+  }
+  return Vocabulario(
+    glosario: vocabulario.glosario,
+    biblioteca: vocabulario.biblioteca,
+    child: MaterialApp(theme: Tema.claro(), home: pantalla),
+  );
+}
 
 /// Una superficie alta, para que el `ListView` construya la página entera.
 ///

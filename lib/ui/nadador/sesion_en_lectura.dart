@@ -45,7 +45,6 @@ class SesionEnLectura extends StatelessWidget {
     this.fase,
     this.componenteAcentuado = '',
     this.paraElEntrenador = false,
-    this.vocabulario,
   });
 
   final Sesion sesion;
@@ -57,18 +56,6 @@ class SesionEnLectura extends StatelessWidget {
   /// no de la sesión, así que llegan desde quien la abre.
   final FaseAtr? fase;
   final String componenteAcentuado;
-
-  /// Con qué contestar «¿qué significa esta palabra?» (feature 025).
-  ///
-  /// **Nulo no ofrece preguntar, y es a propósito**: la misma cautela con
-  /// la que la 024 apaga una acción cuando no hay dónde terminarla. Un
-  /// botón que abre un diálogo vacío es peor que no tener botón.
-  ///
-  /// **Para los dos lectores.** Él lo decidió el 2026-12-16: preguntar qué
-  /// dice una palabra no es una de las tres piezas escritas para ella, así
-  /// que no va detrás de [paraElEntrenador]. Él también lee sesiones que
-  /// el generador escribió, y en cuatro sitios distintos.
-  final Vocabulario? vocabulario;
 
   /// Quien mira es el entrenador, no la nadadora.
   ///
@@ -109,13 +96,16 @@ class SesionEnLectura extends StatelessWidget {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => FractionallySizedBox(
-      heightFactor: 0.92,
-      child: SesionEnLectura(
-        sesion: sesion,
-        fase: fase,
-        componenteAcentuado: componenteAcentuado,
-        paraElEntrenador: true,
+    builder: (_) => Vocabulario.reinstalar(
+      context,
+      child: FractionallySizedBox(
+        heightFactor: 0.92,
+        child: SesionEnLectura(
+          sesion: sesion,
+          fase: fase,
+          componenteAcentuado: componenteAcentuado,
+          paraElEntrenador: true,
+        ),
       ),
     ),
   );
@@ -129,11 +119,14 @@ class SesionEnLectura extends StatelessWidget {
     String componenteAcentuado = '',
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => SesionEnLectura(
-        sesion: sesion,
-        registro: registro,
-        fase: fase,
-        componenteAcentuado: componenteAcentuado,
+      builder: (_) => Vocabulario.reinstalar(
+        context,
+        child: SesionEnLectura(
+          sesion: sesion,
+          registro: registro,
+          fase: fase,
+          componenteAcentuado: componenteAcentuado,
+        ),
       ),
     ),
   );
@@ -247,7 +240,6 @@ class SesionEnLectura extends StatelessWidget {
                 tipo: tipo,
                 fase: fase,
                 componenteAcentuado: componenteAcentuado,
-                vocabulario: vocabulario,
               ),
             const SizedBox(height: Espaciado.generoso),
           ],
@@ -295,14 +287,10 @@ class ParteDeSesion extends StatelessWidget {
     required this.tipo,
     this.fase,
     this.componenteAcentuado = '',
-    this.vocabulario,
   });
 
   final Sesion sesion;
   final TipoParte tipo;
-
-  /// Ver [SesionEnLectura.vocabulario].
-  final Vocabulario? vocabulario;
 
   /// La fase del plan y lo que la semana acentúa. **Son del plan, no de la
   /// sesión**, así que llegan desde fuera; sin ellos la explicación se compone
@@ -374,8 +362,8 @@ class ParteDeSesion extends StatelessWidget {
             // Van debajo y no dentro de la notación: la línea de arriba es
             // la suya y meterle controles la cambiaría. Es la misma razón
             // por la que el descanso sugerido vive aquí.
-            if (vocabulario != null)
-              _LasPalabrasDeLaParte(parte: parte, vocabulario: vocabulario!),
+            if (Vocabulario.de(context) case final vocabulario?)
+              _LasPalabrasDeLaParte(parte: parte, vocabulario: vocabulario),
 
             // **Qué es esta parte, para quien nunca ha tenido entrenador**
             // (hallazgo 5). La notación de arriba es una instrucción perfecta
@@ -670,11 +658,59 @@ String _elReparto(LineaDeParte linea) => linea.repartos
 ///
 /// Las dos casas que hacen falta para enrutar, juntas en un valor para no
 /// arrastrar dos parámetros por media pantalla.
-class Vocabulario {
-  const Vocabulario({required this.glosario, required this.biblioteca});
+///
+/// **Se instala una vez arriba y la sesión lo encuentra sola**, y la razón
+/// es un fallo que las pruebas no vieron y el recorrido sí. La primera
+/// versión lo pasaba por parámetro, las pruebas construían
+/// [SesionEnLectura] a mano con él puesto, y todas pasaban — pero [abrir]
+/// y [abrirSuperpuesta], que es por donde entra la app de verdad, no lo
+/// pasaban. **La puerta estaba construida y nadie la abría**, que es
+/// exactamente el defecto que esta feature vino a corregir, repetido un
+/// piso más arriba. Con un [InheritedWidget] los cuatro sitios lo tienen
+/// sin que ninguno tenga que acordarse.
+class Vocabulario extends InheritedWidget {
+  const Vocabulario({
+    super.key,
+    required this.glosario,
+    required this.biblioteca,
+    required super.child,
+  });
 
   final Glosario glosario;
   final Biblioteca biblioteca;
+
+  /// Lo vuelve a instalar dentro de una ruta nueva.
+  ///
+  /// **Una ruta empujada no ve lo que hay debajo del Navigator**, y eso
+  /// costó un segundo intento. El vocabulario se instala donde está la
+  /// Biblioteca ya cargada, que es dentro del `home` del MaterialApp, o
+  /// sea **debajo** del Navigator; una ruta que `push` crea cuelga del
+  /// Navigator, así que mira hacia arriba y no lo encuentra. Las pruebas no
+  /// lo vieron porque ahí el vocabulario envuelve al MaterialApp entero.
+  ///
+  /// Así que se captura en el contexto que abre —que sí está debajo— y se
+  /// vuelve a poner dentro de la ruta. Sin vocabulario arriba devuelve el
+  /// hijo tal cual, y entonces no se ofrece preguntar.
+  static Widget reinstalar(BuildContext context, {required Widget child}) {
+    final vocabulario = de(context);
+    if (vocabulario == null) return child;
+    return Vocabulario(
+      glosario: vocabulario.glosario,
+      biblioteca: vocabulario.biblioteca,
+      child: child,
+    );
+  }
+
+  /// El vocabulario instalado arriba, o nulo si no hay ninguno.
+  ///
+  /// Nulo no ofrece preguntar, y es a propósito: la misma cautela con la
+  /// que la 024 apaga una acción cuando no hay dónde terminarla.
+  static Vocabulario? de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Vocabulario>();
+
+  @override
+  bool updateShouldNotify(Vocabulario anterior) =>
+      glosario != anterior.glosario || biblioteca != anterior.biblioteca;
 }
 
 /// Las palabras de una parte, cada una preguntable.
