@@ -42,6 +42,7 @@ class PantallaRevisarMacrociclo extends StatefulWidget {
     required this.planes,
     required this.asignaciones,
     required this.macrociclos,
+    this.noSeLeyeron = const <int>{},
     this.alVolver,
     this.alEntregar,
   });
@@ -52,6 +53,18 @@ class PantallaRevisarMacrociclo extends StatefulWidget {
   final RepositorioPlanes planes;
   final RepositorioAsignaciones asignaciones;
   final RepositorioMacrociclos macrociclos;
+
+  /// Qué posiciones de `Macrociclo.mesociclos` no se pudieron leer.
+  ///
+  /// **FR-008 de la 024.** Antes un mesociclo que fallaba desaparecía y
+  /// cuatro se enseñaban como tres, numerados del uno al tres, sin que
+  /// faltara nada en pantalla. Eso no esconde un fallo: da una respuesta
+  /// verosímil y falsa, que es peor, porque un hueco se nota y una
+  /// respuesta completa y equivocada no.
+  ///
+  /// Posiciones y no identificadores: es lo que hace falta para decir «el
+  /// segundo de los cuatro» sin nombrarle un documento que él no ve.
+  final Set<int> noSeLeyeron;
 
   final VoidCallback? alVolver;
 
@@ -302,6 +315,25 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
                 cifra: '${_mesociclos.length}',
               ),
               const SizedBox(height: Espaciado.corto),
+
+              // **Los que no se pudieron leer se dicen, cada uno en su
+              // sitio.** Van antes de los leídos a propósito: lo que falta
+              // es lo que tiene que ver primero, no lo que tiene que
+              // buscar entre lo que sí llegó.
+              for (final posicion in widget.noSeLeyeron.toList()..sort())
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Espaciado.normal),
+                  child: Aviso(
+                    key: Key('no-se-pudo-leer-mesociclo-$posicion'),
+                    tono: TonoDeAviso.error,
+                    icono: Icons.cloud_off_outlined,
+                    titulo: 'El mesociclo ${posicion + 1} no se pudo leer',
+                    mensaje:
+                        'Está en el macrociclo, pero no llegó. No es que no '
+                        'tenga sesiones: es que no se pudo leer. Vuelva a '
+                        'abrirlo más tarde.',
+                  ),
+                ),
 
               for (var i = 0; i < _mesociclos.length; i++)
                 _Mesociclo(

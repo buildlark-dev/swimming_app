@@ -207,3 +207,42 @@ cd firebase; npm test  # tests 284
 **The rules count is the one to watch.** This feature touches no rule, so a
 number that moves means something nobody asked for happened. The instruction for
 that case is to stop and find out what, not to record the new number.
+
+## Finding 10 — the hub's own call site cannot be driven from a test, and why
+
+**Tasks T015–T018 asked for `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`
+and that file does not exist. It was written and then deleted.** The reason is
+worth recording rather than working around.
+
+`hub.dart` gates the entry point:
+
+```dart
+alVerSuMacrociclo: widget.recursos.firestore == null ? null : _verSuMacrociclo,
+```
+
+and `montarHub` in `test/ui/hub/ayuda_hub.dart` never sets `firestore` — it
+has no reference to it at all. So in any hub test the callback is null, the
+«Ver su macrociclo» button is never built, and the route cannot be tapped. The
+test failed on `find.text('Nadadores')`, which is a symptom: the Nadadores tab
+lives inside the Ver Plan destination and the whole branch is unreachable.
+
+**So `_verSuMacrociclo` has never had a test, and still does not.** That is not
+new to this feature — the gating and the harness both predate it — but it is
+where this feature's US2 lands, so it has to be said plainly.
+
+What is measured instead, at the level where each defect actually lives:
+
+| Defect | Measured by |
+|---|---|
+| A mesocycle that fails to read disappears | `test/dominio/macrociclo/leer_los_mesociclos_test.dart` — four ids, one that throws, and the result names position 1 |
+| A macrocycle that fails to read does nothing | the same file's «uno que simplemente no está cuenta igual», plus the hub's new message, which is **not** covered by a test |
+| «could not be read» is not «has none» | `test/ui/macrociclo/las_sesiones_del_macrociclo_test.dart` — the failure key is shown and the empty key is not |
+
+The reading logic was extracted into `lib/dominio/macrociclo/leer_los_mesociclos.dart`
+precisely so the defect could be measured without a Firestore double. **The hub's
+three new lines — the null-macrocycle message and passing `noSeLeyeron` through —
+are the part that remains unmeasured**, and the reason is the harness, not a
+choice. Giving `montarHub` a Firestore double is a change to shared test
+infrastructure that nothing in this feature asked for; it belongs to whoever
+needs the whole route under test, and it would unlock `_empezarUnMacrociclo`
+too.

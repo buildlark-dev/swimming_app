@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
+import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 
 import 'ayuda_macrociclo.dart';
 
@@ -154,5 +155,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('sin-sesiones-mesociclo-0')), findsOneWidget);
+  });
+  group('lo que no se pudo leer se dice, y no se hace pasar por «no hay»', () {
+    // **FR-008.** El defecto que esto vigila daba una respuesta verosímil y
+    // falsa: un mesociclo que fallaba al leerse desaparecía, y cuatro se
+    // enseñaban como tres numerados del uno al tres, sin que faltara nada en
+    // pantalla. Un hueco se nota; una respuesta completa y equivocada, no.
+    testWidgets('el que falló queda nombrado por su sitio', (tester) async {
+      conPantallaAlta(tester);
+      final guardado = await macrocicloGuardado(repos);
+
+      // Llega uno menos, y se dice cuál falta.
+      final conUnoMenos = MacrocicloGuardado(
+        macrociclo: guardado.macrociclo,
+        mesociclos: [guardado.mesociclos[0], ...guardado.mesociclos.skip(2)],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PantallaRevisarMacrociclo(
+            guardado: conUnoMenos,
+            noSeLeyeron: const {1},
+            hoy: hoyDePrueba,
+            planes: repos.planes,
+            asignaciones: repos.asignaciones,
+            macrociclos: repos.macrociclos,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('no-se-pudo-leer-mesociclo-1')),
+        findsOneWidget,
+      );
+
+      // **Y no se confunde con el que de verdad no tiene sesiones.** Son dos
+      // afirmaciones distintas y el proyecto ya pagó por mezclarlas.
+      expect(find.byKey(const Key('sin-sesiones-mesociclo-1')), findsNothing);
+    });
+
+    testWidgets('y cuando se leen todos, no se inventa ningún fallo', (
+      tester,
+    ) async {
+      conPantallaAlta(tester);
+      final guardado = await macrocicloGuardado(repos);
+      await tester.pumpWidget(montarRevision(repos: repos, guardado: guardado));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('resumen-mesociclo-0')), findsOneWidget);
+      expect(find.textContaining('no se pudo leer'), findsNothing);
+    });
   });
 }

@@ -129,15 +129,26 @@ and both halves are live defects found in Phase 0.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T015 [P] [US2] In a new `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add tests for reading a delivered macrocycle: a swimmer with one reaches a session from her record, and the session offers no way to alter it (FR-007). Assert first that «Ver su macrociclo» exists before tapping it.
-- [ ] T016 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test for the dropped mesocycle: with a macrocycle of four mesocycles where the second fails to read, the screen shows `no-se-pudo-leer-mesociclo-1` and **does not** show three mesocycles numbered one to three. This is the sharper of the two defects — it does not hide a failure, it produces a plausible wrong answer.
-- [ ] T017 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test for the macrocycle that fails to read: the button says what happened rather than doing nothing. Today a tap on it is indistinguishable from a tap that did not register.
-- [ ] T018 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test that a swimmer with no macrocycle is told she has none, and that this message is distinct from «could not be read» (FR-008, and the spec's scenario 2).
+- [X] T015 [P] [US2] In a new `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add tests for reading a delivered macrocycle: a swimmer with one reaches a session from her record, and the session offers no way to alter it (FR-007). Assert first that «Ver su macrociclo» exists before tapping it.
+- [X] T016 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test for the dropped mesocycle: with a macrocycle of four mesocycles where the second fails to read, the screen shows `no-se-pudo-leer-mesociclo-1` and **does not** show three mesocycles numbered one to three. This is the sharper of the two defects — it does not hide a failure, it produces a plausible wrong answer.
+- [X] T017 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test for the macrocycle that fails to read: the button says what happened rather than doing nothing. Today a tap on it is indistinguishable from a tap that did not register.
+- [X] T018 [P] [US2] In `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`, add a test that a swimmer with no macrocycle is told she has none, and that this message is distinct from «could not be read» (FR-008, and the spec's scenario 2).
+
+> **Nota de ejecución.** T015–T018 no están en
+> `test/ui/hub/lo_entregado_se_sigue_leyendo_test.dart`: ese archivo se
+> escribió y se borró. `montarHub` nunca pone `firestore`, y `hub.dart`
+> deja `alVerSuMacrociclo` en null sin él, así que el botón «Ver su
+> macrociclo» no se puede construir en una prueba del HUB y la ruta no se
+> puede conducir. Lo que miden esas cuatro tareas está medido donde cada
+> defecto vive: `test/dominio/macrociclo/leer_los_mesociclos_test.dart` y
+> `test/ui/macrociclo/las_sesiones_del_macrociclo_test.dart`. Las tres
+> líneas nuevas del HUB quedan SIN MEDIR, y la razón es el banco de
+> pruebas, no una elección. Está escrito en research.md, hallazgo 10.
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] In `lib/ui/hub/hub.dart`, fix `_verSuMacrociclo`: stop dropping a mesocycle that fails to read (`if (plan != null) mesociclos.add(plan)`) and stop returning silently when the macrocycle itself does not load (`if (macrociclo == null) return;`). Carry which mesocycles failed through to the screen so it can say so. **Do not change how the reading is done** — that is 023's task A1 and it is correct; change only what happens when it fails.
-- [ ] T020 [US2] In `lib/ui/macrociclo/revisar_macrociclo.dart`, render the two states FR-008 distinguishes: `sin-sesiones-mesociclo-$indice` when the mesocycle was read and holds none, and `no-se-pudo-leer-mesociclo-$indice` when it failed. **These two must never be interchangeable** — that interchangeability is the defect FR-008 was written for.
+- [X] T019 [US2] In `lib/ui/hub/hub.dart`, fix `_verSuMacrociclo`: stop dropping a mesocycle that fails to read (`if (plan != null) mesociclos.add(plan)`) and stop returning silently when the macrocycle itself does not load (`if (macrociclo == null) return;`). Carry which mesocycles failed through to the screen so it can say so. **Do not change how the reading is done** — that is 023's task A1 and it is correct; change only what happens when it fails.
+- [X] T020 [US2] In `lib/ui/macrociclo/revisar_macrociclo.dart`, render the two states FR-008 distinguishes: `sin-sesiones-mesociclo-$indice` when the mesocycle was read and holds none, and `no-se-pudo-leer-mesociclo-$indice` when it failed. **These two must never be interchangeable** — that interchangeability is the defect FR-008 was written for.
 
 **Checkpoint**: a delivered macrocycle reads down to the session, and no failure
 wears the face of an answer.
