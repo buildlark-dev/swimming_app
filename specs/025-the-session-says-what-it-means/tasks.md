@@ -40,9 +40,9 @@ Read this before starting. Each of these is settled, and reopening one is rework
 
 **Purpose**: establish the baseline, and prove the defect is where the plan says before touching anything.
 
-- [ ] T001 Record the baseline in `specs/025-the-session-says-what-it-means/research.md` under a new heading: run `flutter analyze` (expect clean), `flutter test` (expect 3602 passing, 1 skipped) and `cd firebase; npm test` (expect 284 of 284). **If the rules count differs, stop**: this feature changes no rule, so a different number means something nobody asked for.
-- [ ] T002 Write `test/ui/nadador/las_lineas_suman_lo_que_la_parte_dice_test.dart`: generate a session per category, and for each part assert that the sum over `lineasDe(parte)` of `linea.repeticiones * linea.distancia` equals `parte.metros`. **This test MUST FAIL now** — Iniciación's initial part gives 150 against 250, Precompetitivo/Acumulación's gives 500 against 800. Record both numbers in the test as a comment.
-- [ ] T003 **Gate.** If T002 passes before any change, the defect is not where the plan says. **Stop, find out where it is, and write that down** in `research.md` before continuing. Do not adjust the test until it fails.
+- [X] T001 Record the baseline in `specs/025-the-session-says-what-it-means/research.md` under a new heading: run `flutter analyze` (expect clean), `flutter test` (expect 3602 passing, 1 skipped) and `cd firebase; npm test` (expect 284 of 284). **If the rules count differs, stop**: this feature changes no rule, so a different number means something nobody asked for.
+- [X] T002 Write `test/ui/nadador/las_lineas_suman_lo_que_la_parte_dice_test.dart`: generate a session per category, and for each part assert that the sum over `lineasDe(parte)` of `linea.repeticiones * linea.distancia` equals `parte.metros`. **This test MUST FAIL now** — Iniciación's initial part gives 150 against 250, Precompetitivo/Acumulación's gives 500 against 800. Record both numbers in the test as a comment.
+- [X] T003 **Gate.** If T002 passes before any change, the defect is not where the plan says. **Stop, find out where it is, and write that down** in `research.md` before continuing. Do not adjust the test until it fails.
 
 **Checkpoint**: the defect is reproduced by a test, in numbers, before a line of production code moves.
 
@@ -52,7 +52,7 @@ Read this before starting. Each of these is settled, and reopening one is rework
 
 **Purpose**: the one thing both US1's tests and the measurement phase need.
 
-- [ ] T004 In `test/dominio/notacion/ayuda_pruebas.dart` (or a new sibling if it does not fit), add a helper that generates one session for a given category and phase using `Generador` with `cargarBibliotecaReal()` and `cargarIndiceReal()`. Build `PeticionGeneracion` with at least three `diasDisponibles`; **Iniciación goes without `faseAtr`** because it does not use the ATR model and the generator throws `GeneracionImposible`; **Competitivo/Acumulación at 90 minutes is `GeneracionImposible`** and is not a usable case. Cover Iniciación, Precompetitivo/Acumulación and Precompetitivo/Transformación.
+- [X] T004 In `test/dominio/notacion/ayuda_pruebas.dart` (or a new sibling if it does not fit), add a helper that generates one session for a given category and phase using `Generador` with `cargarBibliotecaReal()` and `cargarIndiceReal()`. Build `PeticionGeneracion` with at least three `diasDisponibles`; **Iniciación goes without `faseAtr`** because it does not use the ATR model and the generator throws `GeneracionImposible`; **Competitivo/Acumulación at 90 minutes is `GeneracionImposible`** and is not a usable case. Cover Iniciación, Precompetitivo/Acumulación and Precompetitivo/Transformación.
 
 **Checkpoint**: sessions can be generated from a test without each test rebuilding the request.
 

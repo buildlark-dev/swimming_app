@@ -222,3 +222,40 @@ before:
 
 And the rule from the 017: every UI test first asserts that the thing it is
 about to look at exists.
+
+## Baseline and the gate, 2026-12-17
+
+Before any change on this branch:
+
+| | Expected | Measured |
+|---|---|---|
+| `flutter analyze` | clean | clean |
+| `flutter test` | 3602 passing, 1 skipped | 3602 passing, 1 skipped |
+| `cd firebase; npm test` | 284 of 284 | 284 of 284 |
+
+### The gate (T003) — the defect reproduces exactly where the plan said
+
+`test/ui/nadador/las_lineas_suman_lo_que_la_parte_dice_test.dart`, run before
+touching a line of production code:
+
+```text
+Iniciación: cada parte suma lo que declara [E]
+  Expected: <250>
+    Actual: <150>
+  La parte inicial declara 250 m y sus 2 líneas dicen 150 m.
+
+Precompetitivo/Acumulación: cada parte suma lo que declara [E]
+  Expected: <800>
+    Actual: <500>
+  La parte inicial declara 800 m y sus 4 líneas dicen 500 m.
+```
+
+**Both numbers are the ones predicted in the plan**, from reading the code and
+from the walk of the 024 against the emulators. The third case,
+Precompetitivo/Transformación, also fails. The gate is satisfied: the defect is
+where this plan says it is, and the work can proceed.
+
+Note what the failure message says about the Iniciación case: **two** lines, not
+four. The three `2×25` were already collapsed into one line — the grouping he
+asked for exists and has existed since the 014. What it never did was say how
+many repetitions it stood for.
