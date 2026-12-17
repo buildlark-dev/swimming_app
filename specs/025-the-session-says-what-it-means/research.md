@@ -1,0 +1,224 @@
+# Phase 0 — what reading the code changed about this plan
+
+**Feature**: 025, the session says what it means
+**Date**: 2026-12-16
+**Method**: read the code before designing anything, and measure rather than
+reason. Twice now that has changed what gets built — finding 10 of the 023, and
+finding 2 of this one.
+
+---
+
+## Decision 1 — the false count is four characters, and the fix must not move
+
+**Decision**: correct `LineaDeParte.repeticiones` in
+`lib/ui/nadador/lineas_de_parte.dart` to the combined count, and change the
+string in `_UnaLinea` of `lib/ui/nadador/sesion_en_lectura.dart` to carry each
+drill's share. Nothing else moves.
+
+**What is there today.** `lineasDe(Parte)` is a pure function that walks a part
+and collapses runs of consecutive series that share repetitions, distance and
+zone, and are both technical. For each run it builds:
+
+```dart
+repeticiones: primera.repeticiones,        // ← the first series' count
+metros: tirada.fold(0, (s, x) => s + x.metros),   // ← the true sum
+```
+
+And the widget writes `'${linea.repeticiones}×${linea.distancia} …'`.
+
+**So the line contradicts itself by construction.** Three series of `4×25` give
+`repeticiones = 4` and `metros = 300`, and `4 × 25` is 100. The file's own
+comment on `metros` says «la suma de verdad, no `repeticiones × distancia ×
+cuántas`» — it knew the two were different numbers and documented the
+difference instead of reconciling it.
+
+**Why the combined count is arithmetically safe.** All series in a run have the
+same `repeticiones` and `distancia`, because that is what `_seJuntan` requires.
+So for a run of `n` series, `metros = n × rep × dist`, and the combined count
+`n × rep` times `dist` is the same number. **The corrected line cannot disagree
+with its own metres**, and that identity is what FR-001b pins down.
+
+**Rationale**: the arithmetic underneath is sound — measured across Iniciación,
+Precompetitivo/Acumulación and Precompetitivo/Transformación, every part's
+metres equal the sum of its series — so nothing in the domain, the generator or
+a stored plan needs touching.
+
+**Alternatives considered and rejected**:
+
+- *Collapse in the generator.* The file says why, and it is still right:
+  collapsing in the domain would lose the Biblioteca's exact names, which FR-004
+  of the 002 requires character by character.
+- *Move `lineasDe` to `lib/dominio/`.* An architecture test from the 001 keeps
+  presentation out of the domain, and this is presentation.
+- *Show the metres on each line instead of fixing the count.* It would make the
+  part add up while leaving a repetition count nobody can act on. The number she
+  swims by is the count.
+
+## Decision 2 — his notation, and where the shares go
+
+**Decision**: follow his form, `6x25 (2: O.KICK 2: Tec L 2: BAND)`, and keep the
+shares on the second line the widget already has, not inside the first.
+
+**Rationale**: `_UnaLinea` already writes two lines in one `SelectableText` —
+the notation, then `nombres.join(' · ')`. The 016 settled that shape against a
+real constraint: two stacked `SelectableText`s are two touch targets and each
+would need 48 px, making a collapsed line taller than the four lines it
+replaced. Putting the shares into the existing second line changes
+`' · '`-joined names into `'2: O.KICK 2: TEC L 2: BAND'` and costs nothing
+structurally.
+
+**Alternatives considered**: putting the whole thing on one line, exactly as he
+typed it. Rejected on width — his example has three drills; the measured
+Precompetitivo part has three per run and a part could have six, and the
+notation line is the one place the 016 said must not wrap badly.
+
+## Decision 3 — the meanings already have a house, and nobody writes to it
+
+**This is the finding of Phase 0, and it changes what US2 costs.**
+
+`lib/dominio/notacion/glosario.dart` has had, since feature 002:
+
+```dart
+class TerminoGlosario {
+  final String termino;
+  final String definicion;
+  final DateTime fechaIncorporacion;
+}
+
+Glosario({List<TerminoGlosario> incorporados = const []})
+```
+
+and a header that states rule R3: «Un término ausente del glosario y de la
+Biblioteca se trata como desconocido: se pregunta, no se supone. El entrenador
+puede incorporar términos aclarados, que quedan registrados con su fecha.»
+
+**R3 is FR-006, written years of features earlier for the parser instead of the
+reader.** The spec's requirement that an unexplained term be named rather than
+guessed is not a new rule; it is the rule this project already runs on.
+
+**And then the measurement.** Searching every `.dart` under `lib/` and `test/`
+for `incorporados`, outside the file that declares it:
+
+```text
+(no matches)
+```
+
+**Nobody ever passes it.** The parameter exists, defaults to empty, and no
+repository, no screen and no test writes a single term into it. It is this
+project's recurring defect in its quietest form — a house nobody writes to —
+and it is why US2 is not pure wiring: the shape is there, the way in is not.
+
+**Decision**: extend that house rather than build a fifth. Terms get a
+repository so the coach's clarifications persist and are readable offline; the
+`Glosario` keeps being the one place that answers «what does this term mean».
+
+**Alternatives considered and rejected**:
+
+- *A new catalogue of meanings beside the Glosario.* Five houses where four
+  already carve up the vocabulary cleanly. FR-008 exists to forbid exactly this.
+- *Write the meanings into the Biblioteca's `descripcion`.* That field is how a
+  drill **is done**, which the spec is explicit is not the same thing, and
+  overwriting it would destroy what it holds.
+
+## Decision 4 — the four sources, and which term belongs to which
+
+Four families of term appear in a session, and each already has exactly one
+home. **Which means FR-008 is satisfied by routing, not by merging.**
+
+| Family | Where it lives | What it already has | What is missing |
+|---|---|---|---|
+| Drill name (`FLECHA`) | `Ejercicio` in `lib/dominio/biblioteca/ejercicio.dart` | `descripcion` (how it is done), `errorQueCorrige` | the meaning of the word |
+| Intensity (`A1`, `A2`) | `ZonaTid` in `lib/dominio/metodologia/zonas.dart` | `descripcion` per zone, all seven | arguably nothing — see below |
+| Implement (`AL`, `CAUCHO`) | `Implemento` in `lib/dominio/entidades/serie.dart` | `abreviatura`, `nombre` | the meaning |
+| Modifier (`UW`, `Hyp`) | `Modificador`, same file | `abreviatura`, `nombre` | the meaning |
+
+**What exists today is the label expanded**: `CAUCHO` becomes «Banda elástica»,
+`UW` becomes «Subacuático», `Hyp` becomes «Hipóxico». That is precisely what the
+spec says is not enough — «aunque se explique cómo se hace no sabe qué dice la
+palabra». Knowing that `CAUCHO` means «banda elástica» does not tell a beginner
+what a band is tied to or what it is for.
+
+**The zones may already be answered**, and this must be checked against the
+screen rather than assumed: the session already prints «A1: suave (1-2 de 10),
+descansa 15°» beneath a part, and `ZonaTid.descripcion` holds a real sentence
+for each of the seven. If that is already a meaning in his sense, intensities
+need routing, not writing — and the measurement phase has to establish which,
+because the difference is whether he has seven fewer things to write.
+
+## Decision 5 — how this ships before he has written a single meaning
+
+**Decision**: the feature is complete and useful with the meanings table empty,
+and that is a requirement rather than a consolation.
+
+Principle IV reserves methodology for him, and a definition invented by the app
+is methodology invented by the app. Feature 018 already hit this wall: its
+finding 10 stalled on him classifying some seventy Biblioteca exercises.
+
+So the order of value is:
+
+1. **US1 ships alone and fixes a wrong number.** It needs nothing from him.
+2. **US2 ships with an empty table** and answers every term honestly by name —
+   «this one is not explained yet» — which is more than today, where asking is
+   not possible at all.
+3. **US3 turns the emptiness into his worklist**, so the gap is a list he works
+   through rather than something a swimmer finds.
+
+**A feature that only works after he writes seventy definitions cannot be
+delivered.** This one works on the day it merges and improves every time he
+writes one.
+
+## Decision 6 — both readers, and four places
+
+Feature 024 gave the session view a `paraElEntrenador` flag and three pieces
+shown only to the swimmer. He decided on 2026-12-16 that asking what a term
+means is **not** one of them: both readers get it, unconditioned.
+
+That also means the same session opens from four places — her screen, the
+macrocycle under review, the plan screen, the request queue — so both halves
+land in all four. **US1 matters most in the two he reads before signing**: a
+count that understates by three is a count he approves.
+
+**Consequence for the tests**: the grouping fix is tested where `lineasDe` lives
+and in one screen; it does not need four screen tests, because all four render
+the same widget. But at least one test must prove the coach's path shows the
+corrected line, or the claim «in all four» rests on reading the code.
+
+---
+
+## Baseline measured, 2026-12-16
+
+Before any change on this branch:
+
+| | |
+|---|---|
+| `flutter analyze` | clean |
+| `flutter test` | 3602 passing, 1 skipped |
+| `cd firebase; npm test` | 284 of 284 |
+
+This feature changes no Firestore rule. **If the rules count moves, something
+happened that nobody asked for**: stop and find out what, rather than record the
+new number.
+
+## How controls get measured in this feature
+
+Not reasoned — removed. Each control is taken out, the named test is run, and
+what falls is written down. A control that does not fire is reported **NOT
+MEASURED with its reason**, never ticked quietly. The 024 is why this is a phase
+of its own: one of its ten did not fire, and the reason was that an assertion
+had been deleted along with a test file, leaving a stated requirement with no
+guard at all and the suite green.
+
+**Two shapes of bad test this feature must avoid**, both caught on this project
+before:
+
+- *Measuring the label instead of the behaviour.* Phase 10 of the 023 caught two:
+  one found the sign button by the text «Aprobar» and passed with the lock
+  removed, because while signing it says «Firmando…». Controls here are found by
+  key or by type.
+- *Checking a number against a fixture instead of against its partner.* This is
+  how the false count survived two features. The FR-001b test must assert
+  `repeticiones × distancia == metros` **on the line itself** — a fixture with
+  the wrong number hand-written into it would pass, and did.
+
+And the rule from the 017: every UI test first asserts that the thing it is
+about to look at exists.
