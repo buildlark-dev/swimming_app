@@ -146,6 +146,21 @@ class LecturaDelNadador {
   bool get laQueEncabezaEsLaDeHoy =>
       queTocaDeEstas(_lasSesiones, _hoy) is SesionDeHoy;
 
+  /// Si lo que encabeza está **por delante**: es la de hoy, o es la próxima.
+  ///
+  /// Falso cuando no queda ninguna y encabeza la más reciente ya entrenada.
+  ///
+  /// **Existe porque el recorrido del 2026-12-17 encontró que faltaba.** La
+  /// marca tenía dos estados y la regla tiene tres, así que no ser la de hoy se
+  /// leía como «es la próxima», y Análisis anunciaba como próxima una sesión
+  /// del 22 de noviembre un 17 de diciembre. Una pasada no lleva marca, y eso
+  /// ya estaba escrito en el contrato: lo que no había era quién lo supiera.
+  ///
+  /// Se deriva de la misma regla compartida que las otras dos, no de una
+  /// comparación de fechas escrita aquí.
+  bool get laQueEncabezaEstaPorDelante =>
+      queTocaDeEstas(_lasSesiones, _hoy) is! SinSesionesPorDelante;
+
   /// Las que ya pasaron, **de la más reciente a la más antigua** (FR-002).
   ///
   /// Contestadas o no: una sesión que se saltó está en el pasado, y su silencio

@@ -335,10 +335,16 @@ class _LecturaDeUnNadadorState extends State<LecturaDeUnNadador> {
             // **La pantalla no compara fechas.** Pregunta a la lectura cuál
             // encabeza y en calidad de qué; el criterio vive en una sola regla
             // (FR-003).
-            marca: identical(respuesta, lectura.laQueEncabeza)
-                ? (lectura.laQueEncabezaEsLaDeHoy
-                      ? MarcaDeSesion.esLaDeHoy
-                      : MarcaDeSesion.esLaProxima)
+            // **Tres casos, no dos.** Una pasada no lleva marca ni cuando
+            // encabeza, que es el defecto que el recorrido del 2026-12-17
+            // encontró con el plan entero por detrás: Análisis anunciaba como
+            // «la próxima» una sesión del 22 de noviembre, un 17 de diciembre.
+            marca: !identical(respuesta, lectura.laQueEncabeza)
+                ? MarcaDeSesion.ninguna
+                : lectura.laQueEncabezaEsLaDeHoy
+                ? MarcaDeSesion.esLaDeHoy
+                : lectura.laQueEncabezaEstaPorDelante
+                ? MarcaDeSesion.esLaProxima
                 : MarcaDeSesion.ninguna,
             alMarcarVista:
                 widget.peticiones == null || respuesta.peticion == null

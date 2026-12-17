@@ -490,3 +490,53 @@ requirement, and control 11 had not actually shrunk anything.
 
 **One guard was written because measuring said it was missing**, which is the
 point of doing this as its own phase rather than as polish.
+
+---
+
+## T047 — The hand walk, and it found what 3694 tests did not
+
+Walked against seeded emulators as a real coach, with a macrocycle generated in
+the app: 39 sessions, 3 mesocycles, signed and delivered. **The feature works** —
+Análisis led with 18/12 marked «La próxima», with the other 38 collapsed behind
+one line, and the group opened from 21/12/2026 to 22/03/2027. **That last row was
+what the screen used to lead with.**
+
+### The defect the walk found, in the empty-group case
+
+Shifting all 39 sessions 120 days into the past — the state the walk was
+required to cover — produced the right absence and the wrong marking:
+
+- **Right**: no collapsed line anywhere. Absent, not «Otras 0 sesiones
+  programadas». FR-010 holds.
+- **Wrong**: the leading session, dated 22/11/2026, carried **«La próxima»** on
+  17 December.
+
+The contract forbids it in so many words — «una pasada no lleva ninguna marca» —
+and a test for it existed. It passed, **because it measures past sessions that
+do not lead**. When the whole plan is behind, the leading one IS a past session,
+and nothing seeded that.
+
+**Third trap of tasks.md again**: an assertion conditioned on something the seed
+never produced — the same shape that left feature 025's T038 hollow and this
+feature's own gate hollow on its first attempt.
+
+Cause, in one line: **the marking had two states and the rule has three.**
+`laQueEncabezaEsLaDeHoy` being false read as «it is the next one», when it can
+also mean «there is none ahead».
+
+Fixed with one more getter derived from **the same shared rule**, not a new
+comparison — `laQueEncabezaEstaPorDelante` — and a UI that asks about three cases.
+Two tests written before the fix, failing on the exact defect, and **control 12**,
+which drops them when the third case is removed. Re-checked in the running app.
+
+### A pre-existing finding, recorded and not touched
+
+Creating a swimmer from «Nuevo perfil» writes a document with **no
+`comunidadId`** — correctly, since feature 012 made membership server-written —
+while the coach's own list queries `where('comunidadId', isEqualTo: mia)`. Both
+decisions are right alone. Together, **the screen that creates a swimmer and the
+screen that lists them disagree about what makes her his**, and the step that
+reconciles them — enrolment — has no door anywhere in `lib/ui/` for the coach.
+
+From his chair: he fills the form, saves, and nothing appears. No message, no
+error, no path. Out of scope for 026; recorded in the walk.
