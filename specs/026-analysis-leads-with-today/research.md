@@ -293,3 +293,20 @@ Two things changed, in the test and not in the code:
 **The phase that catches hollow assertions caught one before the fix this time,
 rather than during the measurement phase.** Third feature running in which this
 shape appears.
+
+## T004 / T006 — The rule gained a second door, and nothing else moved
+
+`queTocaDeEstas(List<Sesion>, DateTime)` holds the body that already existed;
+`queTocaHoy(Plan, DateTime)` is now one line delegating to it. The same was done
+for `laSesionQueViene`, which had the same shape.
+
+**T006's result, which is the point of the task:**
+
+| Suite run | Result | Inherited tests edited |
+|-----------|--------|------------------------|
+| `test/dominio/calculo/`, `test/ui/nadador/`, `test/dominio/demostracion/` | **589 passing** | **none** |
+| `test/dominio/hub/`, `test/ui/hub/` | **223 passing** | **none** |
+
+`git status` on `test/` showed one untracked file — the new test — and nothing
+modified. The widening changed no behaviour, which is the only outcome that
+counts as a step rather than a defect.
