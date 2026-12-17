@@ -246,3 +246,67 @@ choice. Giving `montarHub` a Firestore double is a change to shared test
 infrastructure that nothing in this feature asked for; it belongs to whoever
 needs the whole route under test, and it would unlock `_empezarUnMacrociclo`
 too.
+
+## What measuring produced, 2026-12-16
+
+Ten controls, each removed and the named test run. **Two do not fire and are
+reported NOT MEASURED with their reason**, as the quickstart said they would be;
+one did not fire for a reason nobody predicted, and that one was a real gap.
+
+| # | Control | Removed | Result |
+|---|---|---|---|
+| T033 | The hierarchy on a mesocycle | The `sesiones-mesociclo-$i` expansion | **FIRES** — 5 tests fell in `las_sesiones_del_macrociclo_test.dart` |
+| T034 | The session opens superimposed | Replaced with a pushed route | **NOT MEASURED** — see below |
+| T035 | «could not be read» is said | The failure notice on the review screen | **FIRES** — 1 fell |
+| T036 | A failed mesocycle read is reported | Restored `if (plan != null) add(plan)` | **FIRES** — 1 fell in `leer_los_mesociclos_test.dart` |
+| T037 | The silent macrocycle speaks | Restored `if (macrociclo == null) return;` | **NOT MEASURED** — see below |
+| T038 | The FR-009 notice | Its key | **FIRES** — 1 fell |
+| T039 | Signing stays possible | Disabled signing until a session is opened | **FIRES** — 9 fell |
+| T040 | Read-only on a signed plan | A `TextField` inside the session | **FIRES, but only after a test was added** — see below |
+| T041 | The gate reads the single rule | Replaced it with a list written inline | **FIRES** — 1 fell |
+| T042 | The gate is not loosened | `faltasParaElMacrociclo` returns empty | **FIRES** — 24 fell |
+
+### T034 — NOT MEASURED, and the prediction was half wrong
+
+research.md decision 2 predicted nothing would fall, because a pushed route also
+preserves the caller's position. **One test did fall**, and it is worth being
+exact about which: `«y en cuanto abre una, el aviso se va»`, in
+`las_sesiones_se_pueden_abrir_test.dart`. It fell because that test dismisses the
+session with an explicit `Navigator.pop`, which is written for a sheet. **It is
+measuring the FR-009 notice, not position preservation**, so its falling says
+nothing about FR-003.
+
+So the finding stands and is now measured rather than predicted: **no test in this
+feature asserts that dismissing a session returns to the same position in the
+structure**, and a pushed route would satisfy FR-003 anyway. The overlay is here
+because he asked for «un widget superpuesto». Reported NOT MEASURED, and no test
+was weakened to make it fire.
+
+### T037 — NOT MEASURED, for the reason already written down
+
+Nothing fell: 416 tests passed with the silent-macrocycle defect restored. This
+is exactly what finding 10 above predicted. `montarHub` never sets `firestore`,
+`hub.dart` leaves `alVerSuMacrociclo` null without it, so the route cannot be
+driven from a test and `_verSuMacrociclo` has no coverage at all. The sibling
+control T036 fires, because the reading was extracted into
+`leerLosMesociclos` precisely so that it could be measured; the hub's three new
+lines cannot be.
+
+### T040 — the measurement found a gap of my own making
+
+The first run did not fire. The reason was not the code: **the FR-007 assertion
+had been deleted along with `lo_entregado_se_sigue_leyendo_test.dart`**, so a
+`TextField` could be put inside an opened session and nothing said anything.
+
+A test was added to `las_sesiones_del_macrociclo_test.dart` — a session opened
+from a macrocycle under review contains no `TextField`, `Checkbox` or `Switch` —
+and the control then fires. **This is the whole argument for measuring rather than
+reasoning**: the suite was green, the feature looked finished, and one of its
+stated requirements had no guard at all.
+
+### T041 — the property was preserved, not built
+
+As the task said it would be: `estructura.dart` already read the single rule
+before this feature started, so this measurement proves it is **still** read.
+Replacing it with an inline list makes the FR-013 test fall, which is what
+«preserved» means in practice.

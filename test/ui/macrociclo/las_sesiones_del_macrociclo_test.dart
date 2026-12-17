@@ -207,4 +207,40 @@ void main() {
       expect(find.textContaining('no se pudo leer'), findsNothing);
     });
   });
+  testWidgets('la sesión abierta es lectura y nada más (FR-007)', (
+    tester,
+  ) async {
+    // **Lo firmado es inmutable** —FR-025 de la 001— y la regla de Firestore
+    // lo hace cumplir. Ofrecer aquí una edición sería ofrecer algo que el
+    // servidor va a negar, que es peor que no ofrecer nada.
+    //
+    // Esta prueba existe porque la medición T040 la echó en falta: la
+    // afirmación vivía en un archivo que hubo que borrar, y sin ella se podía
+    // meter un campo de texto dentro de la sesión sin que nada avisara.
+    conPantallaAlta(tester);
+    final guardado = await macrocicloGuardado(repos);
+    await tester.pumpWidget(montarRevision(repos: repos, guardado: guardado));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('sesiones-mesociclo-0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sesion-0-0-0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sesion-0-0-0')));
+    await tester.pumpAndSettle();
+
+    final dentro = find.byKey(const Key('sesion-en-lectura'));
+    expect(dentro, findsOneWidget);
+    expect(
+      find.descendant(of: dentro, matching: find.byType(TextField)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: dentro, matching: find.byType(Checkbox)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: dentro, matching: find.byType(Switch)),
+      findsNothing,
+    );
+  });
 }
