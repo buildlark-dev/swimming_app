@@ -259,3 +259,48 @@ Note what the failure message says about the Iniciación case: **two** lines, no
 four. The three `2×25` were already collapsed into one line — the grouping he
 asked for exists and has existed since the 014. What it never did was say how
 many repetitions it stood for.
+
+## T016 — the zones, measured by looking
+
+**First, a correction to decision 4 above.** It named `ZonaTid.descripcion` as
+the home of the intensities. Wrong class: `ZonaTid` is the three-zone TID model
+(Z1, Z2, Z3). **The seven intensities are `Zona`**, and each carries *two*
+fields, not one — `nombre` and `descripcion` — plus an RPE band.
+
+Printed, all seven:
+
+| | `nombre` | `descripcion` |
+|---|---|---|
+| A1 | Aeróbico regenerativo / técnico | Técnica y drills a muy baja intensidad; recuperación |
+| A2 | Aeróbico extensivo | Volumen continuo, base aeróbica, cuenta de brazadas |
+| A3 | Aeróbico intensivo | Aeróbico algo duro a duro, a frecuencia cardíaca baja |
+| AT | Umbral anaeróbico | Máximo ritmo sostenible (~ritmo 2000); splits parejos |
+| Máx | Resistencia intensiva | ~ritmo 400 en esfuerzos largos con descanso medio-bajo |
+| Velocidad | Alta intensidad | ~ritmo 200 o más rápido, en repeticiones de 25 a 100 m |
+| Explosivo | Explosivo | ~10 a 20 m a velocidad muy alta, con descanso pasivo largo |
+
+### Verdict: the intensities are answered. Seven fewer things for him to write.
+
+These are **meanings, not expanded labels**. «A1» expanded is «Aeróbico
+regenerativo / técnico», and that alone would be the thing the spec says is not
+enough. But the second field says what the intensity *is* — how hard, what it is
+for, what it feels like in RPE terms. That is what FR-005 asks for.
+
+So the intensities need **routing, not writing**: the lookup reads what is
+already there. He writes nothing for these seven.
+
+### But one thing the measurement found, and it is not solved here
+
+**Some of those descriptions use vocabulary a beginner would also have to ask
+about.** «~ritmo 2000», «splits parejos», «cuenta de brazadas», «~ritmo 400» are
+his vocabulary, not a newcomer's. A swimmer who asks what AT means is told
+«máximo ritmo sostenible (~ritmo 2000); splits parejos» and may be no better off.
+
+This is **not** a reason to rewrite his descriptions — that would be the app
+authoring methodology, which principle IV forbids and which FR-006 exists to
+prevent. It is recorded here as what it is: a second layer of terms that the
+US3 worklist will surface the day he looks at it, and a decision for him, not
+for this feature.
+
+**What it does mean for US2's scope**: the drill names, implements and modifiers
+are where the gap really is. The intensities arrive already answered.

@@ -33,6 +33,9 @@ import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:natacion_app/ui/nadador/lineas_de_parte.dart';
 import 'package:natacion_app/ui/tema/tipografia.dart';
+import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
+import 'package:natacion_app/dominio/notacion/glosario.dart';
+import 'package:natacion_app/dominio/notacion/significado_de_un_termino.dart';
 
 class SesionEnLectura extends StatelessWidget {
   const SesionEnLectura({
@@ -42,6 +45,7 @@ class SesionEnLectura extends StatelessWidget {
     this.fase,
     this.componenteAcentuado = '',
     this.paraElEntrenador = false,
+    this.vocabulario,
   });
 
   final Sesion sesion;
@@ -53,6 +57,18 @@ class SesionEnLectura extends StatelessWidget {
   /// no de la sesión, así que llegan desde quien la abre.
   final FaseAtr? fase;
   final String componenteAcentuado;
+
+  /// Con qué contestar «¿qué significa esta palabra?» (feature 025).
+  ///
+  /// **Nulo no ofrece preguntar, y es a propósito**: la misma cautela con
+  /// la que la 024 apaga una acción cuando no hay dónde terminarla. Un
+  /// botón que abre un diálogo vacío es peor que no tener botón.
+  ///
+  /// **Para los dos lectores.** Él lo decidió el 2026-12-16: preguntar qué
+  /// dice una palabra no es una de las tres piezas escritas para ella, así
+  /// que no va detrás de [paraElEntrenador]. Él también lee sesiones que
+  /// el generador escribió, y en cuatro sitios distintos.
+  final Vocabulario? vocabulario;
 
   /// Quien mira es el entrenador, no la nadadora.
   ///
@@ -231,6 +247,7 @@ class SesionEnLectura extends StatelessWidget {
                 tipo: tipo,
                 fase: fase,
                 componenteAcentuado: componenteAcentuado,
+                vocabulario: vocabulario,
               ),
             const SizedBox(height: Espaciado.generoso),
           ],
@@ -278,10 +295,14 @@ class ParteDeSesion extends StatelessWidget {
     required this.tipo,
     this.fase,
     this.componenteAcentuado = '',
+    this.vocabulario,
   });
 
   final Sesion sesion;
   final TipoParte tipo;
+
+  /// Ver [SesionEnLectura.vocabulario].
+  final Vocabulario? vocabulario;
 
   /// La fase del plan y lo que la semana acentúa. **Son del plan, no de la
   /// sesión**, así que llegan desde fuera; sin ellos la explicación se compone
@@ -347,6 +368,14 @@ class ParteDeSesion extends StatelessWidget {
             // no es suya, así que meterlo entre sus líneas la cambiaría. Solo
             // aparecen las zonas que esta parte tiene.
             _ElDescansoSugerido(parte: parte),
+
+            // **Las palabras de esta parte, preguntables.**
+            //
+            // Van debajo y no dentro de la notación: la línea de arriba es
+            // la suya y meterle controles la cambiaría. Es la misma razón
+            // por la que el descanso sugerido vive aquí.
+            if (vocabulario != null)
+              _LasPalabrasDeLaParte(parte: parte, vocabulario: vocabulario!),
 
             // **Qué es esta parte, para quien nunca ha tenido entrenador**
             // (hallazgo 5). La notación de arriba es una instrucción perfecta
@@ -636,3 +665,115 @@ class _UnaLinea extends StatelessWidget {
 String _elReparto(LineaDeParte linea) => linea.repartos
     .map((reparto) => '${reparto.repeticiones}: ${reparto.nombre}')
     .join('  ');
+
+/// Con qué contestar qué significa una palabra.
+///
+/// Las dos casas que hacen falta para enrutar, juntas en un valor para no
+/// arrastrar dos parámetros por media pantalla.
+class Vocabulario {
+  const Vocabulario({required this.glosario, required this.biblioteca});
+
+  final Glosario glosario;
+  final Biblioteca biblioteca;
+}
+
+/// Las palabras de una parte, cada una preguntable.
+class _LasPalabrasDeLaParte extends StatelessWidget {
+  const _LasPalabrasDeLaParte({required this.parte, required this.vocabulario});
+
+  final Parte parte;
+  final Vocabulario vocabulario;
+
+  @override
+  Widget build(BuildContext context) {
+    final terminos = terminosDe(parte);
+    if (terminos.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: Espaciado.corto),
+      child: Wrap(
+        spacing: Espaciado.corto,
+        runSpacing: Espaciado.corto,
+        children: [
+          for (final termino in terminos)
+            ActionChip(
+              key: Key('que-significa-$termino'),
+              avatar: const Icon(Icons.help_outline, size: 16),
+              label: Text(termino),
+              onPressed: () => _preguntar(context, termino),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _preguntar(BuildContext context, String termino) {
+    final respuesta = significadoDe(
+      termino,
+      glosario: vocabulario.glosario,
+      biblioteca: vocabulario.biblioteca,
+    );
+    showDialog<void>(
+      context: context,
+      builder: (_) => _QueSignifica(termino: termino, respuesta: respuesta),
+    );
+  }
+}
+
+/// La respuesta: lo que se sabe, o que no está escrito.
+///
+/// **Nunca compone una definición.** Es el principio IV y es la regla R3 que
+/// la 002 ya escribió: un término que no está se pregunta, no se supone. Lo
+/// que sí se sabe —cómo se hace, la etiqueta desplegada— se enseña
+/// **etiquetado como lo que es**, para que nadie lo lea como el significado
+/// que falta.
+class _QueSignifica extends StatelessWidget {
+  const _QueSignifica({required this.termino, required this.respuesta});
+
+  final String termino;
+  final SignificadoDeTermino respuesta;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = Theme.of(context).textTheme;
+    return AlertDialog(
+      title: Text(termino),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: switch (respuesta) {
+          SignificadoEncontrado(:final familia, :final queEs) => [
+            Text(familia.nombre, style: estilo.labelSmall),
+            const SizedBox(height: Espaciado.corto),
+            Text(queEs, key: Key('significado-de-$termino')),
+          ],
+          SinSignificadoTodavia(:final familia, :final comoSeHace) => [
+            Text(familia.nombre, style: estilo.labelSmall),
+            const SizedBox(height: Espaciado.corto),
+            Text(
+              'Todavía no está explicado qué quiere decir «$termino».',
+              key: Key('sin-significado-$termino'),
+            ),
+            if (comoSeHace.isNotEmpty) ...[
+              const SizedBox(height: Espaciado.normal),
+              Text('Lo que sí está escrito:', style: estilo.labelSmall),
+              Text(comoSeHace),
+            ],
+          ],
+          NoEsUnTermino() => [
+            Text(
+              '«$termino» no es una palabra del vocabulario.',
+              key: Key('sin-significado-$termino'),
+            ),
+          ],
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cerrar'),
+        ),
+      ],
+    );
+  }
+}
