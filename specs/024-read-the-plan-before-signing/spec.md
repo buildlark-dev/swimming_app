@@ -318,3 +318,14 @@ one is his to overturn.
 - The derivation's missing week, which belongs to feature 009 and needs its own
   decision.
 - Correcting a session after the plan is signed.
+
+## Amended after planning, 2026-12-16
+
+**User Story 3, scenario 1, is narrowed.** It asks for the plan laid out as
+«phase, mesocycle, microcycle, session». A plan drafted from a swimmer's request
+has no mesocycle level: it carries a phase and its microcycles, and it belongs to
+no macrocycle. Showing an empty mesocycle level there would be the screen
+asserting a level of the methodology that the plan does not have, which is the
+same restraint this spec applies to the derivation's missing week. **The levels
+that exist are shown and no more.** The intent of the story is unchanged: he can
+read the plan before answering it. Recorded in `research.md`, decision 4.
