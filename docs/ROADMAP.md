@@ -28,8 +28,12 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **015** The composite repetition | One repetition made of stretches — `25 Rozando superficie + 25N`, `35N + 15A3` — so technique transfers to full swimming inside a single 50 | **Merged** |
 | **016** Visual theme, second pass | The surface, shadow and tint system the coach asked for; the technique grouped into one line; the explanation as a dialog instead of a drawer | **Merged** |
 | **018** The corrections batch | Ten findings — five of his journey, one of the notation, two of the demo month, one duplicated ordering, one about implements | **Merged** |
-| **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | **In review** — 62 of 62 tasks plus A4, both walks done, 3479 tests, rules untouched at 279; three findings below, two of them now fixed in 023 |
-| **023** The second corrections batch | Eight findings of his walk of 2026-12-15 — the signature that never landed, the category lost on reading, the adult treated as a minor, plans delivered to nobody, the volume that blocked instead of warning, the four fixed deadlines — plus six of the twelve he found walking the deployed PWA on 2026-12-16 | **In review** — 7 of 7 stories and 8 of 8 added tasks, 3566 tests, rules 284; one finding of his not reproduced and left alone, and his finding 10 measured out of this batch |
+| **017** The macrocycle from the generator | Asking for the whole macrocycle with its dates instead of two weeks, with phase length following the competition date | **Merged** 2026-12-16 — 62 of 62 tasks plus A4, both walks done, 3479 tests, rules untouched at 279; three findings below, two of them fixed in 023 |
+| **023** The second corrections batch | Eight findings of his walk of 2026-12-15 — the signature that never landed, the category lost on reading, the adult treated as a minor, plans delivered to nobody, the volume that blocked instead of warning, the four fixed deadlines — plus six of the twelve he found walking the deployed PWA on 2026-12-16 | **Merged** 2026-12-16 — 7 of 7 stories and 8 of 8 added tasks, 3566 tests, rules 284; one finding of his not reproduced and left alone, and his finding 10 measured out into 024 |
+| **024** The plan can be read before it is signed | Findings 5, 11 and 10 of his walk of 2026-12-16: the structure opened down to the session, before signing and after delivering, and a refusal to start a macrocycle that leads to completing the record instead of ending there | **Spec written** |
+| **025** The session says what it means | Findings 1 and 2: what each drill name and intensity abbreviation *means*, not only how it is performed, and same-distance series grouped into one readable line — `6x25 (2: O.KICK 2: Tec L 2: BAND)`, his own notation | **Spec written** |
+| **026** Análisis leads with today | Finding 3: the first session he meets is today's, or the next one, with the trained ones following most recent first | **Spec written** |
+| **027** The demo does not mix with the real thing | Finding 12: joining a community sets the demo month aside — read-only and labelled, never deleted — so no plan she did not choose is presented as her training | **Spec written** |
 | **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
@@ -927,39 +931,76 @@ in the tests; no seeded swimmer swims backstroke, so no walk.
 ## What 023 sorted out of itself
 
 He walked the deployed PWA from his phone on 2026-12-16 and reported twelve
-findings. Six were taken into 023 and are fixed. The rest wait for features that
-**are not created yet**, by his instruction — one feature per batch, and he says
-when. Written up with his own words first in
-`docs/recorridos/2026-12-16-los-doce-hallazgos-del-entrenador.md`.
+findings, written up with his own words first in
+`docs/recorridos/2026-12-16-los-doce-hallazgos-del-entrenador.md`. **Six were
+taken into 023 and are fixed.** The other six are declared below as features 024
+to 027, with the reasoning for how they were grouped.
 
-**Waiting, and why they belong together.** Findings **5**, **10** and **11** are
-one feature: a plan cannot be read before it is signed. He signed a macrocycle
-without seeing a single session, reviewing a requested plan does not show what
-the plan contains, and «Empezar un macrociclo» refuses for a record missing the
-event and the target style instead of taking him to define them. Finding 10 was
-sorted here **by measurement, not by argument**: 023 fixed the gate's reading
-first and then showed that a record as sign-up leaves it genuinely lacks both
-fields, so the gate is telling the truth and the walk is what is wrong. This is
-the most important of the three groups: a signature over invisible content is
-worse than a signature that was not being saved.
+Three things this section used to say stopped being true the same day it was
+written, and are corrected rather than left standing: the features now exist,
+finding 2 **is** measured — it is presentation and not arithmetic, which is what
+put it with finding 1 — and findings 3 and 12 became two features rather than one
+later batch, for the reason given below.
 
-Findings **1** and **2** are a second feature: the session says what it means.
-Exercise names and intensity initials are not understood, and repetitions are
-spread badly inside each part. **Finding 2 is not measured yet** and must be
-before anything is touched: if the total and the sum of the parts do not agree,
-there is broken arithmetic under what looks like a presentation problem.
+## 024 to 027 — why the walk of 2026-12-16 became four features and not one
 
-Findings **3** and **12** are a later batch: Análisis should start from today's
-session rather than the first, and entering a community should clear the demo
-data so it does not mix with the real thing.
+He walked the deployed PWA from his phone on 2026-12-16 and reported twelve
+findings, in his own words in
+`docs/recorridos/2026-12-16-los-doce-hallazgos-del-entrenador.md`. Six were taken
+into 023 and are fixed. The other six became these four features, and he asked
+whether they could be one.
 
-**And one thing recorded without deciding.** The client and the server do not
-answer «is this person an adult?» the same way: `edad.dart` prefers the date of
-birth and falls back to the declaration kept for pre-006 accounts (decision D2),
-while `esMayorDeEdad` in `firestore.rules` reads only `fechaNacimiento`. Someone
-who self-registered declaring adulthood with no date would be offered a delivery
-checkbox the server refuses. It is narrow — swimmers the coach enrols get the
-date from 023 US3 — and both ways out cost something: tightening the client holds
-back adults the domain rule accepts, loosening the rule makes a self-declaration
-sufficient proof of majority on the server. **His decision**, not a bug to close
-quietly.
+**They could not, and the reason is not size.** Three of them answer questions of
+different kinds, and one answers a question the constitution has already
+answered.
+
+**024 groups three findings that are one walk.** Findings 10, 11 and 5 are the
+same journey stopped in three places — starting a macrocycle, signing what the
+generator produced, answering a plan a swimmer requested — and all three end with
+him acting on a macrocycle he cannot see. They also live in the same screens, so
+splitting them would put three branches on the same widgets. **This is the most
+important of the four**: a signature over invisible content is worse than a
+signature that was not being saved, because the one that was not saved announced
+itself the next morning and this one never does.
+
+**025 groups two findings that are one object.** Findings 1 and 2 are the session
+as it is read: what its words mean, and how its repetitions are printed. That
+they belong together was **established by measurement, not by resemblance**. The
+roadmap required finding 2 to be measured first, because a disagreement between a
+part's total and the sum of its series would have meant broken arithmetic
+underneath and a different feature entirely. It was measured — an Iniciación
+session's initial part reports 250 m and contains exactly `1x100 + 2x25 + 2x25 +
+2x25` — and it agrees. So finding 2 is presentation, like finding 1, and nothing
+under it needs touching.
+
+**026 is one finding and stays its own feature.** It is a day's work: Análisis
+leading with today's session rather than the oldest. It is separate because 027
+carries a decision that may take longer than the work, and one PR per feature
+means a PR stays open until its feature is complete. Bundling would hold a day's
+fix hostage to a constitutional question. Its own small trap is recorded in its
+spec: «orden invertido» and «la de hoy o la próxima» are different instructions,
+and a plain reversal satisfies the first while failing the second.
+
+**027 is one finding with a question above it.** He wrote that joining a community
+should «limpiar la interfaz de los datos de demostración». The constitution says
+generated demo content becomes read-only at the end of the month, «igual que al
+vencer una suscripción», and principle VI reads expiry as the least destructive
+option: not deleted, not held hostage. Principle V makes her training record hers.
+So the spec is written for *setting aside* rather than deleting, and that is
+governance rather than a judgement call. **If he wants deletion, that is an
+amendment, and it comes before a revision of the spec, not inside it.**
+
+### What is not in any of them
+
+The derivation's missing week — a 14-week structure yielding 13 microcycles and
+39 sessions where the arithmetic says 14 and 42 — is still 009's and still wants
+a decision of its own. It is why FR-014 of feature 017 says «hasta 42» instead of
+a flat figure.
+
+And one divergence 023 found and recorded without deciding: the client and the
+server do not answer «is this person an adult?» the same way. `edad.dart` prefers
+the date of birth and falls back to the declaration kept for accounts created
+before feature 006; the server's rule reads only the date of birth. Someone who
+self-registered declaring adulthood with no date would be offered a delivery
+checkbox the server refuses. **His decision**, and it is narrow — swimmers he
+enrols get the date from 023's US3.
