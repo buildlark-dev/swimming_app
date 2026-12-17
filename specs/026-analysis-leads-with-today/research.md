@@ -411,3 +411,82 @@ precedent this feature claimed to follow, `revisar_macrociclo.dart`, uses the
 `ExpansionTile` plain. Following it properly removed the literal and the problem.
 A lock from an earlier feature caught this one's implementation within minutes of
 it being written.
+
+---
+
+# Phase 7 — The measurement, control by control
+
+Each control removed a behaviour, ran the named tests, and the result is what
+fell. Restored with `cp` from a backup, never `git checkout --`, which takes
+every uncommitted change in that file with it.
+
+| # | What was removed | Result | Tests that fell |
+|---|------------------|--------|-----------------|
+| 1 | The new order — descending-by-date restored | **FIRES** | 9 |
+| 2 | The shared rule, replaced by a local comparison | **FIRES — but see below** | 1 |
+| 3 | The exclusion of the leading session from `lasQueVienen` | **FIRES** | 11 |
+| 4 | Unanswered past sessions dropped from `lasQueYaPasaron` | **FIRES** | 24 |
+| 5 | Undated sessions allowed into `lasQueVienen` | **FIRES** | 7 |
+| 6 | The distinction between today's and the next one | **FIRES** | 1 |
+| 7 | The collapsed line shown even when the group is empty | **FIRES** | 1 |
+| 8 | The count made to lie by one | **FIRES** | 2 |
+| 9 | One session dropped from the reading | **FIRES** | 34 |
+| 10 | The marking's **key**, with its word left on screen | **FIRES** | 3 |
+| 11 | The collapsing control shrunk below 48 px | **FIRES — but see below** | 1 |
+
+## Control 2 — it did not fire, and that was the finding
+
+**First attempt: 2328 tests passed.** The call to `queTocaDeEstas` was replaced by
+a date comparison written inside the reading, the way someone would write it who
+did not know the shared rule existed — today's session, else the nearest ahead,
+else the most recent behind. Nothing fell, because the copy was *correct*. No
+behavioural test can tell a faithful duplicate from the original.
+
+**And that is exactly the defect FR-003 is about.** What the feature 009 walk paid
+for was not one of two rules being wrong on day one; it was that there were two,
+and in time they diverged, and the Home said «Hoy no hay sesión» on a day she had
+one. **A duplicate that is right today is still a duplicate.** What FR-003 asks
+for is structural, and SC-004 asked a behavioural question about it.
+
+So the guard FR-003 actually needs was written —
+`test/dominio/analisis/la_regla_de_ahora_no_se_duplica_test.dart` — reading the
+source, as this project already does twice: the domain boundary from feature 001,
+which caught a `firebase_auth` in `main.dart`, and the V1 theme lock, which caught
+this feature's own `Colors.transparent` an hour earlier.
+
+**Writing that guard took two corrections, both from measuring:**
+
+- Searching for `SesionDeHoy(` flagged four innocent files: a `switch` destructures
+  with the same syntax that constructs. Narrowed to `return SesionDeHoy(` — whoever
+  *reads* the answer names it, whoever *decides* it returns it.
+- `return const SinSesionesPorDelante(` flagged `estado_nadador.dart`, which
+  returns it when the swimmer has no plan at all. That is not choosing a session;
+  it is having none to choose. Dropped from the list.
+
+**Then the control was re-run, and it still did not fire** — because it had only
+removed one of the two call sites; `laQueEncabezaEsLaDeHoy` also asks the rule.
+With the rule removed from the reading entirely, **exactly one test falls: the new
+structural guard.** Control 2 fires.
+
+## Control 11 — the first attempt measured nothing
+
+Setting `minTileHeight: 24`, `dense: true` and `visualDensity: -4` on the
+`ExpansionTile` **did not shrink it below 48 px**, so no test fell. The reason is
+not that the guard is weak: **the control's height is driven by its content** — an
+icon, a title and a subtitle — not by the tile's minimum, so lowering the minimum
+changes nothing.
+
+Removing the icon and the subtitle and dropping the title to the smallest style
+**did** shrink it, to **42.0 px**, and the guard caught it. Control 11 fires, and
+what the first attempt established is worth keeping: this control is hard to
+shrink by accident, because what makes it tall is what it says.
+
+## What the measurement says overall
+
+**Eleven controls, eleven firing.** Two needed a second attempt, and in both cases
+the first attempt was wrong rather than the guard: control 2 had removed one of
+two call sites and was asking a behavioural question about a structural
+requirement, and control 11 had not actually shrunk anything.
+
+**One guard was written because measuring said it was missing**, which is the
+point of doing this as its own phase rather than as polish.
