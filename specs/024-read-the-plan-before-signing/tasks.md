@@ -172,14 +172,14 @@ spec.md and in research.md decision 4. Do not re-decide it.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T021 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that a waiting request lays the draft out as its phase, its microcycles and their sessions, and that tapping a session opens it. Assert the session's contents inside `sesion-en-lectura` with `find.descendant`, not against the whole screen — the card already prints `'N sesiones'`.
-- [ ] T022 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that **an already-answered request still shows its draft and still cannot be answered again**. Feature 023 closed re-answering as task A4 and this story must not reopen it: assert both that the draft is readable and that `peticion-ya-respondida` is shown with the answering controls off.
-- [ ] T023 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that a request the generator could not fulfil still shows `no-se-puede-generar` with its summary and no hierarchy — there is no plan to detail.
+- [X] T021 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that a waiting request lays the draft out as its phase, its microcycles and their sessions, and that tapping a session opens it. Assert the session's contents inside `sesion-en-lectura` with `find.descendant`, not against the whole screen — the card already prints `'N sesiones'`.
+- [X] T022 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that **an already-answered request still shows its draft and still cannot be answered again**. Feature 023 closed re-answering as task A4 and this story must not reopen it: assert both that the draft is readable and that `peticion-ya-respondida` is shown with the answering controls off.
+- [X] T023 [P] [US3] In `test/ui/hub/cola_del_entrenador_test.dart`, add a test that a request the generator could not fulfil still shows `no-se-puede-generar` with its summary and no hierarchy — there is no plan to detail.
 
 ### Implementation for User Story 3
 
-- [ ] T024 [US3] In `lib/ui/hub/cola_del_entrenador.dart`, extend the draft card under `borrador-de-la-peticion` to render the plan's phase, its microcycles and their sessions, reusing whatever T012 produced for `pantalla_plan.dart` rather than writing a second layout. The screen's own comment already states the principle — that showing a reduced version here would make approving from the queue mean approving with less information than approving from the editor — and that principle was applied to the audit table and never to the plan's contents.
-- [ ] T025 [US3] In `lib/ui/hub/cola_del_entrenador.dart`, keep the existing `auditoria-del-borrador` table exactly where it is and exactly as it is. The hierarchy is added beside it, not in place of it.
+- [X] T024 [US3] In `lib/ui/hub/cola_del_entrenador.dart`, extend the draft card under `borrador-de-la-peticion` to render the plan's phase, its microcycles and their sessions, reusing whatever T012 produced for `pantalla_plan.dart` rather than writing a second layout. The screen's own comment already states the principle — that showing a reduced version here would make approving from the queue mean approving with less information than approving from the editor — and that principle was applied to the audit table and never to the plan's contents.
+- [X] T025 [US3] In `lib/ui/hub/cola_del_entrenador.dart`, keep the existing `auditoria-del-borrador` table exactly where it is and exactly as it is. The hierarchy is added beside it, not in place of it.
 
 **Checkpoint**: he can read what he is approving, and an answered request is still
 read-only.
