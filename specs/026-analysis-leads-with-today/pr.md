@@ -97,12 +97,42 @@ semana uno (M19)». **Her screen opened at today. His never did.** Same shape as
 feature 025's glossary: built, documented, and reaching only one of its two
 readers.
 
+## The hand walk found a twelfth control
+
+Walked against seeded emulators with a macrocycle generated in the app — 39
+sessions, signed and delivered. The ordering works: Análisis led with 18/12
+marked «La próxima», the other 38 collapsed behind one line, and the group opened
+from 21/12/2026 to **22/03/2027** — the row the screen used to lead with.
+
+**Then the empty-group case found a defect of this feature.** With all 39
+sessions shifted into the past, the collapsed line was correctly **absent** — not
+«Otras 0 sesiones programadas» — but the leading session, dated 22 November,
+carried the marking **«La próxima»**, on 17 December.
+
+The contract forbids it in so many words, and a test for it existed. It passed,
+**because it measures past sessions that do not lead** — and when the whole plan
+is behind, the leading one is a past session. Third trap of `tasks.md` again: an
+assertion conditioned on something the seed never produced, the same shape that
+left feature 025's T038 hollow and this feature's own gate hollow on its first
+attempt.
+
+The marking had two states and the rule has three. Fixed with one more getter
+derived from the same shared rule, a UI that asks about three cases, two tests
+written before the fix, and control 12, which drops them when the third case is
+removed.
+
+**And one pre-existing finding, recorded and not touched**: a swimmer the coach
+creates from «Nuevo perfil» never enters his own list. The write omits
+`comunidadId` by design (feature 012 made membership server-written) and the list
+filters on it — both right alone, and together the two screens disagree about
+what makes a swimmer his, with no enrolment door anywhere in the coach's app.
+
 ## Numbers
 
 | | Before | After |
 |---|---|---|
 | `flutter analyze` | clean | clean |
-| `flutter test` | 3649 passing, 1 skipped | **3694 passing, 1 skipped** |
+| `flutter test` | 3649 passing, 1 skipped | **3696 passing, 1 skipped** |
 | Firestore rules | 284 of 284 | **284 of 284, untouched** |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
