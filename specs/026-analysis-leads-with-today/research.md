@@ -1,0 +1,237 @@
+# Phase 0 — Research: Análisis leads with today
+
+**Feature**: 026 | **Date**: 2026-12-17 | **Constitution**: v2.1.0
+
+Everything below was measured by looking, not reasoned. Where a verdict changed
+what the spec or this plan assumed, it says so.
+
+## The headline: the app already answers this finding, for the other reader
+
+`lib/ui/nadador/mi_macrociclo.dart` — the swimmer's own plan view — carries this
+in its header, written before this feature existed:
+
+> Por eso la vista se abre **en el día de hoy** y no en la semana uno (M19)
+
+The swimmer's screen opens at today. **The coach's Análisis does not.** Finding 3
+is not a new idea to design; it is M19 applied to the reader who was left out.
+This is the same shape as feature 025's glossary — a thing built, reasoned
+through, documented, and reaching only one of the two people who need it.
+
+It also means the alternative to reordering is not hypothetical. It is shipped,
+and its cost is written down. See «Decision 1».
+
+## Measurement A — Does every derived session carry a date?
+
+**Required by the spec as Phase 0 work**, because a generated session gets a date
+only when the request supplies a day for it
+(`lib/dominio/generacion/generador.dart`, `indice < peticion.diasEfectivos.length`),
+so an undated session is representable.
+
+**Method**: derived a real macrocycle through `derivarMacrociclo` with a
+confirmed skeleton — Precompetitivo, competition 98 days out, days [1, 3, 5], 90
+minutes, 25 m — and counted.
+
+| Measured | Result |
+|----------|--------|
+| Mesocycles | 3 |
+| Sessions in total | **42** |
+| With a date | **42** |
+| Without a date | **0** |
+
+**Verdict**: a macrocycle derived today gives every session a date. The FR-006
+edge — a session with no date — **cannot arise from the derivation path**. It
+remains representable for a feature-003 era plan whose blocks carry no dates, and
+`queTocaHoy` already excludes undated sessions on purpose (rule R3), so the
+requirement stays. **What changes is its weight**: it is a guard, not a case the
+coach will meet, and no task should be sized as though undated sessions were
+common.
+
+### The same measurement priced the defect
+
+With the live descending order, on the same derived macrocycle:
+
+| Day | Sessions above today's | Today's position |
+|-----|------------------------|------------------|
+| Day 1 of the macrocycle | 41 | **42 of 42** |
+| Two weeks in | 35 | **36 of 42** |
+
+On the first day of a macrocycle, the session he is looking for is **the last
+row on the screen**. This is worse than the spec's own estimate and it is the
+number worth carrying into the walk.
+
+**One correction to the spec**: SC-006 says «a 39-session macrocycle». This
+derivation yields 42. The 39 comes from feature 009's derivation gap — a
+14-week structure yielding 13 microcycles where the arithmetic says 14 — which is
+why FR-014 of feature 017 says «hasta 42». SC-006's claim holds at either figure;
+the plan records 42 as what it measured rather than restating 39.
+
+## Measurement B — Which existing rule answers «which session is now», over a macrocycle?
+
+**Required by the spec as Phase 0 work**, and it is where FR-003's risk lives:
+the rule answers over one plan, Análisis holds a macrocycle.
+
+**Method**: read every call site and every nearby answer.
+
+| What exists | Where | What it answers | Over what |
+|-------------|-------|-----------------|-----------|
+| `queTocaHoy` | `lib/dominio/calculo/sesion_del_dia.dart` | today's session / the next one / none ahead | **one** `Plan` |
+| `laSesionQueViene` | same file | the next one *after* today, even when today has one | one `Plan` |
+| `elPlanDeAhora` | `lib/dominio/calculo/el_plan_de_ahora.dart` | which delivered plan is the current one | a flat list of `Plan` |
+| `ProgresoEnElMacrociclo.mesocicloActual` | `lib/dominio/macrociclo/progreso_en_el_macrociclo.dart` | which mesocycle contains today | a macrocycle |
+| `ProgresoEnElMacrociclo.todasLasSesiones` | same file | **every session of the macrocycle, flattened** | a macrocycle |
+
+`queTocaHoy` has exactly **one** call site in the whole codebase:
+`lib/ui/nadador/estado_nadador.dart`, on the plan `elPlanDeAhora` chose.
+
+**Two findings that settle the design:**
+
+1. **`queTocaHoy` only ever touches `plan.sesiones`.** Nothing else about the
+   `Plan` enters its body. So the rule is already a decision about *a set of
+   sessions* wearing a `Plan`-shaped parameter.
+2. **The flattening already exists and the reading already holds it.**
+   `ProgresoEnElMacrociclo.todasLasSesiones` is «todas las sesiones del
+   macrociclo, en el orden en que llegan», and `LecturaDelNadador` already
+   carries a `progreso` of exactly that type.
+
+**Verdict**: no new rule is needed and none may be written. The existing rule is
+widened to accept the set of sessions it was already working on, and the `Plan`
+entry point delegates to it. **One rule, two doors** — not two rules.
+
+### Why restricting to the current mesocycle would be wrong
+
+The tempting composition — `mesocicloActual` to pick the mesocycle, then
+`queTocaHoy` on it — **fails a real case and was rejected by looking at it**: when
+the current mesocycle has ended and the next has not begun, or when today falls
+in a gap between blocks, the nearest upcoming session is in a *different*
+mesocycle, and a rule scoped to one would answer «none ahead» over a swimmer who
+has 20 sessions ahead of her. That is the shape of feature 009's defect, which is
+what FR-003 exists to prevent, reproduced by the very composition that looks like
+reuse.
+
+## Decision 1 — Reorder, rather than scroll to today
+
+**Decision**: change the order of what Análisis presents.
+
+**Rationale**:
+
+- His words are about which session is **first**: «que la primera que uno
+  encuentre sea la de hoy o la próxima». Scrolling changes what is on screen,
+  not what is first.
+- Scrolling has a measured cost in this repo. `mi_macrociclo.dart` documents it:
+  `Scrollable.ensureVisible` needs the target to exist in the tree, so that
+  screen had to stop lazily building rows — «en la semana diez la sesión de hoy
+  no se construye nunca». Análisis would inherit that for 42 rows.
+- **Scrolling and the collapsed group he asked for are incompatible.** You
+  cannot scroll to a row that is collapsed, and with the collapse in place the
+  list is short enough that there is nothing left to scroll to.
+
+**Alternatives considered**: scroll to today and keep the order (what the
+swimmer's screen does, M19) — rejected above, and the difference between the two
+screens is legitimate: one browses a plan, the other reads answers.
+
+## Decision 2 — The order lives in the domain, where the current one lives
+
+**Decision**: replace `_deLaMasRecienteALaMasAntigua` in
+`lib/dominio/analisis/lectura_del_nadador.dart`. The UI keeps presenting what it
+receives, in the order it receives it.
+
+**Rationale**: the order is already a domain decision, applied where `respuestas`
+is built. Adding a second order in the UI over a domain order is the two-houses
+defect this project has been paying for since feature 009 — and this feature was
+measured into existence by one. The domain stays pure Dart (principle II); an
+ordering needs no Flutter.
+
+**Note the asymmetry with feature 025**, so nobody reads a precedent backwards:
+there, `lineasDe` stays in `lib/ui/` because an architecture test from feature
+001 forbids moving it to the domain. Here the thing in question is already in the
+domain. The rule is «one house», not «always the UI».
+
+**Alternatives considered**: order in the UI — rejected, two houses. Order in
+both with the UI winning — rejected, that is the same defect with extra steps.
+
+## Decision 3 — The groups are derived getters, not stored fields
+
+**Decision**: `LecturaDelNadador` gains getters that name the four groups the
+screen presents — the leading session, the ones whose date has passed, the
+remaining upcoming ones, and the undated ones — each derived from `respuestas`.
+
+**Rationale**: the file already states this pattern and its reason, twice, about
+`conMolestia` and `esperandoQueLasMire`: «Es un getter y no un campo a propósito:
+así no puede discrepar de `respuestas`.» Following it makes **FR-009 true by
+construction**: the collapsed line's count cannot disagree with what it opens to,
+because both read the same getter. A stored count is the hand-written figure that
+carried feature 025's defect through two features.
+
+**Alternatives considered**: have the screen split the list itself — rejected,
+that puts the grouping rule in the UI and invites a second one.
+
+## Decision 4 — The collapsing control reuses the house precedent
+
+**Decision**: use Flutter's `ExpansionTile`, as
+`lib/ui/macrociclo/revisar_macrociclo.dart` already does twice. No new component
+in `lib/ui/componentes/`, and no new dependency.
+
+**Rationale**: one use site does not justify a shared component (principle VII),
+and the precedent already exists in this codebase rather than being imported.
+
+**And it carries an obligation this plan adopts explicitly**, from
+`mi_macrociclo.dart`: «los controles de plegado se miden al 200% de letra y en
+área pulsable como todo lo demás desde la feature 005: un control que un niño de
+nueve años no puede tocar hace el contenido alcanzable en teoría y no en la
+práctica». The reader here is the coach rather than a nine-year-old, but the lock
+is the screen's, not the reader's, and the repo already has the harness for it.
+
+## Decision 5 — How this plan avoids the test that measures the label
+
+**The trap, stated**: feature 023's phase 10 caught two tests that found a
+control by its text and passed with the behaviour removed. Feature 025 needed the
+same discipline again.
+
+**How this feature avoids it:**
+
+- Every control is found **by key or by type, never by its text.** The keys are
+  fixed in `contracts/ui.md` and used literally.
+- Every UI test **asserts first that the thing it is about to look at exists**
+  (the lesson of feature 017), then asserts about it.
+- The order is asserted on the **sequence of keys**, not on which text appears
+  first on screen.
+- **The count is never written by hand.** SC-005 requires both sides to be
+  derived from the same seeded plan.
+
+## The blind spot that kept this green, and what it costs to fix
+
+**Measured in both places, and it is one blind spot wearing two coats:**
+
+| Where | What it seeds | Against |
+|-------|---------------|---------|
+| `test/dominio/analisis/lectura_del_nadador_test.dart` | 2, 4 and 6 November | `hoy` = 10 November |
+| `test/ui/analisis/ayuda_analisis.dart` | 2, 4 and 6 November | `hoyDePrueba` = 20 November |
+
+**Every session seeded anywhere in Análisis is in the past.** Descending and
+correct agree in exactly that case, and it is the only case tested. Thirteen UI
+tests hang off that helper.
+
+**So fixing the helper is part of the feature, not housekeeping.** Seeding a
+future session into `ayuda_analisis.dart` may move inherited tests, and **those
+moved tests are the finding** — exactly as feature 025's two inherited assertions
+were. The plan's position: **do not quietly rewrite an inherited expectation.**
+Each one that moves gets named, with what it asserted before and why it was
+wrong, in the same way 025 recorded the fixture that carried its defect.
+
+## What this feature must not do
+
+Taken from the spec and the constitution, listed here so tasks can be checked
+against it:
+
+- No second «which session is now» rule.
+- No change to what is stored about a session or a plan. This feature reads.
+- No recalculation of adherence — `ProgresoEnElMacrociclo` computes it and the
+  reading reads it; the lock is
+  `test/dominio/analisis/la_adherencia_no_se_recalcula_test.dart`.
+- No joining external load with internal (principle VIII, decision D8).
+- No turning a failed read into an empty reading. They are opposite sentences and
+  this project has shipped them confused twice.
+- No change to what Análisis shows **about** a session, as opposed to the order
+  and the collapsing.
+- No new dependency in `pubspec.yaml` (principle VII).
+- No change to `firestore.rules`. The count stays at 284; if it moves, stop.
