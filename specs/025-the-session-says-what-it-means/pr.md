@@ -39,7 +39,7 @@ with the defect restored.
 ## The glossary house had been empty since feature 002
 
 `TerminoGlosario`, `Glosario(incorporados:)`, `incorporado()` and `incorporar()`
-have all been in `lib/dominio/notacion/glosario.dart` since 2002's feature, with
+have all been in `lib/dominio/notacion/glosario.dart` since feature 002, with
 normalised lookup. Searching `incorporados` across `lib/` and `test/` outside
 that file returned nothing. **The house was finished and had no door.**
 
