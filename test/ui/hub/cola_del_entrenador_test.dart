@@ -361,10 +361,7 @@ void main() {
       await tester.tap(find.byKey(const Key('abrir-peticion-n-ana')));
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('peticion-ya-respondida')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('peticion-ya-respondida')), findsOneWidget);
     });
 
     testWidgets('EL CONTROL: una que sigue abierta sí se puede aprobar', (
@@ -581,6 +578,82 @@ void main() {
       expect(find.byKey(const Key('sin-molestias-recientes')), findsOneWidget);
       expect(find.textContaining('Rodilla'), findsNothing);
     });
+  });
+  group('el borrador se puede leer antes de contestarlo (024, US3)', () {
+    // **Hallazgo 5 de su recorrido del 2026-12-16**: al revisar un plan que
+    // una nadadora solicitó, «la pantalla no detalla el plan». La cola ya
+    // enseñaba el nombre, «N sesiones · estado» y la tabla de auditoría
+    // entera, y su propio comentario ya decía la regla: si aquí se enseñara
+    // una versión reducida, aprobar desde la cola sería aprobar con menos
+    // información que aprobar desde el editor. La regla se había aplicado a
+    // la auditoría y nunca al contenido del plan.
+    //
+    // **Sin nivel de mesociclo, y es a propósito.** Un plan nacido de una
+    // petición no pertenece a ningún macrociclo —`macrocicloId` es nulo y la
+    // entidad dice que «va por su cuenta»—, así que pintarle un nivel vacío
+    // sería la pantalla afirmando un nivel de la metodología que no existe.
+    // Enmendado al final de spec.md y razonado en research.md, decisión 4.
+    testWidgets('lista sus microciclos y sus sesiones', (tester) async {
+      await montarCola(tester, peticiones: [peticionDe('n-ana')]);
+
+      await tester.tap(find.byKey(const Key('abrir-peticion-n-ana')));
+      await tester.pumpAndSettle();
+
+      // Primero que existe lo que vamos a mirar (la regla de la 017).
+      expect(find.byKey(const Key('borrador-de-la-peticion')), findsOneWidget);
+      expect(find.byKey(const Key('microciclos-del-borrador')), findsOneWidget);
+    });
+
+    testWidgets('y al tocar una sesión se lee su contenido', (tester) async {
+      await montarCola(tester, peticiones: [peticionDe('n-ana')]);
+
+      await tester.tap(find.byKey(const Key('abrir-peticion-n-ana')));
+      await tester.pumpAndSettle();
+
+      final lista = find.byKey(const Key('microciclos-del-borrador'));
+      expect(lista, findsOneWidget);
+
+      final laSesion = find.descendant(
+        of: lista,
+        matching: find.byType(ListTile),
+      );
+      expect(laSesion, findsWidgets);
+      await tester.tap(laSesion.last);
+      await tester.pumpAndSettle();
+
+      // **Dentro de la sesión.** La tarjeta de arriba ya dice «N sesiones»,
+      // así que afirmar ese texto no probaría nada de esto.
+      final dentro = find.byKey(const Key('sesion-en-lectura'));
+      expect(dentro, findsOneWidget);
+      expect(
+        find.descendant(of: dentro, matching: find.text('Inicial')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'una ya respondida se puede leer y NO se puede volver a responder',
+      (tester) async {
+        // **023 cerró esto como A4 y esta historia no lo reabre.** Aprobar
+        // varias veces creaba varios planes y dejaba uno huérfano.
+        await montarCola(
+          tester,
+          peticiones: [
+            peticionDe(
+              'n-ana',
+              estado: EstadoDePeticion.aprobada,
+              planId: 'p-ya-existe',
+              respondidaEn: hoy,
+            ),
+          ],
+        );
+
+        await tester.tap(find.byKey(const Key('abrir-peticion-n-ana')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('peticion-ya-respondida')), findsOneWidget);
+      },
+    );
   });
 }
 

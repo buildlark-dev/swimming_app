@@ -15,6 +15,7 @@ import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/metodologia/validacion_fase.dart';
 import 'package:natacion_app/ui/componentes/etiqueta_de_estado.dart';
 import 'package:natacion_app/ui/planes/dialogo_aprobacion.dart';
+import 'package:natacion_app/ui/planes/microciclos_del_plan.dart';
 import 'package:natacion_app/ui/planes/panel_distribucion.dart';
 import 'package:natacion_app/ui/planes/tabla_auditoria.dart';
 
@@ -83,7 +84,6 @@ class PantallaPlan extends StatefulWidget {
   final Future<void> Function(Plan firmado, Map<String, dynamic> auditoria)?
   alAprobar;
 
-
   @override
   State<PantallaPlan> createState() => _PantallaPlanState();
 }
@@ -107,6 +107,15 @@ class _PantallaPlanState extends State<PantallaPlan> {
   /// plan ya inmutable y la regla la rechaza, así que vería un error **después**
   /// de que la pantalla le dijera que todo fue bien.
   bool _firmando = false;
+
+  /// Si ha abierto alguna sesión de este plan.
+  ///
+  /// **No apaga la firma, y eso es el FR-009 entero.** Firmar sin haber
+  /// mirado sigue siendo posible: la decisión es suya y el principio IV se
+  /// la reserva. Lo que no puede pasar es que la pantalla se lo calle, que
+  /// es exactamente lo que pasó el 2026-12-16 —firmó un macrociclo y lo
+  /// entregó sin haber visto una sola sesión—.
+  bool _haVistoUnaSesion = false;
 
   Future<void> _aprobar() async {
     // Un segundo toque mientras la primera firma va en camino no abre otro
@@ -299,7 +308,25 @@ class _PantallaPlanState extends State<PantallaPlan> {
             const SizedBox(height: 12),
             PanelDistribucion(plan: _plan),
             const SizedBox(height: 12),
-            _Microciclos(plan: _plan),
+            if (!_haVistoUnaSesion && _plan.sesiones.isNotEmpty) ...[
+              Aviso(
+                key: const Key('no-ha-visto-las-sesiones'),
+                tono: TonoDeAviso.cuidado,
+                icono: Icons.visibility_off_outlined,
+                mensaje:
+                    'No ha abierto ninguna sesión de este plan. Puede '
+                    'firmarlo igual, pero estaría firmando lo que no ha '
+                    'leído.',
+              ),
+              const SizedBox(height: 12),
+            ],
+            MicrociclosDelPlan(
+              plan: _plan,
+              alAbrirUnaSesion: (_) {
+                if (_haVistoUnaSesion) return;
+                setState(() => _haVistoUnaSesion = true);
+              },
+            ),
             const SizedBox(height: 12),
             TablaAuditoria(resultado: resultado),
             const SizedBox(height: 80),
@@ -364,49 +391,6 @@ class _Dato extends StatelessWidget {
         Text(etiqueta, style: Theme.of(context).textTheme.labelSmall),
         Text(valor, style: Theme.of(context).textTheme.bodyLarge),
       ],
-    );
-  }
-}
-
-class _Microciclos extends StatelessWidget {
-  const _Microciclos({required this.plan});
-
-  final Plan plan;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Microciclos', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            if (plan.microciclos.isEmpty)
-              const Text('El plan no tiene microciclos'),
-            for (final microciclo in plan.microciclos)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  microciclo.nombraElObjetivoReal
-                      ? Icons.label_outline
-                      : Icons.warning_amber_outlined,
-                ),
-                title: Text(microciclo.nombre),
-                subtitle: Text(
-                  microciclo.objetivo.isEmpty
-                      ? 'Sin objetivo declarado'
-                      : microciclo.objetivo,
-                ),
-                trailing: Text(
-                  '${plan.sesionesDe(microciclo.id).length} sesiones',
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

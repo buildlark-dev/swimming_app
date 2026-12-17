@@ -27,6 +27,7 @@ import 'package:natacion_app/dominio/peticiones/peticion.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
+import 'package:natacion_app/ui/planes/microciclos_del_plan.dart';
 import 'package:natacion_app/ui/planes/tabla_auditoria.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
@@ -966,6 +967,27 @@ class _ElBorrador extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Espaciado.amplio),
+
+        // **El plan, detallado, que es el hallazgo 5 de su recorrido del
+        // 2026-12-16**: «la pantalla no detalla el plan».
+        //
+        // El comentario de abajo ya decía la regla desde que se escribió, y
+        // la regla se había aplicado a la tabla de auditoría y nunca al
+        // contenido del plan. Es el mismo widget que la pantalla del plan,
+        // no una copia: dos diseños del mismo plan serían dos sitios donde
+        // puede empezar a leerse distinto.
+        //
+        // **Sin nivel de mesociclo, y es a propósito.** Un plan nacido de
+        // una petición no pertenece a ningún macrociclo, así que pintarle un
+        // mesociclo vacío sería afirmar un nivel de la metodología que este
+        // plan no tiene. Su fase sí está, arriba, en `fase-derivada`.
+        MicrociclosDelPlan(
+          key: const Key('microciclos-del-borrador'),
+          plan: plan,
+          alAbrirUnaSesion: (_) {},
+        ),
+        const SizedBox(height: Espaciado.amplio),
+
         // **La misma tabla que sus propios planes.** Si aquí se enseñara una
         // versión reducida, aprobar desde la cola sería aprobar con menos
         // información que aprobar desde el editor.

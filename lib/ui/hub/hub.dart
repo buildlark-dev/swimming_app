@@ -54,6 +54,7 @@ import 'package:natacion_app/dominio/sincronizacion/despertador.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/editor/estado_editor.dart';
 import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
+import 'package:natacion_app/dominio/macrociclo/leer_los_mesociclos.dart';
 import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 import 'package:natacion_app/ui/hub/contenidos.dart';
@@ -1019,8 +1020,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           versionMetodologia: widget.recursos.versionMetodologia,
           hoy: DateTime.now(),
           planes: _repos.planes,
-
           macrociclos: _repos.macrociclos,
+          // **Para que la negativa lleve a alguna parte** (024, US4). Sin
+          // esto la pantalla no ofrece completar la ficha, porque no tendría
+          // dónde guardarlo.
+          nadadores: _repos.nadadores,
           alVolver: () => Navigator.of(contextoDeLaRuta).pop(),
           alConfirmar: (guardado) =>
               Navigator.of(contextoDeLaRuta).pushReplacement<void, void>(
@@ -1060,13 +1064,27 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
     try {
       final macrociclo = await _repos.macrociclos.obtener(macrocicloId);
-      if (macrociclo == null) return;
 
-      final mesociclos = <Plan>[];
-      for (final id in macrociclo.mesociclos) {
-        final plan = await _repos.planes.obtener(id);
-        if (plan != null) mesociclos.add(plan);
+      // **Antes esto era `if (macrociclo == null) return;` y el botón no
+      // hacía nada**: una pulsación indistinguible de una que no registró.
+      // FR-008 de la 024: un fallo se dice.
+      if (macrociclo == null) {
+        if (!mounted) return;
+        setState(
+          () => _noSePudoContar =
+              'No se pudo leer su macrociclo. Vuelva a intentarlo.',
+        );
+        return;
       }
+
+      // **Y antes aquí se tragaba el que fallara**, con
+      // `if (plan != null) mesociclos.add(plan)`: cuatro mesociclos se
+      // enseñaban como tres, numerados del uno al tres, sin que faltara
+      // nada en pantalla. `leerLosMesociclos` dice cuáles no están.
+      final leido = await leerLosMesociclos(
+        macrociclo: macrociclo,
+        planes: _repos.planes,
+      );
 
       if (!mounted) return;
 
@@ -1075,8 +1093,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           builder: (contextoDeLaRevision) => PantallaRevisarMacrociclo(
             guardado: MacrocicloGuardado(
               macrociclo: macrociclo,
-              mesociclos: mesociclos,
+              mesociclos: leido.leidos,
             ),
+            noSeLeyeron: leido.noSeLeyeron,
             hoy: DateTime.now(),
             planes: _repos.planes,
             asignaciones: _repos.asignaciones,

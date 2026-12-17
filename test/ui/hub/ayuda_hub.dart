@@ -151,6 +151,12 @@ Future<Widget> montarHub({
   // ofrece solo cuando hay repositorio de comunidades—, así que el recorrido
   // de pedir entrar no se podía conducir desde una prueba.
   RepositorioComunidades? comunidades,
+  // US2 de la 024: un fallo **selectivo**. `planesQueFallan` revienta con
+  // todo, y lo que hay que medir es un macrociclo al que le falla UN
+  // mesociclo, porque el defecto no era esconder un fallo: era dar una
+  // respuesta verosímil y equivocada —cuatro mesociclos enseñados como
+  // tres, numerados del uno al tres, sin que faltara nada en pantalla—.
+  Set<String> planesQueNoSeLeen = const <String>{},
 }) async {
   SharedPreferences.setMockInitialValues({});
 
@@ -206,6 +212,8 @@ Future<Widget> montarHub({
             ? _PlanesQueRevientan()
             : listarSinSesiones
             ? (ultimoRepoComoFirestore = PlanesComoFirestore(planes))
+            : planesQueNoSeLeen.isNotEmpty
+            ? PlanesConUnoQueFalla(repoPlanes, planesQueNoSeLeen)
             : (ultimoRepoDePlanes = repoPlanes),
         sesiones: repoSesiones,
         nadadores: repoNadadores,
@@ -362,4 +370,47 @@ class PlanesComoFirestore implements RepositorioPlanes {
   @override
   Future<void> borrar(String id) async =>
       throw UnimplementedError('este doble no borra planes');
+}
+
+/// Un repositorio real al que **un plan concreto no se le deja leer**.
+///
+/// Para la US2 de la 024. El fallo tiene que ser selectivo porque el defecto
+/// que mide no es que se escondiera un fallo: es que un mesociclo que no se
+/// podía leer **desaparecía del macrociclo**, y cuatro se enseñaban como tres
+/// numerados del uno al tres, sin que faltara nada en pantalla. Eso no es
+/// ocultar un error, es dar una respuesta verosímil y falsa.
+class PlanesConUnoQueFalla implements RepositorioPlanes {
+  PlanesConUnoQueFalla(this._real, this._queFallan);
+
+  final RepositorioPlanes _real;
+  final Set<String> _queFallan;
+
+  @override
+  Future<Plan?> obtener(String id) async {
+    if (_queFallan.contains(id)) throw const FalloDeDatos('no se pudo leer');
+    return _real.obtener(id);
+  }
+
+  @override
+  Future<List<Plan>> listar({Categoria? categoria, EstadoPlan? estado}) =>
+      _real.listar(categoria: categoria, estado: estado);
+
+  @override
+  Future<String> guardarBorrador(Plan plan) => _real.guardarBorrador(plan);
+
+  @override
+  Future<void> guardarAprobado(Plan plan, Map<String, dynamic> a) =>
+      _real.guardarAprobado(plan, a);
+
+  @override
+  Future<void> publicar(String id) => _real.publicar(id);
+
+  @override
+  Future<Plan> crearVersionDesde(String id) => _real.crearVersionDesde(id);
+
+  @override
+  Future<Map<String, dynamic>> exportar(String id) => _real.exportar(id);
+
+  @override
+  Future<void> borrar(String id) => _real.borrar(id);
 }

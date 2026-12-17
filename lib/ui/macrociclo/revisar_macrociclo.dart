@@ -17,6 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/dominio/auditoria/auditoria.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
+import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/metodologia/fases_atr.dart';
+import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 import 'package:natacion_app/dominio/macrociclo/guardar_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/reajuste.dart';
@@ -39,6 +42,7 @@ class PantallaRevisarMacrociclo extends StatefulWidget {
     required this.planes,
     required this.asignaciones,
     required this.macrociclos,
+    this.noSeLeyeron = const <int>{},
     this.alVolver,
     this.alEntregar,
   });
@@ -49,6 +53,18 @@ class PantallaRevisarMacrociclo extends StatefulWidget {
   final RepositorioPlanes planes;
   final RepositorioAsignaciones asignaciones;
   final RepositorioMacrociclos macrociclos;
+
+  /// Qué posiciones de `Macrociclo.mesociclos` no se pudieron leer.
+  ///
+  /// **FR-008 de la 024.** Antes un mesociclo que fallaba desaparecía y
+  /// cuatro se enseñaban como tres, numerados del uno al tres, sin que
+  /// faltara nada en pantalla. Eso no esconde un fallo: da una respuesta
+  /// verosímil y falsa, que es peor, porque un hueco se nota y una
+  /// respuesta completa y equivocada no.
+  ///
+  /// Posiciones y no identificadores: es lo que hace falta para decir «el
+  /// segundo de los cuatro» sin nombrarle un documento que él no ve.
+  final Set<int> noSeLeyeron;
 
   final VoidCallback? alVolver;
 
@@ -70,6 +86,14 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
   /// Qué bloques marcó para reajustar. Vacío mientras no marque nada: no hay
   /// reajuste por omisión.
   final Set<String> _aReajustar = <String>{};
+
+  /// Si ha abierto alguna sesión de este macrociclo.
+  ///
+  /// **No apaga la firma, y eso es el FR-009 entero.** Firmar sin haber
+  /// mirado sigue siendo posible: la decisión es suya y el principio IV se
+  /// la reserva. Lo que no puede pasar es que la pantalla se lo calle, que
+  /// es exactamente lo que pasó el 2026-12-16.
+  bool _haVistoUnaSesion = false;
 
   Future<void> _reajustar() async {
     setState(() {
@@ -292,12 +316,35 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
               ),
               const SizedBox(height: Espaciado.corto),
 
+              // **Los que no se pudieron leer se dicen, cada uno en su
+              // sitio.** Van antes de los leídos a propósito: lo que falta
+              // es lo que tiene que ver primero, no lo que tiene que
+              // buscar entre lo que sí llegó.
+              for (final posicion in widget.noSeLeyeron.toList()..sort())
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Espaciado.normal),
+                  child: Aviso(
+                    key: Key('no-se-pudo-leer-mesociclo-$posicion'),
+                    tono: TonoDeAviso.error,
+                    icono: Icons.cloud_off_outlined,
+                    titulo: 'El mesociclo ${posicion + 1} no se pudo leer',
+                    mensaje:
+                        'Está en el macrociclo, pero no llegó. No es que no '
+                        'tenga sesiones: es que no se pudo leer. Vuelva a '
+                        'abrirlo más tarde.',
+                  ),
+                ),
+
               for (var i = 0; i < _mesociclos.length; i++)
                 _Mesociclo(
                   key: ValueKey('mesociclo-$i'),
                   indice: i,
                   plan: _mesociclos[i],
                   auditoria: revision.porMesociclo[i],
+                  alAbrirUnaSesion: (_) {
+                    if (_haVistoUnaSesion) return;
+                    setState(() => _haVistoUnaSesion = true);
+                  },
                 ),
 
               if (_problema != null) ...[
@@ -339,6 +386,18 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
                       'nadador no verá nada hasta que lo entregue.',
                       style: texto.bodySmall,
                     ),
+                    if (!_haVistoUnaSesion) ...[
+                      const SizedBox(height: Espaciado.normal),
+                      Aviso(
+                        key: const Key('no-ha-visto-las-sesiones'),
+                        tono: TonoDeAviso.cuidado,
+                        icono: Icons.visibility_off_outlined,
+                        mensaje:
+                            'No ha abierto ninguna sesión de este '
+                            'macrociclo. Puede firmarlo igual, pero estaría '
+                            'firmando lo que no ha leído.',
+                      ),
+                    ],
                     const SizedBox(height: Espaciado.normal),
                     BotonPrincipal(
                       clave: const Key('firmar-el-macrociclo'),
@@ -452,11 +511,16 @@ class _Mesociclo extends StatelessWidget {
     required this.indice,
     required this.plan,
     required this.auditoria,
+    required this.alAbrirUnaSesion,
   });
 
   final int indice;
   final Plan plan;
   final ResultadoAuditoria auditoria;
+
+  /// Qué hacer cuando él abre una sesión. La pantalla lo necesita para el
+  /// aviso del FR-009, así que la decisión no vive aquí.
+  final void Function(Sesion sesion) alAbrirUnaSesion;
 
   @override
   Widget build(BuildContext context) {
@@ -489,6 +553,57 @@ class _Mesociclo extends StatelessWidget {
               style: texto.bodySmall,
             ),
             const SizedBox(height: Espaciado.normal),
+            // **Las sesiones, que antes no se podían mirar.**
+            //
+            // Hallazgo 11 del recorrido del 2026-12-16: la tarjeta decía
+            // «N microciclos · N sesiones · N m» y ahí se acababa, así que
+            // la cuenta era una promesa que no se podía comprobar. Él firmó
+            // un macrociclo y lo entregó sin haber visto una sola sesión.
+            //
+            // Va en una expansión **porque esta tarjeta ya expandía**: la
+            // auditoría de la sección 16 está justo debajo con la misma
+            // forma. Y empieza cerrada: las sesiones de un macrociclo son
+            // muchas, y abrirlas todas de golpe haría ilegible lo demás.
+            ExpansionTile(
+              key: Key('sesiones-mesociclo-$indice'),
+              tilePadding: EdgeInsets.zero,
+              title: Text('Sus sesiones', style: texto.titleSmall),
+              children: [
+                if (plan.microciclos.isEmpty || plan.sesiones.isEmpty)
+                  Padding(
+                    key: Key('sin-sesiones-mesociclo-$indice'),
+                    padding: const EdgeInsets.only(bottom: Espaciado.corto),
+                    child: Text(
+                      'Este mesociclo no tiene sesiones.',
+                      style: texto.bodyMedium,
+                    ),
+                  ),
+                for (var j = 0; j < plan.microciclos.length; j++) ...[
+                  ListTile(
+                    key: Key('microciclo-$indice-$j'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.calendar_view_week_outlined),
+                    title: Text(plan.microciclos[j].nombre),
+                    trailing: Text(
+                      '${plan.sesionesDe(plan.microciclos[j].id).length} '
+                      'sesiones',
+                    ),
+                  ),
+                  for (
+                    var k = 0;
+                    k < plan.sesionesDe(plan.microciclos[j].id).length;
+                    k++
+                  )
+                    _UnaSesion(
+                      clave: Key('sesion-$indice-$j-$k'),
+                      sesion: plan.sesionesDe(plan.microciclos[j].id)[k],
+                      fase: plan.faseAtr,
+                      alAbrir: alAbrirUnaSesion,
+                    ),
+                ],
+              ],
+            ),
             ExpansionTile(
               key: Key('auditoria-mesociclo-$indice'),
               tilePadding: EdgeInsets.zero,
@@ -503,4 +618,47 @@ class _Mesociclo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Una sesión dentro de su microciclo, que se abre al tocarla.
+///
+/// **No pinta la sesión: abre la que ya existe.** `SesionEnLectura` lleva
+/// desde la 010 enseñando una sesión en lectura con sus partes, sus series en
+/// la notación del entrenador y sus metros. Escribirle otra al entrenador
+/// habría dejado dos sitios donde esa notación puede empezar a leerse
+/// distinto, y la notación es una instrucción.
+class _UnaSesion extends StatelessWidget {
+  const _UnaSesion({
+    required this.clave,
+    required this.sesion,
+    required this.fase,
+    required this.alAbrir,
+  });
+
+  final Key clave;
+  final Sesion sesion;
+  final FaseAtr? fase;
+  final void Function(Sesion sesion) alAbrir;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: Espaciado.amplio),
+    child: ListTile(
+      key: clave,
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.pool_outlined),
+      title: Text(
+        sesion.objetivoTecnico.isEmpty
+            ? 'Sesión sin objetivo declarado'
+            : sesion.objetivoTecnico,
+      ),
+      subtitle: Text('${sesion.metros} m'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () {
+        alAbrir(sesion);
+        SesionEnLectura.abrirSuperpuesta(context, sesion: sesion, fase: fase);
+      },
+    ),
+  );
 }
