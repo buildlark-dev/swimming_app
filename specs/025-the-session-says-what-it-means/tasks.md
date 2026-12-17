@@ -124,10 +124,10 @@ Read this before starting. Each of these is settled, and reopening one is rework
 
 **Independent Test**: with some terms unexplained, exactly those are listed; with none, it says so.
 
-- [ ] T028 [P] [US3] In `test/ui/nadador/los_terminos_sin_significado_test.dart`, a test that exactly the unexplained terms appearing in sessions are listed under `terminos-sin-significado`, each as `termino-sin-significado-$termino`.
-- [ ] T029 [P] [US3] In `test/ui/nadador/los_terminos_sin_significado_test.dart`, a test that when every term has a meaning, `todos-los-terminos-explicados` is shown. **An empty list and a failed read look identical**, and this project already paid for that confusion — FR-008 of the 024 exists because of it.
-- [ ] T030 [US3] Implement the view with those three keys, in `lib/ui/nadador/terminos_sin_significado.dart`, reached from where the coach already reads his swimmers.
-- [ ] T031 [US3] Run `flutter test` for the touched directories and `flutter analyze`.
+- [X] T028 [P] [US3] In `test/ui/nadador/los_terminos_sin_significado_test.dart`, a test that exactly the unexplained terms appearing in sessions are listed under `terminos-sin-significado`, each as `termino-sin-significado-$termino`.
+- [X] T029 [P] [US3] In `test/ui/nadador/los_terminos_sin_significado_test.dart`, a test that when every term has a meaning, `todos-los-terminos-explicados` is shown. **An empty list and a failed read look identical**, and this project already paid for that confusion — FR-008 of the 024 exists because of it.
+- [X] T030 [US3] Implement the view with those three keys, in `lib/ui/nadador/terminos_sin_significado.dart`, reached from where the coach already reads his swimmers.
+- [X] T031 [US3] Run `flutter test` for the touched directories and `flutter analyze`.
 
 **Checkpoint**: all three stories work independently.
 
