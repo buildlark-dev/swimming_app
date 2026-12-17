@@ -61,6 +61,7 @@ class PantallaEstructura extends StatefulWidget {
     this.alVolver,
     this.desdeElGenerador,
     this.competenciaInicial,
+    this.nadadores,
   });
 
   /// La fecha de la competencia, si ya se sabe al abrir.
@@ -85,6 +86,16 @@ class PantallaEstructura extends StatefulWidget {
   final PeticionGeneracion? desdeElGenerador;
 
   final Nadador ficha;
+
+  /// Dónde se guarda lo que él complete desde aquí.
+  ///
+  /// **Nulo cierra la salida, no la abre a medias.** Sin sitio donde
+  /// guardar, ofrecerle completar la ficha sería ofrecerle algo que se
+  /// pierde al cerrar la pantalla: la negativa seguiría sin llevar a
+  /// ninguna parte, pero con un botón de por medio. Es la misma cautela con
+  /// la que el HUB apaga «Empezar un macrociclo» cuando no hay servidor
+  /// (H12): una pantalla que no puede terminar lo que empieza no empieza.
+  final RepositorioNadadores? nadadores;
   final Biblioteca biblioteca;
   final String versionMetodologia;
   final DateTime hoy;
@@ -104,6 +115,16 @@ class PantallaEstructura extends StatefulWidget {
 }
 
 class _PantallaEstructuraState extends State<PantallaEstructura> {
+  /// La ficha con la que se trabaja.
+  ///
+  /// **Nace de `_ficha` y después es suya.** Sin esto, completar los
+  /// campos desde el aviso no podía seguir: `_fichaDelMacrociclo` derivaba
+  /// de un campo del widget, que esta pantalla no puede cambiar, así que lo
+  /// que él escribiera no habría cambiado lo que la compuerta ve. Es el
+  /// único obstáculo estructural de la feature 024 y por eso su historia va
+  /// la última.
+  late Nadador _ficha = widget.ficha;
+
   late final TextEditingController _nombre;
   late final TextEditingController _modeloDeLaPrueba;
   late final TextEditingController _modeloDelNadador;
@@ -137,18 +158,18 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
 
     _competencia = widget.competenciaInicial;
 
-    final sugerido = sugerenciasDesdeLaFicha(widget.ficha);
+    final sugerido = sugerenciasDesdeLaFicha(_ficha);
 
     _nombre = TextEditingController(
-      text: widget.ficha.pruebaObjetivo.trim().isEmpty
+      text: _ficha.pruebaObjetivo.trim().isEmpty
           ? ''
-          : 'Hacia ${widget.ficha.pruebaObjetivo.trim()}',
+          : 'Hacia ${_ficha.pruebaObjetivo.trim()}',
     );
     // **Lo que él ya escribió, de vuelta.** Nada más.
     _modeloDeLaPrueba = TextEditingController(text: sugerido.paraLaPrueba);
     _modeloDelNadador = TextEditingController(text: sugerido.paraElNadador);
 
-    final categoria = widget.ficha.categoria;
+    final categoria = _ficha.categoria;
     _diasPorSemana = categoria == null
         ? const [1, 3, 5]
         : _primerosDias(
@@ -166,11 +187,9 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
       _duracion = delGenerador.duracionSesionMinutos;
       _piscina = delGenerador.longitudPiscina;
 
-      final dias = delGenerador.diasDisponibles
-          .map((d) => d.weekday)
-          .toSet()
-          .toList()
-        ..sort();
+      final dias =
+          delGenerador.diasDisponibles.map((d) => d.weekday).toSet().toList()
+            ..sort();
       if (dias.isNotEmpty) _diasPorSemana = dias;
     }
   }
@@ -225,7 +244,7 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
   /// ## Lo que esto NO toca, a propósito
   ///
   /// `modeloDeLaPrueba` y `modeloDelNadador` siguen saliendo de
-  /// `sugerenciasDesdeLaFicha(widget.ficha)` —la ficha cruda, sin esta
+  /// `sugerenciasDesdeLaFicha(_ficha)` —la ficha cruda, sin esta
   /// mezcla— porque son los pasos 2 y 3 de la sección 4 y el principio IV los
   /// reserva para él. Lo mide la prueba que ya existe: nada de la petición
   /// aparece en esos dos campos. **Ampliar esta mezcla hasta ahí habría hecho
@@ -236,22 +255,59 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
   /// ella no dice nada.
   Nadador get _fichaDelMacrociclo {
     final delGenerador = widget.desdeElGenerador;
-    if (delGenerador == null) return widget.ficha;
+    if (delGenerador == null) return _ficha;
 
-    final faltaElEstilo = widget.ficha.estiloObjetivo == null;
-    final faltaLaPrueba = widget.ficha.pruebaObjetivo.trim().isEmpty;
-    if (!faltaElEstilo && !faltaLaPrueba) return widget.ficha;
+    final faltaElEstilo = _ficha.estiloObjetivo == null;
+    final faltaLaPrueba = _ficha.pruebaObjetivo.trim().isEmpty;
+    if (!faltaElEstilo && !faltaLaPrueba) return _ficha;
 
-    return widget.ficha.copiarCon(
+    return _ficha.copiarCon(
       estiloObjetivo: faltaElEstilo ? delGenerador.estiloObjetivo : null,
       pruebaObjetivo: faltaLaPrueba ? delGenerador.pruebaObjetivo : null,
     );
   }
 
+  /// Completa lo que falta de la ficha, **aquí y siguiendo**.
+  ///
+  /// Son sus palabras: «empezar un macrociclo debe dirigir a generarle un
+  /// macrociclo a este deportista y ahí se define la prueba y el estilo
+  /// objetivo». Así que no se vuelve a la lista: se guarda y la pantalla
+  /// sigue, que es donde él ya estaba.
+  ///
+  /// **La compuerta no se afloja.** Lo que falta se sigue preguntando a
+  /// `faltasParaElMacrociclo`, y si él deja algo sin poner, el aviso vuelve
+  /// a salir con lo que siga faltando. Lo que cambia es que ahora hay por
+  /// dónde ponerlo.
+  Future<void> _completarLaFicha() async {
+    final donde = widget.nadadores;
+    if (donde == null) return;
+
+    final completada = await showDialog<Nadador>(
+      context: context,
+      builder: (_) => _CompletarLaFicha(ficha: _ficha),
+    );
+    if (completada == null || !mounted) return;
+
+    try {
+      await donde.guardar(completada);
+      if (!mounted) return;
+      setState(() => _ficha = completada);
+    } on FalloDeDatos catch (problema) {
+      if (!mounted) return;
+      // **No se queda con lo que no se guardó.** Enseñar la ficha
+      // completada después de que el guardado fallara sería decirle que
+      // está puesto cuando no lo está, y la compuerta volvería a negarse
+      // mañana sin que él entienda por qué.
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(problema.mensaje)));
+    }
+  }
+
   List<FaltaEnPerfil> get _faltas =>
       faltasParaElMacrociclo(_fichaDelMacrociclo);
 
-  Categoria get _categoria => widget.ficha.categoria ?? Categoria.iniciacion;
+  Categoria get _categoria => _ficha.categoria ?? Categoria.iniciacion;
 
   /// El esqueleto propuesto para la fecha elegida. Se recalcula, no se guarda.
   EsqueletoPropuesto get _propuesto => esqueletoParaMacrociclo(
@@ -450,7 +506,7 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                   tono: TonoDeAviso.error,
                   titulo:
                       'Falta completar la ficha de '
-                      '${widget.ficha.nombre.isEmpty ? 'este nadador' : widget.ficha.nombre}',
+                      '${_ficha.nombre.isEmpty ? 'este nadador' : _ficha.nombre}',
                   mensaje:
                       'El macrociclo se construye con lo que usted ya observó. '
                       'Sin esto no se propone nada.',
@@ -459,6 +515,18 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                       LineaDeAviso(
                         icono: Icons.error_outline,
                         texto: falta.descripcion,
+                      ),
+                  ],
+                  // **El hallazgo 10 era esto y nada más.** El aviso decía
+                  // la verdad y la decía bien; lo que no tenía era salida,
+                  // y él se quedaba mirando qué falta sin poder ponerlo.
+                  acciones: [
+                    if (widget.nadadores != null)
+                      TextButton.icon(
+                        key: const Key('completar-la-ficha'),
+                        onPressed: _completarLaFicha,
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Completar la ficha'),
                       ),
                   ],
                 ),
@@ -572,11 +640,11 @@ class _PantallaEstructuraState extends State<PantallaEstructura> {
                     const SizedBox(height: Espaciado.corto),
                     for (final salida in falta.salidas)
                       Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: Espaciado.corto,
-                        ),
+                        padding: const EdgeInsets.only(bottom: Espaciado.corto),
                         child: OutlinedButton(
-                          key: Key('deficit-salida-${falta.salidas.indexOf(salida)}'),
+                          key: Key(
+                            'deficit-salida-${falta.salidas.indexOf(salida)}',
+                          ),
                           onPressed: () => setState(() {
                             _salidaElegida = salida.queHacer;
                             _salidaElegidaPara = _competencia;
@@ -1017,4 +1085,85 @@ class _ComoEntrena extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Los dos campos que al macrociclo le faltan, **los mismos que la ficha**.
+///
+/// `CampoDeOpciones` y `Campo` son los que `pantalla_perfiles.dart` usa, con
+/// las mismas claves y las mismas opciones. Escribir aquí unos campos propios
+/// habría dejado dos sitios donde el estilo objetivo se puede validar
+/// distinto, y uno de ellos acabaría aceptando lo que el otro niega.
+class _CompletarLaFicha extends StatefulWidget {
+  const _CompletarLaFicha({required this.ficha});
+
+  final Nadador ficha;
+
+  @override
+  State<_CompletarLaFicha> createState() => _CompletarLaFichaState();
+}
+
+class _CompletarLaFichaState extends State<_CompletarLaFicha> {
+  late Estilo? _estilo = widget.ficha.estiloObjetivo;
+  late final TextEditingController _prueba = TextEditingController(
+    text: widget.ficha.pruebaObjetivo,
+  );
+
+  @override
+  void dispose() {
+    _prueba.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Completar la ficha'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'El macrociclo se construye sobre esto. Lo que ponga aquí queda en '
+          'su ficha.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: Espaciado.normal),
+        CampoDeOpciones<Estilo>(
+          key: const Key('perfil-estilo'),
+          etiqueta: 'Estilo objetivo',
+          valor: _estilo,
+          opciones: const [
+            Estilo.libre,
+            Estilo.espalda,
+            Estilo.pecho,
+            Estilo.mariposa,
+            Estilo.combinado,
+          ],
+          nombreDe: (e) => e.nombre,
+          alCambiar: (valor) => setState(() => _estilo = valor),
+        ),
+        const SizedBox(height: Espaciado.corto),
+        Campo(
+          key: const Key('perfil-prueba'),
+          etiqueta: 'Prueba objetivo',
+          controlador: _prueba,
+          pista: '100 Libre',
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        key: const Key('guardar-y-seguir'),
+        onPressed: () => Navigator.of(context).pop(
+          widget.ficha.copiarCon(
+            estiloObjetivo: _estilo,
+            pruebaObjetivo: _prueba.text.trim(),
+          ),
+        ),
+        child: const Text('Guardar y seguir'),
+      ),
+    ],
+  );
 }

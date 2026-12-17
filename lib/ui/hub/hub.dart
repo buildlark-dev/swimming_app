@@ -1020,8 +1020,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           versionMetodologia: widget.recursos.versionMetodologia,
           hoy: DateTime.now(),
           planes: _repos.planes,
-
           macrociclos: _repos.macrociclos,
+          // **Para que la negativa lleve a alguna parte** (024, US4). Sin
+          // esto la pantalla no ofrece completar la ficha, porque no tendría
+          // dónde guardarlo.
+          nadadores: _repos.nadadores,
           alVolver: () => Navigator.of(contextoDeLaRuta).pop(),
           alConfirmar: (guardado) =>
               Navigator.of(contextoDeLaRuta).pushReplacement<void, void>(
