@@ -33,6 +33,9 @@ import 'package:natacion_app/ui/componentes/margen_seguro.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:natacion_app/ui/nadador/lineas_de_parte.dart';
 import 'package:natacion_app/ui/tema/tipografia.dart';
+import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
+import 'package:natacion_app/dominio/notacion/glosario.dart';
+import 'package:natacion_app/dominio/notacion/significado_de_un_termino.dart';
 
 class SesionEnLectura extends StatelessWidget {
   const SesionEnLectura({
@@ -93,13 +96,16 @@ class SesionEnLectura extends StatelessWidget {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => FractionallySizedBox(
-      heightFactor: 0.92,
-      child: SesionEnLectura(
-        sesion: sesion,
-        fase: fase,
-        componenteAcentuado: componenteAcentuado,
-        paraElEntrenador: true,
+    builder: (_) => Vocabulario.reinstalar(
+      context,
+      child: FractionallySizedBox(
+        heightFactor: 0.92,
+        child: SesionEnLectura(
+          sesion: sesion,
+          fase: fase,
+          componenteAcentuado: componenteAcentuado,
+          paraElEntrenador: true,
+        ),
       ),
     ),
   );
@@ -113,11 +119,14 @@ class SesionEnLectura extends StatelessWidget {
     String componenteAcentuado = '',
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => SesionEnLectura(
-        sesion: sesion,
-        registro: registro,
-        fase: fase,
-        componenteAcentuado: componenteAcentuado,
+      builder: (_) => Vocabulario.reinstalar(
+        context,
+        child: SesionEnLectura(
+          sesion: sesion,
+          registro: registro,
+          fase: fase,
+          componenteAcentuado: componenteAcentuado,
+        ),
       ),
     ),
   );
@@ -330,8 +339,12 @@ class ParteDeSesion extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final linea in lineasDe(parte))
-                    _UnaLinea(linea: linea, renderizador: renderizador),
+                  for (final (i, linea) in lineasDe(parte).indexed)
+                    _UnaLinea(
+                      key: Key('linea-de-parte-${tipo.name}-$i'),
+                      linea: linea,
+                      renderizador: renderizador,
+                    ),
                 ],
               ),
             ),
@@ -343,6 +356,14 @@ class ParteDeSesion extends StatelessWidget {
             // no es suya, así que meterlo entre sus líneas la cambiaría. Solo
             // aparecen las zonas que esta parte tiene.
             _ElDescansoSugerido(parte: parte),
+
+            // **Las palabras de esta parte, preguntables.**
+            //
+            // Van debajo y no dentro de la notación: la línea de arriba es
+            // la suya y meterle controles la cambiaría. Es la misma razón
+            // por la que el descanso sugerido vive aquí.
+            if (Vocabulario.de(context) case final vocabulario?)
+              _LasPalabrasDeLaParte(parte: parte, vocabulario: vocabulario),
 
             // **Qué es esta parte, para quien nunca ha tenido entrenador**
             // (hallazgo 5). La notación de arriba es una instrucción perfecta
@@ -539,7 +560,7 @@ class _ElDescansoSugerido extends StatelessWidget {
 /// renderizador de la 002. Lo que esta feature cambia es qué pasa cuando hay
 /// varias iguales seguidas; todo lo demás se queda igual.
 class _UnaLinea extends StatelessWidget {
-  const _UnaLinea({required this.linea, required this.renderizador});
+  const _UnaLinea({super.key, required this.linea, required this.renderizador});
 
   final LineaDeParte linea;
   final Renderizador renderizador;
@@ -608,9 +629,187 @@ class _UnaLinea extends StatelessWidget {
         '${linea.repeticiones}×${linea.distancia} '
         '${linea.etiquetaTecnica ?? 'TEC'}'
         '${zona == null ? '' : ' (${zona.abreviatura})'}'
-        '\n${linea.nombres.join(' · ')}',
+        '\n${_elReparto(linea)}',
         style: notacion,
       ),
+    );
+  }
+}
+
+/// Lo que a cada ejercicio le toca, en la forma que él pidió.
+///
+/// **Antes esto era `nombres.join(' · ')`**, que enumeraba los ejercicios
+/// sin decir cuánto le toca a cada uno. Con el conteo de la línea ya
+/// corregido, enumerarlos a secas dejaría a quien la lee repartiendo doce
+/// repeticiones entre tres ejercicios a ojo.
+///
+/// Sus palabras: «se le pueden dar 2x25 a cada ejercicio y decir 6x25 y
+/// entre paréntesis decir 2: así, 2: así y 2: así».
+///
+/// Va en la **segunda línea del mismo texto**, no en un texto aparte: el
+/// cerrojo V6 de la 005 tumbó dos `SelectableText` apilados porque cada uno
+/// es un objetivo táctil de 48 px y la línea colapsada mediría 96, más que
+/// las cuatro líneas que vino a sustituir.
+String _elReparto(LineaDeParte linea) => linea.repartos
+    .map((reparto) => '${reparto.repeticiones}: ${reparto.nombre}')
+    .join('  ');
+
+/// Con qué contestar qué significa una palabra.
+///
+/// Las dos casas que hacen falta para enrutar, juntas en un valor para no
+/// arrastrar dos parámetros por media pantalla.
+///
+/// **Se instala una vez arriba y la sesión lo encuentra sola**, y la razón
+/// es un fallo que las pruebas no vieron y el recorrido sí. La primera
+/// versión lo pasaba por parámetro, las pruebas construían
+/// [SesionEnLectura] a mano con él puesto, y todas pasaban — pero [abrir]
+/// y [abrirSuperpuesta], que es por donde entra la app de verdad, no lo
+/// pasaban. **La puerta estaba construida y nadie la abría**, que es
+/// exactamente el defecto que esta feature vino a corregir, repetido un
+/// piso más arriba. Con un [InheritedWidget] los cuatro sitios lo tienen
+/// sin que ninguno tenga que acordarse.
+class Vocabulario extends InheritedWidget {
+  const Vocabulario({
+    super.key,
+    required this.glosario,
+    required this.biblioteca,
+    required super.child,
+  });
+
+  final Glosario glosario;
+  final Biblioteca biblioteca;
+
+  /// Lo vuelve a instalar dentro de una ruta nueva.
+  ///
+  /// **Una ruta empujada no ve lo que hay debajo del Navigator**, y eso
+  /// costó un segundo intento. El vocabulario se instala donde está la
+  /// Biblioteca ya cargada, que es dentro del `home` del MaterialApp, o
+  /// sea **debajo** del Navigator; una ruta que `push` crea cuelga del
+  /// Navigator, así que mira hacia arriba y no lo encuentra. Las pruebas no
+  /// lo vieron porque ahí el vocabulario envuelve al MaterialApp entero.
+  ///
+  /// Así que se captura en el contexto que abre —que sí está debajo— y se
+  /// vuelve a poner dentro de la ruta. Sin vocabulario arriba devuelve el
+  /// hijo tal cual, y entonces no se ofrece preguntar.
+  static Widget reinstalar(BuildContext context, {required Widget child}) {
+    final vocabulario = de(context);
+    if (vocabulario == null) return child;
+    return Vocabulario(
+      glosario: vocabulario.glosario,
+      biblioteca: vocabulario.biblioteca,
+      child: child,
+    );
+  }
+
+  /// El vocabulario instalado arriba, o nulo si no hay ninguno.
+  ///
+  /// Nulo no ofrece preguntar, y es a propósito: la misma cautela con la
+  /// que la 024 apaga una acción cuando no hay dónde terminarla.
+  static Vocabulario? de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Vocabulario>();
+
+  @override
+  bool updateShouldNotify(Vocabulario anterior) =>
+      glosario != anterior.glosario || biblioteca != anterior.biblioteca;
+}
+
+/// Las palabras de una parte, cada una preguntable.
+class _LasPalabrasDeLaParte extends StatelessWidget {
+  const _LasPalabrasDeLaParte({required this.parte, required this.vocabulario});
+
+  final Parte parte;
+  final Vocabulario vocabulario;
+
+  @override
+  Widget build(BuildContext context) {
+    final terminos = terminosDe(parte);
+    if (terminos.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: Espaciado.corto),
+      child: Wrap(
+        spacing: Espaciado.corto,
+        runSpacing: Espaciado.corto,
+        children: [
+          for (final termino in terminos)
+            ActionChip(
+              key: Key('que-significa-$termino'),
+              avatar: const Icon(Icons.help_outline, size: 16),
+              label: Text(termino),
+              onPressed: () => _preguntar(context, termino),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _preguntar(BuildContext context, String termino) {
+    final respuesta = significadoDe(
+      termino,
+      glosario: vocabulario.glosario,
+      biblioteca: vocabulario.biblioteca,
+    );
+    showDialog<void>(
+      context: context,
+      builder: (_) => _QueSignifica(termino: termino, respuesta: respuesta),
+    );
+  }
+}
+
+/// La respuesta: lo que se sabe, o que no está escrito.
+///
+/// **Nunca compone una definición.** Es el principio IV y es la regla R3 que
+/// la 002 ya escribió: un término que no está se pregunta, no se supone. Lo
+/// que sí se sabe —cómo se hace, la etiqueta desplegada— se enseña
+/// **etiquetado como lo que es**, para que nadie lo lea como el significado
+/// que falta.
+class _QueSignifica extends StatelessWidget {
+  const _QueSignifica({required this.termino, required this.respuesta});
+
+  final String termino;
+  final SignificadoDeTermino respuesta;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = Theme.of(context).textTheme;
+    return AlertDialog(
+      title: Text(termino),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: switch (respuesta) {
+          SignificadoEncontrado(:final familia, :final queEs) => [
+            Text(familia.nombre, style: estilo.labelSmall),
+            const SizedBox(height: Espaciado.corto),
+            Text(queEs, key: Key('significado-de-$termino')),
+          ],
+          SinSignificadoTodavia(:final familia, :final comoSeHace) => [
+            Text(familia.nombre, style: estilo.labelSmall),
+            const SizedBox(height: Espaciado.corto),
+            Text(
+              'Todavía no está explicado qué quiere decir «$termino».',
+              key: Key('sin-significado-$termino'),
+            ),
+            if (comoSeHace.isNotEmpty) ...[
+              const SizedBox(height: Espaciado.normal),
+              Text('Lo que sí está escrito:', style: estilo.labelSmall),
+              Text(comoSeHace),
+            ],
+          ],
+          NoEsUnTermino() => [
+            Text(
+              '«$termino» no es una palabra del vocabulario.',
+              key: Key('sin-significado-$termino'),
+            ),
+          ],
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cerrar'),
+        ),
+      ],
     );
   }
 }
