@@ -253,11 +253,11 @@ it does not.
 
 ## Phase 8: Closing
 
-- [ ] T043 Run the full suite and compare against T001's baseline: `flutter analyze` clean, `flutter test` **above 3566**, and `cd firebase; npm test` at **284 or above with no prohibition inverted**. This feature touches no rule, so a rules count that moved means something nobody asked for happened — stop and find out what rather than recording the new number.
-- [ ] T044 Walk his own route on the device: **Generar → El Macrociclo → Pedir el Macrociclo → Aprobar** with every session read first, then **Ver Plan → Nadadores → Ver su macrociclo**, then **Ver Plan → Nadadores → Empezar un macrociclo** with an incomplete record. Write it up in `docs/recorridos/`, in Spanish, as every walk is.
+- [X] T043 Run the full suite and compare against T001's baseline: `flutter analyze` clean, `flutter test` **above 3566**, and `cd firebase; npm test` at **284 or above with no prohibition inverted**. This feature touches no rule, so a rules count that moved means something nobody asked for happened — stop and find out what rather than recording the new number.
+- [X] T044 Walk his own route on the device: **Generar → El Macrociclo → Pedir el Macrociclo → Aprobar** with every session read first, then **Ver Plan → Nadadores → Ver su macrociclo**, then **Ver Plan → Nadadores → Empezar un macrociclo** with an incomplete record. Write it up in `docs/recorridos/`, in Spanish, as every walk is.
 - [X] T045 [P] Write the measurement results into `specs/024-read-the-plan-before-signing/research.md` under a «What measuring produced» heading: every control, what fell, and the reason for anything reported NOT MEASURED.
-- [ ] T046 [P] Update the 024 row in `docs/ROADMAP.md` with what was delivered and the final test counts. The row currently reads «Spec written».
-- [ ] T047 Write `specs/024-read-the-plan-before-signing/pr.md` for the pull request body, in English. **Do not open the PR**: he says when.
+- [X] T046 [P] Update the 024 row in `docs/ROADMAP.md` with what was delivered and the final test counts. The row currently reads «Spec written».
+- [X] T047 Write `specs/024-read-the-plan-before-signing/pr.md` for the pull request body, in English. **Do not open the PR**: he says when.
 
 ---
 
