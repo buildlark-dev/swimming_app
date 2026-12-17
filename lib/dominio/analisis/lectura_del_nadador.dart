@@ -32,9 +32,11 @@ library;
 import 'package:natacion_app/dominio/analisis/peticion_de_feedback.dart';
 import 'package:natacion_app/dominio/analisis/respuesta_a_sesion.dart';
 import 'package:natacion_app/dominio/calculo/progreso_nadador.dart';
+import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
+import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/macrociclo/progreso_en_el_macrociclo.dart';
 import 'package:natacion_app/dominio/macrociclo/registros_del_linaje.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
@@ -45,6 +47,7 @@ class LecturaDelNadador {
     required List<Plan> mesociclos,
     required List<RespuestaASesion> respuestas,
     required this.progreso,
+    required this.hoy,
     List<RegistroDeSesion> sinSesion = const [],
   }) : mesociclos = List.unmodifiable(mesociclos),
        respuestas = List.unmodifiable(respuestas),
@@ -52,13 +55,33 @@ class LecturaDelNadador {
 
   final Nadador nadador;
 
+  /// El día desde el que se lee.
+  ///
+  /// **Hacía falta desde la feature 026**: qué sesión encabeza y cuáles están
+  /// por venir son preguntas sobre un día concreto, y la lectura no lo tenía
+  /// aunque `leerAlNadador` ya lo recibía para el progreso.
+  final DateTime hoy;
+
   /// Sus mesociclos, en el orden del macrociclo.
   final List<Plan> mesociclos;
 
-  /// Una por sesión programada, **de la más reciente a la más antigua**.
+  /// Una por sesión programada, **empezando por la de hoy** (FR-001).
   ///
   /// Hay una por sesión aunque no la haya contestado: la ausencia es parte de
   /// lo que el entrenador lee.
+  ///
+  /// **Hasta la feature 026 esto iba de la más reciente a la más antigua**, y
+  /// su motivo escrito era «lo que acaba de nadar es lo primero que el
+  /// entrenador quiere leer». Eso solo era verdad mientras todas las sesiones
+  /// estaban en el pasado, que es justo lo único que sembraban las pruebas. Con
+  /// un plan en marcha, descendente por fecha pone **la sesión más lejana**
+  /// arriba: en un macrociclo derivado de 42 sesiones, el día uno la de hoy era
+  /// la fila 42 de 42, y dos semanas dentro la 36. Su hallazgo 3 pedía
+  /// «que la primera que uno encuentre sea la de hoy o la próxima».
+  ///
+  /// El orden es: la que encabeza, las que ya pasaron de más reciente a más
+  /// antigua, las que vienen de más cercana a más lejana, y las que no tienen
+  /// fecha.
   final List<RespuestaASesion> respuestas;
 
   /// Lo que contestó sobre sesiones que **no están en su plan**.
@@ -86,6 +109,125 @@ class LecturaDelNadador {
 
   /// Dónde va, calculado por la feature 009. Aquí solo se lee.
   final ProgresoEnElMacrociclo progreso;
+
+  /// La sesión que se presenta primero, o ninguna si no hay sesiones (FR-001).
+  ///
+  /// Hoy si hay sesión hoy; si no, la más cercana por delante; si tampoco,
+  /// la más reciente de las que ya pasaron.
+  ///
+  /// **Quién lo decide no se escribe aquí.** Lo contesta `queTocaDeEstas`, la
+  /// misma regla que le dice al nadador qué le toca, ensanchada en la feature
+  /// 026 para contestar sobre un conjunto de sesiones. Una segunda regla para
+  /// esta pantalla sería el defecto que el recorrido de la feature 009 pagó: el
+  /// Home decía «Hoy no hay sesión» un día que sí tenía, porque dos sitios
+  /// elegían distinto.
+  ///
+  /// Es un getter y no un campo a propósito: así no puede discrepar de
+  /// `respuestas`.
+  RespuestaASesion? get laQueEncabeza {
+    final cual = switch (queTocaDeEstas(_lasSesiones, _hoy)) {
+      SesionDeHoy(:final sesion) => sesion,
+      SinSesionHoy(:final siguiente) => siguiente,
+      SinSesionesPorDelante() => _laMasRecienteYaPasada,
+    };
+    if (cual == null) return null;
+
+    for (final respuesta in respuestas) {
+      if (identical(respuesta.sesion, cual)) return respuesta;
+    }
+    return null;
+  }
+
+  /// Si la que encabeza es la de hoy de verdad, y no la próxima (FR-005).
+  ///
+  /// La pantalla lee este estado en vez de comparar fechas por su cuenta:
+  /// llamar «hoy» a una sesión futura sería afirmar algo falso, y el criterio
+  /// de qué día es cuál no se duplica (principio IV).
+  bool get laQueEncabezaEsLaDeHoy =>
+      queTocaDeEstas(_lasSesiones, _hoy) is SesionDeHoy;
+
+  /// Si lo que encabeza está **por delante**: es la de hoy, o es la próxima.
+  ///
+  /// Falso cuando no queda ninguna y encabeza la más reciente ya entrenada.
+  ///
+  /// **Existe porque el recorrido del 2026-12-17 encontró que faltaba.** La
+  /// marca tenía dos estados y la regla tiene tres, así que no ser la de hoy se
+  /// leía como «es la próxima», y Análisis anunciaba como próxima una sesión
+  /// del 22 de noviembre un 17 de diciembre. Una pasada no lleva marca, y eso
+  /// ya estaba escrito en el contrato: lo que no había era quién lo supiera.
+  ///
+  /// Se deriva de la misma regla compartida que las otras dos, no de una
+  /// comparación de fechas escrita aquí.
+  bool get laQueEncabezaEstaPorDelante =>
+      queTocaDeEstas(_lasSesiones, _hoy) is! SinSesionesPorDelante;
+
+  /// Las que ya pasaron, **de la más reciente a la más antigua** (FR-002).
+  ///
+  /// Contestadas o no: una sesión que se saltó está en el pasado, y su silencio
+  /// es parte de lo que el entrenador lee. Plegarla con lo que está por venir
+  /// escondería justo la ausencia que tiene que ver.
+  ///
+  /// Es un getter y no un campo a propósito: así no puede discrepar de
+  /// `respuestas`.
+  List<RespuestaASesion> get lasQueYaPasaron {
+    final encabeza = laQueEncabeza;
+    return [
+      for (final r in respuestas)
+        if (!identical(r, encabeza) &&
+            r.sesion.fecha != null &&
+            _soloLaFecha(r.sesion.fecha!).isBefore(_hoy))
+          r,
+    ]..sort((a, b) => b.sesion.fecha!.compareTo(a.sesion.fecha!));
+  }
+
+  /// Las que vienen **menos la que encabeza**, de la más cercana a la más
+  /// lejana (FR-008).
+  ///
+  /// Es el grupo que la pantalla presenta plegado, y **el conteo de esa línea
+  /// es la longitud de esta lista** (FR-009): no hay un número guardado que
+  /// pueda discrepar de lo que el grupo abre.
+  ///
+  /// Es un getter y no un campo a propósito: así no puede discrepar de
+  /// `respuestas`.
+  List<RespuestaASesion> get lasQueVienen {
+    final encabeza = laQueEncabeza;
+    return [
+      for (final r in respuestas)
+        if (!identical(r, encabeza) &&
+            r.sesion.fecha != null &&
+            !_soloLaFecha(r.sesion.fecha!).isBefore(_hoy))
+          r,
+    ]..sort((a, b) => a.sesion.fecha!.compareTo(b.sesion.fecha!));
+  }
+
+  /// Las que no tienen fecha (FR-006).
+  ///
+  /// **Están, y están fuera del grupo de las que vienen.** No se sabe que estén
+  /// por delante, y meterlas en un grupo que dice «programadas» sería la app
+  /// afirmando que lo están. «No se sabe» no es «no».
+  ///
+  /// Es un getter y no un campo a propósito: así no puede discrepar de
+  /// `respuestas`.
+  List<RespuestaASesion> get lasSinFecha => [
+    for (final r in respuestas)
+      if (r.sesion.fecha == null) r,
+  ];
+
+  DateTime get _hoy => _soloLaFecha(hoy);
+
+  List<Sesion> get _lasSesiones => [for (final r in respuestas) r.sesion];
+
+  Sesion? get _laMasRecienteYaPasada {
+    Sesion? ultima;
+    for (final sesion in _lasSesiones) {
+      if (sesion.fecha == null) continue;
+      if (ultima == null ||
+          sesion.fecha!.isAfter(ultima.fecha!)) {
+        ultima = sesion;
+      }
+    }
+    return ultima;
+  }
 
   /// Lo que dijo que le dolía. **Aparte del resto**, que es lo que exige el
   /// principio VIII: un reporte de dolor dentro del flujo de observaciones
@@ -205,10 +347,11 @@ Future<LecturaDelNadador> leerAlNadador({
       if (!programadas.contains(registro.sesionId)) registro,
   ]..sort((a, b) => b.registradoEn.compareTo(a.registradoEn));
 
-  return LecturaDelNadador(
+  final lectura = LecturaDelNadador(
     nadador: nadador,
     mesociclos: mesociclos,
-    respuestas: _deLaMasRecienteALaMasAntigua(respuestas),
+    respuestas: respuestas,
+    hoy: hoy,
     sinSesion: sinSesion,
     progreso: ProgresoEnElMacrociclo(
       mesociclos: mesociclos,
@@ -216,33 +359,48 @@ Future<LecturaDelNadador> leerAlNadador({
       hoy: hoy,
     ),
   );
-}
 
-/// De la más reciente a la más antigua, **estable y sobre una copia**.
-///
-/// Lo que acaba de nadar es lo primero que el entrenador quiere leer. Una
-/// sesión sin fecha va al final: existe, pero encabezar la lista con la única
-/// que no se sabe cuándo fue sería mentir sobre por dónde se empieza.
-///
-/// Estable a mano, como `Plan.sesionesDe`: `List.sort` no promete conservar el
-/// orden de los empates y el dominio es Dart puro, así que se lleva el índice
-/// de entrada y se usa para desempatar.
-List<RespuestaASesion> _deLaMasRecienteALaMasAntigua(
-  List<RespuestaASesion> respuestas,
-) {
-  final conIndice = <(int, RespuestaASesion)>[];
-  for (var i = 0; i < respuestas.length; i++) {
-    conIndice.add((i, respuestas[i]));
-  }
-
-  conIndice.sort(
-    (a, b) => switch ((a.$2.sesion.fecha, b.$2.sesion.fecha)) {
-      (null, null) => a.$1 - b.$1,
-      (null, _) => 1,
-      (_, null) => -1,
-      (final x?, final y?) => x == y ? a.$1 - b.$1 : y.compareTo(x),
-    },
+  // El orden se arma con los grupos que la propia lectura deriva, así que se
+  // construye dos veces: una para preguntarle cómo se reparten y otra ya
+  // ordenada. Es barato —son getters sobre una lista— y evita escribir el
+  // reparto dos veces, que es como discrepan dos sitios.
+  return LecturaDelNadador(
+    nadador: nadador,
+    mesociclos: mesociclos,
+    respuestas: _empezandoPorLaDeHoy(lectura),
+    hoy: hoy,
+    sinSesion: sinSesion,
+    progreso: lectura.progreso,
   );
-
-  return [for (final (_, respuesta) in conIndice) respuesta];
 }
+
+/// Empezando por la de hoy, o por la próxima (FR-001, feature 026).
+///
+/// El orden: la que encabeza, las que ya pasaron de la más reciente a la más
+/// antigua, las que vienen de la más cercana a la más lejana, y las que no
+/// tienen fecha, al final.
+///
+/// **Esto era `_deLaMasRecienteALaMasAntigua`**, y su motivo escrito —«lo que
+/// acaba de nadar es lo primero que el entrenador quiere leer»— solo valía
+/// mientras todas las sesiones estaban en el pasado. Con un plan en marcha,
+/// descendente por fecha pone arriba la sesión más lejana: su hallazgo 3 del
+/// recorrido del 2026-12-16 es eso visto desde el teléfono.
+///
+/// Las sesiones sin fecha siguen yendo al final, y por el mismo motivo de
+/// antes: existen, pero encabezar con la única que no se sabe cuándo fue sería
+/// mentir sobre por dónde se empieza. Dentro de su grupo conservan el orden de
+/// entrada, estable a mano porque `List.sort` no promete nada con los empates y
+/// el dominio es Dart puro.
+List<RespuestaASesion> _empezandoPorLaDeHoy(LecturaDelNadador lectura) => [
+  ?lectura.laQueEncabeza,
+  ...lectura.lasQueYaPasaron,
+  ...lectura.lasQueVienen,
+  ...lectura.lasSinFecha,
+];
+
+/// Descarta la hora: dos sesiones del mismo día son del mismo día aunque una
+/// diga las 6:00 y otra las 18:00. La misma decisión que `sesion_del_dia.dart`,
+/// por el mismo motivo: con instantes, la respuesta dependería de la hora a la
+/// que el entrenador abre la pantalla.
+DateTime _soloLaFecha(DateTime momento) =>
+    DateTime(momento.year, momento.month, momento.day);

@@ -115,6 +115,49 @@ void main() {
     );
   });
 
+  test('y una sesión por delante no se cuela delante de la de hoy', () async {
+    // **La otra mitad del punto ciego de la feature 026.** La prueba de arriba
+    // siembra lunes, miércoles y viernes contra un `hoy` del 10 de noviembre:
+    // las tres en el pasado, que es el único caso en el que «descendente por
+    // fecha» y «la de hoy primero» coinciden. Por eso el hallazgo 3 llevaba
+    // verde desde la feature 010.
+    //
+    // Esta siembra una por delante, para que este archivo no pueda volver a
+    // pasar solo porque todo es pasado.
+    final hoy = DateTime(2026, 11, 10);
+    final plan = mesociclo(
+      id: 'plan-1',
+      sesiones: [
+        sesionDe(id: 's1', fecha: lunes),
+        sesionDe(id: 's-hoy', fecha: hoy),
+        sesionDe(id: 's-dentro-de-un-mes', fecha: DateTime(2026, 12, 10)),
+      ],
+    );
+
+    final lectura = await leerAlNadador(
+      nadador: ana(),
+      mesociclos: [plan],
+      registros: RegistrosDeMentira(),
+      planes: PlanesDeMentira([plan]),
+      hoy: hoy,
+    );
+
+    final ids = lectura.respuestas.map((r) => r.sesion.id).toList();
+
+    // Regla de la 017: primero, que las tres estén.
+    expect(ids, hasLength(3));
+    expect(ids, contains('s-dentro-de-un-mes'));
+
+    expect(
+      ids.first,
+      's-hoy',
+      reason:
+          'lo que acaba de nadar era lo primero que el entrenador quería leer '
+          'mientras todo estaba en el pasado; con una sesión por delante, lo '
+          'primero es la de hoy y no la más lejana',
+    );
+  });
+
   test('dos mesociclos se leen juntos, cada respuesta con su sesión', () async {
     final primero = mesociclo(
       id: 'plan-1',

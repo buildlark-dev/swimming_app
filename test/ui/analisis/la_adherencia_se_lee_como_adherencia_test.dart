@@ -1,6 +1,6 @@
 /// La adherencia se presenta **como adherencia**, nunca como una nota de carga.
 ///
-/// Es la cifra más fácil de malinterpretar de la pantalla, porque un «1 de 3»
+/// Es la cifra más fácil de malinterpretar de la pantalla, porque un «1 de 5»
 /// sin nombre se lee como un rendimiento. Y no lo es: cuenta sesiones
 /// cumplidas sobre programadas, y nada más. No pondera por metros ni por RPE
 /// —el principio VIII lo prohíbe, y la feature 003 dejó una prueba que lo
@@ -31,7 +31,11 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const Key('adherencia-de-n-ana'))).data,
-      '1 de 3',
+      // Cinco, no tres: la feature 026 sembró en la ayuda compartida una
+      // sesión de hoy y otra por delante, porque una nadadora a media
+      // planificación las tiene. La cifra sigue saliendo del progreso de la
+      // feature 009 y aquí no se recalcula; lo que cambió es el plan sembrado.
+      '1 de 5',
     );
     expect(find.textContaining('Adherencia'), findsWidgets);
     expect(find.textContaining('sesiones cumplidas'), findsWidgets);
@@ -68,7 +72,7 @@ void main() {
         pintado,
         isNot(contains(palabra)),
         reason:
-            '«$palabra» junto a un «1 de 3» le cambia el significado: esa '
+            '«$palabra» junto a un «1 de 5» le cambia el significado: esa '
             'cifra cuenta sesiones, no mide cómo le fue',
       );
     }
@@ -86,9 +90,9 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const Key('adherencia-de-n-ana'))).data,
-      '0 de 3',
+      '0 de 5',
       reason:
-          '«0 de 3» dice de qué se está hablando; un «0%» a secas parece una '
+          '«0 de 5» dice de qué se está hablando; un «0%» a secas parece una '
           'calificación',
     );
   });
