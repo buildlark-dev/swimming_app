@@ -330,8 +330,12 @@ class ParteDeSesion extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final linea in lineasDe(parte))
-                    _UnaLinea(linea: linea, renderizador: renderizador),
+                  for (final (i, linea) in lineasDe(parte).indexed)
+                    _UnaLinea(
+                      key: Key('linea-de-parte-${tipo.name}-$i'),
+                      linea: linea,
+                      renderizador: renderizador,
+                    ),
                 ],
               ),
             ),
@@ -539,7 +543,7 @@ class _ElDescansoSugerido extends StatelessWidget {
 /// renderizador de la 002. Lo que esta feature cambia es qué pasa cuando hay
 /// varias iguales seguidas; todo lo demás se queda igual.
 class _UnaLinea extends StatelessWidget {
-  const _UnaLinea({required this.linea, required this.renderizador});
+  const _UnaLinea({super.key, required this.linea, required this.renderizador});
 
   final LineaDeParte linea;
   final Renderizador renderizador;
@@ -608,9 +612,27 @@ class _UnaLinea extends StatelessWidget {
         '${linea.repeticiones}×${linea.distancia} '
         '${linea.etiquetaTecnica ?? 'TEC'}'
         '${zona == null ? '' : ' (${zona.abreviatura})'}'
-        '\n${linea.nombres.join(' · ')}',
+        '\n${_elReparto(linea)}',
         style: notacion,
       ),
     );
   }
 }
+
+/// Lo que a cada ejercicio le toca, en la forma que él pidió.
+///
+/// **Antes esto era `nombres.join(' · ')`**, que enumeraba los ejercicios
+/// sin decir cuánto le toca a cada uno. Con el conteo de la línea ya
+/// corregido, enumerarlos a secas dejaría a quien la lee repartiendo doce
+/// repeticiones entre tres ejercicios a ojo.
+///
+/// Sus palabras: «se le pueden dar 2x25 a cada ejercicio y decir 6x25 y
+/// entre paréntesis decir 2: así, 2: así y 2: así».
+///
+/// Va en la **segunda línea del mismo texto**, no en un texto aparte: el
+/// cerrojo V6 de la 005 tumbó dos `SelectableText` apilados porque cada uno
+/// es un objetivo táctil de 48 px y la línea colapsada mediría 96, más que
+/// las cuatro líneas que vino a sustituir.
+String _elReparto(LineaDeParte linea) => linea.repartos
+    .map((reparto) => '${reparto.repeticiones}: ${reparto.nombre}')
+    .join('  ');
