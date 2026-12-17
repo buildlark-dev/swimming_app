@@ -41,6 +41,7 @@ class SesionEnLectura extends StatelessWidget {
     this.registro,
     this.fase,
     this.componenteAcentuado = '',
+    this.paraElEntrenador = false,
   });
 
   final Sesion sesion;
@@ -52,6 +53,56 @@ class SesionEnLectura extends StatelessWidget {
   /// no de la sesión, así que llegan desde quien la abre.
   final FaseAtr? fase;
   final String componenteAcentuado;
+
+  /// Quien mira es el entrenador, no la nadadora.
+  ///
+  /// **No es un segundo visor, y por eso es un parámetro.** Esta pantalla
+  /// ya pinta una sesión en lectura y lo hace bien; escribir otra para él
+  /// habría dejado dos sitios donde la notación puede empezar a leerse
+  /// distinto, que es lo mismo que este archivo ya rechazó una vez con
+  /// [ParteDeSesion].
+  ///
+  /// Lo que cambia no es el contenido de la sesión —esa es la misma para
+  /// los dos, y tiene que serlo— sino **tres cosas escritas para ella que
+  /// a él le mienten**:
+  ///
+  /// - El título. A él no se le dice «Tu sesión».
+  /// - Lo que ella contestó. Él abre un plan para leer lo planificado, y
+  ///   sin registro la frase sale «Todavía no has contestado esta sesión»,
+  ///   que es falsa dicha a quien no tenía que contestar nada. Lo que ella
+  ///   respondió se lee en Análisis, que es su sitio desde la 010.
+  /// - La invitación al test. Invita **a ella** a medir sus tiempos; a él
+  ///   no le pide nada.
+  ///
+  /// Falso por defecto, así que ninguna pantalla de ella cambia.
+  final bool paraElEntrenador;
+
+  /// La abre superpuesta sobre lo que haya debajo.
+  ///
+  /// **Él la pidió así**, con esas palabras: «un widget superpuesto». No es
+  /// que empujar una pantalla pierda el sitio —no lo pierde, y [abrir] lo
+  /// demuestra en el recorrido de ella—, así que esto es una decisión suya
+  /// de presentación y no un arreglo. Queda escrito para que nadie lo tome
+  /// por lo segundo.
+  static Future<void> abrirSuperpuesta(
+    BuildContext context, {
+    required Sesion sesion,
+    FaseAtr? fase,
+    String componenteAcentuado = '',
+  }) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => FractionallySizedBox(
+      heightFactor: 0.92,
+      child: SesionEnLectura(
+        sesion: sesion,
+        fase: fase,
+        componenteAcentuado: componenteAcentuado,
+        paraElEntrenador: true,
+      ),
+    ),
+  );
 
   /// La abre, con su propia vuelta.
   static Future<void> abrir(
@@ -82,9 +133,7 @@ class SesionEnLectura extends StatelessWidget {
       appBar: AppBar(
         // Con su día en el título: quien llega del historial llega buscando
         // un día concreto.
-        title: Text(
-          fecha == null ? 'Tu sesión' : 'Tu sesión del ${_dia(fecha)}',
-        ),
+        title: Text(_comoSeTitula(fecha)),
       ),
       body: MargenSeguro(
         child: ListView(
@@ -115,12 +164,14 @@ class SesionEnLectura extends StatelessWidget {
                     // **Las tres respuestas se leen distintas**, igual que en
                     // la pantalla del entrenador: «no la hizo» es un dato que
                     // ella escribió y «sin contestar» es la ausencia de uno.
-                    Text(
-                      key: const Key('lo-que-contesto-en-lectura'),
-                      _loQueContesto(),
-                      style: textos.bodyMedium,
-                    ),
-                    if (suyo != null &&
+                    if (!paraElEntrenador)
+                      Text(
+                        key: const Key('lo-que-contesto-en-lectura'),
+                        _loQueContesto(),
+                        style: textos.bodyMedium,
+                      ),
+                    if (!paraElEntrenador &&
+                        suyo != null &&
                         suyo.observaciones.trim().isNotEmpty) ...[
                       const SizedBox(height: Espaciado.minimo),
                       Text(
@@ -130,7 +181,9 @@ class SesionEnLectura extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (suyo != null && suyo.tieneMolestia) ...[
+                    if (!paraElEntrenador &&
+                        suyo != null &&
+                        suyo.tieneMolestia) ...[
                       const SizedBox(height: Espaciado.minimo),
                       Text(
                         key: const Key('la-molestia-en-lectura'),
@@ -153,7 +206,7 @@ class SesionEnLectura extends StatelessWidget {
             // salida, que es la señal de que no hay velocidad crítica medida.
             // Dice qué le falta y qué gana, no que algo esté incompleto: el
             // plan sirve tal como está, con sus descansos.
-            if (_sinTiemposDeSalida()) ...[
+            if (!paraElEntrenador && _sinTiemposDeSalida()) ...[
               Card(
                 key: const Key('invitacion-al-test'),
                 color: esquema.surfaceContainerHighest,
@@ -204,6 +257,12 @@ class SesionEnLectura extends StatelessWidget {
     return rpe == null
         ? 'La marcaste como realizada.'
         : 'La marcaste como realizada, con esfuerzo percibido $rpe de 10.';
+  }
+
+  /// Cómo se titula, según quién mire.
+  String _comoSeTitula(DateTime? fecha) {
+    final deQuien = paraElEntrenador ? 'La sesión' : 'Tu sesión';
+    return fecha == null ? deQuien : '$deQuien del ${_dia(fecha)}';
   }
 
   static String _dia(DateTime fecha) =>

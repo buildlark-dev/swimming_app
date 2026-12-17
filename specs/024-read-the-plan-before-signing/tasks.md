@@ -53,8 +53,8 @@ feature, and re-opening one is the most likely way this feature does damage:
 
 **Purpose**: Know what the numbers were, so the end can be compared to something.
 
-- [ ] T001 Record the branch-point baseline in `specs/024-read-the-plan-before-signing/research.md` under a new «Baseline measured» heading: run `flutter analyze`, `flutter test` and `cd firebase; npm test`, and write the three results verbatim. Expected: analyze clean, 3566 passing / 1 skipped, rules 284 / 284.
-- [ ] T002 [P] Read `lib/ui/nadador/sesion_en_lectura.dart` end to end, including its header, before writing any code. It is the file Phase 2 changes and its header already states FR-007's rule; the header is also the record of a duplication this project already refused once.
+- [X] T001 Record the branch-point baseline in `specs/024-read-the-plan-before-signing/research.md` under a new «Baseline measured» heading: run `flutter analyze`, `flutter test` and `cd firebase; npm test`, and write the three results verbatim. Expected: analyze clean, 3566 passing / 1 skipped, rules 284 / 284.
+- [X] T002 [P] Read `lib/ui/nadador/sesion_en_lectura.dart` end to end, including its header, before writing any code. It is the file Phase 2 changes and its header already states FR-007's rule; the header is also the record of a duplication this project already refused once.
 
 ---
 
@@ -71,9 +71,9 @@ read-only — parts, series through the coach's notation renderer, metres,
 objective, zone explanations — and a second renderer would be the one place
 where the coach's notation could start reading differently from the swimmer's.
 
-- [ ] T003 In `lib/ui/nadador/sesion_en_lectura.dart`, give `SesionEnLectura` a way to say whose session it is, so the coach is not told «Tu sesión del …». Add a parameter for the title (default unchanged, so the swimmer's screens keep their exact wording and no existing test moves). Do not touch the body, the parts, or `ParteDeSesion`.
-- [ ] T004 In `lib/ui/nadador/sesion_en_lectura.dart`, add a second way to open it, superimposed over what is underneath rather than pushed as a page, alongside the existing `static abrir`. Keep `abrir` exactly as it is: the swimmer's screens use it and this feature does not change her journey. **Note for whoever runs this**: research.md decision 2 records that a pushed route would also have preserved the caller's scroll position; the overlay is here because he asked for «un widget superpuesto», not because pushing is broken. Do not write a comment claiming otherwise.
-- [ ] T005 [P] In `test/ui/nadador/`, add a test that the swimmer's existing opening is unchanged — her title still reads «Tu sesión …» and `sesion-en-lectura` still holds her session's contents. This is the guard that Phase 2 did not alter her journey while generalising it for him.
+- [X] T003 In `lib/ui/nadador/sesion_en_lectura.dart`, give `SesionEnLectura` a way to say whose session it is, so the coach is not told «Tu sesión del …». Add a parameter for the title (default unchanged, so the swimmer's screens keep their exact wording and no existing test moves). Do not touch the body, the parts, or `ParteDeSesion`.
+- [X] T004 In `lib/ui/nadador/sesion_en_lectura.dart`, add a second way to open it, superimposed over what is underneath rather than pushed as a page, alongside the existing `static abrir`. Keep `abrir` exactly as it is: the swimmer's screens use it and this feature does not change her journey. **Note for whoever runs this**: research.md decision 2 records that a pushed route would also have preserved the caller's scroll position; the overlay is here because he asked for «un widget superpuesto», not because pushing is broken. Do not write a comment claiming otherwise.
+- [X] T005 [P] In `test/ui/nadador/`, add a test that the swimmer's existing opening is unchanged — her title still reads «Tu sesión …» and `sesion-en-lectura` still holds her session's contents. This is the guard that Phase 2 did not alter her journey while generalising it for him.
 
 **Checkpoint**: the session view can be opened by either reader, and the
 swimmer's screens are provably untouched.

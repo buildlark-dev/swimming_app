@@ -190,3 +190,20 @@ decision, it is narrow, and nothing in this feature depends on it.
 `firestore.rules` says so, and FR-007 exists so the UI does not offer an edit the
 server will refuse. The rules suite must finish at 284 or higher with no
 prohibition inverted.
+
+## Baseline measured, 2026-12-16
+
+Run at this branch's point, before any task touched the code, so the end has
+something to be compared against.
+
+```text
+flutter analyze      No issues found!
+flutter test         01:10 +3566 ~1: All tests passed!
+cd firebase; npm test  # tests 284
+                       # pass  284
+                       # fail  0
+```
+
+**The rules count is the one to watch.** This feature touches no rule, so a
+number that moves means something nobody asked for happened. The instruction for
+that case is to stop and find out what, not to record the new number.
