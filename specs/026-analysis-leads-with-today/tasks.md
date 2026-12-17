@@ -237,12 +237,12 @@ with it — the lesson feature 025 paid for.
 
 **Purpose**: the constitution's four quality gates, the walk, and the record.
 
-- [ ] T044 Run `flutter analyze` and leave it clean.
-- [ ] T045 Run `flutter test` and compare against the T001 baseline of 3649 passing and 1 skipped. Account for the difference: new tests added, and any inherited test whose expectation moved — each of the latter already named in `research.md` by T008 and T009.
-- [ ] T046 Run the rules suite with `cd firebase && npm test` and confirm **284 of 284, unmoved**. This feature does not touch `firebase/firestore.rules`; if the count moved, stop and find out what did it rather than writing down the new number. Stop any emulator holding the ports first.
+- [X] T044 Run `flutter analyze` and leave it clean.
+- [X] T045 Run `flutter test` and compare against the T001 baseline of 3649 passing and 1 skipped. Account for the difference: new tests added, and any inherited test whose expectation moved — each of the latter already named in `research.md` by T008 and T009.
+- [X] T046 Run the rules suite with `cd firebase && npm test` and confirm **284 of 284, unmoved**. This feature does not touch `firebase/firestore.rules`; if the count moved, stop and find out what did it rather than writing down the new number. Stop any emulator holding the ports first.
 - [ ] T047 Walk it by hand against seeded emulators, following `quickstart.md`'s eight steps, and write the walk to `docs/recorridos/2026-12-17-analisis-empieza-por-lo-de-hoy.md` **in Spanish**. It **must** include the empty-group case — a swimmer with nothing ahead — because that is the state that would otherwise ship showing a line that says zero. Feature 025's walk found three things 3649 tests did not, all of them «built, tested, green, and unreachable», so look for the same shape here.
-- [ ] T048 Update the feature 026 row in `docs/ROADMAP.md` with what was built and what was measured, including the two numbers worth carrying: today's session was row 42 of 42 on day one of a macrocycle, and the app already opened at today for the swimmer since M19 while the coach's screen did not.
-- [ ] T049 Write the PR body in English to `specs/026-analysis-leads-with-today/pr.md`, leading with what measuring changed — the spec said Análisis leads with the oldest session and the truth was the opposite — and naming each inherited assertion that moved. **Do not open the PR.** The coach says when.
+- [X] T048 Update the feature 026 row in `docs/ROADMAP.md` with what was built and what was measured, including the two numbers worth carrying: today's session was row 42 of 42 on day one of a macrocycle, and the app already opened at today for the swimmer since M19 while the coach's screen did not.
+- [X] T049 Write the PR body in English to `specs/026-analysis-leads-with-today/pr.md`, leading with what measuring changed — the spec said Análisis leads with the oldest session and the truth was the opposite — and naming each inherited assertion that moved. **Do not open the PR.** The coach says when.
 
 ---
 
