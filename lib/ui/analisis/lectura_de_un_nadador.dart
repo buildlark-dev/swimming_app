@@ -324,6 +324,14 @@ class _LecturaDeUnNadadorState extends State<LecturaDeUnNadador> {
         for (final respuesta in lectura.respuestas)
           SesionYRespuesta(
             respuesta: respuesta,
+            // **La pantalla no compara fechas.** Pregunta a la lectura cuál
+            // encabeza y en calidad de qué; el criterio vive en una sola regla
+            // (FR-003).
+            marca: identical(respuesta, lectura.laQueEncabeza)
+                ? (lectura.laQueEncabezaEsLaDeHoy
+                      ? MarcaDeSesion.esLaDeHoy
+                      : MarcaDeSesion.esLaProxima)
+                : MarcaDeSesion.ninguna,
             alMarcarVista:
                 widget.peticiones == null || respuesta.peticion == null
                 ? null

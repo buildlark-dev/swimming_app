@@ -161,14 +161,14 @@ leader is marked as the next one and **not** as today's.
 
 ### Tests for User Story 2
 
-- [ ] T018 [P] [US2] Write `test/ui/analisis/la_de_hoy_se_ve_que_es_la_de_hoy_test.dart` using `montarLectura` from `test/ui/analisis/ayuda_analisis.dart`: assert first that the row exists by `sesion-y-respuesta-$id`, then that it carries `es-la-de-hoy-$id`. Find both **by key**, never by text.
-- [ ] T019 [P] [US2] Write `test/ui/analisis/una_futura_no_se_llama_hoy_test.dart`: with no session today, the leading upcoming session carries `es-la-proxima-$id` and **does not** carry `es-la-de-hoy-$id`. Calling a future session «hoy» would be the app stating something false (FR-005, principle IV).
-- [ ] T020 [P] [US2] Write `test/ui/analisis/una_pasada_no_lleva_marca_test.dart`: a session whose date has passed carries neither key, and the two keys are mutually exclusive — at most one session in the whole list carries either.
+- [X] T018 [P] [US2] Write `test/ui/analisis/la_de_hoy_se_ve_que_es_la_de_hoy_test.dart` using `montarLectura` from `test/ui/analisis/ayuda_analisis.dart`: assert first that the row exists by `sesion-y-respuesta-$id`, then that it carries `es-la-de-hoy-$id`. Find both **by key**, never by text.
+- [X] T019 [P] [US2] Write `test/ui/analisis/una_futura_no_se_llama_hoy_test.dart`: with no session today, the leading upcoming session carries `es-la-proxima-$id` and **does not** carry `es-la-de-hoy-$id`. Calling a future session «hoy» would be the app stating something false (FR-005, principle IV).
+- [X] T020 [P] [US2] Write `test/ui/analisis/una_pasada_no_lleva_marca_test.dart`: a session whose date has passed carries neither key, and the two keys are mutually exclusive — at most one session in the whole list carries either.
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] Add the two markings to `lib/ui/analisis/sesion_y_respuesta.dart` with the contract keys `es-la-de-hoy-$id` and `es-la-proxima-$id`, in Spanish, naming what is known and no more. The widget reads **which state the reading reported**, not a date comparison of its own: the sealed `QueTocaHoy` already distinguishes today's from the next one, and re-deriving it here would be the second rule FR-003 forbids.
-- [ ] T022 [US2] Pass the leading session's state from `lib/ui/analisis/lectura_de_un_nadador.dart` down to the row, without the screen deciding anything. Confirm the screen still neither reorders nor counts.
+- [X] T021 [US2] Add the two markings to `lib/ui/analisis/sesion_y_respuesta.dart` with the contract keys `es-la-de-hoy-$id` and `es-la-proxima-$id`, in Spanish, naming what is known and no more. The widget reads **which state the reading reported**, not a date comparison of its own: the sealed `QueTocaHoy` already distinguishes today's from the next one, and re-deriving it here would be the second rule FR-003 forbids.
+- [X] T022 [US2] Pass the leading session's state from `lib/ui/analisis/lectura_de_un_nadador.dart` down to the row, without the screen deciding anything. Confirm the screen still neither reorders nor counts.
 
 **Checkpoint**: the order is legible, and the app says «hoy» only when it is.
 

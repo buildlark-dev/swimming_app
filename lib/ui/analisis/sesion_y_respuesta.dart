@@ -25,6 +25,7 @@ class SesionYRespuesta extends StatelessWidget {
     super.key,
     required this.respuesta,
     this.alMarcarVista,
+    this.marca = MarcaDeSesion.ninguna,
   });
 
   final RespuestaASesion respuesta;
@@ -33,11 +34,19 @@ class SesionYRespuesta extends StatelessWidget {
   /// cuando no hay servidor donde escribirlo.
   final VoidCallback? alMarcarVista;
 
+  /// Si esta sesión es la que encabeza, y en calidad de qué (FR-005).
+  ///
+  /// **La fila no lo decide comparando fechas.** Se lo dice la lectura, que lo
+  /// saca de la misma regla que le dice al nadador qué le toca hoy; compararlo
+  /// aquí sería una segunda regla, que es lo que el FR-003 prohíbe.
+  final MarcaDeSesion marca;
+
   @override
   Widget build(BuildContext context) {
     final sesion = respuesta.sesion;
     final id = sesion.id ?? '';
     final texto = Theme.of(context).textTheme;
+    final colores = Theme.of(context).colorScheme;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Espaciado.normal),
@@ -46,7 +55,17 @@ class SesionYRespuesta extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(cuando(sesion.fecha), style: texto.titleSmall),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(cuando(sesion.fecha), style: texto.titleSmall),
+                ),
+                if (marca != MarcaDeSesion.ninguna) ...[
+                  const SizedBox(width: Espaciado.corto),
+                  _LaMarca(marca: marca, id: id, color: colores.primary),
+                ],
+              ],
+            ),
             const SizedBox(height: Espaciado.corto),
 
             // --- Carga externa: lo que él programó -----------------------
@@ -178,4 +197,71 @@ String cuando(DateTime? fecha) {
   final dia = fecha.day.toString().padLeft(2, '0');
   final mes = fecha.month.toString().padLeft(2, '0');
   return '$dia/$mes/${fecha.year}';
+}
+
+/// En calidad de qué encabeza una sesión la lista (FR-005).
+///
+/// Son tres y no dos: no marcar nada también es una respuesta, y es la de la
+/// inmensa mayoría de las filas.
+enum MarcaDeSesion {
+  /// Ni la de hoy ni la próxima. Lo normal.
+  ninguna,
+
+  /// Es la de hoy, de verdad.
+  esLaDeHoy,
+
+  /// Encabeza porque es la más cercana por delante, y **no es la de hoy**.
+  esLaProxima,
+}
+
+/// La marca de «hoy» o «la próxima», junto a la fecha de la fila.
+///
+/// **Dice lo que se sabe y nada más.** Llamar «hoy» a una sesión de dentro de
+/// tres días sería afirmar algo falso, así que la próxima se nombra como lo que
+/// es (principio IV).
+class _LaMarca extends StatelessWidget {
+  const _LaMarca({required this.marca, required this.id, required this.color});
+
+  final MarcaDeSesion marca;
+  final String id;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final (clave, palabra, icono) = switch (marca) {
+      MarcaDeSesion.esLaDeHoy => ('es-la-de-hoy-$id', 'Hoy', Icons.today),
+      MarcaDeSesion.esLaProxima => (
+        'es-la-proxima-$id',
+        'La próxima',
+        Icons.event_outlined,
+      ),
+      MarcaDeSesion.ninguna => ('', '', Icons.circle),
+    };
+    if (clave.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      key: Key(clave),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Espaciado.corto,
+        vertical: Espaciado.minimo,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Espaciado.radioCorto),
+        border: Border.all(color: color),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 14, color: color),
+          const SizedBox(width: Espaciado.minimo),
+          Text(
+            palabra,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
 }
