@@ -304,3 +304,83 @@ for this feature.
 
 **What it does mean for US2's scope**: the drill names, implements and modifiers
 are where the gap really is. The intensities arrive already answered.
+
+## What measuring produced, 2026-12-17
+
+Ten controls, each removed and the named test run. **Nine fire. One is reported
+NOT MEASURED**, and it was predicted in advance that it would not fire.
+
+| # | Control | Removed | Result |
+|---|---|---|---|
+| T032 | The combined count | restored `primera.repeticiones` | **FIRES** — 11 tests fell |
+| T033 | The two numbers checked against each other | rewrote the assertion against fixtures, then restored the false count | **NOT MEASURED** — see below |
+| T034 | Each drill's share | joined the names with `·` again | **FIRES** — 3 fell |
+| T035 | L4, a run of one carries no list | dropped the `tirada.length > 1` guard | **FIRES** — 3 fell |
+| T036 | Different distances never group | let `_seJuntan` ignore distance | **FIRES** — 4 fell |
+| T037 | Only adjacent series group | gathered same-shape series across the whole part | **FIRES** — 1 fell |
+| T038 | The composite repetition is not flattened | `esCompuesta => false` | **FIRES, but only after a test was fixed** — see below |
+| T039 | A term can be asked about | removed the `que-significa-$termino` key | **FIRES** — 7 fell |
+| T040 | The app never composes a definition | returned a composed sentence for an implement | **FIRES** — 2 fell |
+| T041 | Both readers can ask | conditioned the vocabulary on `paraElEntrenador` | **FIRES** — exactly 1 fell, the coach-side test |
+
+### T033 — NOT MEASURED, and the prediction held exactly
+
+The task was written in advance saying this one would not fire, so that whoever
+ran it would not manufacture a failure. It did not fire.
+
+The FR-001b assertion was rewritten the way it would ordinarily be written —
+each number against a figure typed into the test:
+
+```dart
+expect(linea.repeticiones, 2);
+expect(linea.distancia, 25);
+expect(linea.metros, 150);
+```
+
+…and the false count was restored in `lineasDe`. Result:
+
+```text
+00:00 +1: All tests passed!
+```
+
+**Green, with the defect back in.** That is the whole argument for pairing the
+two numbers against each other: a fixture carries whatever figure the person
+writing it believed, and in 2014's and 2016's case that figure was the wrong
+one. Reported NOT MEASURED because nothing fell, with the reason being the
+finding rather than a gap.
+
+This is not hypothetical. Two assertions exactly of this shape were in the repo,
+green, and are quoted in the US1 commit: `expect(lineas.single.repeticiones, 8)`
+for four series of 8×50, and `expect(linea.metros, repeticiones * distancia *
+nombres.length)` — the contradiction written down as if it were the rule.
+
+### T038 — the measurement found a weakness in a test written this week
+
+The first run did not fire: setting `esCompuesta => false` left everything
+green. The reason was not the code. The test read:
+
+```dart
+if (serie.esCompuesta) {
+  expect(serie.tramos, hasLength(2));
+}
+```
+
+**The assertion was gated on the very thing it was guarding**, so switching that
+thing off made it pass vacuously. It is the same shape as the 024's T040 — a
+stated requirement with no real guard and a green suite — found this time in a
+test written two hours earlier rather than one inherited.
+
+Rewritten without the `if`: find the composite series by its stretches, assert
+it is there, assert its stretches survive, assert `esCompuesta` is true. The
+control then fires.
+
+**Two features in a row, the measurement phase has found a missing or vacuous
+assertion that nothing else would have caught.** That is the argument for it
+being a phase rather than polish.
+
+### T040 is the principle IV control
+
+Making the lookup compose «Un implemento llamado Banda elástica» for an
+unexplained term fells two tests, one of them the explicit one that walks five
+terms and asserts none of them comes back with a meaning nobody wrote. A
+definition invented by the app is methodology invented by the app.

@@ -217,16 +217,28 @@ void main() {
         series: [compuesta, tecnica('OTRA', distancia: 50)],
       );
 
-      for (final linea in lineasDe(parte)) {
-        for (final serie in linea.series) {
-          if (serie.esCompuesta) {
-            expect(
-              serie.tramos,
-              hasLength(2),
-              reason: 'aplanarla perdería las zonas propias de sus tramos',
-            );
-          }
-        }
+      final lineas = lineasDe(parte);
+      final todasLasSeries = [for (final l in lineas) ...l.series];
+
+      // **Sin `if`, y la medición T038 es la razón.** La primera versión de
+      // esta prueba afirmaba los tramos dentro de `if (serie.esCompuesta)`,
+      // así que al poner ese getter en falso pasaba en vacío: la prueba
+      // estaba condicionada a lo mismo que vigilaba. Es la forma del fallo
+      // que la T040 de la 024 encontró, con la suite en verde.
+      final compuestas = todasLasSeries.where((s) => s.tramos.isNotEmpty);
+      expect(
+        compuestas,
+        hasLength(1),
+        reason: 'la serie compuesta tiene que seguir estando ahí',
+      );
+      expect(
+        compuestas.single.tramos,
+        hasLength(2),
+        reason: 'aplanarla perdería las zonas propias de sus tramos',
+      );
+      expect(compuestas.single.esCompuesta, isTrue);
+
+      for (final linea in lineas) {
         expect(linea.repeticiones * linea.distancia, linea.metros);
       }
     });

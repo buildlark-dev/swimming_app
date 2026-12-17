@@ -139,17 +139,17 @@ Read this before starting. Each of these is settled, and reopening one is rework
 
 **Rule**: a control that does not fire is reported **NOT MEASURED with its reason** in `research.md`, never ticked quietly.
 
-- [ ] T032 Put back `primera.repeticiones` in `lib/ui/nadador/lineas_de_parte.dart`. Expect T005 and T002 to fall. Record which and how many.
-- [ ] T033 **Expected NOT to fire, and this is written in advance so nobody forces it.** In `test/ui/nadador/lineas_de_parte_test.dart`, rewrite the FR-001b assertion to compare each number against a hand-written fixture instead of against each other, then restore the false count. **The suite is expected to stay green** — and that is the whole argument for pairing the two numbers. Report NOT MEASURED with that reason; **do not invent a failure and do not weaken anything**. Then restore both.
-- [ ] T034 In `lib/ui/nadador/sesion_en_lectura.dart`, join the names with `·` again instead of the shares. Expect the US1 form test to fall.
-- [ ] T035 In `lib/ui/nadador/lineas_de_parte.dart`, give a single-series line a `nombres` list. Expect the L4 test to fall.
-- [ ] T036 In `lib/ui/nadador/lineas_de_parte.dart`, let `_seJuntan` ignore distance. Expect the grouping test to fall.
-- [ ] T037 In `lib/ui/nadador/lineas_de_parte.dart`, gather same-shape series across the whole part instead of only adjacent runs. Expect the order test to fall.
-- [ ] T038 In `lib/ui/nadador/lineas_de_parte.dart`, drop the composite-repetition guard. Expect the 015 test to fall.
-- [ ] T039 In `lib/ui/nadador/sesion_en_lectura.dart`, remove the `que-significa-$termino` key. Expect the US2 test to fall.
-- [ ] T040 In `lib/dominio/notacion/significado_de_un_termino.dart`, return a composed sentence for an unexplained term. Expect the FR-006 test to fall. **This is the principle IV control** and it matters most of the ten after the count.
-- [ ] T041 In `lib/ui/nadador/sesion_en_lectura.dart`, condition the asking key on `paraElEntrenador`. Expect the coach-side test (T021) to fall.
-- [ ] T042 Write all ten results into `research.md` as a table: control, what was removed, what fell. Say plainly which did not fire and why. Confirm the tree is clean afterwards with `git status`.
+- [X] T032 Put back `primera.repeticiones` in `lib/ui/nadador/lineas_de_parte.dart`. Expect T005 and T002 to fall. Record which and how many.
+- [X] T033 **Expected NOT to fire, and this is written in advance so nobody forces it.** In `test/ui/nadador/lineas_de_parte_test.dart`, rewrite the FR-001b assertion to compare each number against a hand-written fixture instead of against each other, then restore the false count. **The suite is expected to stay green** — and that is the whole argument for pairing the two numbers. Report NOT MEASURED with that reason; **do not invent a failure and do not weaken anything**. Then restore both.
+- [X] T034 In `lib/ui/nadador/sesion_en_lectura.dart`, join the names with `·` again instead of the shares. Expect the US1 form test to fall.
+- [X] T035 In `lib/ui/nadador/lineas_de_parte.dart`, give a single-series line a `nombres` list. Expect the L4 test to fall.
+- [X] T036 In `lib/ui/nadador/lineas_de_parte.dart`, let `_seJuntan` ignore distance. Expect the grouping test to fall.
+- [X] T037 In `lib/ui/nadador/lineas_de_parte.dart`, gather same-shape series across the whole part instead of only adjacent runs. Expect the order test to fall.
+- [X] T038 In `lib/ui/nadador/lineas_de_parte.dart`, drop the composite-repetition guard. Expect the 015 test to fall.
+- [X] T039 In `lib/ui/nadador/sesion_en_lectura.dart`, remove the `que-significa-$termino` key. Expect the US2 test to fall.
+- [X] T040 In `lib/dominio/notacion/significado_de_un_termino.dart`, return a composed sentence for an unexplained term. Expect the FR-006 test to fall. **This is the principle IV control** and it matters most of the ten after the count.
+- [X] T041 In `lib/ui/nadador/sesion_en_lectura.dart`, condition the asking key on `paraElEntrenador`. Expect the coach-side test (T021) to fall.
+- [X] T042 Write all ten results into `research.md` as a table: control, what was removed, what fell. Say plainly which did not fire and why. Confirm the tree is clean afterwards with `git status`.
 
 **Checkpoint**: every control is measured or explicitly reported unmeasured.
 
