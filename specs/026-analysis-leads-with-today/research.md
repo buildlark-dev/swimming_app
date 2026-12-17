@@ -235,3 +235,61 @@ against it:
   and the collapsing.
 - No new dependency in `pubspec.yaml` (principle VII).
 - No change to `firestore.rules`. The count stays at 284; if it moves, stop.
+
+---
+
+# What implementation measured
+
+Appended during `/speckit-implement`, 2026-12-17. Phase 0's measurements are
+above; this section records what the build itself measured, in the order it
+happened.
+
+## T001 — The starting baseline, confirmed by running it
+
+Measured on this branch after merging `main` with feature 025 (PR #35) in:
+
+| Check | Result |
+|-------|--------|
+| `flutter analyze` | **No issues found** |
+| `flutter test` | **3649 passing, 1 skipped** |
+| Firestore rules | 284 of 284 (not re-run here; this feature does not touch `firebase/firestore.rules`) |
+
+The figures match what the plan was written against. **If the rules count moves
+at T046, something nobody asked for happened**: stop and find out what, rather
+than writing down the new number.
+
+## T002 / T003 — The gate failed, in the predicted numbers
+
+`test/dominio/analisis/la_primera_es_la_de_hoy_test.dart`, run before a line of
+production code changed:
+
+| Seeded case | Predicted in advance | Measured |
+|-------------|----------------------|----------|
+| Small case, 7 sessions | today's at 4 of 7 | **first is `dentro-de-tres-meses`** — today's is not leading |
+| Derived macrocycle, day 1 | **42 of 42** | **42** |
+| Derived macrocycle, two weeks in | **36 of 42** | **36** |
+
+Both macrocycle figures matched to the digit. The defect is where Phase 0 said it
+is, and the stop condition in T003 did not trigger.
+
+### But the gate caught itself first, and it is the trap tasks.md lists third
+
+**The first run passed two of its three cases, and the code was not why.**
+Sessions derived for a macrociclo carry **no identifier** — the generator builds
+each `Sesion` with a `microcicloId` and a `fecha` and no `id` — so the first
+version of this gate, which compared `sesion.id ?? '(sin id)'`, collapsed all 42
+sessions into the same token and compared that token with itself. **It asserted
+over nothing**, which is exactly what left feature 025's T038 hollow with
+`if (serie.esCompuesta) { expect(...) }`.
+
+Two things changed, in the test and not in the code:
+
+- Where the macrocycle is read, the position of today's session is found **by
+  date**, and the assertion is on that position against the predicted figure.
+- Where sessions are compared **by identifier**, the helper now asserts first
+  that every session has one and that they are distinct. A comparison by
+  identifier is only a comparison if the identifiers exist.
+
+**The phase that catches hollow assertions caught one before the fix this time,
+rather than during the measurement phase.** Third feature running in which this
+shape appears.

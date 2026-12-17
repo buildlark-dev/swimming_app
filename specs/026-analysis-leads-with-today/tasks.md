@@ -83,7 +83,7 @@ the plan or research.md, and re-opening one is rework, not work.
 
 **Purpose**: write down what we are comparing against at the end.
 
-- [ ] T001 Record the starting baseline in `specs/026-analysis-leads-with-today/research.md` under a new «What implementation measured» section: `flutter analyze` clean, `flutter test` 3649 passing and 1 skipped, Firestore rules 284 of 284. Note that this feature does not touch `firebase/firestore.rules`, so a moved rules count means stopping to find out why rather than writing down the new number.
+- [X] T001 Record the starting baseline in `specs/026-analysis-leads-with-today/research.md` under a new «What implementation measured» section: `flutter analyze` clean, `flutter test` 3649 passing and 1 skipped, Firestore rules 284 of 284. Note that this feature does not touch `firebase/firestore.rules`, so a moved rules count means stopping to find out why rather than writing down the new number.
 
 ---
 
@@ -94,8 +94,8 @@ predicted in advance.
 
 **⚠️ T003 is a stop condition, not a formality.**
 
-- [ ] T002 Write the gate test in `test/dominio/analisis/la_primera_es_la_de_hoy_test.dart`: assert that the first entry of `LecturaDelNadador.respuestas` is the session dated today, over two seeded cases — (a) the small case of seven sessions built with `mesociclo(...)` and `sesionDe(id:, fecha:)` from `test/dominio/analisis/dobles_de_analisis.dart`, spanning two weeks back, today, three days / one month / three months ahead, and one undated; and (b) a real macrocycle derived through `esqueletoParaMacrociclo` + `EstructuraConfirmada` + `derivarMacrociclo` following `test/dominio/macrociclo/derivacion_determinista_test.dart` — Precompetitivo, competition 98 days out, days `[1, 3, 5]`, 90 minutes, 25 m pool — read on day one and two weeks in. Assert on the **sequence of session ids**, never on what is painted.
-- [ ] T003 Run `flutter test test/dominio/analisis/la_primera_es_la_de_hoy_test.dart` and confirm it **FAILS** in the predicted numbers: today's session at **4 of 7** in the small case, **42 of 42** on day one of the derived macrocycle, **36 of 42** two weeks in. Record the actual output in `research.md`. **If it passes, STOP**: the defect is not where the measurement says it is. Find out where it actually is and write that in `research.md` before any further task. Do not adjust the gate to make it fail — the gate is right and the code is wrong.
+- [X] T002 Write the gate test in `test/dominio/analisis/la_primera_es_la_de_hoy_test.dart`: assert that the first entry of `LecturaDelNadador.respuestas` is the session dated today, over two seeded cases — (a) the small case of seven sessions built with `mesociclo(...)` and `sesionDe(id:, fecha:)` from `test/dominio/analisis/dobles_de_analisis.dart`, spanning two weeks back, today, three days / one month / three months ahead, and one undated; and (b) a real macrocycle derived through `esqueletoParaMacrociclo` + `EstructuraConfirmada` + `derivarMacrociclo` following `test/dominio/macrociclo/derivacion_determinista_test.dart` — Precompetitivo, competition 98 days out, days `[1, 3, 5]`, 90 minutes, 25 m pool — read on day one and two weeks in. Assert on the **sequence of session ids**, never on what is painted.
+- [X] T003 Run `flutter test test/dominio/analisis/la_primera_es_la_de_hoy_test.dart` and confirm it **FAILS** in the predicted numbers: today's session at **4 of 7** in the small case, **42 of 42** on day one of the derived macrocycle, **36 of 42** two weeks in. Record the actual output in `research.md`. **If it passes, STOP**: the defect is not where the measurement says it is. Find out where it actually is and write that in `research.md` before any further task. Do not adjust the gate to make it fail — the gate is right and the code is wrong.
 
 **Checkpoint**: the defect reproduces, in writing, before anything is fixed.
 
