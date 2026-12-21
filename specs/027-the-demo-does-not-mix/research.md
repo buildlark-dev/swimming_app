@@ -7,6 +7,20 @@ thing was derived rather than executed, it says so, because the last three
 features each found their own premise wrong and two of feature 026's controls
 needed a second attempt where the first attempt — not the lock — was wrong.
 
+## Baseline measured at implementation start
+
+Run on 2026-12-21, not taken on trust. Every number matched the prediction:
+
+| Check | Predicted | Measured |
+|---|---|---|
+| `flutter analyze` | clean | **clean**, no issues found |
+| `flutter test` | 3696 passing, 1 skipped | **3696 passing, 1 skipped** |
+| `firebase/npm test` | 284 of 284 | **tests 284, pass 284, fail 0** |
+
+This is what the final phase compares against, and any difference has to be
+accounted for — new tests added, or an inherited expectation that moved, each of
+the latter named below with what it asserted and why it was wrong.
+
 ## What the spec's re-validation already established
 
 Carried forward and not re-measured here:
@@ -163,6 +177,64 @@ to find out where, exactly as feature 026's gate required.
 
 If it does reproduce, FR-004 is larger than a label: the molestia has to *arrive*
 before it can be labelled.
+
+## D5 answered on 2026-12-21 — it reproduces, and FR-004 is larger than a label
+
+The gate measured it. **Both halves of the contradiction hold**, and the two
+halves have different standing, which is written here rather than blurred:
+
+**The reading half — MEASURED**, on the domain, with a probe that seeded one
+molestia whose `planId` is her own id and then opened her reading:
+
+```
+planes preguntados: [p-del-entrenador]
+sinSesion: 0
+molestiasSinSesion: 0
+```
+
+Her reading asks only for **his** plan ids, per mesocycle, so a record whose plan
+id is hers is never fetched. **He sees no molestia at all.**
+
+**The list half — READ FROM THE SOURCE, not executed.** Only
+`MolestiasFirestore` implements `LectorDeMolestias` and no test exercises it,
+so there is no way to run it without the emulator — which is what this document
+said when it called D5 derived. Reading
+`lib/datos/firestore/molestias_firestore.dart`: `quienesReportaron` filters
+`where('nadadorId', whereIn: lote)` and then reads `nadadorId`, `molestia`
+and the date out of each document. **It never reads `planId`.** So a molestia
+from the trial month marks her, and nothing in that function could prevent it.
+The end-to-end confirmation belongs to the walk, which opens both screens.
+
+**Conclusion: a mark in his list that leads to an empty reading.** The same
+sentence `lectura_del_nadador.dart` already wrote about the orphan defect:
+«dos pantallas de la misma app diciendo cosas contrarias, con el dato en el
+servidor».
+
+### What that forces, and the choice it forces
+
+FR-004 cannot be satisfied by a label alone: **the molestia has to arrive before
+it can be labelled.** That raises a design question the gate's outcome created,
+answered here:
+
+**Decision: her reading additionally fetches her trial-month records — one
+`obtenerDePlan(nadadorId, nadadorId)` — and keeps only those carrying a
+molestia.**
+
+- **Why it is not a D10 regression.** D10 was about his *list*, where one query
+  per swimmer would be N reads to draw one screen. This is his *reading of one
+  swimmer*, which already issues one query per mesocycle of her macrocycle. One
+  more is +1 on a screen that is already per-swimmer, and the list is untouched.
+- **Why only the ones with a molestia.** His decision of 2026-12-20 was that a
+  *molestia* reaches him, not that her whole trial month does. Letting all her
+  demo records through would put thirty rows of a month he did not write into
+  his reading — the very mixing this feature exists to end.
+- **Why it needs no new section.** `sinSesion` already exists for «a record
+  whose session is not in the plan», `molestiasSinSesion` already filters it to
+  the ones carrying pain, and principle VIII already places them above the rest.
+  Nothing is moved, filtered or reordered.
+- **Adherence is untouched.** `sinSesion` is «se enseñan y no se cuentan»: a
+  session that is not in his plan was not programmed, so it never enters the
+  count. The lock in `la_adherencia_no_se_recalcula_test.dart` stays green.
 
 ## What this feature must not do, carried from the spec and the constitution
 
