@@ -31,6 +31,18 @@ final DateTime lunes = DateTime(2026, 11, 2);
 final DateTime miercoles = DateTime(2026, 11, 4);
 final DateTime viernes = DateTime(2026, 11, 6);
 
+/// **El punto ciego de la feature 026, abierto.** Hasta aquí esta ayuda sembraba
+/// tres sesiones y las tres estaban en el pasado, contra un `hoyDePrueba` del 20
+/// de noviembre. Descendente por fecha y «la de hoy primero» coinciden
+/// exactamente en ese caso, y era el único sembrado: por eso el defecto del
+/// hallazgo 3 llevaba verde desde la feature 010, con trece pruebas colgando de
+/// aquí.
+///
+/// Una nadadora a media planificación tiene sesiones por delante. La siembra lo
+/// dice ahora.
+final DateTime elDiaDeHoy = hoyDePrueba;
+final DateTime elLunesQueViene = DateTime(2026, 11, 23);
+
 /// Una pantalla alta, para que lo que se mide sea el contenido y no el recorte.
 void conPantallaAlta(WidgetTester tester) {
   tester.view.physicalSize = const Size(1200, 5000);
@@ -62,6 +74,8 @@ class ReposDeAnalisis {
               sesionDe(id: 's1', fecha: lunes),
               sesionDe(id: 's2', fecha: miercoles),
               sesionDe(id: 's3', fecha: viernes),
+              sesionDe(id: 's4', fecha: elDiaDeHoy),
+              sesionDe(id: 's5', fecha: elLunesQueViene),
             ],
           ),
         ];
