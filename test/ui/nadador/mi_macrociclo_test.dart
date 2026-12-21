@@ -828,8 +828,15 @@ class _RegistrosSembrados implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) async => _guardados.clear();
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async =>
-      _guardados.values.map((r) => r.nadadorId).toSet();
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
+    final porNadador = <String, Set<String>>{};
+    for (final registro in _guardados.values) {
+      porNadador
+          .putIfAbsent(registro.nadadorId, () => <String>{})
+          .add(registro.planId);
+    }
+    return porNadador;
+  }
 }
 
 class _BandejaQuieta implements BandejaDeSalida {

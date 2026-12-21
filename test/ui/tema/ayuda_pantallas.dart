@@ -776,7 +776,7 @@ class _RegistrosDelBanco implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) async {}
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async => {'n1'};
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async => {'n1': {'p1'}};
 }
 
 /// Como `_RegistrosDelBanco`, **y con una molestia**.
@@ -832,7 +832,7 @@ class _RegistrosConMolestiaDelBanco implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) async {}
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async => {'n1'};
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async => {'n1': {'p1'}};
 }
 
 /// Quién contó una molestia, para que la lista la marque.
@@ -851,8 +851,15 @@ class _MolestiasDelBanco implements LectorDeMolestias {
 
 class _RegistrosEnMemoria implements RepositorioRegistros {
   @override
-  Future<Set<String>> nadadoresConRegistros() async =>
-      _guardados.values.map((r) => r.nadadorId).toSet();
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
+    final porNadador = <String, Set<String>>{};
+    for (final registro in _guardados.values) {
+      porNadador
+          .putIfAbsent(registro.nadadorId, () => <String>{})
+          .add(registro.planId);
+    }
+    return porNadador;
+  }
 
   final Map<String, RegistroDeSesion> _guardados = {};
 

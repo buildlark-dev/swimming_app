@@ -412,8 +412,15 @@ void main() {
 
 class _RegistrosEnMemoria implements RepositorioRegistros {
   @override
-  Future<Set<String>> nadadoresConRegistros() async =>
-      guardados.values.map((r) => r.nadadorId).toSet();
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
+    final porNadador = <String, Set<String>>{};
+    for (final registro in guardados.values) {
+      porNadador
+          .putIfAbsent(registro.nadadorId, () => <String>{})
+          .add(registro.planId);
+    }
+    return porNadador;
+  }
 
   final Map<String, RegistroDeSesion> guardados = {};
 

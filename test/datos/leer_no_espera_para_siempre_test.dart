@@ -65,7 +65,7 @@ class _ServidorMudo implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) async {}
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async {
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
     await _colgar();
     return const {};
   }

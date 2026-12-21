@@ -4,7 +4,9 @@
 /// aquí:
 ///
 /// - **en uso**: `publicado`, con asignación, y cuyo nadador asignado tiene
-///   **algún** registro. Asignado y sin tocar no es en uso.
+///   algún registro **de ese mismo plan**. Asignado y sin tocar no es en uso,
+///   y desde la feature 027 tampoco lo es un plan cuya nadadora solo contestó
+///   su mes de demostración.
 /// - **esperando aprobación**: en `borrador` y **sin nada que impida firmarlo**.
 ///   Un borrador con bloqueos no espera su firma: espera corrección.
 /// - **aprobados sin asignar**: en `aprobado` y sin ninguna asignación.
@@ -41,7 +43,7 @@ void main() {
   ResumenDelEntrenador resumen({
     List<Plan> planes = const [],
     List<Asignacion> asignaciones = const [],
-    Set<String> conRegistros = const {},
+    Map<String, Set<String>> conRegistros = const {},
     bool listo = true,
   }) => ResumenDelEntrenador.de(
     planes: planes,
@@ -125,7 +127,9 @@ void main() {
       final r = resumen(
         planes: [plan('p1', EstadoPlan.publicado)],
         asignaciones: [asignacion('p1', 'n1')],
-        conRegistros: {'n1'},
+        conRegistros: {
+          'n1': {'p1'},
+        },
       );
       expect(r.enUso, 1);
     });
@@ -145,7 +149,9 @@ void main() {
     test('publicado sin asignar no es en uso', () {
       final r = resumen(
         planes: [plan('p1', EstadoPlan.publicado)],
-        conRegistros: {'n1'},
+        conRegistros: {
+          'n1': {'p1'},
+        },
       );
       expect(r.enUso, 0);
     });
@@ -154,7 +160,9 @@ void main() {
       final r = resumen(
         planes: [plan('p1', EstadoPlan.aprobado)],
         asignaciones: [asignacion('p1', 'n1')],
-        conRegistros: {'n1'},
+        conRegistros: {
+          'n1': {'p1'},
+        },
       );
       expect(r.enUso, 0);
     });
@@ -163,7 +171,10 @@ void main() {
       final r = resumen(
         planes: [plan('p1', EstadoPlan.publicado)],
         asignaciones: [asignacion('p1', 'n1'), asignacion('p1', 'n2')],
-        conRegistros: {'n1', 'n2'},
+        conRegistros: {
+          'n1': {'p1'},
+          'n2': {'p1'},
+        },
       );
       expect(r.enUso, 1);
     });
@@ -172,7 +183,9 @@ void main() {
       final r = resumen(
         planes: [plan('p1', EstadoPlan.publicado)],
         asignaciones: [asignacion('p1', 'n1'), asignacion('p1', 'n2')],
-        conRegistros: {'n2'},
+        conRegistros: {
+          'n2': {'p1'},
+        },
       );
       expect(r.enUso, 1);
     });

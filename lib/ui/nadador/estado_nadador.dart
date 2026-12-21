@@ -88,6 +88,19 @@ class EstadoNadador extends ChangeNotifier {
   /// plan miran esto, y su mes estaría guardado y no se vería.
   Plan? get plan => queLeTocaHoy.plan;
 
+  /// Si lo que entrena ahora mismo es su mes de prueba (FR-003).
+  ///
+  /// **Sale de la respuesta de la regla, no del mes.** Preguntarle a `_miMes`
+  /// si existe daría «sí» también cuando manda el plan de su entrenador —el
+  /// mes se conserva en los cuatro casos del sealed, por FR-035—, que es
+  /// justo el caso donde la marca estaría mintiendo. Lo que decide es cuál de
+  /// los cuatro contestó `quePlanToca`, y preguntarlo en otro sitio sería la
+  /// segunda regla que este proyecto ya pagó en la feature 009.
+  bool get loQueEntrenaEsElMesDePrueba => switch (queLeTocaHoy) {
+    ElDeDemostracion() || ElDeDemostracionVencido() => true,
+    ElDelEntrenador() || Nada() => false,
+  };
+
   /// Si lo que está mirando es un mes de prueba ya vencido.
   ///
   /// Su propio caso y no «no hay plan»: aquí hay un plan y hay lo que ella

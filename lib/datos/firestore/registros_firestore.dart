@@ -77,7 +77,7 @@ class RegistrosFirestore implements RepositorioRegistros {
   }
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async {
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
     // **Acotada a los suyos** (feature 012, FR-014), y este comentario decía
     // otra cosa durante dos features:
     //
@@ -94,6 +94,13 @@ class RegistrosFirestore implements RepositorioRegistros {
     // por cada lote de 30 nadadores: con el grupo sembrado, **dos**. Con
     // treinta nadadores, dos. Con sesenta, tres. El cambio se hace con los
     // ojos abiertos: lo que D10 quería evitar era N, y esto no es N.
+    //
+    // **Y por eso el plan sale de aquí y no de una consulta aparte**
+    // (feature 027). El documento ya viene entero y ya se le saca
+    // `nadadorId`; `planId` está al lado. Leerlo no cuesta ni una lectura
+    // más, y es la única forma de que el resumen pueda distinguir un plan que
+    // el entrenador escribió de un mes de demostración, cuyo identificador de
+    // plan es el de la propia nadadora.
     final quienes = mios;
     if (quienes == null) {
       throw const FalloDeDatos(
@@ -103,16 +110,21 @@ class RegistrosFirestore implements RepositorioRegistros {
     }
 
     try {
-      final conRegistros = <String>{};
+      final conRegistros = <String, Set<String>>{};
       for (final lote in await quienes.enLotes()) {
         final instantanea = await _registros
             .where('nadadorId', whereIn: lote)
             .leerLoQueHaya();
-        conRegistros.addAll(
-          instantanea.docs
-              .map((d) => d.data()['nadadorId'] as String?)
-              .whereType<String>(),
-        );
+        for (final d in instantanea.docs) {
+          final datos = d.data();
+          final nadadorId = datos['nadadorId'];
+          if (nadadorId is! String || nadadorId.isEmpty) continue;
+          final planId = datos['planId'];
+          if (planId is! String || planId.isEmpty) continue;
+          // Quien no tiene registros no entra: ausente, nunca mapeado a un
+          // conjunto vacío.
+          conRegistros.putIfAbsent(nadadorId, () => <String>{}).add(planId);
+        }
       }
       return conRegistros;
     } on FirebaseException catch (e) {

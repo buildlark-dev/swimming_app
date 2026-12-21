@@ -129,5 +129,6 @@ class RegistrosDeLasDosPartes implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) => local.eliminarDe(nadadorId);
 
   @override
-  Future<Set<String>> nadadoresConRegistros() => local.nadadoresConRegistros();
+  Future<Map<String, Set<String>>> nadadoresConRegistros() =>
+      local.nadadoresConRegistros();
 }

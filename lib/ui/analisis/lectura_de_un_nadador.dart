@@ -498,11 +498,33 @@ class _LasMolestias extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${cuando(registro.registradoEn)} · de una sesión que ya '
-                    'no está en su plan',
-                    style: texto.labelSmall,
-                  ),
+                  // **De dónde viene, y las dos frases son distintas**
+                  // (feature 027, FR-004). Decirle «de una sesión que ya no
+                  // está en su plan» a una molestia del mes de prueba sería
+                  // falso: esa sesión nunca estuvo en su plan, porque ese mes
+                  // no lo escribió él.
+                  //
+                  // Y dice «de su mes de prueba» y no «de antes de que
+                  // entrara», que es otra afirmación: midiendo salió que un
+                  // registro de demostración puede ser posterior a cuando
+                  // entró, porque mientras él no le entrega un plan lo que
+                  // entrena sigue siendo su mes.
+                  //
+                  // **La marca no la mueve ni la filtra.** El principio VIII ya
+                  // le da su sección, arriba y aparte; esto solo dice de dónde
+                  // salió.
+                  if (lectura.esDeSuMesDePrueba(registro))
+                    Text(
+                      key: Key('molestia-del-mes-de-prueba-${registro.id}'),
+                      '${cuando(registro.registradoEn)} · de su mes de prueba',
+                      style: texto.labelSmall,
+                    )
+                  else
+                    Text(
+                      '${cuando(registro.registradoEn)} · de una sesión que ya '
+                      'no está en su plan',
+                      style: texto.labelSmall,
+                    ),
                   Text(
                     key: Key('molestia-sin-sesion-${registro.sesionId}'),
                     registro.molestia!.descripcion,

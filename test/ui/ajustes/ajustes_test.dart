@@ -526,5 +526,5 @@ class _Registros implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) async {}
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async => const {};
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async => const {};
 }
