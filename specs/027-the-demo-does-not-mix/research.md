@@ -394,6 +394,55 @@ the US2 control test.
 
 FR-011 had no lock, so one was written.
 
+## What the walk found, and what it could not reach
+
+Written up in Spanish in
+`docs/recorridos/2026-12-21-la-demostracion-no-se-mezcla.md`. Separating a
+defect of **this** feature from a finding about something else, as the rule asks:
+
+### A finding about the feature's own trigger — not a defect
+
+**The state this feature repairs cannot be reached by walking forward through the
+app, and now for two reasons rather than one.** The spec already knew the first:
+no coach screen enrols a swimmer. The walk found the second: **once she is in a
+community the app never offers her a trial month again** — correctly, since the
+month is for someone with no coach.
+
+So the sequence this feature fixes — have a month, *then* join — is only
+reachable if the month already existed. Both decisions are right; the
+consequence is that this state is hard to produce, **which is a large part of why
+the defect lived so long unseen**. It is also an argument for the missing
+enrolment door being more than a footnote in feature 026's walk.
+
+### A note for the next seeding — not a defect either
+
+The profile gate reads **`usuarios/`**, not `nadadores/`. Seeding only the
+swimmer record leaves the account going round the six-step onboarding with a
+complete record sitting on the server. The two collections are different things
+and the code says so; it simply costs half an hour if nobody wrote it down.
+
+### What was seen
+
+Her Home in the no-plan state, with **no trial-month marker** — absent rather
+than saying «no», which is the contract's rule and what control 5 guards — and
+**no offer of a trial month**, correctly, because she is already in a community.
+
+### What was NOT seen, and is recorded as not seen
+
+- **His HUB, before and after.** His test account has no coach role, the role is
+  granted outside the app, and he asked for the commands rather than to be
+  promoted. The walk gives him the commands.
+- **The trial-month molestia on both of his screens** — the thing the gate
+  discovered was missing entirely.
+- **Her marker mid-month.** The month was seeded whole —12 sessions and a
+  molestia— and the documents sit where the repository looks, with rules that
+  permit her to read them, so the likeliest explanation is a missing piece of the
+  seeding rather than a fault in the app. **But it was not measured, so it is
+  written as not seen.**
+
+Three features in a row found something in the walk that 3600-odd tests did not.
+This one did not get far enough to say whether there was a fourth.
+
 ## What this feature must not do, carried from the spec and the constitution
 
 - No second rule for «which plan is now». Widen the existing one if needed.
