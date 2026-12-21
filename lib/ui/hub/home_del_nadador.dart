@@ -17,6 +17,7 @@ import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
+import 'package:natacion_app/ui/nadador/marca_del_mes.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +48,9 @@ class HomeDelNadador extends StatelessWidget {
             // (FR-032). Es la cuarta pantalla de la feature 012: la que las
             // pruebas no montaban.
             const AvisoDelMesDePrueba(),
+            // Y aquí también, porque es la primera pantalla que ve al abrir
+            // (FR-003, el mismo motivo que FR-032 tuvo para el aviso).
+            const MarcaDelMesDePrueba(),
             // **La cuarta pantalla que decía esto, y la encontró el
             // recorrido** (feature 012). Las pruebas de US4 montaban las dos
             // que la spec nombra —`Mi progreso` y la sesión del día— y esta

@@ -67,6 +67,13 @@ class AvisoDelMesDePrueba extends StatelessWidget {
 
         // A mitad del mes no estorba. Un aviso pegado para siempre deja de
         // leerse justo cuando empieza a importar.
+        //
+        // **Y la feature 027 no lo cambió, aunque su FR-003 pedía justo que a
+        // mitad de mes se supiera que es el mes de prueba.** La tentación era
+        // hablar aquí siempre; eso habría sido el mismo defecto con otro
+        // nombre. Lo que falta no es un aviso más: es que lo que se le enseña
+        // diga lo que es, y eso lo hace `MarcaDelMesDePrueba` —una marca al
+        // lado de lo que califica, no un cartel encima—.
         return const SizedBox.shrink();
       },
     );

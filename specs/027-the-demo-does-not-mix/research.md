@@ -270,6 +270,32 @@ every fake in `test/` that implements `RepositorioRegistros`. That is the
 lock of decision D2 doing exactly what it was chosen for: not one of them could
 be forgotten.
 
+## D3 corrected on 2026-12-21 — her screens do not name the plan at all
+
+The plan said the marker goes «beside the plan's name». Building it found that
+**while she is training the trial month, no screen of hers names the plan**:
+
+- `elegir_el_mes.dart` names it, but that is *before* she accepts, where it is
+  already unmistakably a trial.
+- Once accepted, «Ver Plan» falls through to `PantallaSesionDelDia`, because
+  `contenidos.dart` only builds `PantallaMiMacrociclo` when there is a
+  macrocycle and **a trial month has none**.
+- `PantallaSesionDelDia` titles the session's technical objective and the
+  metres. It never names the plan.
+
+**And the app bar was the wrong answer too.** That file already carries the cost
+of trying: «al día hasta el 20/10 a las 07:00» **overflowed by 279 pixels** at
+200% text scale, and the person who enlarges the text is exactly the one who
+needs to read this. The comment is still in the file.
+
+**So the marker sits at the head of what is being presented**, on the two screens
+that present it: her Home — the first screen she opens, the same reason FR-032
+gave for the notice — and her session of the day. That is the nearest true
+reading of «beside what it qualifies» when the thing has no name on screen.
+
+The notice itself was **not** touched beyond a comment. Making it speak mid-month
+would have been the defect it exists to avoid, wearing this feature's name.
+
 ## What this feature must not do, carried from the spec and the constitution
 
 - No second rule for «which plan is now». Widen the existing one if needed.

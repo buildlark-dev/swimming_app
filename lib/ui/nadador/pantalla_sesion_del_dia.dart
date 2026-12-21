@@ -16,6 +16,7 @@ import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
+import 'package:natacion_app/ui/nadador/marca_del_mes.dart';
 import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
 import 'package:natacion_app/ui/nadador/formulario_registro.dart';
@@ -53,6 +54,9 @@ class PantallaSesionDelDia extends StatelessWidget {
             // a ver qué le toca hoy, así que es donde se entera de que mañana
             // ya no le toca nada.
             const AvisoDelMesDePrueba(),
+            // Lo que entrena dice lo que es, también a mitad de mes, que es
+            // cuando el aviso de arriba se calla a propósito (FR-003).
+            const MarcaDelMesDePrueba(),
             AvisoSincronizacion(estado: estado),
             const SizedBox(height: Espaciado.minimo),
             UltimaSincronizacion(estado: estado),
