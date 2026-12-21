@@ -296,6 +296,27 @@ reading of «beside what it qualifies» when the thing has no name on screen.
 The notice itself was **not** touched beyond a comment. Making it speak mid-month
 would have been the defect it exists to avoid, wearing this feature's name.
 
+## What Analysis knows about the demo after this feature, so nobody «fixes» it
+
+Phase 0 recorded that `lib/dominio/analisis/` and `lib/ui/analisis/` had not a
+single line mentioning the demo, and that his reading of her was already clean
+because `registrosDelLinaje` queries per mesocycle. **That is still true of the
+plan-filtered path**, and it must stay true:
+
+- Her sessions and her answers still come only from **his** mesocycles. No demo
+  session ever enters `respuestas`, `laQueEncabeza`, `lasQueVienen` or the
+  adherence count. A test asserts the last one directly by comparing a reading
+  with a trial-month record against one without it.
+- The only thing that crosses is **a molestia, and only a molestia**, into its
+  own list, because the gate measured that his list marked her while her reading
+  showed nothing.
+
+After the change the two directories mention the demo in exactly two files:
+`lectura_del_nadador.dart`, which fetches the trial-month molestias and answers
+whether a record is one, and `lectura_de_un_nadador.dart`, which labels the
+entry. **Anything beyond those two is not this feature** and should be read as a
+regression rather than an improvement.
+
 ## What this feature must not do, carried from the spec and the constitution
 
 - No second rule for «which plan is now». Widen the existing one if needed.
