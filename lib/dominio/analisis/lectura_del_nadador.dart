@@ -49,9 +49,11 @@ class LecturaDelNadador {
     required this.progreso,
     required this.hoy,
     List<RegistroDeSesion> sinSesion = const [],
+    List<RegistroDeSesion> molestiasDelMesDePrueba = const [],
   }) : mesociclos = List.unmodifiable(mesociclos),
        respuestas = List.unmodifiable(respuestas),
-       sinSesion = List.unmodifiable(sinSesion);
+       sinSesion = List.unmodifiable(sinSesion),
+       molestiasDelMesDePrueba = List.unmodifiable(molestiasDelMesDePrueba);
 
   final Nadador nadador;
 
@@ -102,10 +104,47 @@ class LecturaDelNadador {
   /// programadas, y una sesión que no está en el plan no se programó.
   final List<RegistroDeSesion> sinSesion;
 
-  /// Las huérfanas que además llevan un reporte de dolor. Son las que no se
-  /// pueden perder.
-  List<RegistroDeSesion> get molestiasSinSesion =>
-      sinSesion.where((r) => r.tieneMolestia).toList();
+  /// Lo que contó de dolor durante su mes de prueba (FR-004).
+  ///
+  /// **Van aparte de `sinSesion` y no dentro**, aunque las dos listas acaben
+  /// en la misma sección. Ese grupo se titula «contestó sobre sesiones que ya
+  /// no están en su plan», y de una sesión del mes de prueba eso sería falso:
+  /// nunca estuvo en su plan, porque ese mes no lo escribió él. Meterlas ahí
+  /// habría hecho que la frase de la sección mintiera sobre la mitad de su
+  /// contenido, que es la forma de defecto que esta feature existe para quitar.
+  ///
+  /// Solo las que llevan dolor: lo que el entrenador decidió es que una
+  /// molestia le llegue, no el mes entero.
+  final List<RegistroDeSesion> molestiasDelMesDePrueba;
+
+  /// Las huérfanas que además llevan un reporte de dolor, **y las de su mes de
+  /// prueba**. Son las que no se pueden perder.
+  ///
+  /// Las dos cosas en una lista porque el principio VIII les da una sección y
+  /// no dos: lo que el entrenador necesita es verlas, y cada entrada dice de
+  /// dónde salió.
+  List<RegistroDeSesion> get molestiasSinSesion => [
+    ...sinSesion.where((r) => r.tieneMolestia),
+    ...molestiasDelMesDePrueba,
+  ];
+
+  /// Si este registro es de su mes de prueba (FR-004).
+  ///
+  /// **Lo dice el identificador de plan del registro**, que es el de la propia
+  /// nadadora: no hay documento en `planes/` que le corresponda, el del mes es
+  /// el suyo y el del plan también. Está en el registro, así que no hace falta
+  /// ni una lectura más ni un campo nuevo, y es la misma señal que el resumen
+  /// del entrenador usa para no contar «en uso» lo que ella no tocó.
+  ///
+  /// **No se compara contra `miembroDesde`**, que contestaría otra pregunta.
+  /// Midiendo salió que las dos no son equivalentes: con ella aceptada y sin
+  /// plan entregado todavía, lo que entrena sigue siendo su mes, así que un
+  /// registro de demostración **puede ser posterior** a cuando entró. «De antes
+  /// de que entrara» sería falso justo en el caso donde un entrenador nuevo más
+  /// quiere leerlo bien. Lo que el registro acredita es de qué plan es, no una
+  /// relación.
+  bool esDeSuMesDePrueba(RegistroDeSesion registro) =>
+      nadador.id != null && registro.planId == nadador.id;
 
   /// Dónde va, calculado por la feature 009. Aquí solo se lee.
   final ProgresoEnElMacrociclo progreso;
@@ -298,6 +337,40 @@ Future<LecturaDelNadador> leerAlNadador({
     );
   }
 
+  // **Las molestias de su mes de prueba, que no llegaban** (feature 027).
+  //
+  // El comentario de `sinSesion`, unas líneas más abajo, describe este mismo
+  // defecto y lo describe desde la feature 026: «dos pantallas de la misma app
+  // diciendo cosas contrarias, con el dato en el servidor». Aquella arregló los
+  // huérfanos de **sus** planes. Los del mes de prueba ni siquiera llegaban
+  // hasta aquí, porque el bucle de arriba pregunta por los mesociclos de su
+  // macrociclo y el identificador de plan de un registro de demostración es el
+  // de la propia nadadora.
+  //
+  // Así que la lista la seguía marcando —`quienesReportaron` filtra por
+  // nadadora y nunca mira el plan— y al abrirla no había nada: una marca que
+  // no lleva a ninguna parte.
+  //
+  // **Solo las que llevan dolor.** Lo que el entrenador decidió es que una
+  // molestia le llegue, no que le llegue el mes entero: treinta filas de un mes
+  // que él no escribió serían exactamente la mezcla que esta feature quita. Un
+  // dolor es del cuerpo de ella y no de un plan, y por eso no se queda fuera.
+  //
+  // **Una consulta más, y no es la regresión de D10.** D10 era sobre su
+  // *lista*, donde preguntar nadadora por nadadora serían N lecturas para
+  // dibujar una pantalla. Esto es su *lectura de una nadadora*, que ya hace una
+  // consulta por mesociclo: esta es una más sobre una pantalla que ya es de
+  // una sola persona, y la lista no se toca.
+  final molestiasDeSuMesDePrueba = <RegistroDeSesion>[
+    if (nadadorId.isNotEmpty)
+      for (final registro in await registros.obtenerDePlan(
+        nadadorId,
+        // El plan del mes es el suyo: así es como lo guarda la feature 013.
+        nadadorId,
+      ))
+        if (registro.tieneMolestia) registro,
+  ];
+
   // Por sesión. `registrosDelLinaje` ya deja uno por sesión y por mesociclo,
   // con la versión más nueva ganando; esto junta los mesociclos.
   final porSesion = <String, RegistroDeSesion>{};
@@ -347,12 +420,22 @@ Future<LecturaDelNadador> leerAlNadador({
       if (!programadas.contains(registro.sesionId)) registro,
   ]..sort((a, b) => b.registradoEn.compareTo(a.registradoEn));
 
+  // **No entran en `todos`**, que es lo que alimenta
+  // `ProgresoEnElMacrociclo`: una sesión que no está en su plan no se
+  // programó, así que no cuenta para la adherencia. Es la misma frase que
+  // `sinSesion` ya lleva escrita —«se enseñan y no se cuentan»— y el cerrojo
+  // de `la_adherencia_no_se_recalcula_test.dart` sigue en pie.
+  molestiasDeSuMesDePrueba.sort(
+    (a, b) => b.registradoEn.compareTo(a.registradoEn),
+  );
+
   final lectura = LecturaDelNadador(
     nadador: nadador,
     mesociclos: mesociclos,
     respuestas: respuestas,
     hoy: hoy,
     sinSesion: sinSesion,
+    molestiasDelMesDePrueba: molestiasDeSuMesDePrueba,
     progreso: ProgresoEnElMacrociclo(
       mesociclos: mesociclos,
       registros: todos,
@@ -370,6 +453,7 @@ Future<LecturaDelNadador> leerAlNadador({
     respuestas: _empezandoPorLaDeHoy(lectura),
     hoy: hoy,
     sinSesion: sinSesion,
+    molestiasDelMesDePrueba: molestiasDeSuMesDePrueba,
     progreso: lectura.progreso,
   );
 }
