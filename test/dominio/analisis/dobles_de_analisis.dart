@@ -135,8 +135,15 @@ class RegistrosDeMentira implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) async {}
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async =>
-      _guardados.values.map((r) => r.nadadorId).toSet();
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
+    final porNadador = <String, Set<String>>{};
+    for (final registro in _guardados.values) {
+      porNadador
+          .putIfAbsent(registro.nadadorId, () => <String>{})
+          .add(registro.planId);
+    }
+    return porNadador;
+  }
 }
 
 /// Registros que **fallan al leer**, como un servidor sin permiso o sin red.
@@ -163,7 +170,7 @@ class RegistrosQueFallan implements RepositorioRegistros {
   Future<void> eliminarDe(String nadadorId) async {}
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async => const {};
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async => const {};
 }
 
 class PlanesDeMentira implements RepositorioPlanes {

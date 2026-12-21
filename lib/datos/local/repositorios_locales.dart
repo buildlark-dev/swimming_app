@@ -77,9 +77,17 @@ class RegistrosLocales implements RepositorioRegistros {
   }
 
   @override
-  Future<Set<String>> nadadoresConRegistros() async {
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
     final todos = await almacen.leerTodo(_coleccionRegistros);
-    return todos.values.map(registroDesdeJson).map((r) => r.nadadorId).toSet();
+    final porNadador = <String, Set<String>>{};
+    for (final registro in todos.values.map(registroDesdeJson)) {
+      if (registro.nadadorId.isEmpty || registro.planId.isEmpty) continue;
+      // Misma invariante que la remota: ausente, no vacío.
+      porNadador
+          .putIfAbsent(registro.nadadorId, () => <String>{})
+          .add(registro.planId);
+    }
+    return porNadador;
   }
 }
 

@@ -274,12 +274,30 @@ abstract class RepositorioRegistros {
   /// Borra todos los registros de un nadador (FR-024, principio V).
   Future<void> eliminarDe(String nadadorId);
 
-  /// Quiénes han respondido algo. **Una consulta, no una por nadador.**
+  /// Qué planes ha respondido cada nadador. **Una consulta, no una por
+  /// nadador.**
   ///
   /// Entra en la feature 007 para que el resumen del entrenador pueda contar
   /// los planes «en uso» —publicados, asignados, y con algún registro de su
   /// nadador— sin preguntar nadador por nadador (decisión D10).
-  Future<Set<String>> nadadoresConRegistros();
+  ///
+  /// **Devolvía solo quiénes, y por eso el conteo mentía** (feature 027).
+  /// Contestar una sesión del mes de demostración sella el registro con el
+  /// identificador de plan de la nadadora —el del mes es el suyo, así que el
+  /// del plan también—, y como aquí se tiraba el plan, un plan que el
+  /// entrenador entregó se contaba «en uso» por un mes que él no escribió. El
+  /// dominio no puede filtrar por algo que esta consulta descartó, así que se
+  /// arregla aquí y no más abajo.
+  ///
+  /// **Y no cuesta una lectura más.** La consulta ya trae el documento entero
+  /// y ya le saca `nadadorId`; `planId` está en ese mismo documento. Sigue
+  /// siendo una consulta por lote de 30, y volver a preguntar nadador por
+  /// nadador sería la regresión de D10.
+  ///
+  /// Invariante: quien tiene registros aparece con **al menos un** plan. Quien
+  /// no tiene ninguno **no aparece** —ausente, nunca mapeado a un conjunto
+  /// vacío—.
+  Future<Map<String, Set<String>>> nadadoresConRegistros();
 }
 
 /// Lo que un nadador le pide a su entrenador que mire (feature 010, US4).

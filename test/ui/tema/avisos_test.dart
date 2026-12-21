@@ -321,8 +321,15 @@ class _Bandeja implements BandejaDeSalida {
 
 class _Registros implements RepositorioRegistros {
   @override
-  Future<Set<String>> nadadoresConRegistros() async =>
-      _guardados.values.map((r) => r.nadadorId).toSet();
+  Future<Map<String, Set<String>>> nadadoresConRegistros() async {
+    final porNadador = <String, Set<String>>{};
+    for (final registro in _guardados.values) {
+      porNadador
+          .putIfAbsent(registro.nadadorId, () => <String>{})
+          .add(registro.planId);
+    }
+    return porNadador;
+  }
 
   final Map<String, RegistroDeSesion> _guardados = {};
 

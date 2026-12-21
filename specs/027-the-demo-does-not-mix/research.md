@@ -236,6 +236,40 @@ molestia.**
   session that is not in his plan was not programmed, so it never enters the
   count. The lock in `la_adherencia_no_se_recalcula_test.dart` stays green.
 
+## The inherited assertions, examined on 2026-12-21 — none of them was wrong
+
+The rule is that every inherited expectation that moves gets named here with
+what it asserted and **why it was wrong**, never adjusted in silence. Feature
+025 found two that were, and one carried the contradiction written down as if it
+were the rule, so the expectation going in was that there would be some here too.
+
+**There were none.** `test/dominio/hub/resumen_del_entrenador_test.dart` has
+five «en uso» cases that seed the counting argument. All five **changed shape**
+— `{'n1'}` became `{'n1': {'p1'}}` — and **none changed meaning**:
+
+| Case | Still true? |
+|---|---|
+| publicado, asignado, y respondió algo: sí | yes — the record is for `p1` |
+| asignado y sin tocar no es en uso | yes — untouched, no seeding at all |
+| publicado sin asignar no es en uso | yes |
+| un aprobado no es en uso aunque tenga registros | yes |
+| se cuenta el plan una vez con dos nadadores | yes |
+| basta con que uno haya respondido | yes |
+
+Every reason those tests state remains true, because in each of them the record
+was always for the plan being counted — the seeding simply had no way to say so.
+The file's own header definition was tightened to say «algún registro **de ese
+mismo plan**», which is what it always meant.
+
+After the change: `test/dominio/hub/` **44 passing**, `test/ui/hub/` and
+`test/datos/` together **518 passing**. Nothing fell.
+
+**What did move was the type, in twenty test doubles**, which the compiler
+listed one by one — three production implementations, the HUB's call site, and
+every fake in `test/` that implements `RepositorioRegistros`. That is the
+lock of decision D2 doing exactly what it was chosen for: not one of them could
+be forgotten.
+
 ## What this feature must not do, carried from the spec and the constitution
 
 - No second rule for «which plan is now». Widen the existing one if needed.

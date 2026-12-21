@@ -28,7 +28,10 @@ class ResumenDelEntrenador {
   ///
   /// [nadadoresConRegistros] viene de una sola consulta
   /// —`RepositorioRegistros.nadadoresConRegistros()`— en lugar de una por
-  /// nadador (decisión D10).
+  /// nadador (decisión D10). Dice **qué planes** ha contestado cada nadador, no
+  /// solo quiénes contestaron algo: sin el plan, «en uso» no podía distinguir
+  /// una respuesta a este plan de una respuesta a un mes de demostración, cuyo
+  /// identificador de plan es el de la propia nadadora (feature 027).
   ///
   /// [listoParaFirmar] existe para poder probar el recuento sin montar un plan
   /// que cumpla los once criterios. **Por omisión es la auditoría de verdad**,
@@ -37,7 +40,7 @@ class ResumenDelEntrenador {
   factory ResumenDelEntrenador.de({
     required List<Plan> planes,
     required List<Asignacion> asignaciones,
-    required Set<String> nadadoresConRegistros,
+    required Map<String, Set<String>> nadadoresConRegistros,
     bool Function(Plan)? listoParaFirmar,
   }) {
     final auditoria = Auditoria();
@@ -82,9 +85,20 @@ class ResumenDelEntrenador {
 
         case EstadoPlan.publicado:
           // Las tres condiciones, y las tres hacen falta: entregado, a alguien,
-          // y ese alguien ha respondido algo. Se cuenta **el plan**, una vez,
-          // aunque lo usen varios nadadores.
-          if (deEste.any(nadadoresConRegistros.contains)) enUso.add(id);
+          // y ese alguien ha respondido **a este plan**. Se cuenta **el plan**,
+          // una vez, aunque lo usen varios nadadores.
+          //
+          // «A este plan» es la feature 027: antes bastaba con que hubiera
+          // respondido algo, y un mes de demostración contaba como uso de un
+          // plan que el entrenador no escribió. Lo que decide es el
+          // identificador de plan del registro, que es lo que el servidor
+          // selló al contestar.
+          if (deEste.any(
+            (nadadorId) =>
+                nadadoresConRegistros[nadadorId]?.contains(id) ?? false,
+          )) {
+            enUso.add(id);
+          }
       }
     }
 

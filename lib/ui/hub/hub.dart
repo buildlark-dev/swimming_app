@@ -718,6 +718,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       }
 
       final asignaciones = await _repos.asignaciones.listar();
+      // Qué planes ha contestado cada nadadora, no solo quiénes contestaron
+      // algo: el resumen lo necesita para no contar «en uso» un plan que ella
+      // nunca tocó (feature 027).
       final conRegistros = await _repos.registrosParaContar
           .nadadoresConRegistros();
       final macrociclos = await _repos.macrociclos.macrocicloPorNadador();

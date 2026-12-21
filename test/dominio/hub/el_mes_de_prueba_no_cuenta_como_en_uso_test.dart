@@ -48,7 +48,7 @@ void main() {
     versionMetodologia: '3.6.0',
   );
 
-  ResumenDelEntrenador resumenCon(Set<String> queHaContestado) =>
+  ResumenDelEntrenador resumenCon(Map<String, Set<String>> queHaContestado) =>
       ResumenDelEntrenador.de(
         planes: [publicado(suyo)],
         asignaciones: [
@@ -63,7 +63,9 @@ void main() {
     test('lo que ella contestó de su mes no pone el plan de él «en uso»', () {
       // Lo único que ella ha contestado son sesiones de su mes de prueba, y el
       // identificador de plan de esos registros es el suyo.
-      final resumen = resumenCon({ana});
+      final resumen = resumenCon({
+        ana: {ana},
+      });
 
       // Primero, que el caso sembrado sea el que decimos: el plan existe y está
       // entregado a ella. Sin esto la afirmación de abajo podría pasar porque
@@ -81,6 +83,35 @@ void main() {
             'un plan que él entregó no está «en uso» porque ella contestara un '
             'mes de prueba que él no escribió',
       );
+    });
+
+    test('pero en cuanto contesta una sesión SUYA, el plan sí está en uso', () {
+      // **Esta prueba existe para que la de arriba no pase en vacío.** Sin
+      // ella, la compuerta pasaría igual si «en uso» dejara de contar
+      // cualquier cosa, que es el defecto contrario y tan malo como el
+      // primero: un entrenador que entrega un plan y lo ve sin usar aunque su
+      // nadadora lo esté nadando.
+      final resumen = resumenCon({
+        ana: {ana, suyo},
+      });
+
+      expect(
+        resumen.idsEnUso,
+        contains(suyo),
+        reason:
+            'el arreglo distingue de qué plan es la respuesta; no apaga el '
+            'recuento',
+      );
+    });
+
+    test('y una respuesta a otro plan suyo tampoco pone este en uso', () {
+      // El tercer caso: que lo que decide sea el plan y no «algún plan de él».
+      final resumen = resumenCon({
+        ana: {'p-otro-suyo'},
+      });
+
+      expect(resumen.todos, contains(suyo));
+      expect(resumen.idsEnUso, isNot(contains(suyo)));
     });
   });
 }
