@@ -1,0 +1,191 @@
+# Phase 0 — Research: The demo does not mix with the real thing
+
+**Date**: 2026-12-21 · **Branch**: `027-the-demo-does-not-mix`
+
+Everything below was measured against the code, not reasoned from it. Where a
+thing was derived rather than executed, it says so, because the last three
+features each found their own premise wrong and two of feature 026's controls
+needed a second attempt where the first attempt — not the lock — was wrong.
+
+## What the spec's re-validation already established
+
+Carried forward and not re-measured here:
+
+| Fact | Where |
+|---|---|
+| The coach's plan already wins whenever it covers today | `quePlanToca`, `lib/dominio/demostracion/que_toca_hoy.dart` |
+| One pure function, one call site, structural lock against reimplementation | `EstadoNadador.queLeTocaHoy`; `test/ui/hub/la_demostracion_esta_cableada_test.dart` |
+| Joining does not remove her month; leaving grants no other; expiry does not delete | feature 013, FR-035/036/037, three tests |
+| The demo is distinguished structurally, not by a field | separate collections, and **its plan id is the swimmer's id** |
+| His reading of her never queries demo collections | `registrosDelLinaje` → `obtenerDePlan(nadadorId, planId)` |
+| Joining is observable | `miembroDesde`, server-written |
+| **His HUB counts a plan of his as «En uso» on her demo answers** | measured end to end |
+
+---
+
+## D1 — Where the count of FR-001 gets fixed
+
+**Decision: in the query's return shape.** `nadadoresConRegistros()` stops
+returning *who answered* and starts returning *who answered what*: a map of
+swimmer id to the set of plan ids she has records for.
+
+**Rationale, and the cost is the point.** The query already fetches the whole
+document and already reads one field out of it:
+
+```
+.where('nadadorId', whereIn: lote)   →  d.data()['nadadorId']
+```
+
+`planId` is **in the same document**. Reading it costs nothing: no extra query,
+no extra document, no N. The current cost — «dos lecturas con el grupo sembrado,
+dos con treinta nadadores, tres con sesenta», reasoned in the file against
+decision D10 — **is unchanged**, and that is what makes this the right place.
+
+**Alternatives measured and rejected:**
+
+- **Fix it in the domain** (`ResumenDelEntrenador.de` receiving something
+  richer). Rejected because *the domain cannot filter what it never received*:
+  the plan identity is destroyed at the query, and no amount of logic downstream
+  can recover it. Any version of this alternative ends up changing the query
+  anyway — it is this decision with an extra step.
+- **An intermediate filter** between query and domain. Rejected for the same
+  reason, plus it would be a third place that knows about «in use», when the
+  point of D10 was that there be one.
+- **Ask per swimmer whether she answered this plan.** Rejected explicitly: that
+  is N reads, which is precisely what D10 exists to prevent. **A solution that
+  returns to N is a regression**, and it is named here so nobody reaches for it
+  later thinking it is simpler.
+
+## D2 — How the four pieces move together
+
+`nadadoresConRegistros()` has **one interface and three implementations**:
+
+| Piece | File |
+|---|---|
+| Interface | `lib/dominio/repositorios/repositorios.dart` |
+| Firestore | `lib/datos/firestore/registros_firestore.dart` |
+| Local | `lib/datos/local/repositorios_locales.dart` |
+| Both parts | `lib/datos/registros_de_las_dos_partes.dart` (delegates to local) |
+
+**Decision: change the interface signature, and let the compiler be the lock.**
+
+**Rationale.** This is the one case where a type is a better guard than a test.
+Changing the return type makes every implementation that does not follow **fail
+to compile** — it cannot be forgotten, cannot be half-done, and cannot be green
+while wrong. The defect this avoids is the one feature 023 paid for in the
+swimmer profile: «dos escritores que no se conocían», where one side moved and
+the other kept answering the old way, silently.
+
+**But the compiler only pins the shape, not the meaning.** It cannot catch a
+local implementation that returns the right type with the wrong pairing. So one
+test pins the semantics: the local and the Firestore-shaped answer must agree on
+the same seeded records. That test is the half the compiler cannot do, and it is
+the only new test this decision needs.
+
+## D3 — Where the labels go
+
+### Hers (FR-003)
+
+**Decision: beside the plan's name, not as another notice.**
+
+`AvisoDelMesDePrueba` returns `SizedBox.shrink()` mid-month **on purpose**, and
+the reason is written in the file: «un aviso pegado para siempre deja de leerse
+justo cuando empieza a importar». That reasoning is correct and this feature does
+not get to overrule it by adding a second permanent banner — which would be the
+same mistake with a new name.
+
+The demo plan's name carries no signal on its own: measured, it is
+«Un mes de fondo» against the coach's «Mesociclo 1». Nothing in the name says
+which is which.
+
+So the label goes **where the plan is named**, as a small marker beside it —
+exactly the shape feature 026 built three days ago for `MarcaDeSesion`: a bounded
+container with an icon and a word, keyed, placed next to the thing it qualifies.
+There is a working precedent in this codebase and no new component is needed.
+
+### His (FR-004)
+
+**Decision: in the molestias section, where principle VIII already puts them.**
+
+Principle VIII keeps external and internal load apart and `molestiasSinSesion`
+already has its own section above the rest. The label is a marker on the entry,
+not a new section and not a filter.
+
+## D4 — How «from before» is known, and a correction to FR-004's wording
+
+Two signals exist and **they are not equivalent**:
+
+| Signal | Answers | Cost |
+|---|---|---|
+| `registro.planId == nadadorId` | «this is from her trial month» | free — already on the record |
+| `registro.registradoEn < miembroDesde` | «this is from before she joined» | needs her profile, already loaded |
+
+**Decision: the record's `planId`.**
+
+**Rationale.** It is on the record already, so there is no join and no second
+read. It answers exactly the question FR-001 also needs — *which plan did she
+answer* — so **one signal serves two requirements** instead of two signals
+drifting apart, which is this project's recurring defect in its purest form.
+
+**And measuring found the two are not interchangeable.** Measurement A of the
+spec showed that with the swimmer accepted and **no plan delivered yet**, what is
+presented is her demo month, still running. So **she can train the demo after
+joining**, and a demo record can be dated *after* `miembroDesde`.
+
+**Therefore FR-004's phrase «from before she joined» is not accurate in every
+case.** The honest label is **«from her trial month»**, which is what the record
+actually attests. This does not change his decision of 2026-12-20 — the molestia
+reaches him, labelled — it corrects what the label says. Carried into the
+contract and into tasks.
+
+## D5 — The contradiction the measurement derived, and the gate must confirm
+
+Two queries disagree, and **not in the same direction**:
+
+- The Análisis **list** marks a swimmer who reported a molestia in the last 42
+  days, using `quienesReportaron`, which filters `where('nadadorId', whereIn:
+  lote)` and **not by plan**.
+- Her **reading**, opened, fetches records through `registrosDelLinaje` →
+  `obtenerDePlan(nadadorId, planId)`, **per mesocycle of his macrocycle**. A demo
+  record's plan id is hers, so it is never among them.
+
+**Derived consequence: a molestia she reported during her demo month marks her in
+his list, and opening her shows nothing.** A mark that leads nowhere — which is
+the same sentence `lectura_del_nadador.dart` already wrote about the orphan
+defect the Pixel 7 walk found: «dos pantallas de la misma app diciendo cosas
+contrarias, con el dato en el servidor».
+
+**This is derived, not measured end to end**, and it is written that way on
+purpose: only Firestore implements `LectorDeMolestias`, so confirming it needs
+the emulator. **The gate of phase 1 must confirm or refute it before anything is
+built on it.** If it does not reproduce, the premise is wrong and the work stops
+to find out where, exactly as feature 026's gate required.
+
+If it does reproduce, FR-004 is larger than a label: the molestia has to *arrive*
+before it can be labelled.
+
+## What this feature must not do, carried from the spec and the constitution
+
+- No second rule for «which plan is now». Widen the existing one if needed.
+- No deletion of demo data or its records; no removing her access to it.
+- No demo plan written into `planes/`.
+- No new field: `miembroDesde` and `planId` are both already there.
+- No read failure turned into an empty reading. `quienesReportaron`'s `catch`
+  returns empty **deliberately**, with its reason written; it is not touched.
+- No return to a per-swimmer query (D10).
+- No recalculated adherence, no change to what a session stores, no new
+  dependency, and no `firestore.rules` unless measuring proves otherwise — in
+  which case the 284 move on purpose and it is said why.
+
+## The obstacle, named rather than assumed away
+
+The walk of feature 026 found that **no screen in the coach's app enrols a
+swimmer**: the save omits `comunidadId` by design (feature 012 made membership
+server-written) and the list filters on it. Recorded in
+`docs/recorridos/2026-12-17-analisis-empieza-por-lo-de-hoy.md`, section 1.
+
+**This feature's trigger therefore cannot be reached end to end through the app's
+own screens, and fixing that door is not in scope.** For the walk, membership is
+seeded in the emulator exactly as the server writes it — `comunidadId` and
+`miembroDesde` on her profile — and the walk says that it did so and why. SC-007
+allows precisely this.
