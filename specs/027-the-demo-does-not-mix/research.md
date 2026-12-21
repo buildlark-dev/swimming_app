@@ -317,6 +317,83 @@ whether a record is one, and `lectura_de_un_nadador.dart`, which labels the
 entry. **Anything beyond those two is not this feature** and should be read as a
 regression rather than an improvement.
 
+## The measurement phase, run on 2026-12-21
+
+Every control removed a behaviour, ran the named test, and the result is below.
+Nothing here was reasoned.
+
+| # | What was removed | Tests that fell |
+|---|---|---|
+| 1 | «en uso» counts any answer again | **2** — both gate cases |
+| 2 | `planId` dropped from the query's answer | **1** — «lee el plan del mismo documento» |
+| 3 | local pairs the swimmer with herself instead of the plan | **2** — both local pairing cases |
+| 4 | her marker never appears | **3** |
+| 5 | her marker asks «does she have a month?» | **1** — the control case, exactly |
+| 6 | his molestia label removed | **3** |
+| 7 | the trial-month molestia never arrives | **4** |
+| 8 | joining hides her month (FR-035) | **4**, including feature 013's own test, unchanged |
+| 9 | the export loses what she wrote in her month | **2** |
+| 10 | her label clipped at 200% text | **1** — *second attempt, see below* |
+| FR-005 lock | a screen chooses between the two plans itself | **1** |
+| FR-011 lock | the month written into `planes` | **1** |
+
+**Every control fired.** None had to be reported NOT MEASURED.
+
+### Control 2 answered better than it was predicted to
+
+The plan predicted it would **not compile**, treating that as the result because
+the compiler is D2's lock. Measuring showed the prediction was too coarse:
+dropping `planId` while keeping the key **compiles fine** — `flutter analyze`
+reported zero errors — because the type pins the *shape*, `Map<String,
+Set<String>>`, and an implementation can satisfy it while throwing the pairing
+away.
+
+What caught it was the source-reading half of
+`la_local_y_la_remota_cuentan_igual_test.dart`, with exactly one test. **So the
+control confirmed the gap that half exists for is real**, which is a better
+result than the predicted one. The compiler still catches the shape: changing the
+return type back to `Set<String>` broke three production implementations, the
+HUB's call site and twenty test doubles, which is how phase 3 began.
+
+### Control 10 needed a second attempt, and the reason was the opposite of 026's
+
+**First attempt: it did not fire.** Forcing the marker's text into a 60-pixel box
+with `softWrap: false` left all five tests green.
+
+Feature 026's control 11 failed because the control changed nothing real. **This
+one was the reverse: the control broke something real and the test was blind to
+it.** Flutter clips that text *silently* — no overflow is thrown — so
+`takeException()` saw nothing. A marker reading «Tu mes de pr» would have
+shipped, and the test said reach was fine.
+
+So the test was the weak one, and it was strengthened rather than the control
+weakened: both reach tests now compare the rendered paragraph's width against its
+intrinsic width, which is what «it fits» actually means. Re-measured, the control
+falls exactly one test.
+
+That is the third time in three features that measuring a control found the
+*test* wrong rather than the code, and it is the argument for this phase existing
+at all.
+
+### FR-005 needed no new lock, and writing one would have been the defect
+
+The lock T042 asked for **already exists**: feature 013 built it in
+`test/ui/hub/la_demostracion_esta_cableada_test.dart`, and it is exactly the
+right shape — it reads the source, sweeps `lib/ui/nadador`, `lib/ui/hub` and
+`lib/ui/macrociclo`, carries its own «se leyeron $leidos: estaría vacía» guard
+and its own CONTROL test, and forbids `quePlanToca(` anywhere but
+`estado_nadador.dart`. Writing a second one would have been the duplication it
+exists to prevent.
+
+It was verified to still fire against this feature's new code, and FR-005 ends up
+guarded from both sides: that lock catches a screen **choosing between the two
+plans**, and control 5 showed that a screen **asking the month instead of the
+rule** — a form the lock does not and should not try to match, since
+`aviso_del_mes.dart` reads the month legitimately — is caught behaviourally by
+the US2 control test.
+
+FR-011 had no lock, so one was written.
+
 ## What this feature must not do, carried from the spec and the constitution
 
 - No second rule for «which plan is now». Widen the existing one if needed.

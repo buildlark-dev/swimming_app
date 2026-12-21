@@ -15,6 +15,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 
@@ -126,6 +127,16 @@ void main() {
       tester.takeException(),
       isNull,
       reason: 'con la letra al doble la marca no puede desbordarse',
+    );
+
+    // Y que no esté recortada, que no es lo mismo: el recorte no lanza nada.
+    final parrafo = tester.renderObject<RenderParagraph>(
+      find.byKey(Key(claveDe(delMes))),
+    );
+    expect(
+      parrafo.size.width,
+      greaterThanOrEqualTo(parrafo.getMinIntrinsicWidth(double.infinity)),
+      reason: 'la frase tiene que caber, no recortarse',
     );
   });
 }

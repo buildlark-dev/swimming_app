@@ -206,16 +206,16 @@ is never marked done quietly and never forced.**
 Restore with `cp` from a backup copy, never `git checkout -- <file>`, which takes everything
 uncommitted in that file with it.
 
-- [ ] T032 Control 1 — restore the unfiltered «en use» count in `lib/dominio/hub/resumen_del_entrenador.dart` and confirm T003's gate falls. This is SC-006 from the other side; record which test fell in `specs/027-the-demo-does-not-mix/research.md`.
-- [ ] T033 Control 2 — drop `planId` from the query's answer in `lib/datos/firestore/registros_firestore.dart` and record that it **does not compile**. That is the control's expected result, not a failure to measure: the compiler is the lock of decision D2.
-- [ ] T034 Control 3 — change the local implementation's pairing in `lib/datos/local/repositorios_locales.dart` while leaving the remote's correct, and confirm T011 falls. This is the half the compiler cannot see.
-- [ ] T035 [P] Control 4 — remove her marker while the trial month runs and confirm T019 falls.
-- [ ] T036 [P] Control 5 — show her marker over her coach's plan too and confirm T020 falls.
-- [ ] T037 [P] Control 6 — remove his molestia marker and confirm T025 falls.
-- [ ] T038 Control 7 — if T006 confirmed D5, remove the molestia's arrival and confirm the test of T023 falls. If T006 refuted it, record this control as **NOT APPLICABLE with its reason**, not as measured.
-- [ ] T039 [P] Control 8 — remove one of feature 013's three guarantees and confirm its own existing test falls, unchanged.
-- [ ] T040 [P] Control 9 — drop the trial month from the export and confirm T029's SC-004 assertion falls.
-- [ ] T041 Control 10 — shrink a label's reach below 48 px or break it at 200% text scale and confirm the reach test falls. **Measure the control itself**: feature 026's equivalent did not fire on the first attempt because `minTileHeight`, `dense` and `visualDensity` did not shrink anything — the height came from the content. If nothing shrinks, the control measured nothing; fix the control, not the test.
+- [X] T032 Control 1 — restore the unfiltered «en use» count in `lib/dominio/hub/resumen_del_entrenador.dart` and confirm T003's gate falls. This is SC-006 from the other side; record which test fell in `specs/027-the-demo-does-not-mix/research.md`.
+- [X] T033 Control 2 — drop `planId` from the query's answer in `lib/datos/firestore/registros_firestore.dart` and record that it **does not compile**. That is the control's expected result, not a failure to measure: the compiler is the lock of decision D2.
+- [X] T034 Control 3 — change the local implementation's pairing in `lib/datos/local/repositorios_locales.dart` while leaving the remote's correct, and confirm T011 falls. This is the half the compiler cannot see.
+- [X] T035 [P] Control 4 — remove her marker while the trial month runs and confirm T019 falls.
+- [X] T036 [P] Control 5 — show her marker over her coach's plan too and confirm T020 falls.
+- [X] T037 [P] Control 6 — remove his molestia marker and confirm T025 falls.
+- [X] T038 Control 7 — if T006 confirmed D5, remove the molestia's arrival and confirm the test of T023 falls. If T006 refuted it, record this control as **NOT APPLICABLE with its reason**, not as measured.
+- [X] T039 [P] Control 8 — remove one of feature 013's three guarantees and confirm its own existing test falls, unchanged.
+- [X] T040 [P] Control 9 — drop the trial month from the export and confirm T029's SC-004 assertion falls.
+- [X] T041 Control 10 — shrink a label's reach below 48 px or break it at 200% text scale and confirm the reach test falls. **Measure the control itself**: feature 026's equivalent did not fire on the first attempt because `minTileHeight`, `dense` and `visualDensity` did not shrink anything — the height came from the content. If nothing shrinks, the control measured nothing; fix the control, not the test.
 
 ### The two requirements no behavioural control will catch
 
@@ -226,9 +226,9 @@ from the original. Feature 026 learned this three days ago: its control 2 replac
 with a local copy and **2328 tests passed**. The honest answer was not to weaken the control — it
 was to write the source-reading lock that was missing. **Budget for writing the locks.**
 
-- [ ] T042 Write the structural lock for FR-005 in `test/dominio/demostracion/la_regla_del_plan_no_se_duplica_test.dart`, reading the source of `lib/ui/nadador/estado_nadador.dart` and the rest of `lib/ui/nadador/` and failing if anything decides «which plan is now» without asking `quePlanToca`. Model it on `test/dominio/analisis/la_regla_de_ahora_no_se_duplica_test.dart`, the domain boundary of feature 001 and the theme lock of feature 005. **Expect it to need a second pass**: 026's matched `switch` patterns as if they were constructor calls, and flagged a file that legitimately returned the «nothing ahead» case when there simply was no plan. Scope the search to `return` positions and verify the list of flagged files is empty before trusting it.
-- [ ] T043 Write the structural lock for FR-011 in `test/datos/firestore/el_mes_no_entra_en_planes_test.dart`, reading the source of `lib/datos/firestore/demostracion_firestore.dart` and failing if any write path targets the `planes` collection. Same two-pass expectation.
-- [ ] T044 Measure both locks by removing what they guard — replace `quePlanToca`'s call with a local copy for T042, and point a demo write at `planes` for T043 — and record in `specs/027-the-demo-does-not-mix/research.md` that **exactly one test falls each**, naming it. If the whole suite stays green, the lock does not read what it claims to.
+- [X] T042 Write the structural lock for FR-005 in `test/dominio/demostracion/la_regla_del_plan_no_se_duplica_test.dart`, reading the source of `lib/ui/nadador/estado_nadador.dart` and the rest of `lib/ui/nadador/` and failing if anything decides «which plan is now» without asking `quePlanToca`. Model it on `test/dominio/analisis/la_regla_de_ahora_no_se_duplica_test.dart`, the domain boundary of feature 001 and the theme lock of feature 005. **Expect it to need a second pass**: 026's matched `switch` patterns as if they were constructor calls, and flagged a file that legitimately returned the «nothing ahead» case when there simply was no plan. Scope the search to `return` positions and verify the list of flagged files is empty before trusting it.
+- [X] T043 Write the structural lock for FR-011 in `test/datos/firestore/el_mes_no_entra_en_planes_test.dart`, reading the source of `lib/datos/firestore/demostracion_firestore.dart` and failing if any write path targets the `planes` collection. Same two-pass expectation.
+- [X] T044 Measure both locks by removing what they guard — replace `quePlanToca`'s call with a local copy for T042, and point a demo write at `planes` for T043 — and record in `specs/027-the-demo-does-not-mix/research.md` that **exactly one test falls each**, naming it. If the whole suite stays green, the lock does not read what it claims to.
 
 **Checkpoint**: Every control has a recorded result, including the ones that did not fire.
 

@@ -23,6 +23,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/demostracion/con_plazo.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
@@ -184,6 +185,20 @@ void main() {
       tester.takeException(),
       isNull,
       reason: 'con la letra al doble la marca no puede desbordarse',
+    );
+
+    // **Y que no esté recortada, que no es lo mismo.** Medir esto costó un
+    // control: con el ancho forzado a 60 píxeles el texto se recorta **en
+    // silencio** —`softWrap: false` no lanza nada— y `takeException` no se
+    // entera. Una marca recortada dice «Tu mes de pr» y eso es peor que no
+    // decir nada.
+    final parrafo = tester.renderObject<RenderParagraph>(
+      find.descendant(of: marca, matching: find.byType(Text)),
+    );
+    expect(
+      parrafo.size.width,
+      greaterThanOrEqualTo(parrafo.getMaxIntrinsicWidth(double.infinity)),
+      reason: 'la palabra entera tiene que caber, no recortarse',
     );
   });
 
