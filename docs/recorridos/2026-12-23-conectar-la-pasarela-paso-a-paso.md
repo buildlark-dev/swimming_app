@@ -174,10 +174,48 @@ Entra como ella y abre **Ajustes → Tu suscripción**.
 **Cómo saber que salió bien:** dice «Tienes Básico», su cuota del mes, y hay un
 botón de cancelar.
 
-### 7.5 Y las dos pruebas que más fácil se olvidan
+### 7.5 Guardar la tarjeta, que es lo que hace que se renueve sola
 
-- **El enlace no sirve dos veces.** Vuelve a abrir el mismo enlace: tiene que
-  decir que ya no sirve, **sin decir por qué**.
+**Esto hazlo ANTES de pagar**, en la misma visita: la tarjeta se guarda contra la
+solicitud, que todavía no está gastada.
+
+En la pantalla de niveles hay un enlace: **«Guardar la tarjeta para que se
+renueve sola (opcional)»**. Lleva a `/guardar-tarjeta.html?t=…`, que es una
+página aparte cuyo único trabajo es alojar el formulario de Wompi — así el
+número, el CVC y el vencimiento **no pasan por esta app**.
+
+Allí hay dos casillas, ninguna premarcada, con los dos documentos enlazados para
+que se puedan leer: la política de privacidad y la autorización de datos. El
+botón de Wompi solo aparece con las dos marcadas.
+
+**Cómo saber que salió bien:** dice «Tarjeta guardada». Y después del paso 7.3,
+en Firestore, el documento `suscripciones/{su-id}` tiene `fuenteDePago` con un
+número.
+
+> **El único paso que puede fallar por algo que no está documentado.** Wompi
+> documenta que su widget tiene modo tokenización, pero **no documenta cómo
+> devuelve el token**: se leyeron cinco de sus páginas y ninguna lo dice. Si la
+> página te muestra un recuadro gris con «El widget contestó algo que esta
+> página no supo leer», **mándame lo que diga ese recuadro**: es exactamente el
+> dato que falta y se arregla en una línea, en la función `tokenDeLaRespuesta`
+> de `web/guardar-tarjeta.html`.
+
+### 7.6 Comprobar que la renovación cobraría
+
+Sin esperar un mes: en Firestore, en `suscripciones/{su-id}`, pon `termina` en
+una fecha de ayer. A las 7:00 de la mañana siguiente, hora de Bogotá, la tarea
+tiene que cobrar.
+
+**Cómo saber que salió bien:** en los registros de `renovacionDiaria` aparece
+`renovación diaria` con `cobradas: 1`, y `termina` se movió al periodo
+siguiente. Si sale `sinFuente: 1`, la tarjeta no quedó guardada: vuelve al 7.5.
+
+### 7.7 Y las dos pruebas que más fácil se olvidan
+
+- **El enlace no sirve dos veces.** Vuelve a abrir el mismo enlace **después de
+  haber pagado**: tiene que decir que ya no sirve, **sin decir por qué**. (Antes
+  de pagar sí sigue sirviendo, a propósito: quien lo abre y se lo piensa no ha
+  gastado nada.)
 - **La tarjeta que declina.** Pide otro enlace y paga con
   `4111 1111 1111 1111`: no debe quedar ninguna suscripción, y el cupo de
   Premium no debe haber bajado.
@@ -195,23 +233,25 @@ como firma mala.
 
 ## Lo que falta, y conviene que lo sepas antes de cobrarle a nadie
 
-### 1. La renovación automática todavía NO funciona
+### 1. La renovación: construida, con un salto que confirmar
 
-Y esto no es un olvido: **se midió hoy leyendo su documentación**. El Web
-Checkout —el formulario al que lleva el enlace— **no documenta ninguna forma de
-guardar la tarjeta** para volver a cobrarla. La única vía documentada para tener
-una fuente de pago reutilizable es otra: su Widget en modo tokenización, que
-devuelve un token, y después una llamada del servidor a `POST /v1/payment_sources`
-con la llave privada y los dos tokens de aceptación que el usuario tiene que
-marcar.
+El Web Checkout **no documenta ninguna forma de guardar la tarjeta**, así que la
+renovación va por el otro camino que sí está documentado: el Widget en modo
+tokenización, y después `POST /v1/payment_sources` desde el servidor con la
+llave privada y los dos tokens de aceptación. **Eso está construido** (paso 7.5)
+y la cadena entera —guardar, otorgar, renovar— tiene pruebas.
 
-**Qué pasa hoy, en concreto:** el primer cobro funciona. Cuando llegue el final
-del periodo, la tarea programada no encontrará fuente de pago y **la suscripción
-vencerá en vez de cobrarse**. Eso es deliberado y está probado: es mejor que
-cobrar a ciegas. Pero significa que **hoy todo es un cobro manual al mes**.
+**Lo que falta por confirmar es un solo salto**, y no se puede confirmar
+leyendo: cómo devuelve el widget el token. Ninguna de sus cinco páginas lo dice.
+La página lo intenta con los nombres que su API REST sí documenta y, si no
+acierta, te enseña lo que llegó. Una pasada por el sandbox lo resuelve.
 
-Construir el modo tokenización es la pieza que falta. Toca dos contratos legales
-que el acudiente tiene que aceptar con casillas, así que merece su propia spec.
+**Qué pasa si ese salto falla:** no se guarda la tarjeta, la suscripción vence
+al final del periodo en vez de cobrarse, y **no se cobra nada que nadie
+autorizara**. El fallo va en la dirección segura, a propósito.
+
+**Y guardar la tarjeta sigue siendo opcional**: quien no quiera paga a mano cada
+periodo con un enlace nuevo. No es un error que haya que empujar a corregir.
 
 ### 2. No hay pantalla para mandar el enlace
 
