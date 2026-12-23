@@ -149,7 +149,40 @@ void main() {
     //
     // Se lee sin los comentarios, porque este mismo archivo los llena de
     // palabras del dinero al explicar por qué no van.
+    //
+    // **Y sin las líneas de import, desde la 020, con su razón.** Esta prueba
+    // disparó el día que la 020 mudó los límites del nivel gratuito a su
+    // fuente única de verdad, porque esa fuente vive en
+    // `dominio/suscripcion/niveles.dart` y la ruta lleva la palabra. Hizo
+    // exactamente lo que tenía que hacer: preguntar por qué esta pantalla
+    // nombra una suscripción. La respuesta es que lee **cuánto dura el mes que
+    // se regala**, que la constitución obliga a declarar en un solo sitio
+    // junto con los precios, y leer un límite del nivel gratuito es lo
+    // contrario de pedir un pago.
+    //
+    // Excluir los imports a secas la debilitaría, así que debajo se añade una
+    // afirmación **más estricta** sobre ellos: de `suscripcion/` solo se
+    // admite la fuente única, nombrada. Un import de un cliente de pasarela o
+    // de cualquier cosa que cobre lo caza por nombre y no por casualidad de
+    // que contenga «suscrip».
     final fuente = soloElCodigoDe('lib/ui/nadador/elegir_el_mes.dart');
+    final codigo = fuente
+        .split('\n')
+        .where((l) => !l.trimLeft().startsWith('import '))
+        .join('\n');
+
+    final importsDeSuscripcion = fuente
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.startsWith('import ') && l.contains('/suscripcion/'))
+        .toList();
+    expect(
+      importsDeSuscripcion,
+      ["import 'package:natacion_app/dominio/suscripcion/niveles.dart';"],
+      reason:
+          'esta pantalla solo puede tocar la fuente única de verdad, y nada '
+          'más de lo que cobra',
+    );
 
     // **Sin «tarjeta», y no por descuido**: `Tarjeta` es el componente de
     // tarjetas del proyecto, así que esa palabra está en el código de media
@@ -163,7 +196,7 @@ void main() {
       'pagar',
     ]) {
       expect(
-        fuente.toLowerCase(),
+        codigo.toLowerCase(),
         isNot(contains(palabra)),
         reason: '«$palabra» aparece en el código de la pantalla',
       );

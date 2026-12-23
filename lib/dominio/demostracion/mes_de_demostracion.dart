@@ -14,17 +14,15 @@
 library;
 
 import 'package:natacion_app/dominio/entidades/plan.dart';
+import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 
-/// Cuántos días dura un mes de demostración.
-///
-/// Cuatro microciclos. La metodología cuenta en microciclos y un mes del
-/// calendario no se divide en ellos, así que un «mes» aquí son 28 días
-/// (FR-017; está anotado como suposición en la spec porque es una elección y
-/// no un hecho).
-const int diasDeUnMesDeDemostracion = 28;
-
-/// Con cuántos días de antelación se le avisa de que se va a acabar.
-const int diasDeAvisoAntesDeVencer = 7;
+// Ni `diasDeUnMesDeDemostracion` ni `diasDeAvisoAntesDeVencer` se declaran ya
+// aquí: son límites del nivel gratuito y viven en la fuente única de verdad
+// de la 020 (`lib/dominio/suscripcion/niveles.dart`), de donde este archivo
+// las importa. Que un archivo importe la duración de su propio mes se lee
+// raro, y por eso la constante lleva allí escrita su ambigüedad: es a la vez
+// límite de lo que se regala y hecho de cómo se arma un mes. Devolverla aquí
+// reabriría la segunda casa que la 020 cerró.
 
 /// El identificador de la sesión número [indice] del mes, contando desde cero.
 ///

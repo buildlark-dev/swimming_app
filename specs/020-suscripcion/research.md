@@ -356,3 +356,42 @@ list had counted it, which is exactly the kind of thing a measurement is for.
 The other two free-tier limits share `mes_de_demostracion.dart`, so there are
 three declarations across two files. The assertion is about **files**, because
 the constitution's requirement is one home, not one line.
+
+### Moving feature 013's constants: what it actually cost
+
+Three constants moved into `lib/dominio/suscripcion/niveles.dart`. The cost was
+not the move — it was the fan-out, which is the point of the gate:
+
+**Eight files reached those constants by re-export** and needed the new import:
+`armar_el_mes.dart`, `lib/ui/generacion/catalogo_de_demostracion.dart`,
+`lib/ui/nadador/elegir_el_mes.dart`, and five test files. Three of them are
+production code of a merged feature, edited for a reason that is not about that
+feature.
+
+**Four test files then had their feature 013 import removed**, because it
+existed only to reach a constant. That is worth noting rather than tidying
+away: four of 013's own tests depended on its module solely for a number, which
+is what a shared limit declared beside its first use looks like from the
+outside.
+
+**No feature 013 test was weakened.** `flutter test` went from 3793 passing and
+1 skipped to **3794 and 1** — the single new test is the gate — with every
+inherited assertion still asserting the same thing.
+
+### An existing lock fired on this change, and was made stricter rather than weaker
+
+`test/ui/nadador/sin_pedir_pago_test.dart` failed. It reads the demo-month
+screen's source and forbids the word `suscrip`, and the new import's path
+contains it.
+
+**It did exactly what it was written to do**: it asked why that screen names a
+subscription. The answer is that it reads how long the free month lasts, which
+the constitution requires to be declared beside the prices, and reading a
+free-tier limit is the opposite of asking for payment.
+
+Excluding import lines outright would have weakened it, so the fix pairs that
+exclusion with a **stricter** assertion over the imports themselves: from
+`suscripcion/` only the single source of truth is admitted, **by name**. A
+gateway client or anything that can charge is now caught by name rather than by
+the accident of containing `suscrip`. The test's own comment carries the
+reason, so the next person reads why before loosening it further.

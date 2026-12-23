@@ -122,20 +122,20 @@ any payment detail is requested.
 **Independent Test**: open the tiers screen with no session and no payment
 method and read every figure. Nothing charged.
 
-- [ ] T011 [US1] Move `estructurasQueHacenFalta` (value **3**) from `lib/dominio/demostracion/catalogo_de_demostracion.dart:19` into `lib/dominio/suscripcion/niveles.dart`, and have the demo catalogue import it. **This edits production code of a merged feature** for a reason that is not about that feature; feature 013's tests are the net.
-- [ ] T012 [US1] Move `diasDeUnMesDeDemostracion` (value **28**) and `diasDeAvisoAntesDeVencer` (value **7**) from `lib/dominio/demostracion/mes_de_demostracion.dart:24` and `:27` into the single source, and have that file import them. **Leave a comment at the new site recording that `diasDeUnMesDeDemostracion` is ambiguous** — it is both a free-tier limit and a fact about how a demo month is built — so nobody moves it back "where it belongs" in six months.
-- [ ] T013 [US1] Confirm `microciclosDeUnMes` at `lib/dominio/demostracion/armar_el_mes.dart:56` still derives from the month's length at its new home, and that no second literal appeared.
-- [ ] T014 [US1] Run `flutter test` and account for **every** feature 013 test that moved. A test that changed meaning gets its reason written; none is weakened to pass.
-- [ ] T015 [US1] Re-run the gate from T008. It **must now pass**, and `research.md` records that it went from failing on its assertion to passing.
-- [ ] T016 [P] [US1] Assert I1: a tier's figures are **never literals anywhere else**. Walk `lib/` and fail on any price, quota or cap outside the single source. **The fifty must appear exactly once** — no screen, rule, count or fixture may carry it.
-- [ ] T017 [US1] Build the tiers screen with key `niveles`, and within it `precio-$nivel` and `cuota-de-video-$nivel` per contracts/ui.md, reading every figure from the single source.
-- [ ] T018 [US1] Show `no-se-acumula` wherever a quota is offered — that an unused video does not carry over, **stated before any charge** and not only in terms accepted afterwards (FR-006).
-- [ ] T019 [P] [US1] Show `cupo-lleno-$nivel` when a capped tier has no places, with the **real remaining capacity** (FR-007). An invented cap is invented scarcity, which the constitution forbids.
-- [ ] T020 [P] [US1] Assert the tiers screen requests **no payment detail** (FR-005). Assert first that the screen mounted — feature 017's lesson.
-- [ ] T021 [US1] Assert SC-002: change a price, a quota and the cap in the single source and find **every** screen showing them changed, with none left behind.
-- [ ] T022 [US1] Assert SC-008, which is T021's counterpart: remove the single source and find **nothing still displaying a figure**. T021 alone would pass over a hardcoded screen that happens to agree today.
-- [ ] T023 [P] [US1] Compare every money and quota string **character by character**, not `findsOneWidget`. Flutter truncates in silence — that is why 027's control 10 did not fire — and a silently truncated price is a price the app got wrong.
-- [ ] T024 [US1] Show `plazas-libres` to the coach (FR-031): it is his week the cap measures.
+- [X] T011 [US1] Move `estructurasQueHacenFalta` (value **3**) from `lib/dominio/demostracion/catalogo_de_demostracion.dart:19` into `lib/dominio/suscripcion/niveles.dart`, and have the demo catalogue import it. **This edits production code of a merged feature** for a reason that is not about that feature; feature 013's tests are the net.
+- [X] T012 [US1] Move `diasDeUnMesDeDemostracion` (value **28**) and `diasDeAvisoAntesDeVencer` (value **7**) from `lib/dominio/demostracion/mes_de_demostracion.dart:24` and `:27` into the single source, and have that file import them. **Leave a comment at the new site recording that `diasDeUnMesDeDemostracion` is ambiguous** — it is both a free-tier limit and a fact about how a demo month is built — so nobody moves it back "where it belongs" in six months.
+- [X] T013 [US1] Confirm `microciclosDeUnMes` at `lib/dominio/demostracion/armar_el_mes.dart:56` still derives from the month's length at its new home, and that no second literal appeared.
+- [X] T014 [US1] Run `flutter test` and account for **every** feature 013 test that moved. A test that changed meaning gets its reason written; none is weakened to pass.
+- [X] T015 [US1] Re-run the gate from T008. It **must now pass**, and `research.md` records that it went from failing on its assertion to passing.
+- [X] T016 [P] [US1] Assert I1: a tier's figures are **never literals anywhere else**. Walk `lib/` and fail on any price, quota or cap outside the single source. **The fifty must appear exactly once** — no screen, rule, count or fixture may carry it.
+- [X] T017 [US1] Build the tiers screen with key `niveles`, and within it `precio-$nivel` and `cuota-de-video-$nivel` per contracts/ui.md, reading every figure from the single source.
+- [X] T018 [US1] Show `no-se-acumula` wherever a quota is offered — that an unused video does not carry over, **stated before any charge** and not only in terms accepted afterwards (FR-006).
+- [X] T019 [P] [US1] Show `cupo-lleno-$nivel` when a capped tier has no places, with the **real remaining capacity** (FR-007). An invented cap is invented scarcity, which the constitution forbids.
+- [X] T020 [P] [US1] Assert the tiers screen requests **no payment detail** (FR-005). Assert first that the screen mounted — feature 017's lesson.
+- [X] T021 [US1] Assert SC-002: change a price, a quota and the cap in the single source and find **every** screen showing them changed, with none left behind.
+- [X] T022 [US1] Assert SC-008, which is T021's counterpart: remove the single source and find **nothing still displaying a figure**. T021 alone would pass over a hardcoded screen that happens to agree today.
+- [X] T023 [P] [US1] Compare every money and quota string **character by character**, not `findsOneWidget`. Flutter truncates in silence — that is why 027's control 10 did not fire — and a silently truncated price is a price the app got wrong.
+- [X] T024 [US1] Show `plazas-libres` to the coach (FR-031): it is his week the cap measures.
 
 **Checkpoint**: prices and quotas are honest and come from one place. This is a
 viable MVP on its own — nothing is charged, and someone can see truthfully what

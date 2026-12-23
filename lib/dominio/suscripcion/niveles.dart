@@ -113,6 +113,38 @@ const Map<ClaveDeNivel, Nivel> niveles = {
   ),
 };
 
+/// Cuántas estructuras vigentes hace falta para ofrecer el mes de
+/// demostración.
+///
+/// Tres, por decisión del entrenador: ofrece tres o no ofrece (FR-003 de la
+/// 013). Un selector con dos opciones no es el producto que él aprobó.
+///
+/// **Vivía en `catalogo_de_demostracion.dart` y se mudó aquí** porque es un
+/// límite del nivel gratuito, y la constitución exige que todos salgan de un
+/// solo sitio. El catálogo la importa.
+const int estructurasQueHacenFalta = 3;
+
+/// Cuántos días dura un mes de demostración.
+///
+/// Cuatro microciclos. La metodología cuenta en microciclos y un mes del
+/// calendario no se divide en ellos, así que un «mes» aquí son 28 días
+/// (FR-017 de la 013).
+///
+/// **Esta constante es ambigua y se deja anotado aquí a propósito.** Es las
+/// dos cosas a la vez: un límite del nivel gratuito —cuánto dura lo que se
+/// regala— y un hecho de cómo se arma un mes —en cuántos microciclos se
+/// reparte—. Se mudó aquí por lo primero. Dentro de seis meses alguien va a
+/// leer `mes_de_demostracion.dart`, ver que importa su propia duración de
+/// otro archivo y querer devolverla «a su sitio»: eso reabriría la segunda
+/// casa que esta feature cerró. Si de verdad hiciera falta separarlas, serían
+/// **dos** constantes con dos razones distintas, no una devuelta.
+const int diasDeUnMesDeDemostracion = 28;
+
+/// Con cuántos días de antelación se le avisa de que se va a acabar.
+///
+/// Vivía en `mes_de_demostracion.dart` y se mudó aquí por la misma razón.
+const int diasDeAvisoAntesDeVencer = 7;
+
 /// Un precio escrito como se lee en Colombia: `$39.900`.
 ///
 /// Vive en el dominio y no en un widget porque **ninguna pantalla puede
