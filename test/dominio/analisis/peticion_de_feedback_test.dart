@@ -109,21 +109,33 @@ void main() {
     );
   });
 
-  test('un vídeo se rechaza en esta feature', () {
-    expect(
-      () => PeticionDeFeedback(
-        nadadorId: 'n-ana',
-        planId: 'plan-1',
-        sesionId: 's1',
-        pregunta: '¿Mira el viraje?',
-        pedidaEn: DateTime(2026, 11, 2),
-        video: ReferenciaDeVideo(
-          ruta: 'videos/n-ana/s1.mp4',
-          subidoEn: DateTime(2026, 11, 2),
-        ),
+  // **Esta prueba afirmaba lo contrario hasta la feature 019.**
+  //
+  // Decía «un vídeo se rechaza en esta feature» y esperaba `VideoTodaviaNo`.
+  // Era correcto: la 010 puso esa negativa a propósito, para que la puerta del
+  // servidor se pudiera escribir y probar antes de que existiera nada que la
+  // cruzara, y para que el día que llegara no hubiera que volver a pedirle
+  // consentimiento a cada familia.
+  //
+  // Ese día llegó. La negativa se levanta y **la afirmación se invierte en vez
+  // de borrarse**, que es lo que distingue levantar una puerta de quitarla por
+  // el medio: si mañana alguien hiciera que el vídeo se perdiera por el
+  // camino, esto se cae.
+  test('un vídeo se acepta y se conserva, desde la feature 019', () {
+    final peticion = PeticionDeFeedback(
+      nadadorId: 'n-ana',
+      planId: 'plan-1',
+      sesionId: 's1',
+      pregunta: '¿Mira el viraje?',
+      pedidaEn: DateTime(2026, 11, 2),
+      video: ReferenciaDeVideo(
+        ruta: 'videos/n-ana/s1.mp4',
+        subidoEn: DateTime(2026, 11, 2),
       ),
-      throwsA(isA<VideoTodaviaNo>()),
     );
+
+    expect(peticion.video?.ruta, 'videos/n-ana/s1.mp4');
+    expect(peticion.video?.subidoEn, DateTime(2026, 11, 2));
   });
 
   test('ReferenciaDeVideo existe, con su forma decidida', () {

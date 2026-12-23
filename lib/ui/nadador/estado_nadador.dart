@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/consentimiento/puerta.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
@@ -40,6 +41,8 @@ class EstadoNadador extends ChangeNotifier {
     this.biblioteca,
     this.versionMetodologia,
     this.puerta,
+    this.puertaDeVideo,
+    this.pedirAlcance,
   }) : _ahora = reloj ?? DateTime.now;
 
   final Sincronizador sincronizador;
@@ -543,6 +546,82 @@ class EstadoNadador extends ChangeNotifier {
   /// persona. Es el defecto que este proyecto lleva cerrando desde la feature
   /// 003 —decir una causa por otra— aplicado al caso de la 004.
   final PuertaDeConsentimiento? puerta;
+
+  /// La puerta del **otro** alcance (feature 019).
+  ///
+  /// Es otra instancia de lo mismo, no otra clase: `PuertaFirestore` ya nace
+  /// parametrizada por alcance y su propio comentario decía «el video, cuando
+  /// exista, pedirá el suyo». Este es ese día.
+  ///
+  /// **Separada de [puerta] a propósito, y eso es el FR-023 de la 004**:
+  /// conceder datos de entrenamiento no concede vídeo. Una sola puerta para
+  /// las dos cosas sería exactamente el atajo que esa feature se prohibió, y
+  /// el día que alguien la reutilizara, una familia que autorizó anotar
+  /// sesiones habría autorizado grabar a su hija sin que nadie se lo
+  /// preguntara.
+  ///
+  /// **Nula sin servidor**, como la otra, y entonces no se afirma nada.
+  final PuertaDeConsentimiento? puertaDeVideo;
+
+  /// Cómo se le pide a su familia el alcance que falta (feature 019, US1).
+  ///
+  /// **Nulo sin servidor**: sin a quién pedírselo no se le enseña un botón que
+  /// no puede terminar lo que empieza (H12), igual que con [peticiones].
+  final Future<void> Function({required String nadadorId, required String canal})?
+  pedirAlcance;
+
+  bool? _puedeGrabar;
+
+  /// Si su familia autorizó grabar vídeo.
+  ///
+  /// **Nulo es «todavía no se sabe»** y entonces no se afirma nada: ni que
+  /// puede ni que no. Misma regla que [loSuyoPuedeSalir] y por lo mismo —decir
+  /// «tu familia no lo autorizó» cuando en realidad no se ha podido preguntar
+  /// es acusar a alguien de algo que no hizo—.
+  bool? get puedeGrabar => _puedeGrabar;
+
+  /// Le pregunta a la puerta del vídeo. Barato: contesta desde la caché.
+  Future<void> mirarSiPuedeGrabar() async {
+    final guardia = puertaDeVideo;
+    final ella = _nadador;
+    if (guardia == null || ella == null) return;
+
+    _puedeGrabar = await guardia.puedeSalir(ella.id ?? '');
+    notifyListeners();
+  }
+
+  bool _pidiendoElAlcance = false;
+
+  /// Si hay una petición del alcance en vuelo, para que la pantalla no ofrezca
+  /// mandar dos correos al mismo acudiente.
+  bool get pidiendoElAlcance => _pidiendoElAlcance;
+
+  /// Pide a su acudiente el alcance de vídeo. **Solo ese.**
+  ///
+  /// No reemite el de datos de entrenamiento ni lo toca: lo que ya concedió
+  /// sigue concedido, con su fecha original. Eso es lo que compró la feature
+  /// 004 al modelar el alcance por adelantado —la forma del dato ya estaba
+  /// lista—, y es distinto de lo que el roadmap afirmaba, que era que no haría
+  /// falta volver a preguntar. Sí hace falta: nadie lo pidió nunca.
+  Future<ResultadoDePedirElAlcance> pedirElAlcanceDeVideo(String canal) async {
+    final pedir = pedirAlcance;
+    final ella = _nadador;
+    if (pedir == null || ella == null) return const NoSeLePudoPedir();
+    if (canal.trim().isEmpty) return const SinCanalAQuienPedir();
+    if (_pidiendoElAlcance) return const YaSeEstaPidiendo();
+
+    _pidiendoElAlcance = true;
+    notifyListeners();
+    try {
+      await pedir(nadadorId: ella.id ?? '', canal: canal.trim());
+      return const SePidioElAlcance();
+    } on Object {
+      return const NoSeLePudoPedir();
+    } finally {
+      _pidiendoElAlcance = false;
+      notifyListeners();
+    }
+  }
 
   MesDeDemostracion? _miMes;
   CatalogoDeDemostracion? _catalogo;

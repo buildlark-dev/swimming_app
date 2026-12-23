@@ -78,7 +78,6 @@ class PeticionDeFeedback {
   }) {
     final limpia = pregunta.trim();
     if (limpia.isEmpty) throw const PreguntaVacia();
-    if (video != null) throw const VideoTodaviaNo();
 
     return PeticionDeFeedback._(
       id: idDeterminista(
@@ -92,6 +91,7 @@ class PeticionDeFeedback {
       pregunta: limpia,
       pedidaEn: pedidaEn,
       vistaEn: vistaEn,
+      video: video,
     );
   }
 
@@ -103,6 +103,7 @@ class PeticionDeFeedback {
     required this.pregunta,
     required this.pedidaEn,
     required this.vistaEn,
+    this.video,
   });
 
   /// Identificador **determinista**: a quién, a qué plan y a qué sesión.
@@ -142,8 +143,21 @@ class PeticionDeFeedback {
   /// la respuesta que esta feature promete** (FR-019).
   final DateTime? vistaEn;
 
-  /// El vídeo. **Siempre nulo en esta feature**; el constructor lo rechaza.
-  ReferenciaDeVideo? get video => null;
+  /// El vídeo que ella adjuntó, si adjuntó alguno (feature 019).
+  ///
+  /// **Nulo sigue siendo lo normal**: adjuntar nunca fue obligatorio y no lo
+  /// es ahora. Lo que cambió es que ya se puede.
+  ///
+  /// Hasta la feature 019 este captador devolvía `null` siempre y el
+  /// constructor rechazaba cualquier vídeo con `VideoTodaviaNo`. Esa negativa
+  /// la puso la 010 a propósito, para que la puerta del servidor se pudiera
+  /// escribir y probar antes de que existiera nada que la cruzara. Cumplió su
+  /// trabajo: cuando llegó el día, el campo, su forma y la regla ya estaban.
+  ///
+  /// **Y la petición sobrevive a su vídeo.** Cuando el vídeo vence o se
+  /// destruye, esto vuelve a ser nulo y la pregunta, su fecha y su estado
+  /// siguen aquí: lo que se va es el vídeo, no lo que ella preguntó.
+  final ReferenciaDeVideo? video;
 
   bool get laVio => vistaEn != null;
 

@@ -146,14 +146,14 @@ direct path.
 
 ### Lifting the three refusals
 
-- [ ] T020 [US2] Lift the refusal at `lib/dominio/analisis/peticion_de_feedback.dart:81` and **change the meaning of the test that guarded it**, with the reason written in the test file. Do not delete it and do not weaken it to pass.
+- [X] T020 [US2] Lift the refusal at `lib/dominio/analisis/peticion_de_feedback.dart:81` and **change the meaning of the test that guarded it**, with the reason written in the test file. Do not delete it and do not weaken it to pass.
 - [ ] T021 [US2] Lift the refusal at `firebase/firestore.rules:754` and add the video document's own rules. **FR-025: keep the `in` versus `== null` distinction.** Its comment explains that a document carrying `video: null` *carries the key*, and that distinction survives this feature.
 - [ ] T022 [US2] Change the meaning of `test/ui/analisis/el_video_no_se_asoma_test.dart`, which walks `lib/ui` asserting that no screen mentions video. It becomes the assertion that video appears **only** where the contract says. Reason written in the file.
 
 ### The domain and the data
 
 - [ ] T023 [P] [US2] Create the `Video` entity in `lib/dominio/video/`, pure Dart, no Flutter and no Firebase import (principle II). Fields exactly as `data-model.md` lists them.
-- [ ] T024 [US2] Grow `ReferenciaDeVideo` in `lib/dominio/analisis/peticion_de_feedback.dart` to link the video and its end, so a request can say a video was there and is no longer kept.
+- [X] T024 [US2] Grow `ReferenciaDeVideo` in `lib/dominio/analisis/peticion_de_feedback.dart` to link the video and its end, so a request can say a video was there and is no longer kept.
 - [ ] T025 [US2] Put the storage client in `lib/datos/video/` and **nowhere else**. The domain must keep importing neither Flutter nor Firebase through a feature whose whole point is a Firebase product.
 - [ ] T026 [US2] Implement upload as: **bytes first, Firestore document after** (D3). The document is what makes a video exist.
 
