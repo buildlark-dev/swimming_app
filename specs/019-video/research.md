@@ -121,6 +121,60 @@ Rules](https://firebase.google.com/docs/storage/security/rules-conditions).
 
 ---
 
+## The gate, run (T008–T011, 2026-12-22)
+
+Both halves failed **on their own assertions**, inside code that already exists.
+Neither failed because something was missing to compile, which is the trap this
+feature was most at risk of and which 027 paid once already.
+
+### Half 1 — a feedback request accepts a video
+
+```
+Esta versión no adjunta vídeo: el campo existe para que la puerta del
+servidor esté escrita y probada, no para usarse todavía
+  package:natacion_app/dominio/analisis/peticion_de_feedback.dart 81:24
+```
+
+Exactly as predicted: the throw at line 81, in existing code. The second test in
+the file — a request with no video is still valid — **passed**, which is what
+stops the first from passing in a vacuum if the constructor ever started
+demanding a video.
+
+### Half 2 — it was not where the task put it, and that is the finding
+
+The task placed this half in `firebase/`, against the server. **Measuring moved
+it**, and the move is recorded here so nobody returns it thinking they are
+tidying up.
+
+Read in `firebase/functions/src/consentimiento.ts`: `emitirSolicitud` does
+`const pedidos = alcances ?? ['datosDeEntrenamiento']`, validates against
+`ALCANCES = ['datosDeEntrenamiento', 'video']`, refuses an unknown scope
+without resolving it to the nearest match, and writes `alcances: pedidos` onto
+the request. **The server already knows how to record `video`.** A server-side
+test would have asked for the scope, seen it recorded, and passed green over an
+app where nobody ever asks.
+
+The whole gap is client-side, so the assertion moved to `lib/`:
+
+```
+Expected: non-empty
+  Actual: []
+Ningún archivo de lib/ pide Alcance.video, así que el único sitio que pide
+consentimiento cae al valor por omisión y ninguna familia ha consentido
+nunca el vídeo (FR-001)
+```
+
+It reads source rather than mounting a screen, because what has to be asserted
+is an **absence across the whole app**, and mounting proves only what the thing
+mounted does. Same method as 026's duplication lock and 001's domain boundary.
+
+It carries its own anti-vacuum guard: it first asserts it read more than a
+hundred files. A sweep that reads nothing and concludes nothing is missing is
+the shape that hollowed out 025's T038 and 026's first gate.
+
+**This is premise 1 of the spec, now measured rather than reasoned**: no family
+has ever consented to video, and the reason is a default value nobody overrode.
+
 ## Decisions
 
 ### D1 — Expiry closes in rules; destruction is the bucket's lifecycle; no scheduled job

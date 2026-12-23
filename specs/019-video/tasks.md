@@ -104,10 +104,10 @@ compile.
 So both gate assertions are about **the system as it stands**, inside code that
 already exists, and each fails **on its own assertion**.
 
-- [ ] T008 Write `test/dominio/analisis/el_video_ya_se_puede_adjuntar_test.dart`: a feedback request constructed with a `ReferenciaDeVideo` is accepted and carries it. **Write the prediction as a comment in the file before running it**: it fails because the constructor throws `VideoTodaviaNo` at `lib/dominio/analisis/peticion_de_feedback.dart:81`.
-- [ ] T009 Run T008 and record the exact failure in `research.md`. **If it passes, stop**: the defect is not where the plan says. Find where it is and write that down before touching a production line.
-- [ ] T010 Write the consent half in `firebase/` — asking for consent carrying the `video` scope records a grant covering video. **Prediction in the file first**: it fails because the only caller passes no scopes and the grant comes back covering `datosDeEntrenamiento` alone.
-- [ ] T011 Run T010 against the emulators and record the exact result in `research.md`. Same stop rule as T009.
+- [X] T008 Write `test/dominio/analisis/el_video_ya_se_puede_adjuntar_test.dart`: a feedback request constructed with a `ReferenciaDeVideo` is accepted and carries it. **Write the prediction as a comment in the file before running it**: it fails because the constructor throws `VideoTodaviaNo` at `lib/dominio/analisis/peticion_de_feedback.dart:81`.
+- [X] T009 Run T008 and record the exact failure in `research.md`. **If it passes, stop**: the defect is not where the plan says. Find where it is and write that down before touching a production line.
+- [X] T010 Write the consent half in `firebase/` — asking for consent carrying the `video` scope records a grant covering video. **Prediction in the file first**: it fails because the only caller passes no scopes and the grant comes back covering `datosDeEntrenamiento` alone.
+- [X] T011 Run T010 against the emulators and record the exact result in `research.md`. Same stop rule as T009.
 
 **Checkpoint**: two failures, both on their assertions, both predicted in writing.
 
