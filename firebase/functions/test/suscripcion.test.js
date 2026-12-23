@@ -30,6 +30,7 @@ const {
   anotarLaTransaccion,
   cancelarLaSuscripcion,
   finDelPeriodo,
+  firmaDeIntegridad,
   iniciarElPago,
   laFirmaCuadra,
   otorgarLaSuscripcion,
@@ -717,5 +718,151 @@ describe('cancelar y renovar', () => {
     );
     assert.equal(cuenta.sinFuente, 1);
     assert.equal(cuenta.cobradas, 0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The handoff to Wompi's form, and the link that nothing used to send
+// ---------------------------------------------------------------------------
+
+describe('la firma de integridad del checkout', () => {
+  // The format was read from Wompi's current documentation, not from memory:
+  // SHA-256, hex, over <reference><amount><currency><secret> with no
+  // separators, and the expiry between the currency and the secret when used.
+  it('es SHA-256 en hexadecimal, y el orden importa', () => {
+    const firma = firmaDeIntegridad({
+      referencia: 'ref-1',
+      centavos: 3990000,
+      moneda: 'COP',
+      secreto: 'test_integrity_abc',
+    });
+
+    const aMano = createHash('sha256')
+      .update('ref-13990000COPtest_integrity_abc')
+      .digest('hex');
+
+    assert.equal(firma, aMano);
+    assert.equal(firma.length, 64, 'hexadecimal, no base64');
+    assert.match(firma, /^[0-9a-f]{64}$/);
+  });
+
+  it('el vencimiento va ENTRE la moneda y el secreto', () => {
+    // Their documentation is explicit that the order matters, and getting it
+    // wrong fails as "bad signature" with nothing to say which part moved.
+    const vence = '2026-12-30T12:00:00.000Z';
+    const conVencimiento = firmaDeIntegridad({
+      referencia: 'ref-1',
+      centavos: 3990000,
+      moneda: 'COP',
+      vence,
+      secreto: 'test_integrity_abc',
+    });
+
+    assert.equal(
+      conVencimiento,
+      createHash('sha256')
+        .update(`ref-13990000COP${vence}test_integrity_abc`)
+        .digest('hex'),
+    );
+    // And it is genuinely different from the one without it, which is what
+    // makes this assertion measure anything at all.
+    assert.notEqual(
+      conVencimiento,
+      firmaDeIntegridad({
+        referencia: 'ref-1',
+        centavos: 3990000,
+        moneda: 'COP',
+        secreto: 'test_integrity_abc',
+      }),
+    );
+  });
+
+  it('cambiar el importe cambia la firma', () => {
+    // The point of the whole mechanism: a guardian cannot edit the amount in
+    // the URL and have Wompi accept it.
+    const base = {
+      referencia: 'ref-1',
+      moneda: 'COP',
+      secreto: 'test_integrity_abc',
+    };
+    assert.notEqual(
+      firmaDeIntegridad({ ...base, centavos: 3990000 }),
+      firmaDeIntegridad({ ...base, centavos: 100 }),
+    );
+  });
+
+  it('y el secreto de integridad NO es el de eventos', () => {
+    // Using one where the other belongs fails exactly like a bad signature,
+    // which is why they are declared apart.
+    const base = { referencia: 'r', centavos: 1, moneda: 'COP' };
+    assert.notEqual(
+      firmaDeIntegridad({ ...base, secreto: 'test_integrity_abc' }),
+      firmaDeIntegridad({ ...base, secreto: SECRETO }),
+    );
+  });
+});
+
+describe('iniciar el pago devuelve lo que el formulario necesita', () => {
+  async function conSolicitud({
+    token = 'tok-bueno',
+    vence = new Date('2026-12-30T12:00:00.000Z'),
+    usadaEn = null,
+  } = {}) {
+    await db().collection(COL_SOLICITUDES_DE_PAGO).doc('s-1').set({
+      nadadorId: 'u-ana',
+      canal: 'acudiente@ejemplo.com',
+      resumenDelToken: resumirToken(token),
+      venceEn: vence,
+      usadaEn,
+    });
+  }
+
+  it('el vencimiento sale de la solicitud, en ISO con milisegundos', async () => {
+    await conSolicitud();
+
+    const salida = await iniciarElPago(
+      db(),
+      { token: 'tok-bueno', nivel: 'basico', ciclo: 'mensual' },
+      AHORA,
+    );
+
+    // The same string has to go into the signature and into the URL, so the
+    // format is asserted character by character rather than parsed back.
+    assert.equal(salida.vence, '2026-12-30T12:00:00.000Z');
+    assert.match(salida.vence, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  });
+
+  it('el correo sale de la solicitud y no de quien llama', async () => {
+    // Whoever opens the link does not get to say where the receipt goes.
+    await conSolicitud();
+    const salida = await iniciarElPago(
+      db(),
+      { token: 'tok-bueno', nivel: 'basico', ciclo: 'mensual' },
+      AHORA,
+    );
+    assert.equal(salida.correo, 'acudiente@ejemplo.com');
+  });
+
+  it('el importe en centavos sale de la fuente única', async () => {
+    await conSolicitud();
+    const salida = await iniciarElPago(
+      db(),
+      { token: 'tok-bueno', nivel: 'premium', ciclo: 'anual' },
+      AHORA,
+    );
+    assert.equal(salida.centavos, niveles.premium.precioAlAno * 100);
+  });
+
+  it('la referencia lleva nadador, nivel y ciclo, que es lo único nuestro que vuelve', async () => {
+    await conSolicitud();
+    const salida = await iniciarElPago(
+      db(),
+      { token: 'tok-bueno', nivel: 'basico', ciclo: 'anual' },
+      AHORA,
+    );
+    const partes = salida.referencia.split('|');
+    assert.equal(partes[0], 'u-ana');
+    assert.equal(partes[1], 'basico');
+    assert.equal(partes[2], 'anual');
   });
 });

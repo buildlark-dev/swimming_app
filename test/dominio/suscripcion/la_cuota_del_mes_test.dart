@@ -219,7 +219,13 @@ void main() {
     test('el apunte lleva el sello del servidor y el conteo filtra por él', () {
       // Leído de la fuente, porque `cloud_firestore` necesita canales de
       // plataforma y no corre bajo `flutter test`.
+      // **Dos archivos desde que el conteo tiene casa propia.** El sello se
+      // escribe donde se anota el vídeo; el filtro vive donde se cuenta, que se
+      // mudó a `meses_gastados.dart` cuando la pantalla de suscripción necesitó
+      // el mismo conteo. Lo que se vigila no ha cambiado.
       final fuente = File('lib/datos/video/video_en_storage.dart')
+          .readAsStringSync();
+      final conteo = File('lib/datos/suscripcion/meses_gastados.dart')
           .readAsStringSync();
 
       expect(
@@ -228,8 +234,9 @@ void main() {
         reason: 'el mes gastado no lleva sello del servidor',
       );
 
-      final desde = fuente.indexOf('Future<int> cuantosGastoEn');
-      final cuerpo = fuente.substring(desde, fuente.indexOf('return apuntes'));
+      final desde = conteo.indexOf('Future<int> contarMesesGastados');
+      expect(desde, greaterThan(0), reason: 'no existe el conteo');
+      final cuerpo = conteo.substring(desde, conteo.indexOf('return apuntes'));
       expect(
         cuerpo,
         contains("'apuntadoEn'"),
@@ -260,11 +267,12 @@ void main() {
       // Firestore es la única autoridad sobre si un vídeo existe —regla de la
       // 019— y contar objetos del bucket contaría también las subidas que no
       // terminaron.
-      final fuente = File('lib/datos/video/video_en_storage.dart')
+      // El conteo se mudó a su propia casa; este cerrojo apunta ahí.
+      final fuente = File('lib/datos/suscripcion/meses_gastados.dart')
           .readAsStringSync();
-      final desde = fuente.indexOf('Future<int> cuantosGastoEn');
+      final desde = fuente.indexOf('Future<int> contarMesesGastados');
       expect(desde, greaterThan(0), reason: 'no existe el conteo');
-      final cuerpo = fuente.substring(desde, fuente.indexOf('}', desde + 200));
+      final cuerpo = fuente.substring(desde);
 
       expect(cuerpo, contains('mesesGastados'));
       expect(

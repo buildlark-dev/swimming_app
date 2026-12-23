@@ -151,15 +151,37 @@ void main() {
       reason: 'el apunte no está atado a su vídeo por el identificador',
     );
 
-    // Y que `mesesGastados` solo se escriba desde donde se anota el vídeo.
-    final escrituras = RegExp(r"collection\('mesesGastados'\)")
-        .allMatches(datos)
-        .length;
+    // **Y que `mesesGastados` se toque desde DOS sitios en todo `lib/`, cada
+    // uno con su nombre.**
+    //
+    // Esto contaba las dos veces que aparecía dentro de `video_en_storage.dart`
+    // —anotar y contar—. Cuando la pantalla de suscripción necesitó el mismo
+    // conteo, se mudó a `meses_gastados.dart` para no darle dos casas, y este
+    // cerrojo se cayó. Se reescribió mirando **todo `lib/`** en vez de un
+    // archivo, que es más estricto: ahora una tercera casa en cualquier sitio
+    // lo tira, y antes no.
+    final tocan = <String>[];
+    for (final archivo in Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((a) => a.path.endsWith('.dart'))) {
+      if (archivo.readAsStringSync().contains("collection('mesesGastados')")) {
+        tocan.add(archivo.path.replaceAll(r'\', '/'));
+      }
+    }
+
     expect(
-      escrituras,
-      2,
-      reason: 'mesesGastados se toca desde más sitios de los dos esperados '
-          '(anotar y contar)',
+      tocan.length,
+      greaterThan(0),
+      reason: 'no se leyó nada: el cerrojo no mide',
+    );
+    expect(
+      tocan..sort(),
+      [
+        'lib/datos/suscripcion/meses_gastados.dart',
+        'lib/datos/video/video_en_storage.dart',
+      ],
+      reason: 'mesesGastados se toca desde sitios que no son anotar y contar',
     );
 
     final reglas = File('firebase/firestore.rules').readAsStringSync();

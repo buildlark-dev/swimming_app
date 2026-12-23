@@ -28,6 +28,8 @@ import 'package:natacion_app/datos/firestore/molestias_firestore.dart';
 import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
 import 'package:natacion_app/datos/firestore/consentimientos.dart';
 import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
+import 'package:natacion_app/datos/suscripcion/meses_gastados.dart';
+import 'package:natacion_app/datos/suscripcion/suscripcion_en_firestore.dart';
 import 'package:natacion_app/datos/local/almacen_local.dart';
 import 'package:natacion_app/datos/local/repositorios_locales.dart';
 import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
@@ -183,6 +185,24 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       widget.recursos.firestore == null
       ? RepositorioPerfilEnMemoria()
       : RepositorioPerfilFirestore(widget.recursos.firestore!);
+
+  /// Su suscripción y su cuota (feature 020). Nula sin servidor, y entonces la
+  /// fila de Ajustes no aparece: mejor que aparezca y no lleve a ningún sitio.
+  ///
+  /// El conteo entra inyectado desde `contarMesesGastados`, que es su única
+  /// casa, en vez de que este repositorio escriba la consulta otra vez.
+  late final SuscripcionesQueSeLeen? _suscripciones =
+      widget.recursos.firestore == null
+      ? null
+      : SuscripcionEnFirestore(
+          firestore: widget.recursos.firestore!,
+          contarGastados: (nadadorId, desde, hasta) => contarMesesGastados(
+            widget.recursos.firestore!,
+            nadadorId,
+            desde,
+            hasta,
+          ),
+        );
 
   /// La constancia del consentimiento, para poder verla. Nula sin servidor.
   late final LectorDeConstancias? _constancias =
@@ -1319,6 +1339,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       operaciones: widget.recursos.operaciones,
       identidad: widget.recursos.identidad,
       constancias: _constancias,
+      suscripciones: _suscripciones,
       // **Aquí se enchufa por primera vez lo que la feature 004 construyó.**
       // `DerechosDelTitular` existía con sus pruebas y ninguna pantalla lo
       // montaba: los tres derechos de la Ley 1581 estaban en el código y no

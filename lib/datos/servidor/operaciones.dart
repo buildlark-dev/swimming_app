@@ -31,6 +31,67 @@ class FalloDelServidor implements Exception {
   String toString() => mensaje;
 }
 
+/// Por qué no se pudo pagar, **conservando de cuál de las tres se trata**.
+///
+/// `FalloDelServidor` aplana todo a un mensaje, y para el resto de la app está
+/// bien. Aquí no: que no queden plazas, que el enlace no sirva y que algo se
+/// haya roto son tres respuestas distintas, y juntarlas le diría a un acudiente
+/// que la app falla cuando la verdad es que el cupo está lleno. El servidor las
+/// manda apartadas justo para esto.
+enum ClaseDeNegativa { cupoLleno, enlaceInvalido, fallo }
+
+class PagoRechazado implements Exception {
+  const PagoRechazado(this.clase, this.mensaje);
+
+  final ClaseDeNegativa clase;
+  final String mensaje;
+
+  @override
+  String toString() => mensaje;
+}
+
+/// Lo que hace falta para abrir el formulario de Wompi, y nada que pueda cobrar.
+///
+/// **La llave pública se publica a propósito**: no puede cobrar. Es lo que su
+/// formulario necesita para tokenizar una tarjeta de su lado. La firma la hace
+/// el servidor —su documentación insiste en que nunca se haga en una página— y
+/// aquí solo se transporta.
+class DatosDelCheckout {
+  const DatosDelCheckout({
+    required this.url,
+    required this.llavePublica,
+    required this.centavos,
+    required this.moneda,
+    required this.referencia,
+    required this.firma,
+    required this.vence,
+    required this.correo,
+  });
+
+  final String url;
+  final String llavePublica;
+  final int centavos;
+  final String moneda;
+  final String referencia;
+  final String firma;
+  final String vence;
+  final String correo;
+
+  /// Los nombres de los parámetros son los de Wompi, guiones incluidos,
+  /// sacados de su documentación y no inventados.
+  Map<String, String> get parametros => {
+    'public-key': llavePublica,
+    'currency': moneda,
+    'amount-in-cents': '$centavos',
+    'reference': referencia,
+    'signature:integrity': firma,
+    'expiration-time': vence,
+    'customer-data:email': correo,
+  };
+
+  Uri get destino => Uri.parse(url).replace(queryParameters: parametros);
+}
+
 /// Lo que la app necesita del servidor. En términos del dominio.
 ///
 /// Es una interfaz para que las pruebas puedan montar las pantallas sin
@@ -225,6 +286,22 @@ abstract class OperacionesDelServidor {
     required String versionMetodologia,
     String? reemplazaA,
   });
+
+  /// Empieza un pago de suscripción (feature 020).
+  ///
+  /// **Pública en el servidor, como `canjear`**: quien paga no tiene cuenta.
+  /// Lo que devuelve es a dónde ir a pagar, nunca nada que pueda cobrar, y no
+  /// se le manda ningún dato de tarjeta porque la tarjeta se escribe en el
+  /// formulario de ellos (FR-010, FR-011).
+  Future<DatosDelCheckout> pagarSuscripcion({
+    required String token,
+    required String nivel,
+    required String ciclo,
+  });
+
+  /// Cancela **la suya**. El identificador no viaja: lo lee el servidor del
+  /// token, porque mandarlo sería poder cancelar la de otra persona.
+  Future<void> cancelarSuscripcion();
 }
 
 /// Lo que el servidor contesta al corregir un perfil.
@@ -429,6 +506,62 @@ class OperacionesFirebase implements OperacionesDelServidor {
       'canal': canal,
       'alcances': alcances.map((a) => a.clave).toList(),
     });
+  }
+
+  @override
+  Future<DatosDelCheckout> pagarSuscripcion({
+    required String token,
+    required String nivel,
+    required String ciclo,
+  }) async {
+    // **No pasa por `_llamar`**, y es a propósito: `_llamar` aplana todo a
+    // `FalloDelServidor` con un mensaje, y aquí la clase de la negativa es
+    // justo lo que no se puede perder. El servidor manda las tres apartadas
+    // —cupo lleno, enlace que no sirve, fallo— y esta es la única traducción
+    // del proyecto que las conserva.
+    try {
+      // La misma instancia inyectada que usa `_llamar`, para que el
+      // emulador valga también aquí.
+      final respuesta = await _funciones
+          .httpsCallable('pagarSuscripcion')
+          .call<Map<String, dynamic>>({
+        'token': token,
+        'nivel': nivel,
+        'ciclo': ciclo,
+      });
+
+      final datos = respuesta.data;
+      return DatosDelCheckout(
+        url: datos['urlDeCheckout'] as String,
+        llavePublica: datos['llavePublica'] as String,
+        centavos: datos['centavos'] as int,
+        moneda: datos['moneda'] as String,
+        referencia: datos['referencia'] as String,
+        firma: datos['firma'] as String,
+        vence: datos['vence'] as String,
+        correo: datos['correo'] as String,
+      );
+    } on FirebaseFunctionsException catch (e) {
+      final mensaje = e.message?.trim().isNotEmpty == true
+          ? e.message!
+          : 'No se pudo empezar el pago. Inténtelo otra vez en un momento.';
+      throw PagoRechazado(switch (e.code) {
+        // Los códigos los elige el servidor por esto mismo.
+        'resource-exhausted' => ClaseDeNegativa.cupoLleno,
+        'permission-denied' => ClaseDeNegativa.enlaceInvalido,
+        _ => ClaseDeNegativa.fallo,
+      }, mensaje);
+    } catch (_) {
+      throw const PagoRechazado(
+        ClaseDeNegativa.fallo,
+        'No se pudo conectar. Revise su internet e inténtelo otra vez.',
+      );
+    }
+  }
+
+  @override
+  Future<void> cancelarSuscripcion() async {
+    await _llamar('cancelarSuscripcion', const <String, dynamic>{});
   }
 
   @override

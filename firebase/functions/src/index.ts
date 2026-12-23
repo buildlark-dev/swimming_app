@@ -59,6 +59,14 @@ export { confirmarEstructura } from './demostracion';
 // than inventing a second way for someone without an account to act for a
 // swimmer.
 //
+// `emitirSolicitudDePago` is **the half this feature first built only one end
+// of**. `iniciarElPago` read payment requests that nothing created, so no
+// guardian could ever reach a payment. Feature 004 built both ends for consent;
+// this one needed both too. Unlike `emitirSolicitud`, it is the coach's alone:
+// a swimmer sending her own family a bill is not a path that needs to exist,
+// and leaving it open would let anyone with an account ask a stranger's family
+// for money.
+//
 // `webhookDeWompi` is the project's first HTTP endpoint without authentication,
 // and it has to be: Wompi calls it. It is an untrusted request until its
 // checksum matches, and that comparison is the whole difference between a paid
@@ -70,7 +78,14 @@ export { confirmarEstructura } from './demostracion';
 // schedule by comparing dates when something is asked, and that reason still
 // holds for the quota — which is derived, not reset. It was never about
 // initiating an outbound action, and no amount of comparing dates moves money.
+// `cancelarSuscripcion` is the other end FR-023 needed: the function existed,
+// tested, with no callable wrapping it, so cancelling could not be done from
+// the app at all. It cancels **the caller's own** subscription, with the
+// swimmer id read from the token rather than the request — taking it from the
+// request would be a one-line way to switch off somebody else's paid tier.
 export {
+  cancelarSuscripcion,
+  emitirSolicitudDePago,
   pagarSuscripcion,
   webhookDeWompi,
   renovacionDiaria,

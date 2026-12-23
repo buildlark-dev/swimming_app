@@ -95,6 +95,15 @@ beforeEach(async () => {
     });
 
     await db.doc('cupos/premium').set({ ocupadas: 11 });
+
+    // La solicitud de pago. El token en claro NO esta: solo su resumen, que es
+    // lo que hace que leer esta coleccion no permita fabricar un enlace.
+    await db.doc('solicitudesDePago/s-1').set({
+      nadadorId: 'u-ana',
+      canal: 'acudiente@ejemplo.com',
+      resumenDelToken: 'un-resumen-cualquiera',
+      usadaEn: null,
+    });
   });
 });
 
@@ -298,5 +307,53 @@ test('19. la suscripcion nunca lleva comunidadId', async () => {
   assert.ok(
     codigo.includes('esDeMiComunidad'),
     'el filtro de comentarios se llevo el bloque entero: no mide nada',
+  );
+});
+
+
+// --- Solicitudes de pago: la pieza que nada creaba -------------------------
+
+test('20. el entrenador ve a quien le pidio pagar', async () => {
+  // La contraparte POSITIVA primero. Sin ella, las cuatro negativas de abajo
+  // pasarian contra un fichero que niega todo.
+  await assertSucceeds(suEntrenador().doc('solicitudesDePago/s-1').get());
+});
+
+test('21. ella NO la ve, aunque la solicitud sea sobre ella', async () => {
+  // No es suyo que se lo pidan: es de quien paga, y quien paga llega por el
+  // enlace sin tener cuenta ninguna. Mismo documento, otro lector: el segundo
+  // eje se mueve.
+  await assertFails(ana().doc('solicitudesDePago/s-1').get());
+});
+
+test('22. ni quien no entro, que es justo quien tiene el enlace', async () => {
+  // El acudiente no lee Firestore: llama a la funcion con su token. Si este
+  // documento fuera legible sin cuenta, el resumen del token de cualquiera
+  // estaria publico.
+  await assertFails(nadie().doc('solicitudesDePago/s-1').get());
+});
+
+test('23. nadie se emite su propia solicitud de pago', async () => {
+  // Quien pudiera escribir aqui se pondria su propio resumen de token y se
+  // fabricaria un enlace de pago valido.
+  await assertFails(
+    ana()
+      .doc('solicitudesDePago/s-2')
+      .set({ nadadorId: 'u-ana', resumenDelToken: 'mio' }),
+  );
+});
+
+test('24. ni el entrenador, que la pide por una funcion y no escribiendo', async () => {
+  // Leer si, escribir no: los dos ejes de esta coleccion no son el mismo.
+  await assertFails(
+    suEntrenador()
+      .doc('solicitudesDePago/s-3')
+      .set({ nadadorId: 'u-ana', resumenDelToken: 'suyo' }),
+  );
+});
+
+test('25. ni se desmarca una ya usada para volver a gastarla', async () => {
+  await assertFails(
+    ana().doc('solicitudesDePago/s-1').update({ usadaEn: null }),
   );
 });

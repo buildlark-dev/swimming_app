@@ -29,6 +29,7 @@ import 'package:natacion_app/ui/editor/estado_editor.dart';
 import 'package:natacion_app/ui/editor/pantalla_editor.dart';
 import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/ui/generacion/pantalla_peticion.dart';
+import 'package:natacion_app/datos/suscripcion/suscripcion_en_firestore.dart';
 import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
@@ -118,6 +119,7 @@ class ContextoDelHub {
     this.identidad,
     this.constancias,
     this.derechos,
+    this.suscripciones,
     this.alElegirApariencia,
     this.conmutadorDeRecorrido,
     this.selectorDePerfil,
@@ -309,6 +311,10 @@ class ContextoDelHub {
   final Identidad? identidad;
   final LectorDeConstancias? constancias;
   final DerechosDelTitular? derechos;
+
+  /// Su suscripción y su cuota (feature 020). Nulo sin Firestore, y entonces
+  /// la fila no aparece en vez de aparecer y no llevar a ninguna parte.
+  final SuscripcionesQueSeLeen? suscripciones;
   final ValueChanged<Apariencia>? alElegirApariencia;
 
   /// Solo en modo local: el conmutador de recorrido (decisión D13).
@@ -489,6 +495,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       nombreDeMiComunidad: ctx.nombreDeMiComunidad,
       alRetirarSolicitud: ctx.alRetirarSolicitud,
       alPedirEntrar: ctx.alPedirEntrar,
+      suscripciones: ctx.suscripciones,
       // Lo que entrena, venga de su entrenador o de su mes de prueba. Sin
       // esto, Ajustes le decía que necesitaba un entrenador «para recibir un
       // plan» teniendo uno delante (recorrido del Pixel 7).

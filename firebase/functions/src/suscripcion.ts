@@ -16,14 +16,20 @@
  * Nothing here knows any methodology, and nothing here generates a plan.
  */
 
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { FieldValue, Firestore, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { niveles } from './niveles.generado';
-import { resumirToken } from './consentimiento';
+import {
+  DIAS_DE_VIGENCIA,
+  elEnviador,
+  esEntrenador,
+  resumirToken,
+} from './consentimiento';
+import { BASE_DE_LA_APP, CLAVE_DE_RESEND } from './correo';
 
 export const COL_SUSCRIPCIONES = 'suscripciones';
 export const COL_CUPOS = 'cupos';
@@ -43,6 +49,13 @@ export const COL_SOLICITUDES_DE_PAGO = 'solicitudesDePago';
 export const LLAVE_PUBLICA_WOMPI = defineSecret('WOMPI_PUBLIC_KEY');
 export const LLAVE_PRIVADA_WOMPI = defineSecret('WOMPI_PRIVATE_KEY');
 export const SECRETO_DE_EVENTOS_WOMPI = defineSecret('WOMPI_EVENTS_SECRET');
+/**
+ * The fourth. Named in a comment since this feature began and only now
+ * declared, because until the checkout handoff existed nothing signed a link.
+ */
+export const SECRETO_DE_INTEGRIDAD_WOMPI = defineSecret(
+  'WOMPI_INTEGRITY_SECRET',
+);
 
 /** Monthly or yearly: what bills, not what meters. */
 export type CicloDeCobro = 'mensual' | 'anual';
@@ -298,7 +311,13 @@ export async function iniciarElPago(
   db: Firestore,
   datos: { token?: string; nivel?: string; ciclo?: CicloDeCobro },
   ahora: Date,
-): Promise<{ nadadorId: string; centavos: number; referencia: string }> {
+): Promise<{
+  nadadorId: string;
+  centavos: number;
+  referencia: string;
+  vence: string;
+  correo: string;
+}> {
   if (!datos.token) {
     throw new NegativaDePago('enlaceInvalido', 'Falta el enlace.');
   }
@@ -362,16 +381,27 @@ export async function iniciarElPago(
     pedidoEn: FieldValue.serverTimestamp(),
   });
 
-  return { nadadorId, centavos, referencia };
+  // **ISO 8601 UTC with milliseconds**, which is the format their
+  // documentation gives for `expiration-time`, and it has to be the same
+  // string that goes into the signature or the signature will not match.
+  const vence: string = (datosSolicitud.venceEn.toDate() as Date).toISOString();
+
+  return {
+    nadadorId,
+    centavos,
+    referencia,
+    vence,
+    correo: (datosSolicitud.canal as string | undefined) ?? '',
+  };
 }
 
 /** The public callable. Anyone holding a valid, unspent token may call it. */
 export const pagarSuscripcion = onCall(
-  { secrets: [LLAVE_PUBLICA_WOMPI] },
+  { secrets: [LLAVE_PUBLICA_WOMPI, SECRETO_DE_INTEGRIDAD_WOMPI] },
   async (peticion) => {
     const db = getFirestore();
     try {
-      const { centavos, referencia } = await iniciarElPago(
+      const { centavos, referencia, vence, correo } = await iniciarElPago(
         db,
         (peticion.data ?? {}) as {
           token?: string;
@@ -380,13 +410,32 @@ export const pagarSuscripcion = onCall(
         },
         new Date(),
       );
+      const moneda = 'COP';
+
+      // **Everything the hosted form needs, and nothing that can charge.**
+      //
+      // The parameter names are Wompi's own, hyphens included, taken from
+      // their Web Checkout documentation rather than guessed. The signature is
+      // built here because their documentation insists it never be built in a
+      // page, and because a page that could build it would be a page holding
+      // the integrity secret.
       return {
-        // The public key is publishable by design — it cannot charge. It is
-        // what Wompi's hosted form needs to tokenise a card on their side.
+        // Publishable by design: the public key cannot charge. It is what
+        // their form needs to tokenise a card on their side.
         llavePublica: LLAVE_PUBLICA_WOMPI.value(),
         centavos,
         referencia,
-        moneda: 'COP',
+        moneda,
+        vence,
+        correo,
+        urlDeCheckout: CHECKOUT_DE_WOMPI,
+        firma: firmaDeIntegridad({
+          referencia,
+          centavos,
+          moneda,
+          vence,
+          secreto: SECRETO_DE_INTEGRIDAD_WOMPI.value(),
+        }),
       };
     } catch (e) {
       if (e instanceof NegativaDePago) {
@@ -710,3 +759,147 @@ export const renovacionDiaria = onSchedule(
     logger.info('renovación diaria', cuenta);
   },
 );
+
+// ---------------------------------------------------------------------------
+// Emitting the link, and the handoff to Wompi's own form (feature 020, wiring)
+// ---------------------------------------------------------------------------
+
+/**
+ * **Nothing created a payment request, so nobody could ever pay.**
+ *
+ * `iniciarElPago` reads `solicitudesDePago`; until now only the tests ever
+ * wrote one. Feature 004 built both halves for consent — `emitirSolicitud`
+ * sends and `canjear` redeems — and this feature built only the redeeming half.
+ * That is the project's recurring defect in its other shape: not a fact with
+ * two homes, but something built that reaches only one of its two ends.
+ *
+ * The same shape as `emitirSolicitud`, deliberately: the guardian has no
+ * account, the token in the link is the credential, and only its digest is
+ * stored, so whoever can read the collection still cannot forge a link.
+ */
+export const emitirSolicitudDePago = onCall(
+  { secrets: [CLAVE_DE_RESEND] },
+  async (peticion) => {
+    // **Asking a family for money is narrower than asking for consent.**
+    //
+    // `emitirSolicitud` lets a swimmer send her own guardian a consent request,
+    // because this is not a closed roster and requiring a coach would mean no
+    // consent exists at all. Money is different: a swimmer sending her family a
+    // bill is not a path that needs to exist, and leaving it open would let
+    // anyone with an account send a stranger's family a request to pay.
+    if (!esEntrenador(peticion)) {
+      throw new HttpsError(
+        'permission-denied',
+        'Solo el entrenador pide un pago.',
+      );
+    }
+
+    const { nadadorId, canal } = (peticion.data ?? {}) as {
+      nadadorId?: string;
+      canal?: string;
+    };
+    if (!nadadorId || !canal) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Faltan el nadador o el canal.',
+      );
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    const vence = new Date();
+    vence.setDate(vence.getDate() + DIAS_DE_VIGENCIA);
+
+    const documento = await getFirestore()
+      .collection(COL_SOLICITUDES_DE_PAGO)
+      .add({
+        nadadorId,
+        canal,
+        // Never the plaintext token (guarantee C4, feature 004).
+        resumenDelToken: resumirToken(token),
+        emitidaEn: FieldValue.serverTimestamp(),
+        venceEn: vence,
+        usadaEn: null,
+      });
+
+    // **The tier is not chosen here.** The link leads to the tiers screen and
+    // the guardian picks there, with every price shown whole before any payment
+    // detail is asked (FR-003). A link that arrived with a tier already fixed
+    // would be the coach choosing what a family buys.
+    await elEnviador().enviar(
+      canal,
+      'Suscripción para el entrenamiento de su hijo o hija',
+      `Para continuar con la planificación de su hijo o hija hace falta una ` +
+        `suscripción.\n\n` +
+        `Abra este enlace para ver los niveles, con su precio completo, y ` +
+        `elegir si quiere alguno:\n\n` +
+        `${BASE_DE_LA_APP.value()}/suscripcion?t=${token}\n\n` +
+        `El enlace sirve una sola vez y vence en ${DIAS_DE_VIGENCIA} días. ` +
+        `No hace falta que cree ninguna cuenta.\n\n` +
+        `Si decide que no, no haga nada: no se cobra nada y lo que su hijo o ` +
+        `hija ya anotó sigue siendo suyo.`,
+    );
+
+    return { solicitudId: documento.id };
+  },
+);
+
+/**
+ * Wompi's integrity signature, read from their current documentation.
+ *
+ * SHA-256, **hex**, over `<reference><amount><currency><secret>` with no
+ * separators, and the expiry concatenated between the currency and the secret
+ * when one is used. The order matters and the documentation says so.
+ *
+ * Built on the server and never in a page, which their documentation also
+ * insists on: a page that could build this signature would be a page that holds
+ * the integrity secret.
+ */
+export function firmaDeIntegridad(datos: {
+  referencia: string;
+  centavos: number;
+  moneda: string;
+  vence?: string;
+  secreto: string;
+}): string {
+  const cadena =
+    `${datos.referencia}${datos.centavos}${datos.moneda}` +
+    `${datos.vence ?? ''}${datos.secreto}`;
+  return createHash('sha256').update(cadena).digest('hex');
+}
+
+/** Their hosted form. The card is entered there and never reaches this app. */
+export const CHECKOUT_DE_WOMPI = 'https://checkout.wompi.co/p/';
+
+/**
+ * Cancelling, reachable from the app (feature 020, wiring).
+ *
+ * **FR-023 was unreachable until this existed.** `cancelarLaSuscripcion` was
+ * written and tested and no callable wrapped it, so "cancelling in no more taps
+ * than subscribing" could not be done at all — the screen's button had nobody
+ * on the other side. The same shape of defect as the payment link: built, and
+ * reaching only one of its two ends.
+ *
+ * **Only her own, and the id comes from the token.** Taking a `nadadorId` from
+ * the request would let anyone cancel anyone's subscription, which is a
+ * one-line way to turn a paid tier off for someone else. The coach cannot
+ * cancel on her behalf either: cancelling is the paying side's act, and a coach
+ * who could do it could end a subscription a family is still paying for.
+ */
+export const cancelarSuscripcion = onCall(async (peticion) => {
+  const quien = peticion.auth?.uid;
+  if (!quien) {
+    throw new HttpsError('unauthenticated', 'Hay que haber entrado.');
+  }
+
+  // The account-to-profile link, the same one `soyEseNadador` uses in the
+  // rules. Without it there is no way to go from a session to a swimmer.
+  const db = getFirestore();
+  const cuenta = await db.collection('usuarios').doc(quien).get();
+  const nadadorId = cuenta.data()?.['nadadorId'] as string | undefined;
+  if (!nadadorId) {
+    throw new HttpsError('failed-precondition', 'Esa cuenta no es de una nadadora.');
+  }
+
+  await cancelarLaSuscripcion(db, nadadorId, new Date());
+  return { cancelada: true };
+});

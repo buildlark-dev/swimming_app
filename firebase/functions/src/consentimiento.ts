@@ -132,7 +132,12 @@ export const enviadorPorOmision: EnviadorDeAvisos = {
  */
 let enviador: EnviadorDeAvisos | null = null;
 
-function elEnviador(): EnviadorDeAvisos {
+/**
+ * Exported since feature 020 so the payment link goes out through the SAME
+ * notifier, swappable by the same `usarEnviador`. A second sender would mean
+ * the tests could silence one and send real mail through the other.
+ */
+export function elEnviador(): EnviadorDeAvisos {
   if (enviador) return enviador;
   return CLAVE_DE_RESEND.value() ? enviadorResend : enviadorPorOmision;
 }
@@ -142,7 +147,14 @@ export function usarEnviador(nuevo: EnviadorDeAvisos | null): void {
   enviador = nuevo;
 }
 
-function esEntrenador(peticion: { auth?: { token?: Record<string, unknown> } }) {
+/**
+ * Exported since feature 020. "Is this the coach" has one home; asking it a
+ * second way is this project's recurring defect, and here it decides who may
+ * send a family a request for money.
+ */
+export function esEntrenador(peticion: {
+  auth?: { token?: Record<string, unknown> };
+}) {
   return peticion.auth?.token?.['rol'] === 'entrenador';
 }
 

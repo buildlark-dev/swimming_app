@@ -1061,6 +1061,25 @@ service cloud.firestore {
     // prohibe. Lo escribe el servidor dentro de la misma transaccion que la
     // suscripcion (I11), porque dos acudientes pagando por la ultima plaza con
     // segundos de diferencia no pueden llevarsela los dos.
+    // --- Solicitudes de pago (feature 020) -------------------------------
+    //
+    // La misma forma que /solicitudes del consentimiento, y por la misma razon:
+    // el token en claro NO esta aqui, solo su resumen, asi que leer esta
+    // coleccion no permite fabricar un enlace valido (garantia C4).
+    //
+    // Se escribe en una regla propia y no se deja caer en el deny-all del
+    // final, que es exactamente el defecto que esta feature encontro en la 019:
+    // alli faltaba la regla de /videos y nada la echo en falta.
+    match /solicitudesDePago/{solicitudId} {
+      // El entrenador ve a quien le pidio pagar y si ya lo hizo.
+      allow read: if esEntrenador();
+      // Solo el servidor. Quien pudiera escribir aqui se pondria su propio
+      // resumen de token y se emitiria un enlace de pago.
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
     match /cupos/{nivel} {
       allow read: if esEntrenador() || esNadador();
 

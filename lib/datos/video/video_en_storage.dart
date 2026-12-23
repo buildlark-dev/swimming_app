@@ -9,6 +9,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:natacion_app/datos/suscripcion/meses_gastados.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:natacion_app/dominio/video/guardar_un_video.dart';
 import 'package:natacion_app/dominio/video/video.dart';
@@ -116,19 +117,16 @@ class VideoEnStorage implements GuardarUnVideo {
   /// `periodo` que escribió el dispositivo (FR-022). La ventana sale de
   /// `comienza`, que también la escribió el servidor, así que cambiar el reloj
   /// del teléfono no mueve ni el numerador ni el denominador.
+  /// **Delega, y no repite la consulta.** La escribió esta clase primero;
+  /// cuando la pantalla de suscripción necesitó el mismo conteo, se movió a
+  /// `contarMesesGastados` en vez de copiarse. Dos consultas que se parecen son
+  /// dos sitios donde equivocarse, y el filtro por `apuntadoEn` es justo lo que
+  /// no puede divergir.
   Future<int> cuantosGastoEn(
     String nadadorId,
     DateTime desde,
     DateTime hasta,
-  ) async {
-    final apuntes = await firestore
-        .collection('mesesGastados')
-        .where('nadadorId', isEqualTo: nadadorId)
-        .where('apuntadoEn', isGreaterThanOrEqualTo: Timestamp.fromDate(desde))
-        .where('apuntadoEn', isLessThan: Timestamp.fromDate(hasta))
-        .get();
-    return apuntes.docs.length;
-  }
+  ) => contarMesesGastados(firestore, nadadorId, desde, hasta);
 
   @override
   Future<void> destruirLosBytes(String ruta) => bucket.ref(ruta).delete();
