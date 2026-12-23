@@ -65,6 +65,10 @@ const permitidos = <String>{
   // Dicen un número.
   'lib/ui/suscripcion/pantalla_niveles.dart',
   'lib/ui/suscripcion/cuota_de_video.dart',
+  // Y la de su suscripción, por lo mismo: lo que se lee al vencer nombra los
+  // vídeos para decir que **siguen ahí** (FR-029). Un vencimiento no es un
+  // borrado, y callárselo dejaría a alguien pensando que lo perdió.
+  'lib/ui/suscripcion/pantalla_suscripcion.dart',
 };
 
 void main() {

@@ -20,7 +20,9 @@ import 'package:natacion_app/datos/recursos/recursos_iniciales.dart';
 import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/dominio/consentimiento/constancia.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
+import 'package:natacion_app/dominio/suscripcion/cuota_del_mes.dart';
 import 'package:natacion_app/dominio/suscripcion/niveles.dart';
+import 'package:natacion_app/dominio/suscripcion/suscripcion.dart';
 import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
@@ -67,6 +69,7 @@ import 'package:natacion_app/ui/analisis/pantalla_analisis.dart';
 import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 import 'package:natacion_app/ui/suscripcion/pantalla_niveles.dart';
+import 'package:natacion_app/ui/suscripcion/pantalla_suscripcion.dart';
 import 'package:provider/provider.dart';
 
 /// Una pantalla con nombre, para que el fallo diga cuál.
@@ -267,6 +270,16 @@ RecursosIniciales _recursos() => RecursosIniciales(
 ///
 /// No están todas las de `lib/ui/`: están las que alguien abre y recorre. Los
 /// paneles sueltos viajan dentro de ellas.
+/// Una suscripción de verdad, para medir la pantalla con contenido y no con
+/// un hueco.
+Suscripcion _laSuya() => Suscripcion(
+  nadadorId: 'n1',
+  nivel: ClaveDeNivel.premium,
+  comienza: DateTime(2026, 12, 1, 9),
+  termina: DateTime(2027, 1, 1, 9),
+  ciclo: CicloDeCobro.mensual,
+);
+
 List<PantallaMedible> pantallasDeLaApp() => [
   // **Los niveles de la 020, en sus dos estados que desbordan distinto.**
   //
@@ -285,6 +298,43 @@ List<PantallaMedible> pantallasDeLaApp() => [
     () => PantallaNiveles(
       ciclo: CicloDeCobro.mensual,
       plazasOcupadas: 7,
+      alSuscribirse: (_, _) {},
+    ),
+  ),
+  // **Su suscripción, en los dos estados que dicen cosas distintas.**
+  //
+  // Activa con aviso de renovación es la pantalla más llena: nivel, cuota,
+  // importe de la próxima renovación, los tres niveles y el botón de cancelar.
+  // Vencida es la que lleva la frase larga —«Todo lo que anotaste, tu
+  // historial y tus vídeos siguen aquí…»— que al 200% de letra es lo que
+  // desborda, y la que ninguna prueba de área pulsable había visto.
+  PantallaMedible(
+    'suscripción — activa',
+    () => PantallaSuscripcion(
+      suscripcion: _laSuya(),
+      cuota: cuotaDelMes(
+        suscripcion: _laSuya(),
+        gastadosEnElPeriodo: 1,
+        ahora: DateTime(2026, 12, 15, 9),
+      ),
+      ahora: DateTime(2026, 12, 15, 9),
+      plazasOcupadas: 9,
+      renuevaPor: niveles[ClaveDeNivel.premium]!.precioAlMes,
+      alSuscribirse: (_, _) {},
+      alCancelar: () {},
+    ),
+  ),
+  PantallaMedible(
+    'suscripción — vencida',
+    () => PantallaSuscripcion(
+      suscripcion: _laSuya(),
+      cuota: cuotaDelMes(
+        suscripcion: _laSuya(),
+        gastadosEnElPeriodo: 0,
+        ahora: DateTime(2027, 3, 15, 9),
+      ),
+      ahora: DateTime(2027, 3, 15, 9),
+      plazasOcupadas: 9,
       alSuscribirse: (_, _) {},
     ),
   ),

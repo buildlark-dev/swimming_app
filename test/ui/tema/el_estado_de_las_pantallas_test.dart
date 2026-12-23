@@ -35,6 +35,8 @@
 /// | macrociclo — revisar | 23 | 4 | 4 | 2 | 0 |
 /// | niveles — con plazas | 16 | 5 | 3 | 0 | 1 |
 /// | niveles — cupo lleno | 16 | 5 | 3 | 0 | 1 |
+/// | suscripción — activa | 20 | 5 | 4 | 0 | 1 |
+/// | suscripción — vencida | 17 | 5 | 4 | 0 | 1 |
 ///
 /// **Sus tres quejas están en esa tabla.** «Se lee saturado» son los 120 textos
 /// y los 39 expansores de una pantalla, y los 67 de otra. «Demasiado texto» es
@@ -169,9 +171,9 @@ void main() {
       });
     }
 
-    test('el banco tiene las veintitrés pantallas medidas hasta hoy', () {
-      // Veintiuna de la 016 y **dos de la 020**, medidas antes de cambiar este
-      // número y no después: la tabla del encabezado lleva sus cifras.
+    test('el banco tiene las veinticinco pantallas medidas hasta hoy', () {
+      // Veintiuna de la 016 y **cuatro de la 020**, medidas antes de cambiar
+      // este número y no después: la tabla del encabezado lleva sus cifras.
       //
       // Entraron al banco encontrando un defecto de verdad. `PantallaNiveles`
       // era una columna sin desplazamiento y desbordó 68 píxeles en un
@@ -180,7 +182,7 @@ void main() {
       // llegar. Al 200% de letra habría sido peor.
       expect(
         pantallasDeLaApp().length,
-        23,
+        25,
         reason:
             'si el banco crece, la tabla del encabezado de este archivo se '
             'queda vieja y hay que volver a medir antes de comparar',

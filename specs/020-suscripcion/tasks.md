@@ -221,16 +221,16 @@ and a lapse that takes nothing away.
 **Independent Test**: with an active subscription and the clock controlled,
 cancel, pass the renewal date, and read every screen she and the coach see.
 
-- [ ] T057 [US4] Implement cancelling: it sets cancelled-at **and nothing else** (I4). The period runs to its end (FR-028) — on a yearly plan that can be eleven months, every one of them with its video.
-- [ ] T058 [US4] Place `cancelar-suscripcion` **no deeper than `suscribirse-$nivel`**, and **count the steps** rather than asserting they are equal (FR-023). A count is checkable; an assertion that they are "equally easy" is not.
-- [ ] T059 [US4] Implement the scheduled job (D4) — **the project's first, and the only one**. It carries both the renewal charge and the warning before it, because both need the same property: nobody is present. Research.md Finding 1 is why a date comparison cannot do this: Wompi does not charge on a schedule, and comparing dates cannot move money.
-- [ ] T060 [US4] Show `aviso-de-renovacion` with **the amount**, before the charge (FR-024). A warning computed only when she opens the app is a sign seen by whoever was already looking.
-- [ ] T061 [US4] Assert no **second** scheduled job was introduced: read `firebase/functions/src` and fail on more than one scheduled trigger. The project had none before this feature and must have exactly one after it.
-- [ ] T062 [US4] Implement the lapse: past the period's end, **new plans stop and nothing else** (FR-027, I5).
-- [ ] T063 [US4] Assert FR-025: everything she generated stays readable and her export still works. **100% of it**, with nothing withheld (SC-005).
-- [ ] T064 [US4] Assert FR-026 on **both** screens: nothing on hers or the coach's says she left a community, and no date suggests it. Compare the text **character by character** — this is the assertion most likely to pass over a silent truncation.
-- [ ] T065 [P] [US4] Show `solo-lectura-por-vencimiento`, and assert FR-029: a lapse does not delete, shorten or hide any video inside feature 019's retention period. **A lapse is not a deletion.**
-- [ ] T066 [US4] Assert the edge cases from spec.md that belong here: a tier downgraded with this period's quota already spent, and a guardian who cancels a yearly plan in January still having Premium in November.
+- [X] T057 [US4] Implement cancelling: it sets cancelled-at **and nothing else** (I4). The period runs to its end (FR-028) — on a yearly plan that can be eleven months, every one of them with its video.
+- [X] T058 [US4] Place `cancelar-suscripcion` **no deeper than `suscribirse-$nivel`**, and **count the steps** rather than asserting they are equal (FR-023). A count is checkable; an assertion that they are "equally easy" is not.
+- [X] T059 [US4] Implement the scheduled job (D4) — **the project's first, and the only one**. It carries both the renewal charge and the warning before it, because both need the same property: nobody is present. Research.md Finding 1 is why a date comparison cannot do this: Wompi does not charge on a schedule, and comparing dates cannot move money.
+- [X] T060 [US4] Show `aviso-de-renovacion` with **the amount**, before the charge (FR-024). A warning computed only when she opens the app is a sign seen by whoever was already looking.
+- [X] T061 [US4] Assert no **second** scheduled job was introduced: read `firebase/functions/src` and fail on more than one scheduled trigger. The project had none before this feature and must have exactly one after it.
+- [X] T062 [US4] Implement the lapse: past the period's end, **new plans stop and nothing else** (FR-027, I5).
+- [X] T063 [US4] Assert FR-025: everything she generated stays readable and her export still works. **100% of it**, with nothing withheld (SC-005).
+- [X] T064 [US4] Assert FR-026 on **both** screens: nothing on hers or the coach's says she left a community, and no date suggests it. Compare the text **character by character** — this is the assertion most likely to pass over a silent truncation.
+- [X] T065 [P] [US4] Show `solo-lectura-por-vencimiento`, and assert FR-029: a lapse does not delete, shorten or hide any video inside feature 019's retention period. **A lapse is not a deletion.**
+- [X] T066 [US4] Assert the edge cases from spec.md that belong here: a tier downgraded with this period's quota already spent, and a guardian who cancels a yearly plan in January still having Premium in November.
 
 **Checkpoint**: all four stories work, and the feature is trustworthy rather
 than merely functional.
