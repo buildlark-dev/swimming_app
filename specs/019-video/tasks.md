@@ -241,12 +241,12 @@ caught has to be caught here or not at all.
 
 ## Phase 8: Closing
 
-- [ ] T069 `flutter analyze` — clean.
-- [ ] T070 `flutter test` — account for the difference against 3734 passing and 1 skipped. Name every inherited assertion that moved and **why it was wrong**, not merely different. None may be adjusted in silence.
-- [ ] T071 Firestore rules: the count **moves up from 284 on purpose** — the refusal at line 754 is lifted and the video document's rules are added. Account for the new number. A move for any other reason is a stop-and-find-out, not a number to write down.
-- [ ] T072 Storage rules: record the new suite's count, which starts from zero because the suite did not exist.
-- [ ] T073 Write down the two steps that live outside this repository, so whoever deploys does them deliberately: the bucket's object lifecycle rule matching the retention constant, and the IAM permission letting Storage rules read Firestore. **Without the second, every video request fails — and fails in no test.**
-- [ ] T074 Update the 019 row in `docs/ROADMAP.md`, and correct its "### 019 — Video" section where it says this feature "does not go back to the families". It does; the spec measured it.
+- [X] T069 `flutter analyze` — clean.
+- [X] T070 `flutter test` — account for the difference against 3734 passing and 1 skipped. Name every inherited assertion that moved and **why it was wrong**, not merely different. None may be adjusted in silence.
+- [X] T071 Firestore rules: the count **moves up from 284 on purpose** — the refusal at line 754 is lifted and the video document's rules are added. Account for the new number. A move for any other reason is a stop-and-find-out, not a number to write down.
+- [X] T072 Storage rules: record the new suite's count, which starts from zero because the suite did not exist.
+- [X] T073 Write down the two steps that live outside this repository, so whoever deploys does them deliberately: the bucket's object lifecycle rule matching the retention constant, and the IAM permission letting Storage rules read Firestore. **Without the second, every video request fails — and fails in no test.**
+- [X] T074 Update the 019 row in `docs/ROADMAP.md`, and correct its "### 019 — Video" section where it says this feature "does not go back to the families". It does; the spec measured it.
 
 **There is no walk task in this feature.** The coach decided on 2026-12-22 to
 build 019 through 022 and walk them together once all four are ready. **This is a

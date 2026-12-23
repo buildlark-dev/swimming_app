@@ -402,3 +402,47 @@ The two configurations outside this repository: the bucket lifecycle rule and
 the IAM grant. No test in this repository can reach either, which
 `test/datos/lo_de_fuera_del_repo_test.dart` says in its own failure message.
 They are deferred to the shared walkthrough of features 019–022.
+
+---
+
+## Closing counts (2026-12-22), and why each moved
+
+Measured, not remembered.
+
+| | Before | After | Why |
+|---|---|---|---|
+| `flutter analyze` | clean | clean | |
+| `flutter test` | 3734 + 1 skipped | 3793 + 1 skipped | +59 |
+| Firestore rules | 284 | 287 | +3, on purpose |
+| Storage rules | **did not exist** | 17 | new suite |
+| Functions | 122 | 125 | +3 |
+| Rules total (`npm test` in `firebase/`) | 284 | 304 | 287 + 17 |
+
+**The Firestore count moved for exactly the two reasons the plan predicted,
+and one it did not.** The refusal at line 754 was lifted, so its test inverted
+rather than disappearing — that is a changed test, not a new one. Two tests
+were added around the new scope requirement, one refusing and one accepting.
+And a third was added that the plan did not foresee: the FR-025 pair, which
+control 11 proved was missing. No count moved for any other reason.
+
+**The Storage suite starts from zero because there was none.** Principle III
+has required it by name — naming videos — since before any video existed, and
+that sentence had been unmeetable since it was written.
+
+### The inherited assertions that moved, and why each had to
+
+Four, all of them deliberate, none weakened to pass:
+
+1. `peticion_de_feedback_test.dart` — "a video is refused" became "a video is
+   accepted and kept". The 010 refusal was lifted.
+2. `la_peticion_se_guarda_igual_test.dart` — "refused on both sides" became
+   "stored the same on both sides", keeping what it actually guarded: that the
+   two sides behave alike.
+3. `reglas_peticiones_feedback.test.js` — "a request with video is refused"
+   became "a request with video needs the video scope", with an acceptance
+   case beside it so the refusal cannot pass in a vacuum.
+4. `el_video_no_se_asoma_test.dart` → `el_video_solo_donde_el_contrato_dice_test.dart`
+   — from "nowhere" to "only where the contract says", with an explicit
+   allowlist. It fired twice on this feature's own changes, which is its job.
+
+Nothing else inherited moved.

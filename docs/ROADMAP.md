@@ -34,7 +34,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **025** The session says what it means | Findings 1 and 2: what each drill name and intensity abbreviation *means*, not only how it is performed; and a grouped line that states the repetitions it actually holds. Measuring finding 2 found it is not a readability problem — the line already groups, but prints one series' count for several, so three `2×25` read as `2×25` | **Merged** 2026-12-17 — 46 of 46 tasks, three stories and the ten-control measurement phase, 3649 tests and rules untouched at 284. One control reported NOT MEASURED, predicted in advance: the fixture version of the FR-001b assertion stays green with the defect restored, which is the argument for pairing the two numbers. The glossary house had stood empty since feature 002 — the feature is its door, not a new table. **The hand walk found three things 3649 tests did not**, all the same shape: the session view never received the vocabulary, the Navigator sat between it and every pushed screen, and the US3 worklist reached no screen at all |
 | **026** Análisis leads with today | Finding 3: the first session he meets is today's, or the next one, with the trained ones following most recent first. **Measuring reversed the premise**: the spec said Análisis leads with the oldest session, and it has ordered descending by date since feature 010 — so it led with the session furthest in the future. On day one of a derived macrocycle today's session was row **42 of 42**; two weeks in, 36 of 42 | **Merged** 2026-12-20 as #36 — 49 of 49 tasks, three stories and the eleven-control measurement phase, 3696 tests and rules untouched at 284. The shared «which session is now» rule gained a second door instead of a second copy, and control 2 fired only after a structural guard was written: a locally rewritten copy of that rule left all 2328 tests passing, which is the feature 009 defect in miniature — a duplicate that is right today is still a duplicate. **The app already opened at today for the swimmer, and had since M19**; the coach's screen never did, which is the same shape as feature 025's glossary. **The hand walk found a defect of this feature that 3694 tests did not**: with the whole plan in the past, the leading session carried «La próxima» — the marking had two states and the rule has three, and the test for it only measured past sessions that do not lead. Fixed and measured as control 12. The walk also records, untouched, that a swimmer the coach creates never enters his own list |
 | **027** The demo does not mix with the real thing | Finding 12, and measuring moved it to his side of the app: his counters stop crediting a plan he did not write, a trial-month molestia reaches his reading labelled for what it is, and what she trains says what it is | **Ready, PR not opened** — 51 of 51 tasks. 3734 passing, rules 284 unmoved. All 12 controls fired; two corrected the tests rather than the code. The walk saw her side and **could not see his**: his test account has no coach role, which is his to grant |
-| **019** Video | Uploading, watching and retention, on the consent scope modelled since 004 | Planned |
+| **019** Video | Uploading, watching and retention, on the consent scope modelled since 004. **Measuring found the premise half wrong before the spec was written**: the scope was modelled but never requested, so no family has ever consented to video — this feature does go back to them, for the missing scope only | **Ready, PR not opened** — 74 of 74 tasks. 3793 Dart passing and 1 skipped, Firestore rules **284 → 304 on purpose**, a Storage suite that did not exist now at 17, functions 125. There was no storage of any kind: the rules file, the emulator, the bucket section and one dependency are all new, and the rules file was written denying everything. **Three of the twelve controls did not fire, and all three were blind tests rather than wrong code** — most tellingly control 11, where collapsing `in` to `== null` left 301 rules tests green because none had ever sent a document with the key explicitly null: a distinction written, commented and carried through a refusal being lifted, never once measured. The three refusals to lift turned out to be **five**. Two things live outside this repository and no test reaches either; the guard says so in its own failure message. No walkthrough: deferred to the shared one for 019–022 |
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | Planned |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | Planned |
 | **022** The in-person session | A single paid booking, quoted by travel rather than listed | Planned |
@@ -825,17 +825,60 @@ it — a test over every file in `lib/ui` keeps it that way.
 `Alcance.video` has been modelled since feature 004 and used nowhere. That was
 the point: the comment feature 004 left beside the consent scopes says that
 discovering later that video needs a scope of its own would mean asking every
-family again. This feature removes two refusals and activates a scope that is
-already consented; it does not go back to the families.
+family again.
+
+**The sentence that used to stand here was half wrong, and measuring found it
+before the spec was written.** It said this feature "removes two refusals and
+activates a scope that is already consented; it does not go back to the
+families." The scope was never consented by anybody. `emitirSolicitud` falls
+back to `['datosDeEntrenamiento']` when given no scopes, and the only place in
+the app that ever asked for consent passed none — so every live consent covers
+training data and nothing else.
+
+So this feature does go back to the families, for the missing scope only. What
+004 bought is narrower than the old sentence claimed and is exactly what held:
+adding `video` to an existing consent does not reissue the training-data grant
+or invalidate anything, and the original date survives untouched. 004's comment
+warned about having to ask for **everything** again. That is what was avoided.
+Asking for the new one could not be.
+
+There were three refusals named here, and there turned out to be **five**: the
+constructor, the Firestore rule and the UI lock, plus copies in the in-memory
+repository and in the test double that imitates the server. Finding them one
+failing test at a time is the expensive part, and the next feature in this area
+should know they were spread.
 
 **It now also carries a price.** Basic includes one feedback video a month and
 Premium three, so what this feature builds is not a file upload — it is the
 unit the subscription sells. The count that does not roll over at the end of a
 month is a rule about a month, and it belongs with 020.
 
-What it still has to decide, and has not: where the files live, who pays for
-them, how long a minor's video is kept and what deleting it means — which is
-principle V's territory and the reason this is a feature and not a flag.
+**Decided on 2026-12-22, by the coach.** She uploads and he answers at the
+pool: 010's "there is no written answer" stands, no reply channel is built, and
+what 020 will count is an upload of hers that he watched. One retention period,
+the same for every swimmer, in one place in code — which is also what keeps
+this project free of its first scheduled job, since a single period lets the
+bucket destroy by age. And deleting **destroys**; 027's decision to set the
+demo month aside stands for the month and is a different thing.
+
+One thing here is the spec's reading rather than his answer, and is labelled as
+such wherever it appears: that revoking the scope destroys videos already
+stored, not only stops new ones. He answered about deleting and was never asked
+about revoking. Overturning it is one call in one place.
+
+**Done.** Expiry closes in the Storage rule by comparing `terminaEn` with the
+request time — true the instant it passes, with nothing running — and the
+bucket's lifecycle rule destroys by age. Deletion on request, on revocation and
+through `suprimirMisDatos` all go through one function, because two deletion
+paths that do not know about each other is this project's recurring defect in
+its most expensive form.
+
+Two things live outside this repository and no test can reach either: the
+bucket lifecycle rule, which must match the period in code, and the IAM grant
+that lets Storage rules read Firestore, without which every video request fails
+in production while the suite passes green. Both are written down in
+`docs/metodologia/2026-12-22-lo-que-vive-fuera-del-repo.md`, and the code-side
+guard says in its own failure message that it cannot check them.
 
 ### 020 — Subscription and payment
 
