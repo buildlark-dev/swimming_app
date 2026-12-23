@@ -9,6 +9,12 @@ de Wompi, guardar sus llaves y desplegar. Esta guía va en orden y cada paso dic
 El proyecto de Firebase es `swimming-app-ab45f` y la app se sirve en
 `https://swimming-app-ab45f.web.app`.
 
+**Ningún comando de aquí nombra el proyecto**, porque `.firebaserc` ya lo
+dice. Ese archivo está en el repositorio y no lleva ningún secreto: solo el
+identificador, que es público de todas formas —aparece en la URL de la app—.
+Si alguna vez un comando te contesta que no sabe a qué proyecto va, compruébalo
+con `firebase use`, que tiene que decir `swimming-app-ab45f`.
+
 > **Empieza todo en sandbox.** Las llaves de prueba de Wompi llevan los prefijos
 > `pub_test_`, `prv_test_`, `test_events_` y `test_integrity_`. Con ellas puedes
 > recorrer el camino entero con sus tarjetas publicadas y sin mover un peso.
@@ -41,26 +47,26 @@ prueba empiezan por `pub_test_`, `prv_test_`, `test_events_` y `test_integrity_`
 y lo guarda cifrado en Google; el repositorio solo conoce sus nombres.
 
 ```powershell
-firebase functions:secrets:set WOMPI_PUBLIC_KEY --project swimming-app-ab45f
+firebase functions:secrets:set WOMPI_PUBLIC_KEY
 ```
 
 ```powershell
-firebase functions:secrets:set WOMPI_PRIVATE_KEY --project swimming-app-ab45f
+firebase functions:secrets:set WOMPI_PRIVATE_KEY
 ```
 
 ```powershell
-firebase functions:secrets:set WOMPI_EVENTS_SECRET --project swimming-app-ab45f
+firebase functions:secrets:set WOMPI_EVENTS_SECRET
 ```
 
 ```powershell
-firebase functions:secrets:set WOMPI_INTEGRITY_SECRET --project swimming-app-ab45f
+firebase functions:secrets:set WOMPI_INTEGRITY_SECRET
 ```
 
 **Cómo saber que salió bien:** este comando lista los cuatro nombres (no sus
 valores, que no se pueden volver a leer).
 
 ```powershell
-firebase functions:secrets:access WOMPI_PUBLIC_KEY --project swimming-app-ab45f
+firebase functions:secrets:access WOMPI_PUBLIC_KEY
 ```
 
 ---
@@ -84,12 +90,19 @@ Scheduler. Si falla, el mensaje lo dice con ese nombre.
 ## Paso 4 — Desplegar las funciones y las reglas
 
 ```powershell
-firebase deploy --only functions,firestore:rules --project swimming-app-ab45f
+firebase deploy --only functions,firestore:rules
 ```
 
-**Cómo saber que salió bien:** al final lista las funciones nuevas —
-`emitirSolicitudDePago`, `pagarSuscripcion`, `cancelarSuscripcion`,
-`webhookDeWompi` y `renovacionDiaria` — y termina en `Deploy complete!`.
+Un solo comando: el `predeploy` de `firebase.json` compila las funciones antes
+de subirlas, así que no hay que construirlas aparte.
+
+**Cómo saber que salió bien:** al final lista las **siete** funciones nuevas —
+`emitirSolicitudDePago`, `pagarSuscripcion`, `contratosDeTarjeta`,
+`guardarLaTarjeta`, `cancelarSuscripcion`, `webhookDeWompi` y
+`renovacionDiaria` — y termina en `Deploy complete!`.
+
+Si faltan `contratosDeTarjeta` o `guardarLaTarjeta`, no se guardará ninguna
+tarjeta y la renovación no tendrá qué cobrar: son las dos que la hacen posible.
 
 Apunta la URL que te da para `webhookDeWompi`. Tiene esta forma:
 
@@ -122,7 +135,7 @@ flutter build web --release
 ```
 
 ```powershell
-firebase deploy --only hosting --project swimming-app-ab45f
+firebase deploy --only hosting
 ```
 
 **Cómo saber que salió bien:** `https://swimming-app-ab45f.web.app` abre y
