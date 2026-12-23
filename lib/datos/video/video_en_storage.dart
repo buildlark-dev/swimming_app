@@ -45,18 +45,89 @@ class VideoEnStorage implements GuardarUnVideo {
   }
 
   @override
-  Future<void> anotarQueExiste(Video video) async {
+  Future<void> anotarQueExiste(
+    Video video, {
+    required String periodoDeCuota,
+  }) async {
     // **`comunidadId` NO se copia aquí**, y no es un olvido: la pertenencia
     // tiene una sola casa, `nadadores/{id}`, y la regla de Storage lee esa.
     // Copiarla crearía la segunda casa que la feature 012 existe para evitar,
     // y revocar pasaría a necesitar un barrido de todos los vídeos.
-    await firestore.collection('videos').doc(video.id).set({
+    //
+    // **Y desde la 020, el mes gastado va con él** (I7). Los dos en un lote:
+    // si uno falla no queda el otro. Medio apunte sería un vídeo que existe
+    // sin haber costado una cuota, o una cuota gastada sin vídeo.
+    //
+    // Se escribe con `WriteBatch` y no con `runTransaction` porque no hay
+    // nada que leer antes de decidir: las dos escrituras son `create` sobre
+    // documentos cuyo identificador ya se conoce. Una transacción sin lectura
+    // es un lote con más ceremonia.
+    final lote = firestore.batch();
+
+    lote.set(firestore.collection('videos').doc(video.id), {
       'nadadorId': video.nadadorId,
       'peticionId': video.peticionId,
       'subidoEn': Timestamp.fromDate(video.subidoEn),
       'terminaEn': Timestamp.fromDate(video.terminaEn),
       if (video.vistoEn != null) 'vistoEn': Timestamp.fromDate(video.vistoEn!),
     });
+
+    // El identificador ata el apunte a su vídeo, que es lo que impide que el
+    // mismo vídeo gaste dos meses. La regla de Firestore comprueba esa forma.
+    lote.set(
+      firestore.collection('mesesGastados').doc(idDelMesGastado(video)),
+      {
+        'nadadorId': video.nadadorId,
+        'videoId': video.id,
+        // **El periodo sale de la subida** (I8): subir es de ella y ver es de
+        // él, y medir su cuota con el reloj de él haría que una visualización
+        // tardía le costara un vídeo del mes siguiente.
+        'periodo': periodoDeCuota,
+        'subidoEn': Timestamp.fromDate(video.subidoEn),
+        // **El sello del servidor, y es lo único que el conteo se cree**
+        // (FR-022). `periodo` y `subidoEn` los escribe el dispositivo, así
+        // que un reloj adelantado los pondría donde quisiera y la cuota
+        // parecería reiniciarse. Este no: lo pone Firestore. El conteo de
+        // abajo filtra por él y deja los otros dos como lo que son, un apunte
+        // legible de lo que el dispositivo creía.
+        //
+        // Es la misma negativa a fiarse del reloj de un dispositivo que el
+        // proyecto ya tomó en `las_fechas_del_servidor_se_normalizan_test`,
+        // escrita porque el recorrido de la 010 encontró ilegible en el Pixel
+        // 7 todo registro que había viajado.
+        'apuntadoEn': FieldValue.serverTimestamp(),
+      },
+    );
+
+    await lote.commit();
+  }
+
+  /// `{nadadorId}|{videoId}`, que es la forma que la regla exige.
+  static String idDelMesGastado(Video video) =>
+      '${video.nadadorId}|${video.id}';
+
+  /// Cuántos vídeos contaron contra el periodo que va de [desde] a [hasta].
+  ///
+  /// **Nunca lee el bucket** (I9). Firestore es la única autoridad sobre si un
+  /// vídeo existe —regla de la 019, heredada sin tocarla—, y contar objetos
+  /// del bucket contaría también las subidas que no terminaron.
+  ///
+  /// **Y filtra por `apuntadoEn`, que lo pone el servidor**, no por el
+  /// `periodo` que escribió el dispositivo (FR-022). La ventana sale de
+  /// `comienza`, que también la escribió el servidor, así que cambiar el reloj
+  /// del teléfono no mueve ni el numerador ni el denominador.
+  Future<int> cuantosGastoEn(
+    String nadadorId,
+    DateTime desde,
+    DateTime hasta,
+  ) async {
+    final apuntes = await firestore
+        .collection('mesesGastados')
+        .where('nadadorId', isEqualTo: nadadorId)
+        .where('apuntadoEn', isGreaterThanOrEqualTo: Timestamp.fromDate(desde))
+        .where('apuntadoEn', isLessThan: Timestamp.fromDate(hasta))
+        .get();
+    return apuntes.docs.length;
   }
 
   @override

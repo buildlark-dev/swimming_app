@@ -28,18 +28,16 @@ Future<void> montarNiveles(
   void Function(ClaveDeNivel, CicloDeCobro)? alSuscribirse,
 }) async {
   conPantallaAlta(tester);
+  // La pantalla entera, con su propio desplazamiento. Montarla dentro de un
+  // `ListView` de la prueba la probaría en un sitio donde no vive, y fue justo
+  // lo que escondió que no desplazaba: el banco de pantallas la montó como
+  // pantalla y desbordó 68 píxeles.
   await tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(
-        body: ListView(
-          children: [
-            PantallaNiveles(
-              ciclo: ciclo,
-              plazasOcupadas: plazasOcupadas,
-              alSuscribirse: alSuscribirse,
-            ),
-          ],
-        ),
+      home: PantallaNiveles(
+        ciclo: ciclo,
+        plazasOcupadas: plazasOcupadas,
+        alSuscribirse: alSuscribirse,
       ),
     ),
   );

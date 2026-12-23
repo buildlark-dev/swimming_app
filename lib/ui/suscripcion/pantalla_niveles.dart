@@ -19,12 +19,22 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/suscripcion/niveles.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/boton.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 
-/// Los niveles, con su precio y su contenido.
+/// Los niveles, con su precio y su contenido, **como pantalla entera**.
+///
+/// Scaffold y desplazamiento propios, y no es ceremonia: el banco de pantallas
+/// de la 016 la montó en un teléfono y **desbordó 68 píxeles por abajo**. Tres
+/// tarjetas con precio, cuota y cupo no caben en una pantalla de teléfono, y
+/// sin desplazamiento el tercer nivel —el que tiene cupo, el que hay que leer
+/// entero antes de pagar— quedaba debajo del pliegue sin forma de llegar.
+///
+/// Lo encontró un cerrojo que existía desde la 016. Al 200% de letra habría
+/// sido peor.
 class PantallaNiveles extends StatelessWidget {
   const PantallaNiveles({
     super.key,
@@ -48,6 +58,37 @@ class PantallaNiveles extends StatelessWidget {
   final int? plazasOcupadas;
 
   /// Qué hacer al pedir un nivel. Nulo deja los botones apagados.
+  final void Function(ClaveDeNivel nivel, CicloDeCobro ciclo)? alSuscribirse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Niveles')),
+      body: AnchoDeLectura(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Espaciado.amplio),
+          child: ListaDeNiveles(
+            ciclo: ciclo,
+            plazasOcupadas: plazasOcupadas,
+            alSuscribirse: alSuscribirse,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Los niveles sin pantalla alrededor, para montarlos dentro de otra cosa.
+class ListaDeNiveles extends StatelessWidget {
+  const ListaDeNiveles({
+    super.key,
+    required this.ciclo,
+    this.plazasOcupadas,
+    this.alSuscribirse,
+  });
+
+  final CicloDeCobro ciclo;
+  final int? plazasOcupadas;
   final void Function(ClaveDeNivel nivel, CicloDeCobro ciclo)? alSuscribirse;
 
   @override

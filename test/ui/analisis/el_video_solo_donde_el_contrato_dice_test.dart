@@ -58,6 +58,13 @@ const permitidos = <String>{
   // por lo mismo que la pregunta (FR-017): un vídeo de una sesión se entiende
   // al lado de la sesión.
   'lib/ui/analisis/sesion_y_respuesta.dart',
+  // **Las dos de la 020, y están aquí como acto deliberado.** Hablan de vídeo
+  // porque la cuota se mide en vídeos: lo que un nivel incluye y cuántos le
+  // quedan este mes. No enseñan ninguno —ni lo reproducen, ni lo nombran por
+  // su nadadora, ni dicen dónde está—, que es lo que este cerrojo protege.
+  // Dicen un número.
+  'lib/ui/suscripcion/pantalla_niveles.dart',
+  'lib/ui/suscripcion/cuota_de_video.dart',
 };
 
 void main() {

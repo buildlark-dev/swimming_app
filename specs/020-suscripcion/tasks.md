@@ -196,18 +196,18 @@ carried over.
 upload and have videos watched up to the quota and past it, and cross a period
 boundary.
 
-- [ ] T045 [US3] Implement the spent-month record per data-model.md: the swimmer, the period, and the video's id. **Written separately rather than derived** (D3) — deriving from video documents would hand back a quota already spent every time a watched video was destroyed: one deletion, one free video, repeatable.
-- [ ] T046 [US3] Write it **in the same transaction as feature 019's video document** (I7). Both are Firestore, so atomicity is available; if either fails neither exists, and 019's FR-013 already forbids calling that upload a success.
-- [ ] T047 [US3] Assert I6, which is the whole reason the record exists: **destroy a watched video and the spent month survives**. The quota is not returned.
-- [ ] T048 [US3] Assert I8: the period a video counts against comes from the **upload**, not the watch (FR-018). Uploading is hers, watching is his, and metering her quota by his timing would let a late viewing cost her a video.
-- [ ] T049 [P] [US3] Assert I9: the count **never reads the bucket**. Read the source and fail if it does.
-- [ ] T050 [US3] Derive the remaining quota at the moment of asking (D2, FR-016): the tier's quota minus what has been counted inside the current period. **Nothing resets**, the way 019's expiry closes with nothing running.
-- [ ] T051 [US3] Assert FR-022 through the mechanism the project already has: all comparisons use server time via `FieldValue.serverTimestamp()`, so changing a phone's date changes nothing. Do not invent a second mechanism — see `las_fechas_del_servidor_se_normalizan_test.dart` for how this was already solved.
-- [ ] T052 [US3] Show `cuota-del-mes` and `cuota-del-mes-agotada` per contracts/ui.md, with the second naming **when the next period begins** (FR-020) rather than reporting an error.
-- [ ] T053 [US3] Assert the two keys are **mutually exclusive**: presence of one together with absence of the other, in the same assertion. Asserting them separately passes over the case that matters — both at once.
-- [ ] T054 [P] [US3] Assert that a swimmer on the **free tier sees neither key** (FR-021): where there is nothing to spend there is no mark, and she is told what a paid tier includes rather than shown a failure.
-- [ ] T055 [US3] Demonstrate **all four cells** of data-model.md's first table, **both axes varying**: subscription active × lapsed, by within quota × over quota.
-- [ ] T056 [US3] Assert a video counts **exactly once** however many times the coach opens it (FR-017) — which is what feature 019's invariant I4 exists for, and whose comment in `lib/dominio/video/video.dart` names this feature by number.
+- [X] T045 [US3] Implement the spent-month record per data-model.md: the swimmer, the period, and the video's id. **Written separately rather than derived** (D3) — deriving from video documents would hand back a quota already spent every time a watched video was destroyed: one deletion, one free video, repeatable.
+- [X] T046 [US3] Write it **in the same transaction as feature 019's video document** (I7). Both are Firestore, so atomicity is available; if either fails neither exists, and 019's FR-013 already forbids calling that upload a success.
+- [X] T047 [US3] Assert I6, which is the whole reason the record exists: **destroy a watched video and the spent month survives**. The quota is not returned.
+- [X] T048 [US3] Assert I8: the period a video counts against comes from the **upload**, not the watch (FR-018). Uploading is hers, watching is his, and metering her quota by his timing would let a late viewing cost her a video.
+- [X] T049 [P] [US3] Assert I9: the count **never reads the bucket**. Read the source and fail if it does.
+- [X] T050 [US3] Derive the remaining quota at the moment of asking (D2, FR-016): the tier's quota minus what has been counted inside the current period. **Nothing resets**, the way 019's expiry closes with nothing running.
+- [X] T051 [US3] Assert FR-022 through the mechanism the project already has: all comparisons use server time via `FieldValue.serverTimestamp()`, so changing a phone's date changes nothing. Do not invent a second mechanism — see `las_fechas_del_servidor_se_normalizan_test.dart` for how this was already solved.
+- [X] T052 [US3] Show `cuota-del-mes` and `cuota-del-mes-agotada` per contracts/ui.md, with the second naming **when the next period begins** (FR-020) rather than reporting an error.
+- [X] T053 [US3] Assert the two keys are **mutually exclusive**: presence of one together with absence of the other, in the same assertion. Asserting them separately passes over the case that matters — both at once.
+- [X] T054 [P] [US3] Assert that a swimmer on the **free tier sees neither key** (FR-021): where there is nothing to spend there is no mark, and she is told what a paid tier includes rather than shown a failure.
+- [X] T055 [US3] Demonstrate **all four cells** of data-model.md's first table, **both axes varying**: subscription active × lapsed, by within quota × over quota.
+- [X] T056 [US3] Assert a video counts **exactly once** however many times the coach opens it (FR-017) — which is what feature 019's invariant I4 exists for, and whose comment in `lib/dominio/video/video.dart` names this feature by number.
 
 **Checkpoint**: the tier's actual content is delivered and metered honestly.
 

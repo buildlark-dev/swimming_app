@@ -492,3 +492,41 @@ Deliberate, and worth writing down because it looks wrong. Telling a forger
 which checksums were close is information, and Wompi is the only caller whose
 retries matter — a non-200 makes it retry. What a forged event does not get is a
 subscription.
+
+### FR-022 needed a mechanism the plan had not named either
+
+"The quota cannot be reset by changing the phone's clock" has a hole if the
+period a video counted against is a string the device wrote. A tampered clock
+writes a different period, and a count that filters on that string sees room
+every time.
+
+So the spent month carries **`apuntadoEn: FieldValue.serverTimestamp()`**, and
+the count filters on that, not on the device's `periodo`. The window itself is
+derived from the subscription's `comienza`, which the server also wrote. Neither
+the numerator nor the denominator moves when the clock does. The device's
+`periodo` is kept because it makes a record readable when someone looks at it,
+and a test asserts the count does **not** trust it.
+
+This reuses the project's existing refusal to trust a device clock rather than
+inventing a second mechanism — the same one
+`las_fechas_del_servidor_se_normalizan_test.dart` protects, written because
+019's walkthrough found every travelled record unreadable on the Pixel 7.
+
+### Three existing locks fired on this phase, and the third found a real defect
+
+1. **`el_video_solo_donde_el_contrato_dice_test.dart`** (019) refused the two
+   new screens, which is what it is for: adding video to a screen has to be a
+   deliberate act with a name. Both were added with the reason — they state a
+   number of videos, they show none.
+2. **`sin_pedir_pago_test.dart`** fired earlier, covered above.
+3. **The screen bank (A15, feature 016) found a defect of mine.**
+   `PantallaNiveles` was a bare column with no scrolling and **overflowed 68
+   pixels on a phone**, so the third tier — the one with the cap, the one that
+   has to be read whole before paying — sat below the fold with no way to
+   reach it. At 200% font it would have been worse.
+
+The third is the one worth keeping. The screen's own tests passed because they
+mounted it inside a `ListView` of their own making, which is a place it does not
+live. The bank mounted it as what it claims to be — a screen — and it broke
+immediately. It is now a `Scaffold` with its own scrolling, the content split
+out as `ListaDeNiveles` for embedding, and its tests mount the real screen.
