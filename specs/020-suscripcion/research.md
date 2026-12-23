@@ -1,0 +1,319 @@
+# Research: Subscription and payment (feature 020)
+
+**Date**: 2026-12-23 · **Branch**: `020-suscripcion` · **Base**: `main` at 7b2951e
+
+---
+
+## Baseline, measured rather than remembered
+
+| | Value |
+|---|---|
+| `flutter analyze` | clean |
+| `flutter test` | 3793 passing, 1 skipped |
+| Firestore rules | 287 |
+| Storage rules (feature 019) | 17 |
+| Rules total (`npm test` in `firebase/`) | 304 |
+| Functions (`npm test` in `firebase/functions/`) | 125 |
+
+---
+
+## Finding 1 — Wompi has no native recurring billing, and that decides the architecture
+
+**This is the finding this research phase existed to produce.** The spec assumed
+"an integrated gateway with webhooks, retries and automatic renewal, through
+Wompi". Automatic renewal turns out not to be something Wompi does.
+
+Read from Wompi's own documentation (Spanish; three of the five pages wanted
+returned HTTP 403 and linked same-site pages were read instead):
+
+> "Al tener disponible un id de una fuente de pago, podrás usarlo para hacer
+> cargos a tus usuarios sin necesidad de que ellos intervengan directamente en
+> cada ocasión."
+> — [Fuentes de pago](https://docs.wompi.co/docs/colombia/fuentes-de-pago/)
+
+That sentence is about the **payer** not intervening. It is not about Wompi
+charging on a schedule. The documented flow is: tokenise the card → create a
+payment source from the server with the private key → **create a transaction
+yourself**, each time, passing `payment_source_id`. There is no subscription
+object, no billing cycle and no scheduler anywhere in the documentation read.
+
+Confirmed from a second direction: third-party integrations build the schedule
+themselves — one public implementation uses a Cloudflare Workers cron to charge
+stored payment sources, and Treli sells "débito automático" on top of Wompi
+precisely as a service Wompi does not provide.
+
+**What follows, and it is the largest consequence in this feature**: see
+Decision D4. "Automatic renewal" means *this project* charges, every month,
+with nobody present.
+
+### What else the documentation settled
+
+| Question | Answer | Source |
+|---|---|---|
+| Event names | `transaction.updated`, `nequi_token.updated`, `bancolombia_transfer_token.updated`; the list may grow | [Eventos](https://docs.wompi.co/docs/colombia/eventos/) |
+| Identifying fields | `data.transaction.id`, `data.transaction.status`, plus `amount_in_cents`, `reference`, `payment_source_id` | Eventos |
+| Environment marker | `environment`: `"test"` in Sandbox, `"prod"` in production | Eventos |
+| Signature header | `X-Event-Checksum`, same value also at `signature.checksum` | Eventos |
+| Signature formula | `SHA256(values of the fields named in signature.properties, in order, read from data + timestamp + events secret)`, no separator documented | Eventos |
+| Which secret | A dedicated **events secret** (`test_events_` / `prod_events_`), distinct from the private key and from the integrity secret. The events page does not mention the integrity secret at all | Eventos |
+| **Event id** | **None documented.** No field identifies an event; `timestamp` and `sent_at` exist but the docs do not say a retry keeps either | Eventos |
+| Retries | Up to 3 over 24 hours on any non-200: at ~30 minutes, ~3 hours, ~24 hours. The response body is ignored | Eventos |
+| Declines | Status `DECLINED`, reported through `transaction.updated`. **No automatic retry of a charge is documented**; the documented retry is payer-initiated, within 3 minutes, sharing the reference | [Reintento de pago](https://docs.wompi.co/docs/colombia/reintento-de-pago/) |
+| Statuses | `PENDING` while in progress; final: `APPROVED`, `DECLINED`, `VOIDED` (cards), `ERROR`. **How long a transaction may stay `PENDING` is not stated** | [Seguimiento](https://docs.wompi.co/docs/colombia/seguimiento-de-transacciones/) |
+| Sandbox | Yes. `https://sandbox.wompi.co/v1`; keys `pub_test_`, `prv_test_`, `test_events_`, `test_integrity_`. Published test cards: **4242 4242 4242 4242** approves, **4111 1111 1111 1111** declines, anything else errors | [Ambientes y llaves](https://docs.wompi.co/docs/colombia/ambientes-y-llaves/), [Datos de prueba](https://docs.wompi.co/docs/colombia/datos-de-prueba-en-sandbox/) |
+
+### Two gaps worth carrying forward rather than guessing at
+
+1. **No event id** means idempotency cannot be built the obvious way. See D5.
+2. **No published card-on-file test flow.** The sandbox publishes cards for
+   single transactions; nothing documents testing a stored payment source being
+   charged again. So the renewal path cannot be proved end to end against the
+   sandbox from the documentation alone, and the implementation must not
+   pretend otherwise. Named and deferred to the shared walkthrough of 019–022.
+
+---
+
+## Finding 2 — The free tier's limits already have three homes
+
+Measured on the code, not inferred:
+
+| Constant | File | Value |
+|---|---|---|
+| `estructurasQueHacenFalta` | `lib/dominio/demostracion/catalogo_de_demostracion.dart:19` | 3 |
+| `diasDeUnMesDeDemostracion` | `lib/dominio/demostracion/mes_de_demostracion.dart:24` | 28 |
+| `diasDeAvisoAntesDeVencer` | `lib/dominio/demostracion/mes_de_demostracion.dart:27` | 7 |
+| `microciclosDeUnMes` | `lib/dominio/demostracion/armar_el_mes.dart:56` | derived from the first |
+
+See Decision D1.
+
+---
+
+## Finding 3 — Two precedents exist and neither is reinvented
+
+**Atomic writes under contention.** Feature 013 already settled a two-writes-or-
+none problem with `db.runTransaction` (`firebase/functions/src/demostracion.ts:262`),
+and its test says why it is tested against the emulator rather than a double:
+*"una transacción que no es atómica se comporta igual que una que sí lo es
+hasta el día que falla a la mitad"*. The Premium cap is the same shape. See D7.
+
+**Server clocks.** `FieldValue.serverTimestamp()` is already how this project
+refuses to trust a device's clock, and
+`test/datos/firestore/las_fechas_del_servidor_se_normalizan_test.dart` is the
+lock that keeps the knowledge of `Timestamp` in one file — written because the
+010 walkthrough found every travelled record unreadable on a Pixel 7. FR-022 is
+satisfied by that existing mechanism, not by a new one. See D2.
+
+---
+
+## Decisions
+
+### D1 — The four free-tier constants move into the single source of truth
+
+The declarations move; feature 013's files import them.
+
+**Why moving rather than re-exporting.** An index that re-exports three
+declarations is a directory, and a directory of truths is still three truths:
+the next person adding a free-tier limit would add it beside its feature, the
+index would fall behind, and nothing would notice. "Defined in one single source
+of truth" means the declaration lives there.
+
+**What it costs, said plainly.** This edits production code of a merged feature
+for a reason that is not about that feature. It is mechanical — a declaration
+moves and an import appears — and feature 013's tests are the net. The gate for
+this feature is built on exactly this (see the Gate section).
+
+**The ambiguous one is recorded.** `diasDeUnMesDeDemostracion = 28` is both a
+free-tier limit and a fact about how a demo month is built. It moves, and a
+comment at the new site records the ambiguity so that nobody moves it back
+"where it belongs" in six months.
+
+**The lock.** A test reads `lib/` and fails if any free-tier limit, price,
+quota or cap is declared outside the single source. Modelled on feature 019's
+locks, with 019's lesson applied to itself: before trusting it, break something
+on purpose and confirm it fires, because a matcher that matches nothing looks
+exactly like a file with nothing wrong in it.
+
+### D2 — The monthly quota is derived, never reset. No scheduled job for it.
+
+"How many videos are left this month" is answered at the moment of asking: the
+tier's quota minus what has been counted inside the current period. Nothing
+resets, exactly as feature 019's expiry closes by comparing dates with nothing
+running.
+
+The period is the subscription's own, not the calendar month (spec assumption).
+All comparisons use server time through `FieldValue.serverTimestamp()`, so
+FR-022 holds through the mechanism the project already has: changing a phone's
+date changes nothing.
+
+### D3 — A spent month is recorded separately from the video, in the same transaction
+
+**The question**: derive the count from feature 019's video documents, or write
+it down?
+
+**Derived loses, and here is the case that decides it.** Feature 019's deletion
+destroys. If the count were derived from video documents, destroying a video
+the coach had already watched would hand back a quota she had already spent —
+one deletion, one free video, repeatable.
+
+So a spent month is its own record: one document per counted video, carrying
+the swimmer, the period and the video's id. **It survives the video's
+destruction**, which is the whole point.
+
+**This is not a second home for one fact; it is one home each for two facts.**
+The video document says a video exists. The quota record says a month was
+spent. Destroying the first must not undo the second, and that is only possible
+if they are different records.
+
+**What it costs**: an extra write, and two records that could disagree if one
+of them failed. Both are Firestore documents, so they are written in **one
+transaction** — the 013 shape again. If either fails neither exists, and
+feature 019's FR-013 already forbids reporting an upload as succeeded when it
+is not known to have succeeded.
+
+**And the count never reads the bucket**, which was already feature 019's rule:
+Firestore is the only authority on whether a video exists.
+
+### D4 — Automatic renewal needs the project's first scheduled job, and it is unavoidable
+
+The project has none. Feature 013 deliberately avoided depending on one, with
+its reason written. Feature 019 avoided one again by making expiry close
+through a date comparison. **This feature cannot.**
+
+The argument, from Finding 1: Wompi does not charge on a schedule. A charge
+happens because this project asks for it. A date comparison can tell you a
+charge is *due* — it cannot move money. Something has to run.
+
+**What 013's reason does and does not cover.** It was about not depending on a
+job to answer a question about state. That still holds and D2 honours it. It
+was never about initiating an outbound action, and no amount of comparing dates
+initiates one.
+
+**One job, not two.** FR-024's warning before each renewal needs the same
+property — nobody is present — so it rides the same scheduled job rather than
+getting its own. A warning computed only when she opens the app is not a
+warning; it is a sign seen by whoever was already looking.
+
+**What is honestly not covered.** If the job does not run, nobody is charged
+and nobody is warned. That is a *failure to collect*, not a failure that costs
+a family money, and it is the right way round. The opposite design — charging
+from a client, or charging speculatively ahead of time — could take money
+nobody authorised.
+
+### D5 — Idempotency keys on the transaction, because Wompi documents no event id
+
+Wompi retries up to three times on any non-200 and publishes no event
+identifier. So the receiver cannot be idempotent on the event; it must be
+idempotent on **what the event says happened**: a Wompi transaction id together
+with the status it reached.
+
+Processing `transaction.updated` for a transaction already recorded at that
+status is a no-op that still answers 200 — because answering anything else
+makes Wompi retry an event that was handled correctly.
+
+**The retry schedule is why this matters more than it looks**: 30 minutes, 3
+hours, 24 hours. A webhook that double-credits on retry would hand out up to
+four periods for one payment, and the second one would arrive half an hour
+later, long after anybody was watching.
+
+### D6 — The signature is verified from each event's own `signature.properties`
+
+Not from a hardcoded field list. The documentation warns the list can change,
+so the hash is built by reading the named properties out of `data` in the order
+given, appending the integer `timestamp`, then the **events secret** — which is
+a different secret from both the private key and the integrity secret.
+
+An event whose checksum does not match is ignored. It is an untrusted request
+until that check passes: anyone can post to a public endpoint claiming a
+payment succeeded, and the difference between a paid subscription and a free
+one is this comparison.
+
+The comparison is constant-time, and the secret is server-side only (FR-010).
+
+### D7 — The cap is a counter under a transaction, and 50 lives in one place
+
+The 013 shape: read the count of taken places and write the new subscription in
+one `runTransaction`, so two guardians paying for the last place within seconds
+cannot both get it.
+
+**Standing, not per month** (D1 of the spec): it counts places taken, so a
+place frees when a subscription ends, not when a month turns.
+
+**Fifty appears exactly once**, in the single source of truth. No screen, rule
+or count may carry it. The coach lowered it from 100 to 50 within a day of
+giving it, which is the argument: the next change must cost one line.
+
+**Lowering it never ejects anyone** (FR-015). The cap gates new sales only; an
+active subscription renews even when the count is over a newly lowered cap, and
+places come back as subscriptions end.
+
+### D8 — The subscription lives at `suscripciones/{nadadorId}`, and no client writes it
+
+One document per swimmer. Read by her, read by her coach through the existing
+`esDeMiComunidad` predicate — **no seventh way of asking** — and written only
+by the server.
+
+**No rule may let a client grant itself a tier.** That is the single most
+valuable write in the system, so `allow write: if false` for every client and
+every path, with the server reaching it through admin credentials, which do not
+pass through rules at all.
+
+It never carries `comunidadId`. Membership has one home in `nadadores/{id}`,
+feature 012 owns it, and feature 019 already paid the cost of saying so.
+
+### D9 — The guardian without an account pays through a public callable
+
+The `canjear` shape, reused rather than reinvented: a public `onCall` reached
+with a single-use token sent to the guardian, because the person paying is not
+a user. Feature 004 settled that a guardian has no account; this does not
+settle it again.
+
+### D10 — The seam with 021 is the quota and the cap, both already in the single source
+
+Feature 021 builds the calendar with its single slot and the booking. This
+feature defines how many meetings a tier includes and how many places Premium
+has. Nothing in 021 needs to undo anything here, and this feature builds no
+calendar.
+
+---
+
+## What the rules will do, stated in advance
+
+Firestore's count **rises from 287**, for three reasons and no others:
+
+1. The new `suscripciones` collection: who may read it, and that no client may
+   write it.
+2. The new spent-month records: readable by her and by her coach, writable by
+   nobody from a client.
+3. The cap counter: readable, never client-writable.
+
+**A movement for any other reason is a reason to stop and find out, not a
+number to write down.**
+
+---
+
+## Measurement, and what it has to carry this time
+
+The measurement phase is its own phase. Feature 019 finished teaching the
+expensive lesson and this plan budgets for it: **three of its twelve controls
+did not fire, and all three were blind tests rather than wrong code.** The
+worst was a rule distinction written, commented since feature 010 and carried
+through a refusal being lifted, which collapsed with 301 tests still green
+because nothing had ever sent the document shape it guarded against.
+
+So this plan predicts the same for everything structural here — signature
+verification, idempotency, the cap — and budgets **writing locks that read the
+source** rather than explaining them. It also budgets a control needing its
+rare case seeded before it can be measured at all, the way 019's control 6
+needed real bytes in the bucket before destroying could be told apart from
+unlinking.
+
+**And measurement carries more weight than usual.** Until feature 027 each
+feature closed with its own walkthrough and three in a row found something the
+tests did not. The coach decided on 2026-12-22 to go straight through 019–022
+and walk once at the end; 019 already closed that way. What a walkthrough
+usually caught must be caught here by the controls, or by nobody.
+
+Two things are named as **not provable here** and deferred to that shared
+walkthrough: that a stored payment source can actually be charged again (no
+card-on-file test flow is published), and that the scheduled job runs on time
+in production.
