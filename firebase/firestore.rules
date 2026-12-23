@@ -926,6 +926,149 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- Los videos (feature 019, y la regla que le faltaba) ------------
+
+    // **Esta regla no existia, y por eso la 019 no funcionaba en produccion.**
+    //
+    // Lo encontro la 020 al ir a escribir el mes gastado «en la misma
+    // transaccion que el documento del video» (I7) y preguntarse con que
+    // permiso se escribe ese documento. Con ninguno:
+    // `lib/datos/video/video_en_storage.dart` escribe `videos/{id}` desde el
+    // cliente y aqui no habia un solo `match /videos`, asi que caia en el
+    // `allow read, write: if false` del final. Y como la regla de Storage lee
+    // ese documento para decidir si se pueden leer los bytes, el efecto era
+    // completo: ni documento, ni video.
+    //
+    // **Por que las 304 pruebas no lo vieron.** La suite de Storage siembra
+    // los documentos con `withSecurityRulesDisabled`, que es lo correcto para
+    // probar quien los lee, y la de Firestore nunca intento escribir uno como
+    // cliente. Es exactamente la forma que la propia 019 encontro tres veces:
+    // un mecanismo correcto que nada ejercita, o en este caso un mecanismo que
+    // falta y que nada echo en falta.
+    match /videos/{videoId} {
+      // Ella, y su entrenador si es suya. La misma pregunta que hace la regla
+      // de Storage sobre los bytes, en el otro idioma.
+      allow read: if soyEseNadador(resource.data.get('nadadorId', ''))
+                  || esDeMiComunidad(resource.data.get('nadadorId', ''));
+
+      // Lo crea ella, con la puerta del alcance de video puesta, y **sin
+      // `vistoEn`**: nace sin ver.
+      allow create: if soyEseNadador(request.resource.data.nadadorId)
+                    && tieneConsentimientoDeAlcance(
+                         request.resource.data.nadadorId, 'video')
+                    && !('vistoEn' in request.resource.data);
+
+      // **Y aqui vive la invariante I4 de la 019, cuya razon escrita es
+      // literalmente esta feature**: «si pudiera escribirse dos veces, la 020
+      // contaria el mismo video dos veces contra la cuota del mes».
+      //
+      // Lo unico que se puede actualizar es `vistoEn`, lo hace su entrenador,
+      // y solo de ausente a una hora. Una segunda escritura se niega, asi que
+      // la cuota no se puede gastar dos veces con el mismo video. La clave se
+      // pregunta con `in` y no con `== null`: un documento con `vistoEn: null`
+      // **lleva** la clave, y preguntar por nulo dejaria pasar una segunda
+      // escritura disfrazada. Es la misma distincion que la 019 midio al
+      // final, cuando descubrio que llevaba nueve features escrita sin que
+      // ninguna prueba la ejercitara.
+      allow update: if esDeMiComunidad(resource.data.get('nadadorId', ''))
+                    && !('vistoEn' in resource.data)
+                    && request.resource.data.vistoEn is timestamp
+                    && request.resource.data.diff(resource.data)
+                         .affectedKeys().hasOnly(['vistoEn']);
+
+      // No lo borra ningun cliente: destruir es del servidor, que puede dejar
+      // constancia. La misma regla que `registros`.
+      allow delete: if false;
+    }
+
+    // --- Suscripcion y cobro (feature 020) ------------------------------
+
+    // **La escritura mas valiosa del sistema.**
+    //
+    // Quien pudiera escribir aqui se otorgaria un nivel: pondria `premium` en
+    // su propio documento y la app le entregaria tres videos al mes sin que
+    // nadie cobrase nada. Por eso no hay un solo camino de escritura de
+    // cliente en todo este bloque, ni siquiera para el entrenador, ni siquiera
+    // para ella sobre lo suyo. Quien escribe es el servidor, con credenciales
+    // de administrador, que no pasan por estas reglas.
+    //
+    // **Nunca lleva `comunidadId`** (I2). La pertenencia tiene una sola casa,
+    // en `nadadores/{id}`, y es de la feature 012. Copiarla aqui seria la
+    // segunda casa que la 019 ya pago por evitar, y ademas obligaria a barrer
+    // esta coleccion cada vez que alguien entra o sale de una comunidad.
+    match /suscripciones/{nadadorId} {
+      // Ella, y su entrenador si es suya. **Por el mismo `esDeMiComunidad` que
+      // ya usan otras seis colecciones**: inventar un septimo modo de
+      // preguntar quien es de quien seria un septimo sitio donde esa frontera
+      // puede discrepar de si misma.
+      allow read: if soyEseNadador(nadadorId) || esDeMiComunidad(nadadorId);
+
+      // Y nada mas. Las cuatro escrituras, negadas una a una y no con un
+      // `write` de golpe, para que quitar una sola se lea en el diff.
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Que un video consumio la cuota de un mes (I6).
+    //
+    // Vive aparte del documento del video a proposito: derivarlo devolveria
+    // una cuota ya gastada cada vez que se destruyera un video ya visto —un
+    // borrado, un video gratis, repetible—. No son dos casas de un hecho: son
+    // una casa de cada uno de dos hechos distintos.
+    //
+    // **Quien lo escribe, y por que no es el servidor.**
+    //
+    // `tasks.md` T031 decia que esta coleccion no fuera escribible por ningun
+    // cliente, igual que la suscripcion. Para el mes gastado eso habria hecho
+    // la I7 imposible: la 019 escribe el documento del video **desde el
+    // cliente**, y «en la misma transaccion que el documento del video» no se
+    // puede cumplir desde el servidor sin mudar la subida entera de la 019,
+    // que esta fuera de alcance.
+    //
+    // Y la asimetria tiene sentido: escribir una suscripcion **otorga** un
+    // nivel, escribir un mes gastado **gasta** una cuota. Nadie se beneficia
+    // de gastarse la suya. Lo que si haria daño es lo contrario —desgastarla—,
+    // asi que se crea y nunca se actualiza ni se borra.
+    //
+    // **Lo que esto no hace, dicho sin adornos**: no impide que un cliente
+    // modificado se salte el apunte y suba un video de mas. La cuota se
+    // deriva al preguntar (D2) y se cumple en la app, no en las reglas; las
+    // reglas solo garantizan que una cuota ya gastada **no se devuelve**. Un
+    // video de mas lo ve el entrenador y vence a los 90 dias; una cuota
+    // devuelta seria infinita y silenciosa.
+    match /mesesGastados/{mesGastadoId} {
+      allow read: if esEntrenador() || esNadador();
+
+      // Suyo, y con el identificador que lo ata a su video: un apunte por
+      // video, para que el mismo video no pueda gastar dos meses.
+      allow create: if soyEseNadador(request.resource.data.nadadorId)
+                    && mesGastadoId == request.resource.data.nadadorId + '|'
+                                     + request.resource.data.videoId
+                    && request.resource.data.periodo is string
+                    && request.resource.data.periodo.size() > 0;
+
+      // **Nunca se desgasta.** Es toda la razon por la que esta coleccion
+      // existe en vez de derivarse de los documentos de video (D3).
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Cuantas plazas de un nivel con cupo estan ocupadas (I10).
+    //
+    // Se lee porque la pantalla de niveles tiene que decir **el cupo que hay**
+    // (FR-007): un cupo adornado seria escasez inventada, que la constitucion
+    // prohibe. Lo escribe el servidor dentro de la misma transaccion que la
+    // suscripcion (I11), porque dos acudientes pagando por la ultima plaza con
+    // segundos de diferencia no pueden llevarsela los dos.
+    match /cupos/{nivel} {
+      allow read: if esEntrenador() || esNadador();
+
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
     // --- Propuestas de ejercicio y glosario -----------------------------
 
     match /propuestasEjercicio/{propuestaId} {

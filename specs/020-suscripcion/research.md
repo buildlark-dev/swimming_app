@@ -395,3 +395,62 @@ exclusion with a **stricter** assertion over the imports themselves: from
 gateway client or anything that can charge is now caught by name rather than by
 the accident of containing `suscrip`. The test's own comment carries the
 reason, so the next person reads why before loosening it further.
+
+### The rules moved for a fourth reason, and it is a defect in feature 019
+
+The plan said Firestore's 287 would rise for three reasons and no others, and
+that **a movement for any other reason is a reason to stop and find out**. One
+appeared, so this is the finding.
+
+**Feature 019 has no Firestore rule for its `videos` collection.**
+`lib/datos/video/video_en_storage.dart` writes `videos/{id}` from the client,
+and `firestore.rules` had no `match /videos` anywhere, so that write fell
+through to the closing `allow read, write: if false`. And because the Storage
+rule reads that same document to decide whether the bytes may be read, the
+effect was total: no document, no video. **The feature was dead in production
+with its 304 tests green.**
+
+Why nothing saw it: 019's Storage suite seeds the documents with
+`withSecurityRulesDisabled`, which is right for testing who reads them, and its
+Firestore suite never tried writing one as a client. It is the same shape 019
+found three times in its own twelve controls — a mechanism nothing exercises —
+except here it is a mechanism that was **missing**, and nothing missed it.
+
+It was found by asking what permission writes the document that the spent month
+has to be written beside (I7). It is fixed here rather than deferred because
+020's central invariant has nothing to attach to without it, and the fix is the
+rule 019 should have had, not a redesign of how a video is stored.
+
+**And 019's invariant I4 now lives in the rules too.** `vistoEn` goes from
+absent to a time once, and the reason written in `lib/dominio/video/video.dart`
+is literally this feature: if it could be written twice, 020 would count the
+same video twice against the month's quota. Until today that invariant existed
+only in the domain, where a client that writes Firestore directly never passes.
+The key is asked with `in` rather than `== null`, which is the distinction 019
+measured at the very end after nine features of carrying it unexercised.
+
+### T031 was wrong about the spent month, and the asymmetry is the reason
+
+`tasks.md` said all three new collections should be client-unwritable. For the
+spent month that would have made **I7 impossible**: feature 019 writes the
+video document from the client, and "in the same transaction as the video
+document" cannot be satisfied from the server without moving 019's entire
+upload path, which is out of scope.
+
+The asymmetry holds up. Writing a subscription **grants** a tier; writing a
+spent month **spends** a quota, and nobody benefits from spending their own.
+What would do damage is the reverse — un-spending it — so it is created and
+never updated or deleted.
+
+**What that does not do, said plainly**: it does not stop a modified client from
+skipping the record and uploading an extra video. The quota is derived at the
+moment of asking (D2) and enforced in the app, not in the rules; the rules
+guarantee only that a spent quota is **never returned**. An extra video is seen
+by the coach and expires in 90 days. A returned quota would be infinite and
+silent.
+
+### Rule counts after this phase
+
+Firestore **287 → 320**, for four reasons: `suscripciones` (+?), `mesesGastados`,
+`cupos`, and the missing `videos` rule. Storage **17, unmoved**. The suites:
+`reglas_suscripcion.test.js` 19, `reglas_video_firestore.test.js` 14.
