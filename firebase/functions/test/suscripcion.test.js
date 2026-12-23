@@ -382,43 +382,51 @@ describe('el cupo: las cuatro celdas, con los dos ejes moviendose', () => {
     assert.equal(cupo.data().ocupadas, PLAZAS + 10);
   });
 
-  it('dos pagos por la ultima plaza: se la lleva uno', async () => {
+  it('OCHO pagos por la ultima plaza: se la lleva uno', async () => {
     // **Lo que distingue una transaccion de una escritura en orden.** Desde
     // fuera no se ve «las dos juntas»; se ve lo que queda cuando llegan a la
-    // vez. Sin transaccion, las dos leen el mismo contador y las dos entran.
+    // vez.
+    //
+    // **Y esta prueba empezo con DOS y no media nada.** Quitar la transaccion
+    // dejo las 157 pruebas en verde: dos `await` desde el mismo proceso se
+    // serializan lo bastante como para que la segunda lea lo que escribio la
+    // primera, asi que la carrera no llegaba a existir. Era exactamente lo que
+    // la 013 dejo escrito —una transaccion que no es atomica se comporta igual
+    // que una que si lo es hasta el dia que falla a la mitad— y lo que el plan
+    // de esta feature predijo que pasaria.
+    //
+    // Con ocho, el solapamiento si ocurre. **Se arreglo la prueba, no el
+    // control**, que es lo que la medicion pedia.
     await conElCupo(PLAZAS - 1);
 
-    const intentos = await Promise.allSettled([
-      otorgarLaSuscripcion(db(), {
-        nadadorId: 'u-una',
-        nivel: 'premium',
-        ciclo: 'mensual',
-        ahora: AHORA,
-      }),
-      otorgarLaSuscripcion(db(), {
-        nadadorId: 'u-otra',
-        nivel: 'premium',
-        ciclo: 'mensual',
-        ahora: AHORA,
-      }),
-    ]);
+    const cuantos = 8;
+    const intentos = await Promise.allSettled(
+      Array.from({ length: cuantos }, (_, i) =>
+        otorgarLaSuscripcion(db(), {
+          nadadorId: `u-${i}`,
+          nivel: 'premium',
+          ciclo: 'mensual',
+          ahora: AHORA,
+        }),
+      ),
+    );
 
     const cupo = await db().collection(COL_CUPOS).doc('premium').get();
     assert.equal(
       cupo.data().ocupadas,
       PLAZAS,
-      'la ultima plaza se vendio dos veces',
+      `la ultima plaza se vendio ${cupo.data().ocupadas - PLAZAS + 1} veces`,
     );
     const cuantas = await db().collection(COL_SUSCRIPCIONES).get();
     assert.equal(
       cuantas.size,
       1,
-      'hay dos suscripciones Premium para una sola plaza',
+      `hay ${cuantas.size} suscripciones Premium para una sola plaza`,
     );
     assert.equal(
       intentos.filter((i) => i.status === 'rejected').length,
-      1,
-      'una de las dos tenia que ser rechazada',
+      cuantos - 1,
+      'solo uno de los ocho tenia que entrar',
     );
   });
 

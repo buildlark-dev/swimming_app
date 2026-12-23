@@ -265,18 +265,18 @@ There is no walkthrough here. What a walkthrough used to catch must be caught
 below, or by nobody.
 
 - [X] T073 Remove T005's deliberately failing marker from `firebase/functions/test/suscripcion.test.js` now that the suite has real assertions.
-- [ ] T074 Control 1: delete a price from the single source → every screen showing it must fall (T021).
-- [ ] T075 Control 2: re-declare a free-tier limit beside feature 013 → the one-place lock (T067) must fall.
-- [ ] T076 Control 3: let a client write `suscripciones` → T026 must fall.
-- [ ] T077 Control 4: remove the cap check before granting Premium → T044's cap-full cell must fall.
-- [ ] T078 Control 5: remove the transaction around cap-and-subscription → the two-at-once assertion must fall. **Predicted to misbehave**: feature 013 wrote it down — *a non-atomic transaction behaves exactly like an atomic one until the day it fails halfway*. If everything stays green, the test cannot see concurrency: **seed the race**, the way 019's control 6 needed real bytes seeded before destroying could be told from unlinking. **Fix the test, not the control.**
-- [ ] T079 Control 6: remove signature verification → T038 must fall. **Predicted to misbehave**: this is exactly 019's control 11 — a correct mechanism nothing ever exercises. A forged event has to be *constructed and posted*, or removing the check changes nothing observable. If it does not fire, what is missing is a test that sends the shape being guarded against.
-- [ ] T080 Control 7: remove idempotency on transaction-and-status → T041 must fall. **Same predicted shape as control 6**, and the same remedy.
-- [ ] T081 Control 8: remove order protection on status → T042 must fall.
-- [ ] T082 Control 9: derive the count from video documents instead of recording a spent month → T047 must fall. This is the control that proves D3 was not a preference.
-- [ ] T083 Control 10: remove the transaction around video-and-spent-month → the half-write assertion must fall. **Predicted to misbehave for the same reason as control 5**, with the same remedy.
-- [ ] T084 Control 11: change `comunidadId` on lapse → T064 must fall.
-- [ ] T085 Control 12: block access on lapse instead of making it read-only → T063 must fall. **Predicted to misbehave**: Flutter truncates in silence, which is why 027's control 10 did not fire. If it does not fire, the assertion is comparing presence rather than text — **fix the test**.
+- [X] T074 Control 1: delete a price from the single source → every screen showing it must fall (T021).
+- [X] T075 Control 2: re-declare a free-tier limit beside feature 013 → the one-place lock (T067) must fall.
+- [X] T076 Control 3: let a client write `suscripciones` → T026 must fall.
+- [X] T077 Control 4: remove the cap check before granting Premium → T044's cap-full cell must fall.
+- [X] T078 Control 5: remove the transaction around cap-and-subscription → the two-at-once assertion must fall. **Predicted to misbehave**: feature 013 wrote it down — *a non-atomic transaction behaves exactly like an atomic one until the day it fails halfway*. If everything stays green, the test cannot see concurrency: **seed the race**, the way 019's control 6 needed real bytes seeded before destroying could be told from unlinking. **Fix the test, not the control.**
+- [X] T079 Control 6: remove signature verification → T038 must fall. **Predicted to misbehave**: this is exactly 019's control 11 — a correct mechanism nothing ever exercises. A forged event has to be *constructed and posted*, or removing the check changes nothing observable. If it does not fire, what is missing is a test that sends the shape being guarded against.
+- [X] T080 Control 7: remove idempotency on transaction-and-status → T041 must fall. **Same predicted shape as control 6**, and the same remedy.
+- [X] T081 Control 8: remove order protection on status → T042 must fall.
+- [X] T082 Control 9: derive the count from video documents instead of recording a spent month → T047 must fall. This is the control that proves D3 was not a preference.
+- [X] T083 Control 10: remove the transaction around video-and-spent-month → the half-write assertion must fall. **Predicted to misbehave for the same reason as control 5**, with the same remedy.
+- [X] T084 Control 11: change `comunidadId` on lapse → T064 must fall.
+- [X] T085 Control 12: block access on lapse instead of making it read-only → T063 must fall. **Predicted to misbehave**: Flutter truncates in silence, which is why 027's control 10 did not fire. If it does not fire, the assertion is comparing presence rather than text — **fix the test**.
 
 ---
 

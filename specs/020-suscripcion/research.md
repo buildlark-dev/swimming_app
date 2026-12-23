@@ -550,3 +550,77 @@ that matches nothing reads exactly like a clean file. The prices the lock
 watches are read **out of the single source**, not copied into the test, so
 changing a price keeps the lock watching the new one without anyone updating it
 — copying them would have created the second home the lock exists to prevent.
+
+---
+
+## The twelve controls, measured
+
+Each removed the behaviour, ran the named assertion, and is recorded with what
+actually fell. **Ten fired. Two taught something, and one of those two is the
+most useful result in this feature.**
+
+| # | Removed | Fired | What fell |
+|---|---|---|---|
+| 1 | The screen reading the source | **partly** | only the two code locks |
+| 2 | Re-declared a free-tier limit | yes | the gate, 2 files where 1 is asserted |
+| 3 | Let a client write `suscripciones` | yes | rules 6, 7 and 9 |
+| 4 | The cap check | yes | 2 of the cap table's cells |
+| 5 | The transaction around cap-and-subscription | **after fixing the test** | "2 subscriptions for one place" |
+| 6 | Signature verification | yes | 6 of the 7 signature assertions |
+| 7 | Idempotency on transaction-and-status | yes | the repeated-event assertion |
+| 8 | Order protection | yes | the late-PENDING assertion |
+| 9 | The spent-month record (derived instead) | yes | 3 assertions |
+| 10 | The batch around video-and-spent-month | yes, by a lock | the source lock |
+| 11 | `comunidadId` written into the subscription | **partly** | only the lock |
+| 12 | Read-only on lapse (blocked instead) | yes | the character-by-character text |
+
+### Control 5: the prediction was right, and the remedy was the prescribed one
+
+Removing the transaction — same reads, same writes, same order, no atomicity —
+left **all 157 tests green**. Feature 013 had written down why: *a transaction
+that is not atomic behaves exactly like one that is until the day it fails
+halfway.*
+
+The race was not real. Two `await`s from the same process serialise enough that
+the second read sees the first write, so the two payments never overlapped. The
+task said what to do: **seed the race, and fix the test, not the control.** With
+**eight** concurrent payments for one free place, the non-transactional version
+oversold immediately — *"hay 2 suscripciones Premium para una sola plaza"* — and
+the transactional one still sells exactly one.
+
+### Control 1: the behavioural price tests are blind to a correct hardcode
+
+Replacing `pesos(nivel.precioEn(ciclo))` with hand-written strings carrying
+**today's correct prices** left all nine behavioural assertions green. Of course
+it did: they compare the screen against the source, and the hardcode agreed with
+the source on the day it was written.
+
+What fired were the two locks that read the code — the figures lock naming three
+files and figures, and the screen's own no-handwritten-digits assertion.
+
+**That is the answer to why both halves exist.** SC-002 alone would have passed
+a screen frozen at today's prices right up to the first price change. The
+measurement found the blind spot rather than the bug, which is what a
+measurement is for.
+
+### Control 11: a screen cannot see a server-side membership write
+
+Writing `comunidadId` into the subscription fired the lock and left the screen
+assertion green — correctly, because the screen never reads that field. Recorded
+rather than smoothed over: **FR-026's screen half and its data half are two
+different assertions**, and only the lock covers the data.
+
+### Control 10: measured by a lock, which measures less than execution
+
+The batch's removal is caught by a source lock, not by running it.
+`cloud_firestore` needs platform channels and does not run under `flutter test`,
+which is the project's standing reason for reading the source instead. The lock
+asserts one `batch()` and exactly one `commit()`, and it does **less** than the
+emulator would. Said here rather than implied, the way 019's control 9 was.
+
+### What stayed green on purpose
+
+Control 6's positive counterpart — a genuinely signed event is still accepted —
+stayed green while the six forged-event assertions fell. A verifier that refused
+everything would have left all six green, which is why that assertion exists and
+why it is the first one in the file.
