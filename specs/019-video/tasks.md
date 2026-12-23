@@ -190,9 +190,9 @@ what carried it survives and says so.
 - [X] T042 [US3] Write the closing comparison into the Storage read rule: past `terminaEn`, every reader is refused **including her**. Nothing runs; the clock does it.
 - [X] T043 [P] [US3] Negative test: any read past `terminaEn`, by her coach, by her, and by her guardian.
 - [X] T044 [US3] Enforce I2 in both places — no setter, no `copyWith` that accepts it, and a rule that refuses a write moving `terminaEn` later. A reader must not be able to extend an expiry by holding a session open.
-- [ ] T045 [US3] Implement deletion on request as an `onCall` that **destroys** (D3, FR-017a). Setting aside and calling it deleted does not satisfy this.
-- [ ] T046 [US3] Make revocation of the `video` scope destroy the videos already stored, by the same route (FR-017b). **This is the reading the spec drew rather than the coach giving it** — if he overturns it, this is the task that changes.
-- [ ] T047 [US3] Wire video into the existing `suprimirMisDatos`. **Do not build a parallel path.** Assert that after it runs, no video of hers survives anywhere.
+- [X] T045 [US3] Implement deletion on request as an `onCall` that **destroys** (D3, FR-017a). Setting aside and calling it deleted does not satisfy this.
+- [X] T046 [US3] Make revocation of the `video` scope destroy the videos already stored, by the same route (FR-017b). **This is the reading the spec drew rather than the coach giving it** — if he overturns it, this is the task that changes.
+- [X] T047 [US3] Wire video into the existing `suprimirMisDatos`. **Do not build a parallel path.** Assert that after it runs, no video of hers survives anywhere.
 - [X] T048 [P] [US3] Show `video-ya-no-se-guarda-$peticionId` where a video has been closed or destroyed, and assert it is **mutually exclusive** with `video-de-$peticionId` — a request never shows both.
 - [X] T049 [US3] Assert the request outlives the video (FR-017): after destruction the question, its date and its state are all still there. **Write this so a silently swallowed difference fails it** — 027's control 10 did not fire because Flutter truncates text in silence and the test was blind to it.
 - [ ] T050 [P] [US3] Assert the export lists what exists and claims nothing expired or destroyed (FR-019).

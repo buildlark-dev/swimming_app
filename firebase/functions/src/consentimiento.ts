@@ -21,6 +21,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { FieldValue, Firestore, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { destruirSusVideos } from './datos_personales';
 import {
   BASE_DE_LA_APP,
   CLAVE_DE_RESEND,
@@ -447,5 +448,22 @@ export const revocar = onCall(async (peticion) => {
     revocadoEn: FieldValue.serverTimestamp(),
   });
 
-  return { revocado: true };
+  // Her videos go with the revocation (FR-017b, feature 019).
+  //
+  // **This is the spec's reading, not the coach's answer.** On 2026-12-22 he
+  // answered about DELETING — that it destroys rather than sets aside. He was
+  // not asked about REVOKING. The spec concluded that withdrawing the scope
+  // destroys what was already stored, not only stops what comes next: a family
+  // who said "stop" should not still have their daughter's recordings sitting
+  // on a server.
+  //
+  // It calls the SAME function suprimirMisDatos calls. Two deletion paths that
+  // did not know about each other is this project's recurring defect, and here
+  // it would mean a revocation that leaves the videos behind.
+  //
+  // **If he overturns this reading, this call is what goes** — nothing else
+  // depends on it.
+  const videosDestruidos = await destruirSusVideos(db, objetivo);
+
+  return { revocado: true, videosDestruidos };
 });

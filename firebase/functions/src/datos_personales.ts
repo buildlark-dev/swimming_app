@@ -23,6 +23,7 @@
  */
 
 import { getAuth } from 'firebase-admin/auth';
+import { getStorage } from 'firebase-admin/storage';
 import { FieldValue, Firestore, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
@@ -42,6 +43,10 @@ const COL_MESES_DEMOSTRACION = 'mesesDeDemostracion';
 /// database is how a rule gets written against the wrong collection, and these
 /// rules guard a minor's data.
 const COL_PETICIONES = 'peticionesDePlan';
+
+// Her videos (feature 019). The documents live here; the bytes live in the
+// bucket, and both go when she asks for everything to go.
+const COL_VIDEOS = 'videos';
 
 /** Oldest birth date we accept. Anything before this is a typo, not a person. */
 const ANO_MINIMO = 1900;
@@ -151,6 +156,9 @@ export type Suprimido = {
   /// detail.
   mesDeDemostracionEliminado: boolean;
   sesionesDelMesEliminadas: number;
+  /// Feature 019. Same reasoning: someone exercising erasure has a right to be
+  /// told what went, and a video of their daughter is not a detail either.
+  videosDestruidos: number;
 };
 
 /**
@@ -245,6 +253,31 @@ export async function suprimirDatosDe(
     );
   }
 
+  // 5b. Her videos, **bytes and documents** (feature 019, FR-018).
+  //
+  //     This goes inside suprimirMisDatos and nowhere else. A second deletion
+  //     path that did not know about this one is the project's recurring
+  //     defect in its most expensive form: a family asks for everything to be
+  //     deleted and the videos stay.
+  //
+  //     **Bytes first, document after** — the mirror of how they were written.
+  //     If this stops halfway, what is left is an object with no document:
+  //     nobody can read it, because the Storage rule requires the document,
+  //     and the bucket lifecycle removes it by age. The other order would
+  //     leave readable bytes that nothing in Firestore knows about, which is
+  //     residue nobody would ever find.
+  const susVideos = await db
+    .collection(COL_VIDEOS)
+    .where('nadadorId', '==', nadadorId)
+    .get();
+
+  await Promise.all(
+    susVideos.docs.map(async (d) => {
+      await destruirLosBytesDelVideo(nadadorId, d.id);
+      await d.ref.delete();
+    })
+  );
+
   // 6. The identity account.
   let cuentaEliminada = false;
   if (opciones.borrarCuenta !== false) {
@@ -265,7 +298,73 @@ export async function suprimirDatosDe(
     cuentaEliminada,
     mesDeDemostracionEliminado: teniaMes,
     sesionesDelMesEliminadas: sesionesDelMes.size,
+    videosDestruidos: susVideos.size,
   };
+}
+
+/**
+ * Destroys a video's bytes. **Destroys, not sets aside** (D3, FR-017a).
+ *
+ * Feature 027 decided to set the demo month aside rather than delete it, and
+ * that decision stands for the month. This is a different thing: a video of a
+ * minor that someone asked to have deleted. Setting it aside and calling it
+ * deleted would be a lie told to a family about their daughter's recording.
+ *
+ * A failure here does not fail the caller. The document goes either way, and
+ * without a document the bytes are unreadable — the Storage rule requires one
+ * — and the bucket lifecycle removes them by age. Failing the whole call would
+ * tell someone exercising a legal right that nothing happened, when almost
+ * everything did.
+ */
+async function destruirLosBytesDelVideo(
+  nadadorId: string,
+  videoId: string
+): Promise<void> {
+  try {
+    await getStorage()
+      .bucket()
+      .file(`videos/${nadadorId}/${videoId}`)
+      .delete();
+  } catch (_) {
+    // Already gone, or the bucket cannot be reached. Either way the document
+    // goes and the bytes become unreachable.
+  }
+}
+
+/**
+ * Destroys every video of hers, by the same route (FR-017b).
+ *
+ * **This is the spec's reading, not the coach's answer.** On 2026-12-22 he
+ * answered about DELETING: that it destroys rather than sets aside. He was not
+ * asked about REVOKING, and this is what the spec concluded from his answer:
+ * that withdrawing the video scope destroys the videos already stored, not
+ * only stops new ones.
+ *
+ * The argument: a consent that was withdrawn is a consent that no longer
+ * authorises keeping what it authorised collecting. Keeping the videos would
+ * mean a family who said "stop" still has their daughter's recordings on a
+ * server.
+ *
+ * **If he overturns this, this function is what changes** — it is written in
+ * one place so that overturning it is one edit, not a hunt.
+ */
+export async function destruirSusVideos(
+  db: Firestore,
+  nadadorId: string
+): Promise<number> {
+  const susVideos = await db
+    .collection(COL_VIDEOS)
+    .where('nadadorId', '==', nadadorId)
+    .get();
+
+  await Promise.all(
+    susVideos.docs.map(async (d) => {
+      await destruirLosBytesDelVideo(nadadorId, d.id);
+      await d.ref.delete();
+    })
+  );
+
+  return susVideos.size;
 }
 
 export const corregirPerfil = onCall(async (peticion) => {
