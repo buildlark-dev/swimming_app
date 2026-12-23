@@ -147,27 +147,27 @@ direct path.
 ### Lifting the three refusals
 
 - [X] T020 [US2] Lift the refusal at `lib/dominio/analisis/peticion_de_feedback.dart:81` and **change the meaning of the test that guarded it**, with the reason written in the test file. Do not delete it and do not weaken it to pass.
-- [ ] T021 [US2] Lift the refusal at `firebase/firestore.rules:754` and add the video document's own rules. **FR-025: keep the `in` versus `== null` distinction.** Its comment explains that a document carrying `video: null` *carries the key*, and that distinction survives this feature.
+- [X] T021 [US2] Lift the refusal at `firebase/firestore.rules:754` and add the video document's own rules. **FR-025: keep the `in` versus `== null` distinction.** Its comment explains that a document carrying `video: null` *carries the key*, and that distinction survives this feature.
 - [ ] T022 [US2] Change the meaning of `test/ui/analisis/el_video_no_se_asoma_test.dart`, which walks `lib/ui` asserting that no screen mentions video. It becomes the assertion that video appears **only** where the contract says. Reason written in the file.
 
 ### The domain and the data
 
-- [ ] T023 [P] [US2] Create the `Video` entity in `lib/dominio/video/`, pure Dart, no Flutter and no Firebase import (principle II). Fields exactly as `data-model.md` lists them.
+- [X] T023 [P] [US2] Create the `Video` entity in `lib/dominio/video/`, pure Dart, no Flutter and no Firebase import (principle II). Fields exactly as `data-model.md` lists them.
 - [X] T024 [US2] Grow `ReferenciaDeVideo` in `lib/dominio/analisis/peticion_de_feedback.dart` to link the video and its end, so a request can say a video was there and is no longer kept.
 - [ ] T025 [US2] Put the storage client in `lib/datos/video/` and **nowhere else**. The domain must keep importing neither Flutter nor Firebase through a feature whose whole point is a Firebase product.
 - [ ] T026 [US2] Implement upload as: **bytes first, Firestore document after** (D3). The document is what makes a video exist.
 
 ### The rules, with their negative cases
 
-- [ ] T027 [US2] Write the Storage rule for reading, using exactly two `firestore.get()` calls for the coach — the video document and the swimmer document — with his community from his auth claim, which costs no call. Record in a comment that the budget is full.
-- [ ] T028 [US2] Write the Storage rule for writing: her own path only, consent present, within the size cap.
-- [ ] T029 [P] [US2] Negative test: a coach of another community reading the file **by its direct path**.
-- [ ] T030 [P] [US2] Negative test: the same coach **listing** her videos.
-- [ ] T031 [P] [US2] Negative test: a swimmer reading another swimmer's video.
-- [ ] T032 [P] [US2] Negative test: a write by a swimmer whose live consent lacks `video`.
-- [ ] T033 [P] [US2] Negative test: a write over the size cap.
-- [ ] T034 [P] [US2] Negative test: a write to another swimmer's path.
-- [ ] T035 [US2] Assert membership loss ends a former coach's access **at the next read**, with no cleanup having run (FR-009).
+- [X] T027 [US2] Write the Storage rule for reading, using exactly two `firestore.get()` calls for the coach — the video document and the swimmer document — with his community from his auth claim, which costs no call. Record in a comment that the budget is full.
+- [X] T028 [US2] Write the Storage rule for writing: her own path only, consent present, within the size cap.
+- [X] T029 [P] [US2] Negative test: a coach of another community reading the file **by its direct path**.
+- [X] T030 [P] [US2] Negative test: the same coach **listing** her videos.
+- [X] T031 [P] [US2] Negative test: a swimmer reading another swimmer's video.
+- [X] T032 [P] [US2] Negative test: a write by a swimmer whose live consent lacks `video`.
+- [X] T033 [P] [US2] Negative test: a write over the size cap.
+- [X] T034 [P] [US2] Negative test: a write to another swimmer's path.
+- [X] T035 [US2] Assert membership loss ends a former coach's access **at the next read**, with no cleanup having run (FR-009).
 
 ### What she and he see
 
@@ -186,10 +186,10 @@ direct path.
 **Goal**: every video carries a declared end; past it, nobody reaches it; and
 what carried it survives and says so.
 
-- [ ] T041 [P] [US3] Hold the retention period in **one** place in code with the project's other limits, and compute `terminaEn` from it at upload (I1, D2). A video with no declared end must not be constructible.
+- [X] T041 [P] [US3] Hold the retention period in **one** place in code with the project's other limits, and compute `terminaEn` from it at upload (I1, D2). A video with no declared end must not be constructible.
 - [ ] T042 [US3] Write the closing comparison into the Storage read rule: past `terminaEn`, every reader is refused **including her**. Nothing runs; the clock does it.
-- [ ] T043 [P] [US3] Negative test: any read past `terminaEn`, by her coach, by her, and by her guardian.
-- [ ] T044 [US3] Enforce I2 in both places — no setter, no `copyWith` that accepts it, and a rule that refuses a write moving `terminaEn` later. A reader must not be able to extend an expiry by holding a session open.
+- [X] T043 [P] [US3] Negative test: any read past `terminaEn`, by her coach, by her, and by her guardian.
+- [X] T044 [US3] Enforce I2 in both places — no setter, no `copyWith` that accepts it, and a rule that refuses a write moving `terminaEn` later. A reader must not be able to extend an expiry by holding a session open.
 - [ ] T045 [US3] Implement deletion on request as an `onCall` that **destroys** (D3, FR-017a). Setting aside and calling it deleted does not satisfy this.
 - [ ] T046 [US3] Make revocation of the `video` scope destroy the videos already stored, by the same route (FR-017b). **This is the reading the spec drew rather than the coach giving it** — if he overturns it, this is the task that changes.
 - [ ] T047 [US3] Wire video into the existing `suprimirMisDatos`. **Do not build a parallel path.** Assert that after it runs, no video of hers survives anywhere.
@@ -203,7 +203,7 @@ what carried it survives and says so.
 
 ## Phase 6: The invariants, and the trap of the single axis
 
-- [ ] T051 [P] Invariant I3: `nadadorId` never empty — it is both the owner and half of the path.
+- [X] T051 [P] Invariant I3: `nadadorId` never empty — it is both the owner and half of the path.
 - [ ] T052 Demonstrate **all four cells** of `data-model.md`'s table: consent absent/present × is-her-coach/is-not. **Both axes must vary.** A test that only ever moves one passes in a vacuum, which is what hollowed out 025's T038, 026's first gate and 027's control 10.
 - [ ] T053 Write the cross-dialect lock: read `firebase/firestore.rules` and `firebase/storage.rules` and fail if the two membership expressions stop asking the same thing. Model it on `test/dominio/analisis/la_regla_de_ahora_no_se_duplica_test.dart`.
 - [ ] T054 **Expect T053 to need a second pass.** 026's equivalent needed two — it matched `switch` patterns as if they were constructors and flagged a file that was legitimately returning what it looked for. Before trusting it, confirm its flagged-file list is **empty for the right reason**, not empty because the matcher matches nothing.

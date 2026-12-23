@@ -744,14 +744,35 @@ service cloud.firestore {
                                             'datosDeEntrenamiento')
             && request.resource.data.pregunta is string
             && request.resource.data.pregunta.size() > 0
-            // **Sin video.** El campo existe en el modelo y la capacidad no
-            // existe; la puerta se escribe y se prueba hoy para que adjuntar
-            // uno mas adelante no cueste volver a pedir consentimiento.
+            // **Con video, desde la feature 019** — y con su propia puerta.
             //
-            // Es `!('video' in ...)` y no `video == null` a proposito: un
-            // documento con `video: null` **lleva** la clave, y lo que aqui se
-            // frena es que la lleve.
-            && !('video' in request.resource.data);
+            // Hasta esta feature aqui decia `!('video' in request.resource.data)`:
+            // el campo existia en el modelo y la capacidad no, asi que la
+            // puerta se escribio y se probo antes de que hubiera nada que la
+            // cruzara. Cumplio su trabajo y se levanta.
+            //
+            // **Lo que NO se levanta es la distincion** que aquel comentario
+            // explicaba, y por eso sigue escrita con `in`: un documento con
+            // `video: null` **lleva** la clave. Si aqui se preguntara
+            // `video == null`, una peticion con la clave puesta a nulo pasaria
+            // por «sin video» y el alcance no se comprobaria. Asi que o no
+            // trae la clave, o la trae con un video de verdad y entonces hace
+            // falta el consentimiento de video.
+            //
+            // **Y es un alcance aparte del de arriba, a proposito** (FR-023 de
+            // la 004): quien autorizo anotar sesiones no autorizo grabar.
+            // Pedir los dos es lo que hace que conceder uno no conceda el
+            // otro, aqui, donde se puede demostrar.
+            && (
+                 !('video' in request.resource.data)
+                 || (
+                      request.resource.data.video is map
+                      && request.resource.data.video.ruta is string
+                      && request.resource.data.video.ruta.size() > 0
+                      && tieneConsentimientoDeAlcance(
+                           request.resource.data.nadadorId, 'video')
+                    )
+               );
       }
 
       // **Las de los suyos** (feature 012, FR-014). La consulta de la app ya

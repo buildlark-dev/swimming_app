@@ -1,19 +1,169 @@
 rules_version = '2';
 
-// Reglas de Cloud Storage. Feature 019.
+// Reglas de Cloud Storage: los videos (feature 019).
 //
-// **Empieza negando todo y asi se queda hasta que una regla diga lo contrario**
-// (principio V: las reglas deniegan por omision). Un fichero de reglas que
-// nace permisivo y se aprieta despues es un fichero que se despliega
-// permisivo: el apriete se olvida y nadie lo nota, porque todo funciona.
+// ## Dos puertas, y las dos tienen que estar (FR-010)
 //
-// Lo que aqui se guarda son videos de menores. El principio V dice que solo la
-// nadadora, su acudiente y su entrenador pueden verlos, y el principio III
-// exige que estas reglas se prueben contra el emulador con casos negativos,
-// nombrando los videos. Esa suite vive en firebase/test/.
+// El **consentimiento** decide si el archivo puede existir. La **pertenencia**
+// decide quien puede mirar uno que si puede. No se sustituyen: satisfacer una
+// no satisface la otra, y por eso se preguntan las dos por separado.
+//
+// ## La pertenencia tiene UNA casa, y aqui se escribe la MISMA pregunta
+//
+// `esDeMiComunidad(nadadorId)` vive en firestore.rules y lo usan seis
+// colecciones. Este motor es otro y no comparte codigo con aquel, asi que la
+// **expresion** esta escrita dos veces. Lo que NO esta duplicado es el dato:
+// las dos leen el mismo documento `nadadores/{id}` y el mismo claim. No hay
+// una segunda copia de la pertenencia en ningun sitio, y por eso revocarla
+// corta el acceso en la siguiente lectura sin que haya que barrer nada.
+//
+// Decirlo asi en vez de afirmar que se reutiliza es lo honesto, y se paga con
+// un cerrojo que lee los dos ficheros y falla si dejan de preguntar lo mismo.
+//
+// ## El presupuesto de lecturas cruzadas esta LLENO
+//
+// Una regla de Storage puede hacer **como mucho DOS** llamadas
+// `firestore.get()`/`exists()` por peticion; pasarse es permission denied, no
+// un aviso. Aqui se usan las dos exactas:
+//
+//   - el documento del video  -> de quien es y hasta cuando dura
+//   - el documento de la nadadora -> su comunidad
+//
+// La comunidad del entrenador sale de su claim, que no cuesta llamada, y que
+// la nadadora sea ella sale de la ruta, que tampoco. **Una tercera consulta no
+// cabe**: si algun dia hace falta, no es un ajuste, es un cambio de diseno.
+//
+// ## El vencimiento cierra aqui, y nada tiene que correr para que pase
+//
+// `terminaEn` se compara con la hora de la peticion. Es cierto en el instante
+// en que pasa el plazo y no depende de ningun trabajo programado —el proyecto
+// no tiene ninguno y la feature 013 evito depender de uno a proposito—.
+// Destruir los bytes lo hace la regla de ciclo de vida del bucket, que vive
+// fuera de este repositorio. Si esa regla no corriera nunca, el video seguiria
+// siendo inalcanzable para todos: lo que quedaria son bytes guardados de mas,
+// que es un problema de coste y no una fuga.
+//
+// Se prueban contra el emulador en firebase/test/reglas_video_storage.test.js
+// (principio III, que exige casos negativos y nombra los videos).
 
 service firebase.storage {
   match /b/{bucket}/o {
+
+    // ------------------------------------------------------------------
+    // Ayudas
+    // ------------------------------------------------------------------
+
+    function haEntrado() {
+      return request.auth != null;
+    }
+
+    function rol() {
+      return haEntrado() ? request.auth.token.get('rol', '') : '';
+    }
+
+    function esEntrenador() {
+      return rol() == 'entrenador';
+    }
+
+    // Su comunidad es el. Igual que en firestore.rules, y sin coste.
+    function miComunidad() {
+      return esEntrenador() ? request.auth.uid : '';
+    }
+
+    // **Llamada cruzada 1 de 2.**
+    function elVideo(videoId) {
+      return firestore.get(/databases/(default)/documents/videos/$(videoId));
+    }
+
+    // **Llamada cruzada 2 de 2.** Lee el MISMO documento que `comunidadDe` en
+    // firestore.rules. El dato tiene una sola casa; la pregunta, dos idiomas.
+    function comunidadDe(nadadorId) {
+      return firestore
+        .get(/databases/(default)/documents/nadadores/$(nadadorId))
+        .data.get('comunidadId', '');
+    }
+
+    // La misma pregunta que `esDeMiComunidad` en firestore.rules.
+    //
+    // La cadena vacia no vale como respuesta: una nadadora que no es de nadie
+    // no es de nadie, y no del entrenador cuyo identificador resulte estar
+    // vacio. Esa frase esta copiada del otro fichero a proposito, porque es la
+    // misma decision y el cerrojo compara las dos.
+    function esDeMiComunidad(nadadorId) {
+      return esEntrenador()
+          && miComunidad() != ''
+          && comunidadDe(nadadorId) == miComunidad();
+    }
+
+    // Que la nadadora sea ella sale de la ruta: su ficha vive bajo su propio
+    // identificador de cuenta. Sin coste.
+    function soyEsaNadadora(nadadorId) {
+      return haEntrado() && request.auth.uid == nadadorId;
+    }
+
+    // ------------------------------------------------------------------
+    // Los videos
+    // ------------------------------------------------------------------
+
+    match /videos/{nadadorId}/{videoId} {
+
+      // El video existe, es de ella, y todavia no ha vencido.
+      //
+      // **Un objeto sin documento no es un video** (decision D3): los bytes
+      // aterrizan primero y el documento se escribe despues, asi que una
+      // subida que no termino deja un objeto que nadie puede leer y que la
+      // regla de ciclo de vida del bucket se llevara por edad.
+      function vivo() {
+        let doc = elVideo(videoId);
+        return doc != null
+            && doc.data.get('nadadorId', '') == nadadorId
+            && doc.data.get('terminaEn', request.time) > request.time;
+      }
+
+      // **Solo ella, su acudiente y su entrenador** (principio V).
+      //
+      // El acudiente no tiene cuenta —eso lo resolvio la feature 004 y es la
+      // razon de que `canjear` sea publica—, asi que aqui no aparece: lo que
+      // ve lo ve por el enlace que se le manda, no entrando.
+      allow read: if vivo()
+                  && (soyEsaNadadora(nadadorId) || esDeMiComunidad(nadadorId));
+
+      // Lo sube ella y nadie mas, a su propia ruta.
+      //
+      // **El tope de tamano vive aqui** porque es el unico sitio donde un
+      // cliente no puede hablar para saltarselo. La app mira ademas la
+      // duracion antes de mandar nada, para que no espere una subida larga
+      // en una conexion de telefono y reciba una negativa al final.
+      //
+      // **El consentimiento NO se comprueba aqui, y eso es deliberado**: no
+      // cabe una tercera llamada cruzada. Lo comprueba la regla de Firestore
+      // al crear la peticion que lleva el video, que es la que hace que el
+      // video cuente como existente. Sin esa peticion los bytes son un objeto
+      // huerfano que nadie puede leer —la regla de arriba lo niega— y que el
+      // bucket borra por edad.
+      // **`resource == null` es lo que impide sobrescribir**, y hace falta
+      // escribirlo asi. La primera version de esta regla separaba
+      // `allow create` de `allow update: if false` dando por hecho que subir
+      // encima de un objeto que ya esta cuenta como actualizar. **Medido con
+      // el emulador: no cuenta** —la prueba 8 de la suite paso en verde con la
+      // sobrescritura permitida—, asi que la negativa se escribe donde si se
+      // ve. Un video que se puede sobrescribir es un video cuya fecha de
+      // subida miente, y con ella su plazo.
+      allow write: if soyEsaNadadora(nadadorId)
+                   && resource == null
+                   && request.resource.size < 200 * 1024 * 1024
+                   && request.resource.contentType.matches('video/.*');
+
+      // Borrar destruye, y lo puede pedir ella.
+      //
+      // El servidor borra por su cuenta —al revocarse el alcance y al
+      // suprimirse sus datos— con credenciales de administrador, que no pasan
+      // por estas reglas.
+      allow delete: if soyEsaNadadora(nadadorId);
+    }
+
+    // Todo lo demas sigue negado. No hay nada mas en este bucket, y el dia que
+    // lo haya tendra que decirlo aqui.
     match /{allPaths=**} {
       allow read, write: if false;
     }
