@@ -1,0 +1,247 @@
+# Research: Video (feature 019)
+
+Everything here was either measured against this repository on 2026-12-22 or
+read in Firebase's own documentation and is cited. Nothing is assumed.
+
+---
+
+## Measured in this repository
+
+### M1 — There is no storage of any kind
+
+| Checked | Result |
+|---|---|
+| `storage` section in `firebase.json` | absent |
+| `firebase/storage.rules` | does not exist |
+| `firebase_storage` in `pubspec.yaml` | absent |
+| storage emulator in the `emulators` block | absent |
+
+This is the single largest cost in the feature and everything in the plan's
+sizing follows from it.
+
+**And the constitution already knew.** Principle III says, by name: *"Las reglas
+de seguridad de Firestore **y Storage** DEBEN probarse automáticamente contra el
+emulador, incluyendo casos negativos: un nadador no puede leer los datos **ni los
+videos** de otro."* That sentence has been unenforceable since it was written,
+because there were no Storage rules to test. This feature does not invent that
+suite; it discharges an obligation the project took on in advance — the same
+pattern as `Alcance.video`, which feature 004 modelled for a day that had not
+come.
+
+### M2 — There is no scheduled work anywhere in the project
+
+Searched `firebase/functions/src` for `onSchedule`, `pubsub`, `scheduler` and
+`cron`: **nothing**. Every function is `onCall`, plus one auth trigger
+(`alCrearseUnaCuenta`) and one Firestore trigger (`alLlegarUnaPeticion`).
+
+Feature 013 avoided depending on scheduled work deliberately, and wrote its
+reason down: *"No hay trabajo programado que se pueda quedar sin..."*. Decision
+D1 below honours that rather than becoming the first exception.
+
+### M3 — The deletion path already exists and must not be forked
+
+`suprimirMisDatos` is an existing `onCall`: the "delete everything of mine"
+route. Video has to join it.
+
+This matters more than it looks. The recurring defect of this project is **two
+writers that did not know about each other**, or something built that reaches
+only one of its two readers — it cost feature 023 the profile, and feature 027
+the plan counter. Two deletion paths that do not know about each other would be
+that defect in its most expensive form: a family asks for everything to be
+deleted and the videos stay.
+
+### M4 — The server already knows the scope; only the caller is missing
+
+`ALCANCES = ['datosDeEntrenamiento', 'video']` is exported from
+`firebase/functions/src/consentimiento.ts`, and `emitirSolicitud` validates
+against it and refuses an unknown scope without resolving it to the nearest
+match. `revocar` and `canjear` exist.
+
+So asking for the video scope needs **no new function**. It needs a caller that
+passes the scope, because the only consent request the app makes
+(`lib/ui/alta/estado_alta.dart:394`) passes none and falls to the server's
+training-data default. This is a screen decision, not a server one.
+
+---
+
+## Read in Firebase's documentation
+
+### M5 — Storage rules CAN read Firestore, with a hard limit that shapes the design
+
+Cross-service Rules were added in September 2022: Storage rules can call
+`firestore.get()` and `firestore.exists()` against the default Firestore
+database.
+
+Three constraints come with it, and the third changes the design:
+
+1. **Enabling it is a project-configuration step**, prompted in the console or
+   CLI, backed by an IAM role granted to a service agent. It is not in this
+   repository.
+2. **Reads count against Firestore quota and billing** like any other read.
+3. **At most two `firestore.get()` / `firestore.exists()` calls per request.**
+   Exceeding it is a permission denied, not a warning.
+
+**The design fits in two, exactly, with nothing spare:**
+
+| Reader | Call 1 | Call 2 |
+|---|---|---|
+| Her coach | the video's own document — whose it is, when it ends | the swimmer's document — her `comunidadId` |
+| Her | the video's own document | *(none — the path already carries her id, and her own uid is in the request)* |
+
+His community comes from his auth claim, which costs no call. **A third lookup
+is impossible**, so any future requirement needing one cannot be answered in the
+Storage rule and would have to move. That is written here so the limit is found
+now rather than by a permission-denied in a walk.
+
+**Open risk, to be measured in implementation, not assumed**: whether the Storage
+emulator evaluates `firestore.get()` the same way production does. Principle III
+requires these rules to be tested against the emulator by name. If the emulator
+cannot evaluate cross-service calls, that is a finding to record and work around
+— not a reason to leave the rules untested, and not something to discover at
+deployment.
+
+Sources: [Firebase Security Rules release
+notes](https://firebase.google.com/support/release-notes/security-rules),
+[Security Rules for Cloud Storage
+API](https://firebase.google.com/docs/reference/security/storage), [Use
+conditions in Cloud Storage Security
+Rules](https://firebase.google.com/docs/storage/security/rules-conditions).
+
+---
+
+## Decisions
+
+### D1 — Expiry closes in rules; destruction is the bucket's lifecycle; no scheduled job
+
+**Decision**: two mechanisms, neither of which is code we run.
+
+- *Closing*: the Storage rule compares the video's declared end against the
+  request time. True the instant it passes; nothing can fail to run.
+- *Destroying*: a bucket object-lifecycle rule deletes objects past the retention
+  age. The bucket does it.
+- *Deletion on request* (hers, a revocation, `suprimirMisDatos`): an `onCall`
+  function, immediately — the project's existing shape.
+
+**Rationale**: M2 says the project has no scheduled work and feature 013 avoided
+it on purpose. A lifecycle rule gets destruction without becoming the first
+exception. It is only expressible because the coach's D2 answer made the
+retention period **one fixed number for everyone** — a per-family period could
+not be written as an age rule on a bucket. That is a place where his answer
+bought real simplicity, and it is worth recording because it will look arbitrary
+later otherwise.
+
+**Alternatives rejected**:
+
+- *A scheduled function sweeping expired videos.* Would be the project's first
+  scheduled job, with its own failure mode (a job that silently stops leaves
+  videos forever). Rejected because the bucket does it natively.
+- *Destroy lazily, on the next read or the next upload.* Rejected outright: an
+  expired video is by definition never opened again, so the sweep never fires.
+  Worse, a swimmer who stops using the app keeps her videos forever — and she is
+  exactly the person whose data most needs to go.
+- *Expiry destroys synchronously, with no closing rule.* Rejected because it
+  makes the privacy promise depend on something running on time. Closing in the
+  rule makes the promise true without anything running at all.
+
+**What is kept honestly, and what is not.** If the lifecycle rule never ran, every
+reader would still be refused, because closing does not depend on it. What would
+remain is bytes stored past what was promised, and paid for. That is a cost and
+tidiness failure, not a leak. Both promises are **not** kept by one mechanism and
+this plan does not claim they are.
+
+**The seam, named now**: the lifecycle rule lives in bucket configuration outside
+this repository; the period lives in code. They can drift silently. The answer is
+a test that reads the code constant and fails if it changes without the
+documented bucket step being recorded alongside it. That test **cannot reach the
+bucket** and will say so — a guard that admits its own blind spot is worth more
+than one that implies coverage it has not got.
+
+### D2 — One source of data, two rule expressions, and a lock over both
+
+**Decision**: the Storage rule reads the **same** `nadadores/{id}` document that
+`esDeMiComunidad` reads in `firestore.rules`, so membership has exactly one home.
+The predicate *expression* is written twice, because the two engines share no
+code. A lock reads both files and fails if the two stop asking the same thing.
+
+**Rationale**: six collections already route "who may read this swimmer" through
+one predicate, and video must not become a seventh way of asking. Sharing the
+data achieves that; sharing the code is impossible across dialects. Claiming
+otherwise would be the more comfortable sentence and the false one.
+
+**Alternatives rejected**:
+
+- *Copy `comunidadId` onto the video document so the Storage rule needs no
+  cross-service read.* Rejected: it creates a second home for membership, and
+  revoking would then require a sweep over every video — the exact thing feature
+  012 was built to avoid.
+- *Route every video read through a Cloud Function that checks and signs a URL.*
+  Honest and centralised, but it puts a function in the path of every frame, costs
+  per view, and replaces a rule the emulator can test with code that has to be
+  trusted. Rejected on principle III grounds: the rule is the testable artefact.
+
+**Expected to need a second pass.** Feature 026's source-reading lock needed two:
+the first matched `switch` patterns as if they were constructors, and flagged a
+file that was legitimately returning the case it looked for. A lock that reads
+two different rule dialects has more ways to be wrong than that one did. Before
+trusting it, its list of flagged files must be **empty** for the right reason.
+
+### D3 — Firestore is the only authority on whether a video exists
+
+**Decision**: bytes land first; the Firestore document is written after. Listings,
+exports and counts read Firestore and never the bucket.
+
+**Rationale**: one rule settles three requirements. An upload that dies halfway
+leaves an object with no document: absent from listings (FR-012), never reported
+as succeeded (FR-013), and not a video for retention purposes — the lifecycle
+rule removes it on age like anything else.
+
+**Alternative rejected**: *listing the bucket directly.* It would make a
+half-written object indistinguishable from a video, which is precisely the
+distinction FR-012 exists to draw.
+
+### D4 — The path is legible, and the rule is the gate
+
+**Decision**: `videos/{nadadorId}/{videoId}`.
+
+**Rationale**: FR-014 requires that holding the location is not enough to reach
+the file. That is satisfied by checking the reader on every request. A guessable
+path behind a correct rule is safe; an unguessable path behind a missing rule is
+not, and the second is the failure that actually happens. Obscurity is not
+claimed as a mechanism here.
+
+### D5 — Capped, in two places, for two different reasons
+
+**Decision**: size capped in the Storage rule; duration capped in the app before
+the upload begins. Both numbers in one place in code, with the project's other
+limits.
+
+**Rationale**: the rule is the only place a client cannot talk its way past, so
+the cost ceiling belongs there. But a rule rejects *after* the bytes have been
+sent, which on a phone connection means a long wait ending in a refusal — so the
+app checks duration first and tells her before anything is sent.
+
+Exceeding a cap is **not** an error message. She is told the video is longer than
+can be sent and what the limit is. A technical failure where a plain sentence
+belongs is the defect this project has fixed more than once.
+
+### D6 — The seam with feature 020 is the moment he watched
+
+**Decision**: the video document records when the coach watched it. 019 writes
+that moment and never counts it; 020 counts it and never writes it.
+
+**Rationale**: spec D1 settled that what the Basic tier sells is "he watches one
+of your videos a month" — there is no reply of his to count, because this feature
+builds none. Recording the event now means 020 has nothing to undo. Naming the
+seam is the whole point: feature 027 was caused by two halves that each looked
+right alone.
+
+---
+
+## What this feature does not decide
+
+- **How many videos a month, and what they cost.** Feature 020. No count, no
+  price, no tier here, and no figure in pesos anywhere.
+- **The retention length in days.** The coach's to set. The spec proposes 90 days
+  as a working default and no requirement depends on the number.
+- **The missing coach-side enrolment door.** Out of scope, as in feature 027.
+  Recorded again only so it is not mistaken for something this feature broke.
