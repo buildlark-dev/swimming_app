@@ -243,12 +243,12 @@ than merely functional.
 remembered. **Written as locks that read the source**, which is what caught
 feature 019's control 2 where reasoning would not have.
 
-- [ ] T067 Lock: every price, quota, cap and free-tier limit is declared in the single source and nowhere else. **Before trusting it, break something on purpose and confirm it fires** — a matcher that matches nothing looks exactly like a file with nothing wrong in it, and feature 026's equivalent lock needed two passes for that reason.
-- [ ] T068 Lock: no rule anywhere permits a client write to `suscripciones`, the spent-month records or the cap counter. Read both rules files.
-- [ ] T069 [P] Lock: FR-032 — no price, tier, cap or payment identifier appears in logs or analytics beside a name, a time or a swimmer's id.
-- [ ] T070 [P] Lock: `comunidadId` appears nowhere in the subscription writer or its rules.
-- [ ] T071 Write the code-side guard for **what cannot be proved in this repository**, and make it say so **in its own failure message**: (a) that a stored payment source can actually be charged again — Wompi publishes test cards for single transactions and **no card-on-file test flow** — and (b) that the scheduled job runs on time in production. A guard that admits its blind spot is worth more than one implying coverage it has not got; this is the shape feature 019's T055 took, and it worked.
-- [ ] T072 Write the two deferred validations into `docs/metodologia/` in Spanish, pointing at the shared walkthrough of 019–022, the way feature 019 recorded its two out-of-repository steps.
+- [X] T067 Lock: every price, quota, cap and free-tier limit is declared in the single source and nowhere else. **Before trusting it, break something on purpose and confirm it fires** — a matcher that matches nothing looks exactly like a file with nothing wrong in it, and feature 026's equivalent lock needed two passes for that reason.
+- [X] T068 Lock: no rule anywhere permits a client write to `suscripciones`, the spent-month records or the cap counter. Read both rules files.
+- [X] T069 [P] Lock: FR-032 — no price, tier, cap or payment identifier appears in logs or analytics beside a name, a time or a swimmer's id.
+- [X] T070 [P] Lock: `comunidadId` appears nowhere in the subscription writer or its rules.
+- [X] T071 Write the code-side guard for **what cannot be proved in this repository**, and make it say so **in its own failure message**: (a) that a stored payment source can actually be charged again — Wompi publishes test cards for single transactions and **no card-on-file test flow** — and (b) that the scheduled job runs on time in production. A guard that admits its blind spot is worth more than one implying coverage it has not got; this is the shape feature 019's T055 took, and it worked.
+- [X] T072 Write the two deferred validations into `docs/metodologia/` in Spanish, pointing at the shared walkthrough of 019–022, the way feature 019 recorded its two out-of-repository steps.
 
 ---
 

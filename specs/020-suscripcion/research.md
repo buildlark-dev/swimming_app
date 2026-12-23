@@ -530,3 +530,23 @@ mounted it inside a `ListView` of their own making, which is a place it does not
 live. The bank mounted it as what it claims to be — a screen — and it broke
 immediately. It is now a `Scaffold` with its own scrolling, the content split
 out as `ListaDeNiveles` for embedding, and its tests mount the real screen.
+
+### The figures lock was measured before being trusted (T067)
+
+Planted `static const int precioPlantado = 39900;` in
+`lib/ui/suscripcion/cuota_de_video.dart` and ran it. It **fired**, naming the
+file and the figure:
+
+```
+Actual: ['lib/ui/suscripcion/cuota_de_video.dart: «39900»']
+```
+
+Restored with `cp` from a backup rather than `git checkout --`, which would have
+taken every uncommitted change with it, and confirmed with `git status` that the
+file matches HEAD again.
+
+This mattered: feature 026's equivalent lock needed two passes because a matcher
+that matches nothing reads exactly like a clean file. The prices the lock
+watches are read **out of the single source**, not copied into the test, so
+changing a price keeps the lock watching the new one without anyone updating it
+— copying them would have created the second home the lock exists to prevent.
