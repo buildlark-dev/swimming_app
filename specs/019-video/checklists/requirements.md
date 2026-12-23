@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [X] No [NEEDS CLARIFICATION] markers remain
 - [X] Requirements are testable and unambiguous
 - [X] Success criteria are measurable
 - [X] Success criteria are technology-agnostic (no implementation details)
@@ -48,16 +48,38 @@ on purpose that there is no reply channel at all. Those three cannot all stand.
 It became Q1, and it is the coach's to answer because one of the options
 reverses a decision he made for a stated reason.
 
+## Answered 2026-12-22, and nothing was reversed
+
+All three questions were put to the coach and answered the same day. **None of
+the answers disturbs a decision already taken**, which is worth recording,
+because one of Q1's options would have.
+
+- **D1 — she uploads, he answers at the pool.** Feature 010's "no written reply"
+  stands. The consequence is now written into the spec rather than left to 020 to
+  discover: the tier's "video de retroalimentación" names *her* video, so what
+  020 counts is an upload of hers that he watched. There is no reply of his to
+  count, because this feature does not build one.
+- **D2 — one fixed retention period for everyone, in one place in code.** Each
+  video still carries its own end date, computed from that one period, so a
+  video's end is answerable from the video. The length itself is still his to
+  set; the spec proposes 90 days as a working default and makes no requirement
+  depend on the number.
+- **D3 — deleting destroys.** Not setting aside. Feature 027's choice to set the
+  demo month aside is untouched and distinct: a month of training is hers to
+  keep; a video of a minor whose family withdrew consent is not the same thing.
+
+**One reading drawn rather than given, flagged for correction**: he answered
+about deletion, not about revocation. The spec takes revocation to destroy stored
+videos too (FR-017b), because the grant was the basis on which they were kept. It
+is written as a reading so he can overturn it without hunting for it.
+
 ## Notes
 
-- Three open questions remain, recorded as Q1, Q2 and Q3 in the spec's own
-  section rather than as inline markers, so that the surrounding requirements
-  stay readable. **The checklist is not complete until they are answered**:
-  - **Q1** decides whether this feature reverses feature 010's "no written
-    reply" decision. It is a scope question, not a detail.
-  - **Q2** decides retention length and who sets it. Principle V requires a
-    declared period but names none.
-  - **Q3** decides whether deleting is setting aside, as feature 027 chose for
-    the demo month, or destroying.
-- Everything else was resolved with a documented default rather than a question,
-  per the three-marker limit. Who may watch was not asked: principle V settles it.
+- The checklist now passes all sixteen items. It did not before the answers, and
+  it said so rather than passing on a promise.
+- Everything outside the three questions took a documented default, per the
+  three-marker limit. Who may watch was never asked: principle V settles it —
+  the swimmer, her guardian and her coach, nobody else.
+- The retention **length** remains unset by design. It is a value, not a
+  decision about shape, and no requirement in the spec depends on which number
+  it is.

@@ -61,9 +61,16 @@ And the `video` field that exists today hangs on `PeticionDeFeedback` — on **h
 request**, not on his reply. The shape that exists supports her sending; the
 price implies him sending.
 
-These cannot both be satisfied without a decision. It is **Q1** below, and it is
-the coach's to make, because answering "his reply carries video" reverses a
-decision he took for a stated reason.
+**Decided by the coach on 2026-12-22: she uploads, he answers at the pool.**
+Feature 010's decision stands, untouched — no reply channel is created, and
+nothing is promised that nobody attends.
+
+That settles what the tier actually sells, and it is worth writing plainly
+because feature 020 will have to count it: "un video de retroalimentación al
+mes" names **her** video, and what Basic sells is *"he watches one video of
+yours a month"*. The unit 020 counts is an upload of hers that he watched, not a
+reply of his. If 020 ever counts replies it will be counting something this
+feature does not build.
 
 ---
 
@@ -98,8 +105,8 @@ it was, and that refusing it leaves training data working exactly as before.
 3. **Given** a swimmer of adult age, **When** the video scope is requested,
    **Then** she grants it herself, with no guardian involved.
 4. **Given** a guardian who granted video and later revokes it, **When** the
-   revocation lands, **Then** no new video may be uploaded for that swimmer.
-   (What happens to videos already stored is **Q3**.)
+   **Then** no new video may be uploaded for that swimmer, **and** the videos
+   already stored for her are destroyed (see FR-017a).
 
 ---
 
@@ -111,7 +118,7 @@ session she has swum. He opens it, watches it, and marks it seen.
 **Why this priority**: this is the journey the existing data shape was built for
 — `PeticionDeFeedback` already carries a `video` field and `ReferenciaDeVideo`
 already exists. It is the smallest thing that makes video real, and it does not
-depend on Q1's answer: whichever way Q1 goes, she still sends.
+is the journey decision D1 confirmed: she sends, and he answers at the pool.
 
 **Independent Test**: with the video scope granted, attach a video to a feedback
 request, confirm the coach of her community can watch it, and confirm a coach of
@@ -174,8 +181,11 @@ or coach — and that each of them sees a stated reason rather than an error.
 - **A guardian grants video but the swimmer is no longer in any community.** The
   file may exist; nobody but she and her guardian may watch it. Membership
   decides who watches, not whether it exists.
-- **A video uploaded while consent was live, after consent is revoked.** This is
-  **Q3**: whether revocation sets videos aside or destroys them.
+- **A video uploaded while consent was live, after consent is revoked.**
+  Revocation withdraws the legal basis under which the file was stored, so the
+  video goes the same way a deletion does: destroyed. **This is a reading drawn
+  from the coach's answer on deletion, not an answer he gave about revocation**
+  — it is written here so that it can be corrected rather than assumed.
 - **A video whose upload did not finish.** A partial file is not a video. It must
   not appear in any listing, and it must not consume retention as if it were
   complete.
@@ -245,15 +255,24 @@ or coach — and that each of them sees a stated reason rather than an error.
 
 **Retention and deletion**
 
-- **FR-015**: Every stored video MUST carry a declared retention period, set when
-  it is stored. A video with no declared end MUST NOT be storable.
+- **FR-015**: Every stored video MUST carry a declared end date, computed when it
+  is stored from **one** retention period that is the same for every swimmer and
+  held in a single place (D2). A video with no declared end MUST NOT be storable,
+  and no path MUST exist that extends an end date once set.
 - **FR-016**: Once a video's retention has expired it MUST stop being reachable by
   every reader, including the swimmer herself.
 - **FR-017**: When a video is gone — expired or deleted — what carried it MUST
   survive and say so. The feedback request, its question and its date MUST remain;
   only the video goes.
+- **FR-017a**: Deleting a video MUST destroy the file (D3). What survives MUST be
+  only that a video existed and when it went — enough to answer a family honestly,
+  and nothing that is a video. Setting it aside and calling it deleted MUST NOT
+  satisfy this.
+- **FR-017b**: Revoking the `video` scope MUST destroy the videos already stored
+  for that swimmer, by the same route as FR-017a. The grant was the basis on which
+  they were kept.
 - **FR-018**: A swimmer MUST be able to request deletion of her own video before
-  its retention expires, and the system MUST honour it.
+  its retention expires, and the system MUST honour it by destroying it.
 - **FR-019**: A data export MUST list the videos that exist and MUST NOT claim
   ones that have expired or been deleted.
 
@@ -308,7 +327,10 @@ or coach — and that each of them sees a stated reason rather than an error.
 - **SC-004**: Removing a swimmer from a community ends her former coach's access
   at his next read, with no cleanup step having run.
 - **SC-005**: Every stored video has a declared end, and after that end no
-  entitled reader can reach it.
+  entitled reader can reach it. No path extends an end once set.
+- **SC-005a**: After a deletion or a revocation, the file is gone — demonstrated by
+  attempting to fetch it by its own stored location and being unable to, not by
+  observing that a listing no longer shows it.
 - **SC-006**: When a video is gone, the request that carried it still shows her
   question and says the video is not kept — it does not fail and does not vanish.
 - **SC-007**: Removing any one of the three refusals' replacements causes a named
@@ -332,9 +354,17 @@ or coach — and that each of them sees a stated reason rather than an error.
 - **The guardian has no account.** Feature 004 settled this once: the person
   consenting is not a user, which is why redemption is public. The video scope
   request takes the same shape rather than inventing a new one.
-- **Retention is declared per video, not per account.** Declaring it where the
-  video is stored keeps the answer with the thing it governs. Whether the length
-  is fixed or chosen is **Q2**.
+- **Retention is one fixed period for everyone, held in one place in code**
+  (coach's decision, 2026-12-22). Nobody can quietly extend it, and a family can
+  be told the answer without a lookup. Each stored video still carries its own
+  end date, computed from that one period, so a video's end is answerable from
+  the video itself.
+- **The length of that period is the coach's to set and is not yet set.** The
+  spec proposes **90 days** as a working default — long enough to compare one
+  mesocycle against the next, short enough to defend to a family — and treats it
+  as a value he changes with a single edit, not a constant to be scattered. No
+  requirement here depends on the number; they depend on there being one
+  declared period and on it being honoured.
 - **This feature will change `firestore.rules`, and the 284 rule tests will move
   on purpose.** It lifts the refusal that rejects a request carrying a video key
   and adds the rules governing who may read a video. The count moving is expected
@@ -347,43 +377,39 @@ or coach — and that each of them sees a stated reason rather than an error.
 
 ---
 
-## Open questions for the coach
+## Decisions taken, 2026-12-22
 
-Three, and each changes the shape of the work rather than a detail of it.
+Three questions were put to the coach before planning. All three were answered,
+and **none of them reverses a decision already taken**.
 
-### Q1 — What does the subscription sell: her upload, or his reply?
+### D1 — She uploads; he answers at the pool
 
-**Context**: the tiers sell "un video de retroalimentación al mes". The video
-field that exists hangs on **her** request. And feature 010 decided deliberately
-that there is **no written reply** — he marks it seen and answers at the pool,
-because "un canal prometido y desatendido es peor que no tenerlo."
+Feature 010's "no written reply" stands. The channel it refused to promise is
+still not promised.
 
-| Option | Answer | Implications |
-|--------|--------|--------------|
-| A | She sends; he watches and answers at the pool as today | Smallest build, nothing reversed. But "feedback video" then names *her* video, and the thing the tier sells is really "he will watch one video a month" |
-| B | She sends; he replies with a video of his own | Reverses 010's Q2 decision, and creates exactly the channel he said he would not attend. Needs a story about what happens when he does not reply |
-| C | He sends only; she never uploads | Contradicts the existing data shape, where the video hangs on her request |
+**What follows**: the paid tiers' "video de retroalimentación" names *her*
+video. What Basic sells is that he watches one of her videos a month. Feature
+020 counts uploads-of-hers-that-he-watched; there is no reply of his to count,
+because this feature does not build one.
 
-### Q2 — How long is a minor's video kept, and who decides?
+### D2 — One fixed retention period for everyone, held in one place in code
 
-**Context**: principle V requires a declared retention period for every video but
-does not give a length. A video is a biometric identifier in practice, and the
-swimmer is usually a minor.
+Not per swimmer, not per family. Nobody can extend it quietly, and the answer to
+"how long do you keep it?" is the same sentence for every family.
 
-| Option | Answer | Implications |
-|--------|--------|--------------|
-| A | A single fixed period for everyone, set in code | Simplest to honour and to explain to a family. Nobody can quietly extend it |
-| B | The coach chooses per swimmer or per video | Flexible, but it makes him responsible for a retention promise per family, and makes "what did we promise her?" a lookup |
-| C | The family chooses when granting the scope | Most honest to habeas data, most work: the grant has to carry the period and the storage has to honour it |
+**Still to set**: the length itself. The spec proposes 90 days as a working
+default and makes no requirement depend on the number — only on there being one,
+declared, and honoured.
 
-### Q3 — What does deleting a video mean?
+### D3 — Deleting destroys the file
 
-**Context**: feature 027 decided that for the demo month, "clean up" means **set
-aside, not destroy**. A video is different: it occupies space and costs money, and
-a family revoking consent is making a legal request under Ley 1581, not tidying.
+Not setting aside. Feature 027 chose to set the demo month aside rather than
+delete it, and that decision is not disturbed here: a month of training is hers
+to keep, and a video of a minor whose family withdrew consent is not the same
+thing. What survives a destruction is that a video existed and when it went —
+enough to answer a family honestly, and nothing that is a video.
 
-| Option | Answer | Implications |
-|--------|--------|--------------|
-| A | Truly destroy the file; keep only that it existed and when it went | Honours a revocation plainly. Irreversible — a mistaken deletion cannot be undone |
-| B | Set aside as 027 did: unreachable, retained | Consistent with the 027 decision, and recoverable. But it means a family who revoked consent still has a video of their daughter stored, which is hard to defend |
-| C | Set aside briefly, then destroy | A grace period against mistakes, honest at the end. Two mechanisms instead of one |
+**The consequence drawn, for correction if wrong**: revoking the video scope
+withdraws the basis on which the file was stored, so revocation destroys stored
+videos by the same route. The coach answered about deletion, not revocation; this
+reading is recorded as a reading.
