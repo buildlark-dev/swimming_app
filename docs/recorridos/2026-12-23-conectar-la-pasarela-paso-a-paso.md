@@ -1,0 +1,237 @@
+# Conectar la pasarela de pago, paso a paso
+
+**Para el entrenador. 2026-12-23, rama `020-suscripcion`.**
+
+El código ya está. Lo que queda es lo que solo puedes hacer tú: abrir la cuenta
+de Wompi, guardar sus llaves y desplegar. Esta guía va en orden y cada paso dice
+**cómo saber que salió bien** antes de pasar al siguiente.
+
+El proyecto de Firebase es `swimming-app-ab45f` y la app se sirve en
+`https://swimming-app-ab45f.web.app`.
+
+> **Empieza todo en sandbox.** Las llaves de prueba de Wompi llevan los prefijos
+> `pub_test_`, `prv_test_`, `test_events_` y `test_integrity_`. Con ellas puedes
+> recorrer el camino entero con sus tarjetas publicadas y sin mover un peso.
+
+---
+
+## Paso 1 — Abrir la cuenta de Wompi y sacar las cuatro llaves
+
+En el panel de Wompi, en **Desarrolladores → Secretos para integración
+técnica**, hay cuatro cosas distintas, y **son cuatro y no una**:
+
+| Llave | Para qué sirve | ¿Puede cobrar? |
+|---|---|---|
+| Llave **pública** (`pub_test_…`) | Que su formulario tokenice la tarjeta | **No** |
+| Llave **privada** (`prv_test_…`) | Crear fuentes de pago y transacciones | **Sí** |
+| Secreto de **eventos** (`test_events_…`) | Firmar los webhooks que te manda | No |
+| Secreto de **integridad** (`test_integrity_…`) | Firmar los enlaces de pago | No |
+
+Usar una donde va otra falla **exactamente igual que una firma mala**, sin
+decirte cuál se movió. Por eso en el código están declaradas por separado.
+
+**Cómo saber que salió bien:** tienes las cuatro cadenas copiadas, y las de
+prueba empiezan por `pub_test_`, `prv_test_`, `test_events_` y `test_integrity_`.
+
+---
+
+## Paso 2 — Guardar las llaves como secretos de Firebase
+
+**Ninguna de las cuatro entra en el repositorio.** Cada comando te pide el valor
+y lo guarda cifrado en Google; el repositorio solo conoce sus nombres.
+
+```powershell
+firebase functions:secrets:set WOMPI_PUBLIC_KEY --project swimming-app-ab45f
+```
+
+```powershell
+firebase functions:secrets:set WOMPI_PRIVATE_KEY --project swimming-app-ab45f
+```
+
+```powershell
+firebase functions:secrets:set WOMPI_EVENTS_SECRET --project swimming-app-ab45f
+```
+
+```powershell
+firebase functions:secrets:set WOMPI_INTEGRITY_SECRET --project swimming-app-ab45f
+```
+
+**Cómo saber que salió bien:** este comando lista los cuatro nombres (no sus
+valores, que no se pueden volver a leer).
+
+```powershell
+firebase functions:secrets:access WOMPI_PUBLIC_KEY --project swimming-app-ab45f
+```
+
+---
+
+## Paso 3 — Habilitar lo que la renovación necesita
+
+La tarea programada `renovacionDiaria` corre a las 7:00 de la mañana, hora de
+Bogotá. Para eso el proyecto tiene que estar en **plan Blaze** (pago por uso) y
+tener habilitada la API de **Cloud Scheduler**.
+
+1. En la consola de Firebase, **Configuración → Uso y facturación → Plan**, pasa
+   a Blaze si no lo está.
+2. En la consola de Google Cloud, habilita **Cloud Scheduler API** para
+   `swimming-app-ab45f`.
+
+**Cómo saber que salió bien:** el despliegue del paso 4 no se queja de
+Scheduler. Si falla, el mensaje lo dice con ese nombre.
+
+---
+
+## Paso 4 — Desplegar las funciones y las reglas
+
+```powershell
+firebase deploy --only functions,firestore:rules --project swimming-app-ab45f
+```
+
+**Cómo saber que salió bien:** al final lista las funciones nuevas —
+`emitirSolicitudDePago`, `pagarSuscripcion`, `cancelarSuscripcion`,
+`webhookDeWompi` y `renovacionDiaria` — y termina en `Deploy complete!`.
+
+Apunta la URL que te da para `webhookDeWompi`. Tiene esta forma:
+
+```
+https://us-central1-swimming-app-ab45f.cloudfunctions.net/webhookDeWompi
+```
+
+---
+
+## Paso 5 — Registrar el webhook en Wompi
+
+En el panel de Wompi, en la sección de eventos, pega esa URL como destino de
+**`transaction.updated`**.
+
+**Esto es lo que convierte un pago en una suscripción.** Si no lo registras, el
+acudiente pagará, Wompi le cobrará, y la nadadora no recibirá nada: nadie le
+avisa a la app de que el pago salió bien.
+
+**Cómo saber que salió bien:** Wompi suele ofrecer un botón de prueba. Si lo
+usas, en los registros de la función verás `evento con firma que no cuadra:
+ignorado` o una transacción anotada. **Las dos respuestas son buenas señales**:
+significan que la petición llegó.
+
+---
+
+## Paso 6 — Desplegar la app
+
+```powershell
+flutter build web --release
+```
+
+```powershell
+firebase deploy --only hosting --project swimming-app-ab45f
+```
+
+**Cómo saber que salió bien:** `https://swimming-app-ab45f.web.app` abre y
+entras con tu cuenta.
+
+---
+
+## Paso 7 — El recorrido de prueba, de principio a fin
+
+Hazlo con las llaves de **sandbox** y las tarjetas publicadas de Wompi:
+
+- `4242 4242 4242 4242` → **aprueba**
+- `4111 1111 1111 1111` → **declina**
+- Cualquier otra da error.
+
+### 7.1 Pedirle el pago a una familia
+
+Hoy **no hay pantalla** desde la que mandes el enlace: la función existe y
+ninguna pantalla la llama todavía (ver «Lo que falta», abajo). Mientras tanto se
+llama a mano desde la consola del navegador, con tu sesión de entrenador abierta
+en la app:
+
+```javascript
+await firebase.functions().httpsCallable('emitirSolicitudDePago')({ nadadorId: 'EL-ID-DE-ELLA', canal: 'correo-del-acudiente@ejemplo.com' })
+```
+
+**Cómo saber que salió bien:** llega el correo con un enlace que termina en
+`/suscripcion?t=…`.
+
+### 7.2 Abrir el enlace como el acudiente
+
+Ábrelo en una ventana de incógnito, **sin iniciar sesión**. Esa es la prueba de
+verdad: quien paga no tiene cuenta.
+
+**Cómo saber que salió bien:** ves los tres niveles con su precio entero, y en
+Premium cuántas plazas quedan. No te pide crear ninguna cuenta.
+
+### 7.3 Pagar
+
+Elige Básico y paga con la tarjeta que aprueba.
+
+**Cómo saber que salió bien:** Wompi dice que la transacción fue aprobada, y en
+los registros de `webhookDeWompi` aparece la transacción anotada.
+
+### 7.4 Comprobar que llegó
+
+Entra como ella y abre **Ajustes → Tu suscripción**.
+
+**Cómo saber que salió bien:** dice «Tienes Básico», su cuota del mes, y hay un
+botón de cancelar.
+
+### 7.5 Y las dos pruebas que más fácil se olvidan
+
+- **El enlace no sirve dos veces.** Vuelve a abrir el mismo enlace: tiene que
+  decir que ya no sirve, **sin decir por qué**.
+- **La tarjeta que declina.** Pide otro enlace y paga con
+  `4111 1111 1111 1111`: no debe quedar ninguna suscripción, y el cupo de
+  Premium no debe haber bajado.
+
+---
+
+## Paso 8 — Pasar a producción
+
+Repite el paso 2 con las llaves `prod_`, vuelve a desplegar, y registra la URL
+del webhook en el panel de producción de Wompi. **Las de prueba y las de
+producción no se mezclan**: una llave `prod_` con un secreto `test_events_` falla
+como firma mala.
+
+---
+
+## Lo que falta, y conviene que lo sepas antes de cobrarle a nadie
+
+### 1. La renovación automática todavía NO funciona
+
+Y esto no es un olvido: **se midió hoy leyendo su documentación**. El Web
+Checkout —el formulario al que lleva el enlace— **no documenta ninguna forma de
+guardar la tarjeta** para volver a cobrarla. La única vía documentada para tener
+una fuente de pago reutilizable es otra: su Widget en modo tokenización, que
+devuelve un token, y después una llamada del servidor a `POST /v1/payment_sources`
+con la llave privada y los dos tokens de aceptación que el usuario tiene que
+marcar.
+
+**Qué pasa hoy, en concreto:** el primer cobro funciona. Cuando llegue el final
+del periodo, la tarea programada no encontrará fuente de pago y **la suscripción
+vencerá en vez de cobrarse**. Eso es deliberado y está probado: es mejor que
+cobrar a ciegas. Pero significa que **hoy todo es un cobro manual al mes**.
+
+Construir el modo tokenización es la pieza que falta. Toca dos contratos legales
+que el acudiente tiene que aceptar con casillas, así que merece su propia spec.
+
+### 2. No hay pantalla para mandar el enlace
+
+Por eso el paso 7.1 va por consola. Y se cruza con algo que ya lleva tres
+features fuera de alcance: **ninguna pantalla tuya inscribe a una nadadora**, así
+que tampoco hay sitio natural desde el que pedirle el pago a su familia.
+
+### 3. Dos defectos encontrados de paso
+
+- **El enlace del consentimiento no lee el token si viene en el fragmento**
+  (`…/#/consentimiento?t=…`). Es el mismo defecto que arreglé en el de pago; no
+  lo toqué porque es código de una feature ya fusionada. Si tus enlaces de
+  consentimiento siempre han sido `…/consentimiento?t=…`, nunca te ha afectado.
+- **`VideoEnStorage` no se construye en ninguna parte de `lib/`.** La feature 019
+  dejó su repositorio de vídeo sin enchufar, igual que la 020 dejó el pago. No lo
+  toqué por lo mismo, pero quiere decir que **el vídeo tampoco está conectado
+  todavía**.
+
+### 4. Lo que sigue sin poder probarse aquí
+
+Que una fuente de pago guardada se cobre otra vez, y que la tarea programada
+corra a tiempo. Están en
+[lo-que-el-cobro-no-puede-probar](../metodologia/2026-12-23-lo-que-el-cobro-no-puede-probar.md).
