@@ -454,3 +454,41 @@ silent.
 Firestore **287 → 320**, for four reasons: `suscripciones` (+?), `mesesGastados`,
 `cupos`, and the missing `videos` rule. Storage **17, unmoved**. The suites:
 `reglas_suscripcion.test.js` 19, `reglas_video_firestore.test.js` 14.
+
+### The single source of truth had a second home the plan never named: the server
+
+D1 resolved the Dart side — feature 013's constants moved in. It did not name
+the other half, and the other half is worse: **the server needs the same
+figures**. It decides how much to charge and whether a place is left, and
+neither may ever come from the client, which could send a price of one peso.
+Dart cannot be imported from TypeScript.
+
+Two authored homes would be exactly the defect this project keeps paying for.
+So the server's copy is **generated, not written**:
+`firebase/functions/tools/generar_niveles.js` reads the Dart and emits
+`src/niveles.generado.ts`, and
+`firebase/functions/test/niveles_derivados.test.js` regenerates it and compares.
+A figure changed in the Dart without regenerating turns that suite red.
+
+That makes the TypeScript a derivation, which is the same relationship
+`microciclosDeUnMes` has with the month's length: **a derivation has no figures
+of its own, so it has nothing to disagree with.** The Dart lock exempts the
+generated file by name with the reason written, and the equality check lives in
+the functions suite where node can run it — both halves of the lock, each where
+it can execute.
+
+### Wompi's three secrets are three different things
+
+Named apart in the code rather than passed around as "the Wompi key", because
+using one where another belongs fails in a way that looks exactly like a bad
+signature: the **private key** creates payment sources and transactions, the
+**events secret** signs webhooks, the **integrity secret** signs checkout
+links. Only the public key is publishable, and it is publishable because it
+cannot charge.
+
+### The webhook answers 200 to a forged event too
+
+Deliberate, and worth writing down because it looks wrong. Telling a forger
+which checksums were close is information, and Wompi is the only caller whose
+retries matter — a non-200 makes it retry. What a forged event does not get is a
+subscription.

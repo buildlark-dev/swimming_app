@@ -131,7 +131,22 @@ void main() {
     for (final archivo in Directory('firebase/functions/src')
         .listSync(recursive: true)
         .whereType<File>()
-        .where((f) => f.path.endsWith('.ts'))) {
+        .where((f) => f.path.endsWith('.ts'))
+        // **`niveles.generado.ts` sí lleva las cifras, y a propósito.** El
+        // servidor las necesita —decide cuánto cobrar y si queda plaza, y
+        // ninguna de las dos cosas puede venir del cliente, que podría mandar
+        // un precio de un peso—, y Dart no se puede importar desde
+        // TypeScript. Así que ese archivo se **genera** de la fuente única y
+        // no se escribe: es una derivación, como `microciclosDeUnMes` lo es
+        // de la duración del mes, y una derivación no tiene cifras propias
+        // con las que discrepar.
+        //
+        // Que de verdad esté derivado no se da por hecho aquí: lo comprueba
+        // `firebase/functions/test/niveles_derivados.test.js`, que vuelve a
+        // generarlo y compara. Cambiar un precio en el Dart sin regenerar
+        // pone esa suite en rojo. Las dos mitades del cerrojo viven cada una
+        // donde se puede ejecutar.
+        .where((f) => !f.path.endsWith('niveles.generado.ts'))) {
       revisar(archivo.path.replaceAll(r'\', '/'));
     }
 

@@ -2,12 +2,711 @@
  * Subscription and payment, server side (feature 020).
  *
  * Everything that can charge lives here and nowhere the client is served
- * (FR-010). Wompi has no native recurring billing - tokenise, create a payment
- * source from the server, then create each transaction yourself - so renewal is
- * this project's own scheduled job rather than something the gateway runs
- * (research.md Finding 1 and D4).
+ * (FR-010). The private key, the events secret and the integrity secret are
+ * server secrets; the client never speaks to Wompi at all.
  *
- * Nothing is exported yet: the pieces arrive with their own tasks.
+ * **Wompi has no native recurring billing**, which is the finding that shapes
+ * this file (research.md Finding 1). Its documented flow is three steps:
+ * tokenise the card with the public key, create a payment source from the
+ * server with the private key, then create each transaction yourself against
+ * `payment_source_id`. There is no subscription object, no billing cycle and no
+ * scheduler. So renewal repeats the third step, on a schedule this project
+ * runs, and that is the project's first scheduled job (D4).
+ *
+ * Nothing here knows any methodology, and nothing here generates a plan.
  */
 
-export {};
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { FieldValue, Firestore, getFirestore } from 'firebase-admin/firestore';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { defineSecret } from 'firebase-functions/params';
+import { logger } from 'firebase-functions';
+import { niveles } from './niveles.generado';
+import { resumirToken } from './consentimiento';
+
+export const COL_SUSCRIPCIONES = 'suscripciones';
+export const COL_CUPOS = 'cupos';
+export const COL_TRANSACCIONES = 'transaccionesDePago';
+export const COL_SOLICITUDES_DE_PAGO = 'solicitudesDePago';
+
+/**
+ * Wompi's three secrets, and they are three different things.
+ *
+ * The private key creates payment sources and transactions. The events secret
+ * signs webhooks. The integrity secret signs checkout links. Using one where
+ * another belongs fails in a way that looks like a bad signature, which is why
+ * they are named apart here rather than passed around as "the Wompi key".
+ *
+ * **None of them is in this repository**, and none is ever served to a client.
+ */
+export const LLAVE_PUBLICA_WOMPI = defineSecret('WOMPI_PUBLIC_KEY');
+export const LLAVE_PRIVADA_WOMPI = defineSecret('WOMPI_PRIVATE_KEY');
+export const SECRETO_DE_EVENTOS_WOMPI = defineSecret('WOMPI_EVENTS_SECRET');
+
+/** Monthly or yearly: what bills, not what meters. */
+export type CicloDeCobro = 'mensual' | 'anual';
+
+/**
+ * Why a payment was refused.
+ *
+ * **Three kinds, not three messages** (contract). An exhausted cap, an invalid
+ * or spent link, and a failure are different answers, and collapsing them would
+ * tell a guardian the app broke when the truth is that the cap is full.
+ */
+export type ClaseDeNegativa = 'cupoLleno' | 'enlaceInvalido' | 'fallo';
+
+export class NegativaDePago extends Error {
+  constructor(
+    readonly clase: ClaseDeNegativa,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The period
+// ---------------------------------------------------------------------------
+
+/** Where a paid period ends, given when it started and what bills. */
+export function finDelPeriodo(comienzo: Date, ciclo: CicloDeCobro): Date {
+  const fin = new Date(comienzo.getTime());
+  if (ciclo === 'anual') fin.setUTCFullYear(fin.getUTCFullYear() + 1);
+  else fin.setUTCMonth(fin.getUTCMonth() + 1);
+  return fin;
+}
+
+// ---------------------------------------------------------------------------
+// The cap, and the subscription, in one transaction
+// ---------------------------------------------------------------------------
+
+/**
+ * Grants or renews a subscription, moving the cap counter with it.
+ *
+ * **One transaction, and that is the whole point** (I11). Two guardians paying
+ * for the last Premium place within seconds cannot both get it, and a cap read
+ * outside the write that depends on it is a cap that two people can read as
+ * open. It is the shape feature 013 used in `demostracion.ts`.
+ *
+ * The cap counts **places taken, not sales made** (I10): a place frees when a
+ * subscription leaves the tier, not when a month turns.
+ *
+ * **An active subscriber renews even when the cap is full** (I12). The coach
+ * lowered the cap from 100 to 50 within a day of setting it; the next change
+ * must stop new sales and never cost anyone their place.
+ */
+export async function otorgarLaSuscripcion(
+  db: Firestore,
+  datos: {
+    nadadorId: string;
+    nivel: string;
+    ciclo: CicloDeCobro;
+    fuenteDePago?: string | null;
+    ahora: Date;
+  },
+): Promise<void> {
+  const nivel = niveles[datos.nivel];
+  if (!nivel) {
+    throw new NegativaDePago('fallo', `No existe el nivel ${datos.nivel}.`);
+  }
+
+  const suscripcion = db.collection(COL_SUSCRIPCIONES).doc(datos.nadadorId);
+  const cupoNuevo = db.collection(COL_CUPOS).doc(datos.nivel);
+
+  await db.runTransaction(async (t) => {
+    const actual = await t.get(suscripcion);
+    const nivelAnterior = actual.exists
+      ? (actual.data()?.nivel as string | undefined)
+      : undefined;
+
+    // Reads before writes, all of them, which Firestore requires and which is
+    // also what makes the cap check and the grant one decision.
+    const cupoActual = nivel.plazas !== null ? await t.get(cupoNuevo) : null;
+    const cupoAnterior =
+      nivelAnterior && nivelAnterior !== datos.nivel &&
+      niveles[nivelAnterior]?.plazas !== null &&
+      niveles[nivelAnterior] !== undefined
+        ? await t.get(db.collection(COL_CUPOS).doc(nivelAnterior))
+        : null;
+
+    const renueva = nivelAnterior === datos.nivel;
+
+    if (nivel.plazas !== null && !renueva) {
+      const ocupadas = (cupoActual?.data()?.ocupadas as number | undefined) ?? 0;
+      if (ocupadas >= nivel.plazas) {
+        // **The cap gates new sales only.** This branch is unreachable for a
+        // renewal by the `renueva` guard above, and that is I12.
+        throw new NegativaDePago(
+          'cupoLleno',
+          `No quedan plazas en ${nivel.nombre}.`,
+        );
+      }
+      t.set(
+        cupoNuevo,
+        { ocupadas: ocupadas + 1 },
+        { merge: true },
+      );
+    }
+
+    // Leaving a capped tier frees its place in the same act. Freeing it later
+    // would mean a place that exists but nobody can buy.
+    if (cupoAnterior) {
+      const ocupadas = (cupoAnterior.data()?.ocupadas as number | undefined) ?? 0;
+      t.set(
+        cupoAnterior.ref,
+        { ocupadas: Math.max(0, ocupadas - 1) },
+        { merge: true },
+      );
+    }
+
+    const comienza = renueva && actual.data()?.termina
+      ? (actual.data()!.termina.toDate() as Date)
+      : datos.ahora;
+
+    t.set(
+      suscripcion,
+      {
+        nivel: datos.nivel,
+        ciclo: datos.ciclo,
+        comienza,
+        termina: finDelPeriodo(comienza, datos.ciclo),
+        // **Renewing clears the cancellation nothing cancelled.** A renewal
+        // only happens when it was not cancelled, so this is `null` either way;
+        // writing it keeps the document's shape one shape.
+        canceladaEn: null,
+        fuenteDePago: datos.fuenteDePago ?? actual.data()?.fuenteDePago ?? null,
+        // **`comunidadId` is not here, and it never will be** (I2). Membership
+        // has one home, in `nadadores/{id}`, and feature 012 owns it.
+        actualizadaEn: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  });
+}
+
+/**
+ * Marks a subscription cancelled.
+ *
+ * **It sets the date and nothing else** (I4). The period runs to its end: on a
+ * yearly plan cancelled in January that is eleven more months, every one of
+ * them with its video. Nothing is refunded and nothing is credited, which is
+ * the coach's decision of 2026-12-23 and is stated before any charge.
+ *
+ * The place is not freed here either, for the same reason: it is still taken.
+ */
+export async function cancelarLaSuscripcion(
+  db: Firestore,
+  nadadorId: string,
+  ahora: Date,
+): Promise<void> {
+  const ref = db.collection(COL_SUSCRIPCIONES).doc(nadadorId);
+  const actual = await ref.get();
+  if (!actual.exists) {
+    throw new HttpsError('not-found', 'No hay una suscripción que cancelar.');
+  }
+  await ref.update({ canceladaEn: ahora });
+}
+
+// ---------------------------------------------------------------------------
+// The gateway
+// ---------------------------------------------------------------------------
+
+/**
+ * What this project needs from a payment gateway.
+ *
+ * A port, so the tests can drive the three steps without a network and without
+ * Wompi's sandbox — which, crucially, **publishes no card-on-file test flow**,
+ * so charging a stored source again cannot be proved against it at all
+ * (research Finding 1). A port does not fix that; it makes the gap visible in
+ * one place instead of hidden in a mock.
+ */
+export interface PasarelaDePago {
+  /** Step 3: create a transaction against an already-stored payment source. */
+  cobrarAFuenteGuardada(datos: {
+    fuenteDePago: string;
+    centavos: number;
+    referencia: string;
+    correo: string;
+  }): Promise<{ transaccionId: string; estado: string }>;
+}
+
+/** Wompi, over HTTPS, with the private key that never leaves the server. */
+export class Wompi implements PasarelaDePago {
+  constructor(
+    private readonly base: string,
+    private readonly llavePrivada: string,
+  ) {}
+
+  async cobrarAFuenteGuardada(datos: {
+    fuenteDePago: string;
+    centavos: number;
+    referencia: string;
+    correo: string;
+  }): Promise<{ transaccionId: string; estado: string }> {
+    // Step three of three. Steps one and two — tokenising the card and
+    // creating the payment source — happen once, when the guardian pays the
+    // first time, through Wompi's own hosted form. Renewal repeats only this.
+    const respuesta = await fetch(`${this.base}/transactions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.llavePrivada}`,
+      },
+      body: JSON.stringify({
+        amount_in_cents: datos.centavos,
+        currency: 'COP',
+        customer_email: datos.correo,
+        payment_source_id: datos.fuenteDePago,
+        reference: datos.referencia,
+      }),
+    });
+    if (!respuesta.ok) {
+      throw new NegativaDePago('fallo', `Wompi: ${respuesta.status}`);
+    }
+    const cuerpo = (await respuesta.json()) as {
+      data?: { id?: string; status?: string };
+    };
+    const id = cuerpo.data?.id;
+    const estado = cuerpo.data?.status;
+    if (!id || !estado) {
+      throw new NegativaDePago('fallo', 'Wompi respondió sin transacción.');
+    }
+    return { transaccionId: id, estado };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Paying, in `canjear`'s shape
+// ---------------------------------------------------------------------------
+
+/**
+ * Starts a payment for a swimmer, reached with a single-use link.
+ *
+ * **The person paying has no account.** Most swimmers are minors and the payer
+ * is usually a guardian, which feature 004 already settled once by making
+ * `canjear` public: whoever consents is not a user. This reuses that shape
+ * rather than inventing a second way for someone without an account to act for
+ * a swimmer. The token is the credential, so only its digest is ever stored.
+ *
+ * It takes the token, the tier and the billing cycle, and **never card data of
+ * any kind** (FR-011). What it returns is where to complete the payment, which
+ * is Wompi's own hosted form: that is what keeps every key that can charge on
+ * this side (FR-010).
+ */
+export async function iniciarElPago(
+  db: Firestore,
+  datos: { token?: string; nivel?: string; ciclo?: CicloDeCobro },
+  ahora: Date,
+): Promise<{ nadadorId: string; centavos: number; referencia: string }> {
+  if (!datos.token) {
+    throw new NegativaDePago('enlaceInvalido', 'Falta el enlace.');
+  }
+  const nivel = datos.nivel ? niveles[datos.nivel] : undefined;
+  if (!nivel || nivel.precioAlMes === 0) {
+    throw new NegativaDePago('fallo', 'Ese nivel no se cobra.');
+  }
+  const ciclo: CicloDeCobro = datos.ciclo === 'anual' ? 'anual' : 'mensual';
+
+  const encontradas = await db
+    .collection(COL_SOLICITUDES_DE_PAGO)
+    .where('resumenDelToken', '==', resumirToken(datos.token))
+    .limit(1)
+    .get();
+  if (encontradas.empty) {
+    throw new NegativaDePago('enlaceInvalido', 'Ese enlace no vale.');
+  }
+  const solicitud = encontradas.docs[0]!;
+  const datosSolicitud = solicitud.data();
+  if (datosSolicitud.usadaEn) {
+    // Spent, not invalid. Same kind on purpose: from the guardian's side there
+    // is nothing to tell apart, and what to do is ask for a new link.
+    throw new NegativaDePago('enlaceInvalido', 'Ese enlace ya se usó.');
+  }
+  if (datosSolicitud.venceEn && datosSolicitud.venceEn.toDate() < ahora) {
+    throw new NegativaDePago('enlaceInvalido', 'Ese enlace caducó.');
+  }
+
+  const nadadorId = datosSolicitud.nadadorId as string;
+
+  // **The cap is checked before sending anyone to pay** (FR-007). Taking money
+  // and then refusing the tier would be the worst possible order.
+  if (nivel.plazas !== null) {
+    const suscripcion = await db
+      .collection(COL_SUSCRIPCIONES)
+      .doc(nadadorId)
+      .get();
+    const renueva = suscripcion.data()?.nivel === datos.nivel;
+    const cupo = await db.collection(COL_CUPOS).doc(datos.nivel!).get();
+    const ocupadas = (cupo.data()?.ocupadas as number | undefined) ?? 0;
+    if (!renueva && ocupadas >= nivel.plazas) {
+      throw new NegativaDePago(
+        'cupoLleno',
+        `No quedan plazas en ${nivel.nombre}.`,
+      );
+    }
+  }
+
+  const centavos =
+    (ciclo === 'anual' ? nivel.precioAlAno : nivel.precioAlMes) * 100;
+
+  // The reference carries the swimmer, the tier and the cycle, because the
+  // webhook arrives with nothing else of ours to go by.
+  const referencia =
+    `${nadadorId}|${datos.nivel!}|${ciclo}|${ahora.getTime()}`;
+
+  await solicitud.ref.update({
+    nivelPedido: datos.nivel,
+    cicloPedido: ciclo,
+    referencia,
+    pedidoEn: FieldValue.serverTimestamp(),
+  });
+
+  return { nadadorId, centavos, referencia };
+}
+
+/** The public callable. Anyone holding a valid, unspent token may call it. */
+export const pagarSuscripcion = onCall(
+  { secrets: [LLAVE_PUBLICA_WOMPI] },
+  async (peticion) => {
+    const db = getFirestore();
+    try {
+      const { centavos, referencia } = await iniciarElPago(
+        db,
+        (peticion.data ?? {}) as {
+          token?: string;
+          nivel?: string;
+          ciclo?: CicloDeCobro;
+        },
+        new Date(),
+      );
+      return {
+        // The public key is publishable by design — it cannot charge. It is
+        // what Wompi's hosted form needs to tokenise a card on their side.
+        llavePublica: LLAVE_PUBLICA_WOMPI.value(),
+        centavos,
+        referencia,
+        moneda: 'COP',
+      };
+    } catch (e) {
+      if (e instanceof NegativaDePago) {
+        // The kind travels in the code, so the app can say the cap is full
+        // instead of saying something broke.
+        throw new HttpsError(
+          e.clase === 'cupoLleno' ? 'resource-exhausted'
+          : e.clase === 'enlaceInvalido' ? 'permission-denied'
+          : 'internal',
+          e.message,
+        );
+      }
+      throw e;
+    }
+  },
+);
+
+// ---------------------------------------------------------------------------
+// The webhook
+// ---------------------------------------------------------------------------
+
+export interface EventoDeWompi {
+  event?: string;
+  data?: Record<string, unknown>;
+  timestamp?: number;
+  signature?: { properties?: string[]; checksum?: string };
+}
+
+/** Reads a dotted path out of the event's `data`, as Wompi names them. */
+function porElCamino(data: Record<string, unknown>, camino: string): unknown {
+  return camino
+    .split('.')
+    .reduce<unknown>(
+      (dentro, parte) =>
+        dentro && typeof dentro === 'object'
+          ? (dentro as Record<string, unknown>)[parte]
+          : undefined,
+      data,
+    );
+}
+
+/**
+ * Whether the event really came from Wompi.
+ *
+ * **It is an untrusted request until this returns true.** Anyone can post to a
+ * public endpoint claiming a payment succeeded, and this comparison is the
+ * whole difference between a paid subscription and a free one.
+ *
+ * The property list is **read from each event**, never hardcoded, because
+ * Wompi's own documentation warns that it changes (D6). A hardcoded list would
+ * keep verifying correctly right up to the day they add a property, and then
+ * reject every real event while accepting nothing — or worse, verify a shorter
+ * prefix.
+ *
+ * The comparison is constant-time. A byte-by-byte compare that returns early
+ * leaks how much of a forged checksum was right.
+ */
+export function laFirmaCuadra(
+  evento: EventoDeWompi,
+  secretoDeEventos: string,
+): boolean {
+  const propiedades = evento.signature?.properties;
+  const checksum = evento.signature?.checksum;
+  const datos = evento.data;
+  if (!propiedades?.length || !checksum || !datos) return false;
+  if (typeof evento.timestamp !== 'number') return false;
+
+  const valores = propiedades.map((p) => porElCamino(datos, p));
+  if (valores.some((v) => v === undefined || v === null)) return false;
+
+  const cadena =
+    valores.map(String).join('') + String(evento.timestamp) + secretoDeEventos;
+  const esperado = createHash('sha256').update(cadena, 'utf8').digest('hex');
+
+  const a = Buffer.from(esperado, 'utf8');
+  const b = Buffer.from(checksum.toLowerCase(), 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+/** The statuses from which nothing moves. */
+const TERMINALES = new Set(['APPROVED', 'DECLINED', 'VOIDED', 'ERROR']);
+
+/**
+ * Records what a transaction's status means for a subscription.
+ *
+ * **Idempotency keys on transaction id plus status** (D5), because Wompi
+ * publishes no event id. Re-processing an already-recorded pair is a no-op that
+ * **still answers 200** (I13): answering anything else makes Wompi retry an
+ * event that was handled correctly, and it retries at roughly 30 minutes, 3
+ * hours and 24 hours — so a double credit would hand out a second period long
+ * after anyone was watching.
+ *
+ * **Out-of-order arrival is normal, not an edge case.** Once a terminal status
+ * is recorded, a non-terminal one arriving late changes nothing.
+ */
+export async function anotarLaTransaccion(
+  db: Firestore,
+  evento: EventoDeWompi,
+  ahora: Date,
+): Promise<'otorgada' | 'repetida' | 'fueraDeOrden' | 'ignorada'> {
+  const transaccion = evento.data?.transaction as
+    | Record<string, unknown>
+    | undefined;
+  const id = transaccion?.id as string | undefined;
+  const estado = transaccion?.status as string | undefined;
+  const referencia = transaccion?.reference as string | undefined;
+  if (!id || !estado) return 'ignorada';
+
+  const ref = db.collection(COL_TRANSACCIONES).doc(id);
+
+  const queHacer = await db.runTransaction(async (t) => {
+    const actual = await t.get(ref);
+    const vistos = (actual.data()?.estadosVistos as string[] | undefined) ?? [];
+
+    if (vistos.includes(estado)) return 'repetida' as const;
+
+    const yaTerminal = vistos.some((v) => TERMINALES.has(v));
+    if (yaTerminal && !TERMINALES.has(estado)) {
+      // A PENDING that took the scenic route. Recorded so it is not processed
+      // again, but it does not undo what already settled.
+      t.set(
+        ref,
+        {
+          estadosVistos: FieldValue.arrayUnion(estado),
+          ultimoVistoEn: ahora,
+        },
+        { merge: true },
+      );
+      return 'fueraDeOrden' as const;
+    }
+
+    t.set(
+      ref,
+      {
+        referencia: referencia ?? actual.data()?.referencia ?? null,
+        estado,
+        estadosVistos: FieldValue.arrayUnion(estado),
+        ultimoVistoEn: ahora,
+      },
+      { merge: true },
+    );
+    return estado === 'APPROVED' ? ('otorgada' as const) : ('ignorada' as const);
+  });
+
+  if (queHacer !== 'otorgada') return queHacer;
+
+  // The reference is the only thing of ours the event carries.
+  const partes = (referencia ?? '').split('|');
+  if (partes.length < 3) {
+    logger.error('transacción aprobada con una referencia ilegible', { id });
+    return 'ignorada';
+  }
+  const nadadorId = partes[0]!;
+  const nivel = partes[1]!;
+  const ciclo = partes[2]!;
+  await otorgarLaSuscripcion(db, {
+    nadadorId,
+    nivel,
+    ciclo: ciclo === 'anual' ? 'anual' : 'mensual',
+    fuenteDePago:
+      (transaccion?.payment_source_id as number | string | undefined)?.toString() ??
+      null,
+    ahora,
+  });
+  return 'otorgada';
+}
+
+/**
+ * Wompi's endpoint.
+ *
+ * Answers 200 to anything it has handled, including an event it has already
+ * handled, and **200 to a forged one too**: telling a forger which checksums
+ * were wrong is information, and Wompi is the only caller whose retries matter.
+ * What a forged event does not get is a subscription.
+ */
+export const webhookDeWompi = onRequest(
+  { secrets: [SECRETO_DE_EVENTOS_WOMPI] },
+  async (peticion, respuesta) => {
+    const evento = (peticion.body ?? {}) as EventoDeWompi;
+
+    if (!laFirmaCuadra(evento, SECRETO_DE_EVENTOS_WOMPI.value())) {
+      // Ignored, with nothing about the swimmer, the tier or the amount in the
+      // log (FR-032).
+      logger.warn('evento con firma que no cuadra: ignorado');
+      respuesta.status(200).send('ok');
+      return;
+    }
+
+    if (evento.event !== 'transaction.updated') {
+      respuesta.status(200).send('ok');
+      return;
+    }
+
+    await anotarLaTransaccion(getFirestore(), evento, new Date());
+    respuesta.status(200).send('ok');
+  },
+);
+
+// ---------------------------------------------------------------------------
+// The scheduled job. One, and the project's first.
+// ---------------------------------------------------------------------------
+
+/** How many days before a renewal she is warned (FR-024). */
+export const DIAS_DE_AVISO_DE_RENOVACION = 3;
+
+/**
+ * Charges what is due and warns about what is about to be.
+ *
+ * **The project's first scheduled job, and the only one** (D4). Feature 013
+ * avoided depending on one and 019 avoided one again, both by comparing dates
+ * when something is asked. That reason still holds for the quota, which is
+ * derived at the moment of asking and resets nothing. It was never about
+ * initiating an outbound action, and no amount of comparing dates moves money:
+ * Wompi does not charge on a schedule, so somebody has to, and the only
+ * somebody is this.
+ *
+ * The warning rides along because it needs the same property the charge does:
+ * **nobody is present**. A warning computed when she opens the app is a sign
+ * seen by whoever was already looking.
+ *
+ * **If this never runs, nobody is charged and nobody is warned** — a failure to
+ * collect, not one that takes money. That direction is deliberate.
+ */
+export async function renovarYAvisar(
+  db: Firestore,
+  pasarela: PasarelaDePago,
+  ahora: Date,
+  avisar: (nadadorId: string, centavos: number, cuando: Date) => Promise<void>,
+): Promise<{ cobradas: number; avisadas: number; sinFuente: number }> {
+  const cuenta = { cobradas: 0, avisadas: 0, sinFuente: 0 };
+
+  const pronto = new Date(ahora.getTime());
+  pronto.setUTCDate(pronto.getUTCDate() + DIAS_DE_AVISO_DE_RENOVACION);
+
+  const porVencer = await db
+    .collection(COL_SUSCRIPCIONES)
+    .where('termina', '<=', pronto)
+    .get();
+
+  for (const doc of porVencer.docs) {
+    const datos = doc.data();
+    const termina = datos.termina?.toDate() as Date | undefined;
+    if (!termina) continue;
+
+    const nivel = niveles[datos.nivel as string];
+    if (!nivel) continue;
+
+    const centavos =
+      (datos.ciclo === 'anual' ? nivel.precioAlAno : nivel.precioAlMes) * 100;
+
+    // **Cancelled means it runs to its end and stops.** Not charged, not
+    // warned about a charge that is not coming.
+    if (datos.canceladaEn) continue;
+
+    if (termina > ahora) {
+      await avisar(doc.id, centavos, termina);
+      cuenta.avisadas += 1;
+      continue;
+    }
+
+    const fuenteDePago = datos.fuenteDePago as string | undefined;
+    if (!fuenteDePago) {
+      // Nothing to charge against. It lapses, which stops new plans and takes
+      // nothing away (I5). Better than a charge nobody authorised.
+      cuenta.sinFuente += 1;
+      continue;
+    }
+
+    try {
+      await pasarela.cobrarAFuenteGuardada({
+        fuenteDePago,
+        centavos,
+        referencia: `${doc.id}|${datos.nivel}|${datos.ciclo}|${ahora.getTime()}`,
+        correo: (datos.correoDePago as string | undefined) ?? '',
+      });
+      cuenta.cobradas += 1;
+    } catch {
+      // A declined renewal lapses. Wompi documents no automatic retry of a
+      // declined charge, and inventing one here would charge a card somebody
+      // may have cancelled on purpose.
+      logger.warn('una renovación no se pudo cobrar');
+    }
+  }
+
+  return cuenta;
+}
+
+/**
+ * Daily, at a quiet hour.
+ *
+ * **The only scheduled trigger in the project.** A lock reads
+ * `firebase/functions/src` and fails on a second one.
+ */
+export const renovacionDiaria = onSchedule(
+  {
+    schedule: '0 7 * * *',
+    timeZone: 'America/Bogota',
+    secrets: [LLAVE_PRIVADA_WOMPI],
+  },
+  async () => {
+    const db = getFirestore();
+    const pasarela = new Wompi(
+      'https://production.wompi.co/v1',
+      LLAVE_PRIVADA_WOMPI.value(),
+    );
+    const cuenta = await renovarYAvisar(
+      db,
+      pasarela,
+      new Date(),
+      async (nadadorId, _centavos, cuando) => {
+        // The warning itself is written where she reads it, keyed
+        // `aviso-de-renovacion`, with the amount. Nothing about the amount or
+        // the tier goes in the log beside her id (FR-032).
+        await db
+          .collection(COL_SUSCRIPCIONES)
+          .doc(nadadorId)
+          .set({ avisadaDeRenovacionPara: cuando }, { merge: true });
+      },
+    );
+    logger.info('renovación diaria', cuenta);
+  },
+);

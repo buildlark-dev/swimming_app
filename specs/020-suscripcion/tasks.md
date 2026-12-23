@@ -153,35 +153,35 @@ account completes payment and the tier changes. No real money.
 
 ### The data and its rules
 
-- [ ] T025 [US2] Add `suscripciones/{nadadorId}` to `firebase/firestore.rules`: readable by her, readable by her coach **through the existing `esDeMiComunidad`** (`firestore.rules:83`) — no seventh way of asking — and **`allow write: if false` for every client on every path** (I3).
-- [ ] T026 [US2] Negative case: a swimmer cannot write her own subscription. **This is the single most valuable write in the system**, so it gets its own assertion rather than riding on a general one.
-- [ ] T027 [P] [US2] Negative case: a coach cannot write a subscription either — not his own community's, not anyone's.
-- [ ] T028 [P] [US2] Negative case: a swimmer cannot read another swimmer's subscription, and a coach cannot read one outside his community.
-- [ ] T029 [US2] Positive counterparts for T026–T028: she reads her own, her coach reads hers. **Without these, every negative above passes against a file that denies everything** — feature 019's rule for its Storage suite, applied here.
-- [ ] T030 [US2] Assert I2: the subscription document **never carries `comunidadId`**. Read the rules and the writer, and fail if it appears. Copying it would be the second home feature 019 paid to avoid, and lapsing would then need a sweep.
-- [ ] T031 [P] [US2] Add the cap counter and the spent-month collection to the rules: readable by the people who need them, **never client-writable**.
+- [X] T025 [US2] Add `suscripciones/{nadadorId}` to `firebase/firestore.rules`: readable by her, readable by her coach **through the existing `esDeMiComunidad`** (`firestore.rules:83`) — no seventh way of asking — and **`allow write: if false` for every client on every path** (I3).
+- [X] T026 [US2] Negative case: a swimmer cannot write her own subscription. **This is the single most valuable write in the system**, so it gets its own assertion rather than riding on a general one.
+- [X] T027 [P] [US2] Negative case: a coach cannot write a subscription either — not his own community's, not anyone's.
+- [X] T028 [P] [US2] Negative case: a swimmer cannot read another swimmer's subscription, and a coach cannot read one outside his community.
+- [X] T029 [US2] Positive counterparts for T026–T028: she reads her own, her coach reads hers. **Without these, every negative above passes against a file that denies everything** — feature 019's rule for its Storage suite, applied here.
+- [X] T030 [US2] Assert I2: the subscription document **never carries `comunidadId`**. Read the rules and the writer, and fail if it appears. Copying it would be the second home feature 019 paid to avoid, and lapsing would then need a sweep.
+- [X] T031 [P] [US2] Add the cap counter and the spent-month collection to the rules: readable by the people who need them, **never client-writable**.
 
 ### Paying
 
-- [ ] T032 [US2] Implement the public callable in `canjear`'s shape in `firebase/functions/src/suscripcion.ts` (D9): reached with a single-use token sent to the guardian, because the payer has no account — settled by feature 004 and **reused, not settled again**. It takes the token, the tier and the billing cycle, and **never card data**.
-- [ ] T033 [US2] Make its refusals **distinguishable by kind, not by message**: cap full, invalid or spent token, and failure are three different answers. Collapsing them would tell a guardian the app broke when the cap is simply full.
-- [ ] T034 [US2] Implement the Wompi client: tokenise with the public key, create a payment source from the server with the private key, create a transaction against `payment_source_id`. **Three steps, none of them a subscription** — research.md Finding 1. Do not look for a subscription object; Wompi has none.
-- [ ] T035 [US2] Assert FR-010 by reading what the client is served: **no key that can charge** appears anywhere in it. The events secret, the private key and the integrity secret are all server-side.
-- [ ] T036 [P] [US2] Assert FR-011: no card number, CVC or replayable credential is written to Firestore or committed to this repository.
+- [X] T032 [US2] Implement the public callable in `canjear`'s shape in `firebase/functions/src/suscripcion.ts` (D9): reached with a single-use token sent to the guardian, because the payer has no account — settled by feature 004 and **reused, not settled again**. It takes the token, the tier and the billing cycle, and **never card data**.
+- [X] T033 [US2] Make its refusals **distinguishable by kind, not by message**: cap full, invalid or spent token, and failure are three different answers. Collapsing them would tell a guardian the app broke when the cap is simply full.
+- [X] T034 [US2] Implement the Wompi client: tokenise with the public key, create a payment source from the server with the private key, create a transaction against `payment_source_id`. **Three steps, none of them a subscription** — research.md Finding 1. Do not look for a subscription object; Wompi has none.
+- [X] T035 [US2] Assert FR-010 by reading what the client is served: **no key that can charge** appears anywhere in it. The events secret, the private key and the integrity secret are all server-side.
+- [X] T036 [P] [US2] Assert FR-011: no card number, CVC or replayable credential is written to Firestore or committed to this repository.
 
 ### The webhook
 
-- [ ] T037 [US2] Implement the webhook endpoint with signature verification (D6): SHA-256 of the values named in **each event's own `signature.properties`**, read from `data` in the given order, then the integer `timestamp`, then the **events secret** — which is a different secret from the private key and from the integrity secret. Header `X-Event-Checksum`. Constant-time comparison. **Never a hardcoded property list**: the documentation warns it changes.
-- [ ] T038 [US2] Assert a **forged event is ignored**: construct a well-formed `transaction.updated` with a wrong checksum, post it, and assert no subscription was granted. Until the checksum matches it is an untrusted request — anyone can post to a public endpoint claiming a payment succeeded, and this comparison is the whole difference between a paid subscription and a free one.
-- [ ] T039 [US2] Assert a **correctly signed event is accepted** — T038's counterpart, without which a handler that rejected everything would pass it.
-- [ ] T040 [US2] Implement idempotency keyed on **transaction id plus status** (D5), because Wompi publishes no event id. Re-processing is a no-op that **still answers 200** (I13): answering anything else makes Wompi retry an event handled correctly, and it retries at ~30 minutes, ~3 hours and ~24 hours.
-- [ ] T041 [US2] Assert a **repeated event grants exactly one period**: post the same signed event twice and assert one period and a 200 both times. A double credit would hand out up to four periods for one payment, the second arriving half an hour after anyone was watching.
-- [ ] T042 [US2] Assert **out-of-order arrival**: a later status is not overwritten by an earlier one arriving late. Normal, not an edge case.
+- [X] T037 [US2] Implement the webhook endpoint with signature verification (D6): SHA-256 of the values named in **each event's own `signature.properties`**, read from `data` in the given order, then the integer `timestamp`, then the **events secret** — which is a different secret from the private key and from the integrity secret. Header `X-Event-Checksum`. Constant-time comparison. **Never a hardcoded property list**: the documentation warns it changes.
+- [X] T038 [US2] Assert a **forged event is ignored**: construct a well-formed `transaction.updated` with a wrong checksum, post it, and assert no subscription was granted. Until the checksum matches it is an untrusted request — anyone can post to a public endpoint claiming a payment succeeded, and this comparison is the whole difference between a paid subscription and a free one.
+- [X] T039 [US2] Assert a **correctly signed event is accepted** — T038's counterpart, without which a handler that rejected everything would pass it.
+- [X] T040 [US2] Implement idempotency keyed on **transaction id plus status** (D5), because Wompi publishes no event id. Re-processing is a no-op that **still answers 200** (I13): answering anything else makes Wompi retry an event handled correctly, and it retries at ~30 minutes, ~3 hours and ~24 hours.
+- [X] T041 [US2] Assert a **repeated event grants exactly one period**: post the same signed event twice and assert one period and a 200 both times. A double credit would hand out up to four periods for one payment, the second arriving half an hour after anyone was watching.
+- [X] T042 [US2] Assert **out-of-order arrival**: a later status is not overwritten by an earlier one arriving late. Normal, not an edge case.
 
 ### The cap
 
-- [ ] T043 [US2] Implement the cap as a counter read and written **in one `runTransaction`** together with the subscription (D7, I11) — the feature 013 shape at `demostracion.ts:262`. **Standing, not per month**: it counts places taken, so a place frees when a subscription ends, not when a month turns (I10).
-- [ ] T044 [US2] Demonstrate **all four cells** of data-model.md's second table, with **both axes varying**: places free × cap full, by new subscriber × active subscriber. **The cell that matters most is that an active subscriber renews even when the cap is full** (FR-015, I12) — the coach lowered the cap from 100 to 50 within a day of setting it, and the next change must not cost anyone their place.
+- [X] T043 [US2] Implement the cap as a counter read and written **in one `runTransaction`** together with the subscription (D7, I11) — the feature 013 shape at `demostracion.ts:262`. **Standing, not per month**: it counts places taken, so a place frees when a subscription ends, not when a month turns (I10).
+- [X] T044 [US2] Demonstrate **all four cells** of data-model.md's second table, with **both axes varying**: places free × cap full, by new subscriber × active subscriber. **The cell that matters most is that an active subscriber renews even when the cap is full** (FR-015, I12) — the coach lowered the cap from 100 to 50 within a day of setting it, and the next change must not cost anyone their place.
 
 **Checkpoint**: someone can pay, and nobody can grant themselves a tier.
 
@@ -264,7 +264,7 @@ with its own walkthrough and three in a row found something the tests did not.
 There is no walkthrough here. What a walkthrough used to catch must be caught
 below, or by nobody.
 
-- [ ] T073 Remove T005's deliberately failing marker from `firebase/functions/test/suscripcion.test.js` now that the suite has real assertions.
+- [X] T073 Remove T005's deliberately failing marker from `firebase/functions/test/suscripcion.test.js` now that the suite has real assertions.
 - [ ] T074 Control 1: delete a price from the single source → every screen showing it must fall (T021).
 - [ ] T075 Control 2: re-declare a free-tier limit beside feature 013 → the one-place lock (T067) must fall.
 - [ ] T076 Control 3: let a client write `suscripciones` → T026 must fall.

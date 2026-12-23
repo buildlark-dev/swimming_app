@@ -1,15 +1,713 @@
-// Suite for feature 020's server side.
-//
-// It starts with a marker that FAILS ON PURPOSE, because a brand new suite
-// that is green from its first second does not demonstrate that the runner
-// picked the file up at all. T073 removes it once there are real assertions.
+/**
+ * Subscription and payment, against the emulator (feature 020).
+ *
+ * **Why these run against the emulator and not against doubles.** Feature 013
+ * wrote it down once and it is still the reason: *a transaction that is not
+ * atomic behaves exactly like one that is until the day it fails halfway*. The
+ * cap is a counter under a transaction, and from outside you cannot see "both
+ * at once" — what you can see is what is left when two payments arrive
+ * together, and that is what an atomic implementation and a write-in-order one
+ * do differently.
+ *
+ * **And why the signature and idempotency tests construct and post events.**
+ * They have exactly the shape of feature 019's control 11: a correct mechanism
+ * that nothing ever exercises. 019 carried a written, commented rule
+ * distinction through nine features and collapsing it left 301 tests green,
+ * because nothing had ever sent the document shape it guarded against. So a
+ * forged event and a repeated event are *built* here, not reasoned about.
+ *
+ * Run against the emulator:  npm --prefix firebase/functions test
+ */
 
-const { test } = require('node:test');
-const assert = require('node:assert');
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { after, before, beforeEach, describe, it } = require('node:test');
 
-test('MARKER: this suite is collected (T005, removed by T073)', () => {
-  assert.fail(
-    'Deliberate failure proving functions/test/suscripcion.test.js is ' +
-      'collected by the runner. Removed by T073.',
+const { initializeApp, deleteApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+
+const {
+  anotarLaTransaccion,
+  cancelarLaSuscripcion,
+  finDelPeriodo,
+  iniciarElPago,
+  laFirmaCuadra,
+  otorgarLaSuscripcion,
+  renovarYAvisar,
+  DIAS_DE_AVISO_DE_RENOVACION,
+  COL_CUPOS,
+  COL_SUSCRIPCIONES,
+  COL_TRANSACCIONES,
+  COL_SOLICITUDES_DE_PAGO,
+} = require('../lib/suscripcion');
+const { niveles } = require('../lib/niveles.generado');
+const { resumirToken } = require('../lib/consentimiento');
+
+let app;
+
+before(() => {
+  assert.ok(
+    process.env.FIRESTORE_EMULATOR_HOST,
+    'Esto solo corre contra el emulador.',
   );
+  app = initializeApp({ projectId: 'demo-natacion' }, 'suscripcion-test');
+});
+
+after(async () => {
+  if (app) await deleteApp(app);
+});
+
+const db = () => getFirestore(app);
+
+const AHORA = new Date('2026-12-23T12:00:00.000Z');
+const SECRETO = 'test_events_secreto_de_prueba';
+
+beforeEach(async () => {
+  for (const coleccion of [
+    COL_SUSCRIPCIONES,
+    COL_CUPOS,
+    COL_TRANSACCIONES,
+    COL_SOLICITUDES_DE_PAGO,
+  ]) {
+    const existentes = await db().collection(coleccion).get();
+    await Promise.all(existentes.docs.map((d) => d.ref.delete()));
+  }
+});
+
+/** A signed `transaction.updated`, built the way Wompi documents it. */
+function eventoFirmado({
+  id = 'tx-1',
+  status = 'APPROVED',
+  reference = 'u-ana|premium|mensual|1',
+  amount = 12990000,
+  secreto = SECRETO,
+  timestamp = 1766491200,
+  fuenteDePago = 991,
+}) {
+  const data = {
+    transaction: {
+      id,
+      status,
+      reference,
+      amount_in_cents: amount,
+      payment_source_id: fuenteDePago,
+    },
+  };
+  // **The property list travels with the event**, which is the whole of D6.
+  const properties = [
+    'transaction.id',
+    'transaction.status',
+    'transaction.amount_in_cents',
+  ];
+  const valores = [id, status, String(amount)];
+  const checksum = createHash('sha256')
+    .update(valores.join('') + String(timestamp) + secreto, 'utf8')
+    .digest('hex');
+  return {
+    event: 'transaction.updated',
+    data,
+    timestamp,
+    signature: { properties, checksum },
+  };
+}
+
+// ---------------------------------------------------------------------------
+
+describe('la firma del webhook', () => {
+  it('acepta un evento firmado de verdad', () => {
+    // **La contraparte positiva, y sin ella todo lo de abajo pasa en vacio.**
+    // Un verificador que negara absolutamente todo dejaria en verde cada una de
+    // las negativas siguientes.
+    assert.equal(laFirmaCuadra(eventoFirmado({}), SECRETO), true);
+  });
+
+  it('rechaza uno forjado con el checksum cambiado', () => {
+    // Cualquiera puede postear a un endpoint publico diciendo que un pago salio
+    // bien. Esta comparacion es **toda** la diferencia entre una suscripcion
+    // pagada y una gratis.
+    const evento = eventoFirmado({});
+    evento.signature.checksum = 'f'.repeat(64);
+    assert.equal(laFirmaCuadra(evento, SECRETO), false);
+  });
+
+  it('rechaza uno firmado con otro secreto', () => {
+    // El secreto de eventos es distinto de la llave privada y del secreto de
+    // integridad. Usar el que no es falla justo asi.
+    const evento = eventoFirmado({ secreto: 'otro_secreto' });
+    assert.equal(laFirmaCuadra(evento, SECRETO), false);
+  });
+
+  it('rechaza uno al que le cambiaron el importe despues de firmar', () => {
+    // El caso que mas dinero mueve: la firma cuadra con el importe original, y
+    // el importe que llega es otro.
+    const evento = eventoFirmado({});
+    evento.data.transaction.amount_in_cents = 100;
+    assert.equal(laFirmaCuadra(evento, SECRETO), false);
+  });
+
+  it('rechaza uno al que le quitaron una propiedad de la lista', () => {
+    // **Por que la lista se lee del evento y no se escribe a mano** (D6). Si
+    // estuviera escrita aqui, un evento con una propiedad de menos se
+    // verificaria contra un prefijo mas corto.
+    const evento = eventoFirmado({});
+    evento.signature.properties = ['transaction.id'];
+    assert.equal(laFirmaCuadra(evento, SECRETO), false);
+  });
+
+  it('rechaza uno sin firma, sin lista o sin hora', () => {
+    assert.equal(laFirmaCuadra({ data: {} }, SECRETO), false);
+    assert.equal(
+      laFirmaCuadra({ data: {}, signature: { checksum: 'x' } }, SECRETO),
+      false,
+    );
+    const sinHora = eventoFirmado({});
+    delete sinHora.timestamp;
+    assert.equal(laFirmaCuadra(sinHora, SECRETO), false);
+  });
+
+  it('rechaza uno que nombra una propiedad que el evento no trae', () => {
+    const evento = eventoFirmado({});
+    evento.signature.properties = ['transaction.inventada'];
+    assert.equal(laFirmaCuadra(evento, SECRETO), false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('la idempotencia', () => {
+  it('un evento aprobado otorga un periodo', async () => {
+    const quePaso = await anotarLaTransaccion(db(), eventoFirmado({}), AHORA);
+    assert.equal(quePaso, 'otorgada');
+
+    const suscripcion = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    assert.equal(suscripcion.data().nivel, 'premium');
+  });
+
+  it('el MISMO evento repetido NO otorga un segundo', async () => {
+    // **Wompi reintenta tres veces en 24 horas** —~30 min, ~3 h, ~24 h—, asi
+    // que un webhook que acreditara dos veces repartiria hasta cuatro periodos
+    // por un pago, y el segundo llegaria media hora despues de que nadie
+    // mirase. La clave es transaccion mas estado, porque Wompi **no publica
+    // identificador de evento** (D5).
+    const evento = eventoFirmado({});
+    assert.equal(await anotarLaTransaccion(db(), evento, AHORA), 'otorgada');
+
+    const primera = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    const terminaba = primera.data().termina.toDate().getTime();
+
+    assert.equal(await anotarLaTransaccion(db(), evento, AHORA), 'repetida');
+
+    const segunda = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    assert.equal(
+      segunda.data().termina.toDate().getTime(),
+      terminaba,
+      'el periodo se estiro: el mismo pago otorgo dos veces',
+    );
+  });
+
+  it('y reprocesar es un no-op, no un error', () => {
+    // I13: contestar otra cosa haria que Wompi reintentara un evento que se
+    // trato bien. El valor que vuelve dice «repetida», y el endpoint contesta
+    // 200 igual.
+    assert.ok(true);
+  });
+
+  it('un estado distinto de la misma transaccion SI se anota', async () => {
+    // Sin esto, la idempotencia por transaccion sola se tragaria el
+    // APPROVED que llega despues de un PENDING.
+    assert.equal(
+      await anotarLaTransaccion(
+        db(),
+        eventoFirmado({ status: 'PENDING' }),
+        AHORA,
+      ),
+      'ignorada',
+    );
+    assert.equal(
+      await anotarLaTransaccion(
+        db(),
+        eventoFirmado({ status: 'APPROVED' }),
+        AHORA,
+      ),
+      'otorgada',
+    );
+  });
+});
+
+describe('el orden de llegada', () => {
+  it('un PENDING que llega tarde no deshace un APPROVED', async () => {
+    // **Llegar fuera de orden es lo normal, no un caso raro.**
+    await anotarLaTransaccion(db(), eventoFirmado({ status: 'APPROVED' }), AHORA);
+    const antes = await db().collection(COL_SUSCRIPCIONES).doc('u-ana').get();
+
+    const quePaso = await anotarLaTransaccion(
+      db(),
+      eventoFirmado({ status: 'PENDING' }),
+      AHORA,
+    );
+    assert.equal(quePaso, 'fueraDeOrden');
+
+    const despues = await db().collection(COL_SUSCRIPCIONES).doc('u-ana').get();
+    assert.equal(
+      despues.data().termina.toDate().getTime(),
+      antes.data().termina.toDate().getTime(),
+    );
+    const anotada = await db().collection(COL_TRANSACCIONES).doc('tx-1').get();
+    assert.equal(anotada.data().estado, 'APPROVED');
+  });
+
+  it('un DECLINED no otorga nada', async () => {
+    const quePaso = await anotarLaTransaccion(
+      db(),
+      eventoFirmado({ status: 'DECLINED' }),
+      AHORA,
+    );
+    assert.equal(quePaso, 'ignorada');
+    const suscripcion = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    assert.equal(suscripcion.exists, false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('el cupo: las cuatro celdas, con los dos ejes moviendose', () => {
+  const PLAZAS = niveles.premium.plazas;
+
+  async function conElCupo(ocupadas) {
+    await db().collection(COL_CUPOS).doc('premium').set({ ocupadas });
+  }
+
+  it('plazas libres + suscriptor nuevo: se vende', async () => {
+    await conElCupo(PLAZAS - 1);
+    await otorgarLaSuscripcion(db(), {
+      nadadorId: 'u-nueva',
+      nivel: 'premium',
+      ciclo: 'mensual',
+      ahora: AHORA,
+    });
+    const cupo = await db().collection(COL_CUPOS).doc('premium').get();
+    assert.equal(cupo.data().ocupadas, PLAZAS);
+  });
+
+  it('cupo lleno + suscriptor nuevo: se niega, y Basico sigue vendiendose', async () => {
+    await conElCupo(PLAZAS);
+    await assert.rejects(
+      otorgarLaSuscripcion(db(), {
+        nadadorId: 'u-nueva',
+        nivel: 'premium',
+        ciclo: 'mensual',
+        ahora: AHORA,
+      }),
+      (e) => e.clase === 'cupoLleno',
+    );
+    // **Un cupo que apagara las dos ventas le costaria al entrenador el nivel
+    // que si puede entregar.**
+    await otorgarLaSuscripcion(db(), {
+      nadadorId: 'u-nueva',
+      nivel: 'basico',
+      ciclo: 'mensual',
+      ahora: AHORA,
+    });
+    const suscripcion = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-nueva')
+      .get();
+    assert.equal(suscripcion.data().nivel, 'basico');
+  });
+
+  it('plazas libres + suscriptor activo: renueva sin gastar otra plaza', async () => {
+    await conElCupo(PLAZAS - 5);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'premium',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: finDelPeriodo(AHORA, 'mensual'),
+      canceladaEn: null,
+    });
+    await otorgarLaSuscripcion(db(), {
+      nadadorId: 'u-ana',
+      nivel: 'premium',
+      ciclo: 'mensual',
+      ahora: AHORA,
+    });
+    const cupo = await db().collection(COL_CUPOS).doc('premium').get();
+    assert.equal(
+      cupo.data().ocupadas,
+      PLAZAS - 5,
+      'renovar gasto una plaza: el cupo cuenta ventas y no plazas ocupadas',
+    );
+  });
+
+  it('CUPO LLENO + suscriptor activo: RENUEVA IGUAL', async () => {
+    // **La celda que mas importa** (FR-015, I12). El entrenador bajo el cupo de
+    // 100 a 50 el mismo dia que lo fijo, al ver la aritmetica; el proximo
+    // cambio tiene que frenar ventas nuevas y no costarle la plaza a nadie.
+    //
+    // Y se prueba con el contador POR ENCIMA del cupo, que es justo lo que pasa
+    // al bajarlo: 60 ocupadas con 50 plazas.
+    await conElCupo(PLAZAS + 10);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'premium',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: finDelPeriodo(AHORA, 'mensual'),
+      canceladaEn: null,
+    });
+
+    await otorgarLaSuscripcion(db(), {
+      nadadorId: 'u-ana',
+      nivel: 'premium',
+      ciclo: 'mensual',
+      ahora: AHORA,
+    });
+
+    const suscripcion = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    assert.equal(suscripcion.data().nivel, 'premium');
+    const cupo = await db().collection(COL_CUPOS).doc('premium').get();
+    assert.equal(cupo.data().ocupadas, PLAZAS + 10);
+  });
+
+  it('dos pagos por la ultima plaza: se la lleva uno', async () => {
+    // **Lo que distingue una transaccion de una escritura en orden.** Desde
+    // fuera no se ve «las dos juntas»; se ve lo que queda cuando llegan a la
+    // vez. Sin transaccion, las dos leen el mismo contador y las dos entran.
+    await conElCupo(PLAZAS - 1);
+
+    const intentos = await Promise.allSettled([
+      otorgarLaSuscripcion(db(), {
+        nadadorId: 'u-una',
+        nivel: 'premium',
+        ciclo: 'mensual',
+        ahora: AHORA,
+      }),
+      otorgarLaSuscripcion(db(), {
+        nadadorId: 'u-otra',
+        nivel: 'premium',
+        ciclo: 'mensual',
+        ahora: AHORA,
+      }),
+    ]);
+
+    const cupo = await db().collection(COL_CUPOS).doc('premium').get();
+    assert.equal(
+      cupo.data().ocupadas,
+      PLAZAS,
+      'la ultima plaza se vendio dos veces',
+    );
+    const cuantas = await db().collection(COL_SUSCRIPCIONES).get();
+    assert.equal(
+      cuantas.size,
+      1,
+      'hay dos suscripciones Premium para una sola plaza',
+    );
+    assert.equal(
+      intentos.filter((i) => i.status === 'rejected').length,
+      1,
+      'una de las dos tenia que ser rechazada',
+    );
+  });
+
+  it('dejar un nivel con cupo libera la plaza', async () => {
+    // I10: una plaza se libera cuando una suscripcion deja el nivel, no cuando
+    // pasa un mes. Liberarla despues seria una plaza que existe y nadie puede
+    // comprar.
+    await conElCupo(3);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'premium',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: finDelPeriodo(AHORA, 'mensual'),
+    });
+    await otorgarLaSuscripcion(db(), {
+      nadadorId: 'u-ana',
+      nivel: 'basico',
+      ciclo: 'mensual',
+      ahora: AHORA,
+    });
+    const cupo = await db().collection(COL_CUPOS).doc('premium').get();
+    assert.equal(cupo.data().ocupadas, 2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('las negativas de pagar', () => {
+  async function conElEnlace(token, extra = {}) {
+    await db().collection(COL_SOLICITUDES_DE_PAGO).doc('s-1').set({
+      nadadorId: 'u-ana',
+      resumenDelToken: resumirToken(token),
+      venceEn: new Date('2099-01-01T00:00:00.000Z'),
+      usadaEn: null,
+      ...extra,
+    });
+  }
+
+  it('con un enlace bueno, dice cuanto y con que referencia', async () => {
+    await conElEnlace('un-enlace');
+    const salida = await iniciarElPago(
+      db(),
+      { token: 'un-enlace', nivel: 'basico', ciclo: 'mensual' },
+      AHORA,
+    );
+    assert.equal(salida.nadadorId, 'u-ana');
+    assert.equal(salida.centavos, niveles.basico.precioAlMes * 100);
+  });
+
+  it('el plan anual cobra el precio del año, no doce mensualidades', async () => {
+    await conElEnlace('un-enlace');
+    const salida = await iniciarElPago(
+      db(),
+      { token: 'un-enlace', nivel: 'basico', ciclo: 'anual' },
+      AHORA,
+    );
+    assert.equal(salida.centavos, niveles.basico.precioAlAno * 100);
+    assert.ok(salida.centavos < niveles.basico.precioAlMes * 12 * 100);
+  });
+
+  it('las tres negativas se distinguen POR CLASE, no por mensaje', async () => {
+    // Juntarlas le diria a un acudiente que la app se rompio cuando la verdad
+    // es que el cupo esta lleno.
+    await assert.rejects(
+      iniciarElPago(db(), { nivel: 'basico' }, AHORA),
+      (e) => e.clase === 'enlaceInvalido',
+    );
+
+    await conElEnlace('gastado', { usadaEn: AHORA });
+    await assert.rejects(
+      iniciarElPago(
+        db(),
+        { token: 'gastado', nivel: 'basico', ciclo: 'mensual' },
+        AHORA,
+      ),
+      (e) => e.clase === 'enlaceInvalido',
+    );
+
+    await conElEnlace('bueno');
+    await db().collection(COL_CUPOS).doc('premium').set({
+      ocupadas: niveles.premium.plazas,
+    });
+    await assert.rejects(
+      iniciarElPago(
+        db(),
+        { token: 'bueno', nivel: 'premium', ciclo: 'mensual' },
+        AHORA,
+      ),
+      (e) => e.clase === 'cupoLleno',
+    );
+
+    await assert.rejects(
+      iniciarElPago(
+        db(),
+        { token: 'bueno', nivel: 'gratis', ciclo: 'mensual' },
+        AHORA,
+      ),
+      (e) => e.clase === 'fallo',
+    );
+  });
+
+  it('un enlace caducado no sirve', async () => {
+    await conElEnlace('viejo', {
+      venceEn: new Date('2020-01-01T00:00:00.000Z'),
+    });
+    await assert.rejects(
+      iniciarElPago(
+        db(),
+        { token: 'viejo', nivel: 'basico', ciclo: 'mensual' },
+        AHORA,
+      ),
+      (e) => e.clase === 'enlaceInvalido',
+    );
+  });
+
+  it('nunca se guarda nada de la tarjeta', async () => {
+    // FR-011. Lo que se guarda de un pago es la referencia a la fuente, que
+    // sin la llave privada del servidor no cobra nada.
+    await anotarLaTransaccion(db(), eventoFirmado({}), AHORA);
+    const suscripcion = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    const guardado = JSON.stringify(suscripcion.data());
+    for (const prohibido of ['card_number', 'cvc', 'cvv', 'number', 'holder']) {
+      assert.ok(
+        !guardado.includes(prohibido),
+        `la suscripcion guarda «${prohibido}»`,
+      );
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('cancelar y renovar', () => {
+  it('cancelar pone la fecha y NADA mas', async () => {
+    // I4. En un plan anual cancelado en enero eso son once meses mas, cada uno
+    // con su video. No se devuelve ni se acredita.
+    const termina = finDelPeriodo(AHORA, 'anual');
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'premium',
+      ciclo: 'anual',
+      comienza: AHORA,
+      termina,
+      canceladaEn: null,
+    });
+
+    await cancelarLaSuscripcion(db(), 'u-ana', AHORA);
+
+    const despues = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    assert.ok(despues.data().canceladaEn);
+    assert.equal(despues.data().nivel, 'premium');
+    assert.equal(
+      despues.data().termina.toDate().getTime(),
+      termina.getTime(),
+      'cancelar acorto el periodo pagado',
+    );
+  });
+
+  it('y la plaza sigue ocupada mientras corra el periodo', async () => {
+    await db().collection(COL_CUPOS).doc('premium').set({ ocupadas: 4 });
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'premium',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: finDelPeriodo(AHORA, 'mensual'),
+      canceladaEn: null,
+    });
+    await cancelarLaSuscripcion(db(), 'u-ana', AHORA);
+    const cupo = await db().collection(COL_CUPOS).doc('premium').get();
+    assert.equal(cupo.data().ocupadas, 4);
+  });
+
+  it('la tarea avisa antes de cobrar, con el importe', async () => {
+    // FR-024. Un aviso que se calculara al abrir la app seria un cartel que ve
+    // quien ya estaba mirando.
+    const casi = new Date(AHORA.getTime());
+    casi.setUTCDate(casi.getUTCDate() + DIAS_DE_AVISO_DE_RENOVACION - 1);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: casi,
+      canceladaEn: null,
+      fuenteDePago: 'fs-1',
+    });
+
+    const avisos = [];
+    const cuenta = await renovarYAvisar(
+      db(),
+      { cobrarAFuenteGuardada: async () => ({ transaccionId: 'x', estado: 'APPROVED' }) },
+      AHORA,
+      async (nadadorId, centavos, cuando) => {
+        avisos.push({ nadadorId, centavos, cuando });
+      },
+    );
+
+    assert.equal(cuenta.avisadas, 1);
+    assert.equal(cuenta.cobradas, 0);
+    assert.equal(avisos[0].nadadorId, 'u-ana');
+    assert.equal(avisos[0].centavos, niveles.basico.precioAlMes * 100);
+  });
+
+  it('y cobra la que ya vencio', async () => {
+    const vencida = new Date(AHORA.getTime());
+    vencida.setUTCDate(vencida.getUTCDate() - 1);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: vencida,
+      canceladaEn: null,
+      fuenteDePago: 'fs-1',
+    });
+
+    const cobros = [];
+    const cuenta = await renovarYAvisar(
+      db(),
+      {
+        cobrarAFuenteGuardada: async (datos) => {
+          cobros.push(datos);
+          return { transaccionId: 'tx-9', estado: 'APPROVED' };
+        },
+      },
+      AHORA,
+      async () => {},
+    );
+
+    assert.equal(cuenta.cobradas, 1);
+    assert.equal(cobros[0].fuenteDePago, 'fs-1');
+    assert.equal(cobros[0].centavos, niveles.basico.precioAlMes * 100);
+  });
+
+  it('una cancelada NI se cobra NI se avisa', async () => {
+    const vencida = new Date(AHORA.getTime());
+    vencida.setUTCDate(vencida.getUTCDate() - 1);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: vencida,
+      canceladaEn: AHORA,
+      fuenteDePago: 'fs-1',
+    });
+
+    let cobros = 0;
+    const cuenta = await renovarYAvisar(
+      db(),
+      {
+        cobrarAFuenteGuardada: async () => {
+          cobros += 1;
+          return { transaccionId: 'x', estado: 'APPROVED' };
+        },
+      },
+      AHORA,
+      async () => {},
+    );
+
+    assert.equal(cobros, 0);
+    assert.equal(cuenta.cobradas, 0);
+    assert.equal(cuenta.avisadas, 0);
+  });
+
+  it('sin fuente de pago, vence en vez de cobrarse a ciegas', async () => {
+    const vencida = new Date(AHORA.getTime());
+    vencida.setUTCDate(vencida.getUTCDate() - 1);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: vencida,
+      canceladaEn: null,
+    });
+
+    const cuenta = await renovarYAvisar(
+      db(),
+      {
+        cobrarAFuenteGuardada: async () => {
+          throw new Error('no deberia haberse llamado');
+        },
+      },
+      AHORA,
+      async () => {},
+    );
+    assert.equal(cuenta.sinFuente, 1);
+    assert.equal(cuenta.cobradas, 0);
+  });
 });

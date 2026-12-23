@@ -49,3 +49,29 @@ export {
 // her device and nothing of hers travels. In particular **no server function
 // generates, composes, approves or publishes anything** (research D9).
 export { confirmarEstructura } from './demostracion';
+
+// Feature 020. Subscription and payment, and the discussion this file asks for
+// before a new operation is written.
+//
+// `pagarSuscripcion` is public, in `canjear`'s shape and for the same reason
+// feature 004 made that one public: the person paying has no account. Most
+// swimmers are minors and the payer is a guardian. Reusing the shape rather
+// than inventing a second way for someone without an account to act for a
+// swimmer.
+//
+// `webhookDeWompi` is the project's first HTTP endpoint without authentication,
+// and it has to be: Wompi calls it. It is an untrusted request until its
+// checksum matches, and that comparison is the whole difference between a paid
+// subscription and a free one.
+//
+// `renovacionDiaria` is **the project's first scheduled job, and the only one**
+// (research D4). Wompi has no native recurring billing: you create each
+// transaction yourself. Features 013 and 019 both avoided depending on a
+// schedule by comparing dates when something is asked, and that reason still
+// holds for the quota — which is derived, not reset. It was never about
+// initiating an outbound action, and no amount of comparing dates moves money.
+export {
+  pagarSuscripcion,
+  webhookDeWompi,
+  renovacionDiaria,
+} from './suscripcion';
