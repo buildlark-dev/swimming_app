@@ -1,5 +1,17 @@
 # Research: Video (feature 019)
 
+## Baseline, run rather than remembered (T001, 2026-12-22)
+
+| Suite | Result |
+|---|---|
+| `flutter analyze` | clean, no issues |
+| `flutter test` | **3734 passing, 1 skipped** |
+| Firestore rules (`npm test` in `firebase/`) | **tests 284, pass 284, fail 0** |
+| Storage rules | **suite does not exist** |
+
+These are the numbers the closing tasks compare against. They were produced on
+this branch before any line of lib/, test/ or firebase/ was touched.
+
 Everything here was either measured against this repository on 2026-12-22 or
 read in Firebase's own documentation and is cited. Nothing is assumed.
 

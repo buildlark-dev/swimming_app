@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Reglas de Cloud Storage. Feature 019.
+//
+// **Empieza negando todo y asi se queda hasta que una regla diga lo contrario**
+// (principio V: las reglas deniegan por omision). Un fichero de reglas que
+// nace permisivo y se aprieta despues es un fichero que se despliega
+// permisivo: el apriete se olvida y nadie lo nota, porque todo funciona.
+//
+// Lo que aqui se guarda son videos de menores. El principio V dice que solo la
+// nadadora, su acudiente y su entrenador pueden verlos, y el principio III
+// exige que estas reglas se prueben contra el emulador con casos negativos,
+// nombrando los videos. Esa suite vive en firebase/test/.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

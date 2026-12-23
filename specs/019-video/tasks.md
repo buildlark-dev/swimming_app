@@ -81,13 +81,13 @@ so whatever can be asserted on the domain is asserted on the domain.
 
 **Purpose**: most of this feature's cost. None of it exists today.
 
-- [ ] T001 Record the baseline by running it, not from memory: `flutter analyze`, `flutter test`, and `cd firebase && npm test`. Write the three numbers into `specs/019-video/research.md` under a new "Baseline" heading. Expected: clean, 3734 passing and 1 skipped, 284 of 284.
-- [ ] T002 Add the `storage` section to `firebase.json`, pointing at `firebase/storage.rules`.
-- [ ] T003 Add the storage emulator to the `emulators` block of `firebase.json`.
-- [ ] T004 Create `firebase/storage.rules` with a deny-everything default and nothing else yet. A rules file that starts permissive and is tightened later is a rules file that ships permissive.
-- [ ] T005 Add `firebase_storage` to `pubspec.yaml` and run `flutter pub get`. **This is the only dependency this feature adds**, justified in `plan.md`. Do not add another alongside it, and do not bump unrelated versions in the same task.
-- [ ] T006 Stand up the Storage rules test suite skeleton in `firebase/`, beside the existing Firestore one, with one failing placeholder so the runner is proved to pick it up. Principle III requires this suite by name, naming videos.
-- [ ] T007 Confirm the emulators start with storage included: `firebase emulators:start --project demo-natacion --only auth,firestore,functions,storage`. Without `--project` it fails with "No currently active project". Stop them before running `npm test` — they hold its ports.
+- [X] T001 Record the baseline by running it, not from memory: `flutter analyze`, `flutter test`, and `cd firebase && npm test`. Write the three numbers into `specs/019-video/research.md` under a new "Baseline" heading. Expected: clean, 3734 passing and 1 skipped, 284 of 284.
+- [X] T002 Add the `storage` section to `firebase.json`, pointing at `firebase/storage.rules`.
+- [X] T003 Add the storage emulator to the `emulators` block of `firebase.json`.
+- [X] T004 Create `firebase/storage.rules` with a deny-everything default and nothing else yet. A rules file that starts permissive and is tightened later is a rules file that ships permissive.
+- [X] T005 Add `firebase_storage` to `pubspec.yaml` and run `flutter pub get`. **This is the only dependency this feature adds**, justified in `plan.md`. Do not add another alongside it, and do not bump unrelated versions in the same task.
+- [X] T006 Stand up the Storage rules test suite skeleton in `firebase/`, beside the existing Firestore one, with one failing placeholder so the runner is proved to pick it up. Principle III requires this suite by name, naming videos.
+- [X] T007 Confirm the emulators start with storage included: `firebase emulators:start --project demo-natacion --only auth,firestore,functions,storage`. Without `--project` it fails with "No currently active project". Stop them before running `npm test` — they hold its ports.
 
 **Checkpoint**: there is somewhere for a video to live and somewhere for its rules to be tested.
 
