@@ -41,7 +41,12 @@ class PantallaNiveles extends StatelessWidget {
     required this.ciclo,
     this.plazasOcupadas,
     this.alSuscribirse,
+    this.alGuardarLaTarjeta,
   });
+
+  /// Guardar la tarjeta para que se renueve sola. **Nulo cuando no se ofrece**,
+  /// y entonces no hay marca: donde no hay nada que decir no se dice nada.
+  final VoidCallback? alGuardarLaTarjeta;
 
   /// Si se enseñan los precios al mes o al año.
   ///
@@ -71,6 +76,7 @@ class PantallaNiveles extends StatelessWidget {
             ciclo: ciclo,
             plazasOcupadas: plazasOcupadas,
             alSuscribirse: alSuscribirse,
+            alGuardarLaTarjeta: alGuardarLaTarjeta,
           ),
         ),
       ),
@@ -85,7 +91,10 @@ class ListaDeNiveles extends StatelessWidget {
     required this.ciclo,
     this.plazasOcupadas,
     this.alSuscribirse,
+    this.alGuardarLaTarjeta,
   });
+
+  final VoidCallback? alGuardarLaTarjeta;
 
   final CicloDeCobro ciclo;
   final int? plazasOcupadas;
@@ -126,6 +135,22 @@ class ListaDeNiveles extends StatelessWidget {
             style: texto.bodySmall,
           ),
         ),
+
+        // **Guardar la tarjeta es opcional y se dice que lo es.**
+        //
+        // Sin ella, cada periodo se paga a mano con un enlace nuevo: es una
+        // elección legítima, no un error que haya que empujar a corregir. Ni
+        // casilla premarcada ni cuenta atrás (FR-005).
+        if (alGuardarLaTarjeta != null) ...[
+          const SizedBox(height: Espaciado.normal),
+          TextButton(
+            key: const Key('guardar-la-tarjeta'),
+            onPressed: alGuardarLaTarjeta,
+            child: const Text(
+              'Guardar la tarjeta para que se renueve sola (opcional)',
+            ),
+          ),
+        ],
       ],
     );
   }

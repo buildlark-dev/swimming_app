@@ -20,6 +20,8 @@
  */
 
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { createHash } = require('node:crypto');
 const { after, before, beforeEach, describe, it } = require('node:test');
 
@@ -864,5 +866,283 @@ describe('iniciar el pago devuelve lo que el formulario necesita', () => {
     assert.equal(partes[0], 'u-ana');
     assert.equal(partes[1], 'basico');
     assert.equal(partes[2], 'anual');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Guardar la tarjeta: la pieza sin la cual la renovacion no puede existir
+// ---------------------------------------------------------------------------
+
+describe('la fuente de pago', () => {
+  /** Una pasarela de mentira que anota con que se la llamo. */
+  function pasarelaDeMentira({ estado = 'AVAILABLE', contratos } = {}) {
+    const anotado = { creadas: [], cobros: [] };
+    return {
+      anotado,
+      async contratosParaGuardarTarjeta() {
+        return (
+          contratos ?? {
+            aceptacion: 'acc-1',
+            urlDeAceptacion: 'https://wompi.co/politica',
+            autorizacionDeDatos: 'pda-1',
+            urlDeAutorizacion: 'https://wompi.co/datos',
+          }
+        );
+      },
+      async crearFuenteDePago(datos) {
+        anotado.creadas.push(datos);
+        return { fuenteDePago: 'fs-nueva', estado };
+      },
+      async cobrarAFuenteGuardada(datos) {
+        anotado.cobros.push(datos);
+        return { transaccionId: 'tx-ren', estado: 'APPROVED' };
+      },
+    };
+  }
+
+  it('se guarda en la solicitud, porque todavia no hay suscripcion', async () => {
+    // La tarjeta se guarda ANTES de pagar: en ese momento no existe
+    // `suscripciones/{id}` donde escribirla. El otorgamiento la copia.
+    await db().collection(COL_SOLICITUDES_DE_PAGO).doc('s-1').set({
+      nadadorId: 'u-ana',
+      canal: 'acudiente@ejemplo.com',
+      resumenDelToken: resumirToken('tok-bueno'),
+      venceEn: new Date('2026-12-30T12:00:00.000Z'),
+      usadaEn: null,
+      referencia: 'u-ana|basico|mensual|1',
+      fuenteDePago: 'fs-nueva',
+    });
+
+    // **Sin `payment_source_id`**, que es lo que Wompi NO documenta que traiga
+    // una transaccion del Web Checkout. Si la suscripcion se quedara sin
+    // fuente, la renovacion no podria cobrar nunca.
+    await anotarLaTransaccion(
+      db(),
+      eventoFirmado({
+        reference: 'u-ana|basico|mensual|1',
+        fuenteDePago: null,
+      }),
+      AHORA,
+    );
+
+    const suscripcion = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    assert.equal(suscripcion.data().fuenteDePago, 'fs-nueva');
+  });
+
+  it('y la de la transaccion gana si Wompi si la manda', async () => {
+    // Los dos ejes: con fuente en la solicitud y con fuente en la transaccion.
+    await db().collection(COL_SOLICITUDES_DE_PAGO).doc('s-1').set({
+      nadadorId: 'u-ana',
+      resumenDelToken: resumirToken('tok-bueno'),
+      usadaEn: null,
+      referencia: 'u-ana|basico|mensual|1',
+      fuenteDePago: 'fs-de-la-solicitud',
+    });
+
+    await anotarLaTransaccion(
+      db(),
+      eventoFirmado({
+        reference: 'u-ana|basico|mensual|1',
+        fuenteDePago: 777,
+      }),
+      AHORA,
+    );
+
+    const suscripcion = await db()
+      .collection(COL_SUSCRIPCIONES)
+      .doc('u-ana')
+      .get();
+    assert.equal(suscripcion.data().fuenteDePago, '777');
+  });
+
+  it('el enlace se GASTA cuando el pago se completa', async () => {
+    // `usadaEn` se comprobaba y no se escribia nunca, asi que el «sirve una
+    // sola vez» del correo no era cierto.
+    await db().collection(COL_SOLICITUDES_DE_PAGO).doc('s-1').set({
+      nadadorId: 'u-ana',
+      resumenDelToken: resumirToken('tok-bueno'),
+      usadaEn: null,
+      referencia: 'u-ana|basico|mensual|1',
+    });
+
+    const antes = await db().collection(COL_SOLICITUDES_DE_PAGO).doc('s-1').get();
+    assert.equal(antes.data().usadaEn, null, 'la prueba empieza sin gastar');
+
+    await anotarLaTransaccion(
+      db(),
+      eventoFirmado({ reference: 'u-ana|basico|mensual|1' }),
+      AHORA,
+    );
+
+    const despues = await db()
+      .collection(COL_SOLICITUDES_DE_PAGO)
+      .doc('s-1')
+      .get();
+    assert.ok(despues.data().usadaEn, 'el enlace sigue sirviendo despues de pagar');
+  });
+
+  it('pero un pago DECLINADO no gasta el enlace', async () => {
+    // El segundo eje del mismo hecho. Gastarlo al declinar dejaria a la familia
+    // sin poder reintentar con otra tarjeta.
+    await db().collection(COL_SOLICITUDES_DE_PAGO).doc('s-1').set({
+      nadadorId: 'u-ana',
+      resumenDelToken: resumirToken('tok-bueno'),
+      usadaEn: null,
+      referencia: 'u-ana|basico|mensual|1',
+    });
+
+    await anotarLaTransaccion(
+      db(),
+      eventoFirmado({ status: 'DECLINED', reference: 'u-ana|basico|mensual|1' }),
+      AHORA,
+    );
+
+    const despues = await db()
+      .collection(COL_SOLICITUDES_DE_PAGO)
+      .doc('s-1')
+      .get();
+    assert.equal(despues.data().usadaEn, null);
+  });
+
+  it('una fuente que no queda AVAILABLE no se guarda como buena', async () => {
+    // Guardarla dejaria una suscripcion que parece renovable y falla el dia
+    // del cobro, que es el peor momento para enterarse.
+    const pasarela = pasarelaDeMentira({ estado: 'PENDING' });
+    const puesta = await pasarela.crearFuenteDePago({
+      tokenDeTarjeta: 'tok_card_1',
+      correo: 'a@b.co',
+      aceptacion: 'acc-1',
+      autorizacionDeDatos: 'pda-1',
+    });
+    // La pasarela de mentira no juzga; el cliente de verdad si, y eso se mide
+    // sobre `Wompi` leyendo su fuente mas abajo.
+    assert.equal(puesta.estado, 'PENDING');
+  });
+
+  it('los dos contratos viajan con su enlace, para poder leerlos', async () => {
+    // Pedirle a alguien que marque una casilla sobre un documento que no puede
+    // abrir no es aceptar nada.
+    const pasarela = pasarelaDeMentira();
+    const contratos = await pasarela.contratosParaGuardarTarjeta();
+    assert.ok(contratos.aceptacion);
+    assert.ok(contratos.autorizacionDeDatos);
+    assert.match(contratos.urlDeAceptacion, /^https:\/\//);
+    assert.match(contratos.urlDeAutorizacion, /^https:\/\//);
+    assert.notEqual(contratos.aceptacion, contratos.autorizacionDeDatos);
+  });
+
+  it('con la tarjeta guardada, la renovacion SI cobra', async () => {
+    // La cadena entera: guardar -> otorgar -> renovar. Es lo que no se podia
+    // hacer antes de esta pieza.
+    const casi = new Date(AHORA.getTime() - 1000);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: new Date('2026-11-23T12:00:00.000Z'),
+      termina: casi,
+      canceladaEn: null,
+      fuenteDePago: 'fs-nueva',
+      correoDePago: 'acudiente@ejemplo.com',
+    });
+
+    const pasarela = pasarelaDeMentira();
+    const cuenta = await renovarYAvisar(db(), pasarela, AHORA, async () => {});
+
+    assert.equal(cuenta.cobradas, 1, 'no cobro teniendo tarjeta guardada');
+    assert.equal(pasarela.anotado.cobros.length, 1);
+    assert.equal(pasarela.anotado.cobros[0].fuenteDePago, 'fs-nueva');
+    assert.equal(
+      pasarela.anotado.cobros[0].centavos,
+      niveles.basico.precioAlMes * 100,
+      'el importe no sale de la fuente unica',
+    );
+  });
+
+  it('y sin ella VENCE, que es lo que pasaba antes de esta pieza', async () => {
+    // El otro eje, y la razon de que esto fuera un cobro manual al mes.
+    const casi = new Date(AHORA.getTime() - 1000);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-sin').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: new Date('2026-11-23T12:00:00.000Z'),
+      termina: casi,
+      canceladaEn: null,
+      fuenteDePago: null,
+    });
+
+    const pasarela = pasarelaDeMentira();
+    const cuenta = await renovarYAvisar(db(), pasarela, AHORA, async () => {});
+
+    assert.equal(cuenta.sinFuente, 1);
+    assert.equal(pasarela.anotado.cobros.length, 0, 'cobro a ciegas');
+  });
+});
+
+describe('cerrojos sobre el cliente de Wompi', () => {
+  const fuente = readFileSync(
+    join(__dirname, '..', 'src', 'suscripcion.ts'),
+    'utf8',
+  );
+
+  it('la fuente de pago se crea con la llave PRIVADA, desde el servidor', () => {
+    const desde = fuente.indexOf('async crearFuenteDePago');
+    assert.ok(desde > 0, 'no existe el paso 2');
+    const cuerpo = fuente.slice(desde, fuente.indexOf('async cobrarAFuenteGuardada'));
+
+    assert.match(cuerpo, /payment_sources/);
+    assert.match(cuerpo, /Bearer \$\{this\.llavePrivada\}/);
+    // Y los cuatro campos que su documentacion pide, por nombre.
+    for (const campo of [
+      "type: 'CARD'",
+      'token: datos.tokenDeTarjeta',
+      'customer_email',
+      'acceptance_token',
+      'accept_personal_auth',
+    ]) {
+      assert.ok(cuerpo.includes(campo), `falta ${campo}`);
+    }
+  });
+
+  it('los contratos se piden con la llave PUBLICA, en su cabecera', () => {
+    const desde = fuente.indexOf('async contratosParaGuardarTarjeta');
+    assert.ok(desde > 0);
+    const cuerpo = fuente.slice(desde, fuente.indexOf('async crearFuenteDePago'));
+
+    assert.match(cuerpo, /merchants\/info/);
+    assert.match(cuerpo, /'x-merchant-public-key': this\.llavePublica/);
+    assert.ok(
+      !cuerpo.includes('llavePrivada'),
+      'los contratos se piden con la llave que puede cobrar',
+    );
+  });
+
+  it('solo AVAILABLE se da por buena', () => {
+    const desde = fuente.indexOf('async crearFuenteDePago');
+    const cuerpo = fuente.slice(desde, fuente.indexOf('async cobrarAFuenteGuardada'));
+    assert.match(cuerpo, /estado !== 'AVAILABLE'/);
+  });
+
+  it('NINGUN dato de tarjeta aparece en el servidor', () => {
+    // FR-011. Lo que llega es un token que hizo su widget; el numero, el CVC y
+    // el vencimiento no pasan por aqui ni una vez.
+    // `'number'` a secas NO vale como senal: casa con el `typeof` que valida
+    // el timestamp del webhook. Lo encontro este mismo cerrojo al primer
+    // intento, y se afina en vez de quitarse.
+    for (const prohibido of [
+      'card_holder',
+      'exp_month',
+      'exp_year',
+      'cvc',
+      'number:',
+      'tokens/cards',
+    ]) {
+      assert.ok(
+        !fuente.includes(prohibido),
+        `el servidor nombra «${prohibido}»: estaria tocando la tarjeta`,
+      );
+    }
   });
 });

@@ -12,6 +12,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -317,6 +318,8 @@ void main() {
     expect(find.byKey(const Key('niveles')), findsNothing);
   });
 
+  _pruebasDeLaTarjeta();
+
   testWidgets('el ciclo anual viaja como anual', (tester) async {
     // Un plan anual cobra una vez y mide por mes: si el ciclo no viajara, se
     // cobraría el mensual y se entregaría el anual.
@@ -344,5 +347,156 @@ void main() {
     await tester.tap(find.byKey(const Key('suscribirse-premium')));
     await tester.pumpAndSettle();
     expect(servidor.cicloPedido, CicloDeCobro.mensual.name);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Guardar la tarjeta: lo que hace posible la renovación
+// ---------------------------------------------------------------------------
+
+void _pruebasDeLaTarjeta() {
+  group('guardar la tarjeta', () {
+    testWidgets('se ofrece, y lleva a la página que aloja su widget', (
+      tester,
+    ) async {
+      final destinos = <Uri>[];
+      await _montar(tester, servidor: _Servidor(), destinos: destinos);
+
+      expect(find.byKey(const Key('guardar-la-tarjeta')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('guardar-la-tarjeta')));
+      await tester.pumpAndSettle();
+
+      expect(destinos, hasLength(1));
+      expect(destinos.single.path, '/guardar-tarjeta.html');
+      expect(destinos.single.queryParameters['t'], 'tok-del-enlace');
+    });
+
+    testWidgets('y se dice que es OPCIONAL, carácter a carácter', (
+      tester,
+    ) async {
+      // FR-005: nada de empujar. Sin tarjeta guardada se paga a mano cada
+      // periodo, que es una elección legítima. Comparado carácter a carácter
+      // porque Flutter recorta en silencio y «(opcional)» es justo lo último
+      // de la frase, o sea lo primero que un recorte se lleva.
+      await _montar(tester, servidor: _Servidor(), destinos: <Uri>[]);
+
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const Key('guardar-la-tarjeta')),
+                matching: find.byType(Text),
+              ),
+            )
+            .data,
+        'Guardar la tarjeta para que se renueve sola (opcional)',
+      );
+    });
+
+    testWidgets('mientras un pago va en vuelo, no se ofrece', (tester) async {
+      // Irse a guardar la tarjeta a mitad de un pago dejaría el pago colgado.
+      final puerta = Completer<void>();
+      final servidor = _Servidor(esperaA: puerta.future);
+      await _montar(tester, servidor: servidor, destinos: <Uri>[]);
+
+      await tester.tap(find.byKey(const Key('suscribirse-basico')));
+      await tester.pump();
+
+      // **No aparece apagado: no aparece.** Es la regla que esta feature
+      // arrastra —donde no hay nada que decir no hay marca— y por eso el
+      // control es `null` en vuelo en vez de deshabilitado. Lo encontró esta
+      // prueba, que buscaba un botón apagado y no halló ninguno.
+      expect(find.byKey(const Key('guardar-la-tarjeta')), findsNothing);
+
+      // Y con el pago resuelto vuelve a ofrecerse, que es lo que impide que
+      // esta afirmación pase por una pantalla vacía.
+
+      puerta.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('guardar-la-tarjeta')), findsOneWidget);
+    });
+  });
+
+  group('la página que aloja el widget', () {
+    test('no lleva NINGUNA llave escrita', () {
+      // FR-010. La pública la manda el servidor en tiempo de ejecución; las
+      // otras tres no salen de allí. Una llave escrita en un archivo del
+      // repositorio sería una llave publicada, y el repositorio es público.
+      final pagina = File('web/guardar-tarjeta.html').readAsStringSync();
+      expect(pagina.length, greaterThan(1000), reason: 'no se leyó la página');
+
+      for (final prefijo in [
+        'pub_test_',
+        'pub_prod_',
+        'prv_test_',
+        'prv_prod_',
+        'test_events_',
+        'prod_events_',
+        'test_integrity_',
+        'prod_integrity_',
+      ]) {
+        expect(
+          pagina,
+          isNot(contains(prefijo)),
+          reason: 'la página lleva una llave «$prefijo»',
+        );
+      }
+    });
+
+    test('la tarjeta se escribe en el formulario de ELLOS', () {
+      // FR-011. La página aloja su widget y no pide número, CVC ni
+      // vencimiento: lo único que vuelve es un token.
+      final pagina = File('web/guardar-tarjeta.html').readAsStringSync();
+
+      // El atributo se pone desde JavaScript con `setAttribute`, así que el
+      // literal con comillas no aparece: se afirman las dos piezas por
+      // separado en vez de una cadena que el archivo nunca va a tener.
+      expect(pagina, contains('data-widget-operation'));
+      expect(pagina, contains('tokenize'));
+      expect(pagina, contains('https://checkout.wompi.co/widget.js'));
+
+      for (final campo in [
+        'name="number"',
+        'name="cvc"',
+        'name="exp_month"',
+        'name="exp_year"',
+        'autocomplete="cc-number"',
+      ]) {
+        expect(
+          pagina,
+          isNot(contains(campo)),
+          reason: 'la página pide «$campo»: estaría tocando la tarjeta',
+        );
+      }
+    });
+
+    test('las dos casillas existen y NINGUNA viene premarcada', () {
+      // FR-005, y es comprobable: `checked` en el marcado sería premarcarla.
+      final pagina = File('web/guardar-tarjeta.html').readAsStringSync();
+
+      expect(pagina, contains('id="acepto-politica"'));
+      expect(pagina, contains('id="acepto-datos"'));
+
+      // **Solo en el marcado.** Buscar `checked` en todo el archivo también
+      // caza el `politica.checked` del guion, que es justo lo que lee la
+      // casilla en vez de premarcarla: el cerrojo cazaba su propio remedio.
+      final etiquetas = RegExp(
+        r'<input[^>]*>',
+      ).allMatches(pagina).map((m) => m.group(0)!).toList();
+      expect(etiquetas, isNotEmpty, reason: 'no hay casillas que revisar');
+      for (final etiqueta in etiquetas) {
+        expect(
+          etiqueta,
+          isNot(contains('checked')),
+          reason: 'una casilla viene premarcada: $etiqueta',
+        );
+      }
+    });
+
+    test('y dice que NO guardarla también vale', () {
+      final pagina = File('web/guardar-tarjeta.html').readAsStringSync();
+      expect(pagina, contains('No guardar la tarjeta también vale'));
+    });
   });
 }

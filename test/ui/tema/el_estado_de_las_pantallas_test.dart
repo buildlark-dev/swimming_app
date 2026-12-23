@@ -33,7 +33,7 @@
 /// | análisis — sus nadadores | 4 | 4 | 1 | 0 | 0 |
 /// | análisis — la lectura de una nadadora | 15 | 4 | 4 | 0 | 0 |
 /// | macrociclo — revisar | 23 | 4 | 4 | 2 | 0 |
-/// | niveles — con plazas | 16 | 5 | 3 | 0 | 1 |
+/// | niveles — con plazas | 17 | 5 | 3 | 0 | 1 |
 /// | niveles — cupo lleno | 16 | 5 | 3 | 0 | 1 |
 /// | suscripción — activa | 20 | 5 | 4 | 0 | 1 |
 /// | suscripción — vencida | 17 | 5 | 4 | 0 | 1 |

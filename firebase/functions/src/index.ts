@@ -83,9 +83,18 @@ export { confirmarEstructura } from './demostracion';
 // the app at all. It cancels **the caller's own** subscription, with the
 // swimmer id read from the token rather than the request — taking it from the
 // request would be a one-line way to switch off somebody else's paid tier.
+// `contratosDeTarjeta` and `guardarLaTarjeta` are what renewal was missing.
+// Wompi has no native recurring billing and documents **no card-on-file option
+// on the Web Checkout**, so until these existed the renewal job found no
+// payment source and lapsed the subscription instead. Both are public for the
+// same reason as the payment itself — the payer has no account — and both are
+// gated by the single-use token. Neither ever sees a card: what arrives is a
+// token Wompi's own widget made from it.
 export {
   cancelarSuscripcion,
+  contratosDeTarjeta,
   emitirSolicitudDePago,
+  guardarLaTarjeta,
   pagarSuscripcion,
   webhookDeWompi,
   renovacionDiaria,

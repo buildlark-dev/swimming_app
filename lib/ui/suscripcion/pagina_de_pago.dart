@@ -101,6 +101,16 @@ class _PaginaDePagoState extends State<PaginaDePago> {
           // Mientras se va al formulario, los botones no responden: dos toques
           // seguidos serían dos referencias distintas para un solo pago.
           alSuscribirse: _yendo ? null : _pagar,
+          // **Opcional, y dicho como opcional** (FR-005: ni casillas
+          // premarcadas ni escasez inventada). Sin tarjeta guardada cada
+          // periodo se paga a mano con un enlace nuevo, que es una elección
+          // legítima y no un error que haya que empujar a corregir.
+          alGuardarLaTarjeta: _yendo
+              ? null
+              : () => widget.abrir(
+                  Uri.parse('/guardar-tarjeta.html')
+                      .replace(queryParameters: {'t': widget.token}),
+                ),
         ),
         // **El velo sale del tema y no de un color escrito aquí.** El cerrojo
         // V1 de la feature 016 lo cazó al primer intento: los colores viven en

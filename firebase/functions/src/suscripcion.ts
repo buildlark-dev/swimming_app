@@ -234,7 +234,45 @@ export async function cancelarLaSuscripcion(
  * (research Finding 1). A port does not fix that; it makes the gap visible in
  * one place instead of hidden in a mock.
  */
+/** The two contracts Wompi requires a payer to accept, with their tokens. */
+export interface ContratosDeWompi {
+  /** `presigned_acceptance`: the end-user policy. */
+  aceptacion: string;
+  urlDeAceptacion: string;
+  /** `presigned_personal_data_auth`: the personal-data authorisation. */
+  autorizacionDeDatos: string;
+  urlDeAutorizacion: string;
+}
+
 export interface PasarelaDePago {
+  /**
+   * Step 0: the acceptance tokens, which a payment source cannot be created
+   * without.
+   *
+   * `GET /merchants/info` with the **public key** in `x-merchant-public-key`.
+   * Read from their current documentation: the older
+   * `GET /merchants/:llave_publica` is marked as going away, and that date has
+   * already passed.
+   */
+  contratosParaGuardarTarjeta(): Promise<ContratosDeWompi>;
+
+  /**
+   * Step 2: turn a card token into a reusable payment source.
+   *
+   * **This is the step that makes renewal possible at all.** Without a payment
+   * source there is nothing to charge a second time, and the renewal job lapses
+   * the subscription instead — which is what it does today.
+   *
+   * `POST /v1/payment_sources` with the **private key**, from the server and
+   * never from a device, which their documentation states outright.
+   */
+  crearFuenteDePago(datos: {
+    tokenDeTarjeta: string;
+    correo: string;
+    aceptacion: string;
+    autorizacionDeDatos: string;
+  }): Promise<{ fuenteDePago: string; estado: string }>;
+
   /** Step 3: create a transaction against an already-stored payment source. */
   cobrarAFuenteGuardada(datos: {
     fuenteDePago: string;
@@ -249,7 +287,87 @@ export class Wompi implements PasarelaDePago {
   constructor(
     private readonly base: string,
     private readonly llavePrivada: string,
+    /**
+     * Publishable by design, and needed for step 0: the acceptance tokens come
+     * from an endpoint authorised with the **public** key.
+     */
+    private readonly llavePublica: string = '',
   ) {}
+
+  /**
+   * The public key goes in a header here, not in `Authorization`, and that is
+   * their documented shape for this endpoint rather than an oversight.
+   */
+  async contratosParaGuardarTarjeta(): Promise<ContratosDeWompi> {
+    const respuesta = await fetch(`${this.base}/merchants/info`, {
+      headers: { 'x-merchant-public-key': this.llavePublica },
+    });
+    if (!respuesta.ok) {
+      throw new NegativaDePago('fallo', `Wompi: ${respuesta.status}`);
+    }
+    const cuerpo = (await respuesta.json()) as {
+      data?: {
+        presigned_acceptance?: { acceptance_token?: string; permalink?: string };
+        presigned_personal_data_auth?: {
+          acceptance_token?: string;
+          permalink?: string;
+        };
+      };
+    };
+    const uno = cuerpo.data?.presigned_acceptance;
+    const dos = cuerpo.data?.presigned_personal_data_auth;
+    if (!uno?.acceptance_token || !dos?.acceptance_token) {
+      // **No se inventa uno de los dos.** Guardar una tarjeta sin las dos
+      // aceptaciones sería guardar un medio de pago sin el permiso que la ley
+      // y su contrato piden.
+      throw new NegativaDePago('fallo', 'Wompi no dio los dos contratos.');
+    }
+    return {
+      aceptacion: uno.acceptance_token,
+      urlDeAceptacion: uno.permalink ?? '',
+      autorizacionDeDatos: dos.acceptance_token,
+      urlDeAutorizacion: dos.permalink ?? '',
+    };
+  }
+
+  async crearFuenteDePago(datos: {
+    tokenDeTarjeta: string;
+    correo: string;
+    aceptacion: string;
+    autorizacionDeDatos: string;
+  }): Promise<{ fuenteDePago: string; estado: string }> {
+    const respuesta = await fetch(`${this.base}/payment_sources`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.llavePrivada}`,
+      },
+      body: JSON.stringify({
+        type: 'CARD',
+        token: datos.tokenDeTarjeta,
+        customer_email: datos.correo,
+        acceptance_token: datos.aceptacion,
+        accept_personal_auth: datos.autorizacionDeDatos,
+      }),
+    });
+    if (!respuesta.ok) {
+      throw new NegativaDePago('fallo', `Wompi: ${respuesta.status}`);
+    }
+    const cuerpo = (await respuesta.json()) as {
+      data?: { id?: number | string; status?: string };
+    };
+    const id = cuerpo.data?.id;
+    const estado = cuerpo.data?.status;
+    if (id === undefined || !estado) {
+      throw new NegativaDePago('fallo', 'Wompi respondió sin fuente de pago.');
+    }
+    // **Solo `AVAILABLE` sirve.** Guardar una que no lo esté dejaría una
+    // suscripción que parece renovable y falla el día del cobro.
+    if (estado !== 'AVAILABLE') {
+      throw new NegativaDePago('fallo', `La tarjeta quedó en ${estado}.`);
+    }
+    return { fuenteDePago: id.toString(), estado };
+  }
 
   async cobrarAFuenteGuardada(datos: {
     fuenteDePago: string;
@@ -592,15 +710,40 @@ export async function anotarLaTransaccion(
   const nadadorId = partes[0]!;
   const nivel = partes[1]!;
   const ciclo = partes[2]!;
+  // **De dónde sale la fuente de pago, en dos sitios y en este orden.**
+  //
+  // Wompi NO documenta que una transacción del Web Checkout traiga
+  // `payment_source_id`, así que fiarse solo de eso dejaría la renovación sin
+  // nada que cobrar. Si la trae, se usa; si no, se busca la que el acudiente
+  // guardó a propósito antes de pagar, anotada en su solicitud.
+  const solicitudes = await db
+    .collection(COL_SOLICITUDES_DE_PAGO)
+    .where('referencia', '==', referencia)
+    .limit(1)
+    .get();
+  const solicitud = solicitudes.empty ? null : solicitudes.docs[0]!;
+
   await otorgarLaSuscripcion(db, {
     nadadorId,
     nivel,
     ciclo: ciclo === 'anual' ? 'anual' : 'mensual',
     fuenteDePago:
       (transaccion?.payment_source_id as number | string | undefined)?.toString() ??
+      (solicitud?.data()?.['fuenteDePago'] as string | undefined) ??
       null,
     ahora,
   });
+
+  // **Y aquí se gasta el enlace, que es lo que el correo promete.**
+  //
+  // `usadaEn` se comprobaba y no se escribía nunca, así que el «sirve una sola
+  // vez» del correo no era cierto: el mismo enlace valía para pagar otra vez.
+  // Se marca cuando el pago se completó de verdad, no al abrirlo, porque un
+  // acudiente que abre el enlace y se lo piensa no ha gastado nada.
+  if (solicitud) {
+    await solicitud.ref.update({ usadaEn: FieldValue.serverTimestamp() });
+  }
+
   return 'otorgada';
 }
 
@@ -903,3 +1046,139 @@ export const cancelarSuscripcion = onCall(async (peticion) => {
   await cancelarLaSuscripcion(db, nadadorId, new Date());
   return { cancelada: true };
 });
+
+// ---------------------------------------------------------------------------
+// Saving the card, which is what makes renewal possible (feature 020)
+// ---------------------------------------------------------------------------
+
+/**
+ * The two contracts the payer has to accept before a card can be stored.
+ *
+ * **Public, because the payer has no account**, and gated by the same
+ * single-use token as the payment itself. It returns the two tokens and the two
+ * links so the page can show what is being accepted rather than asking someone
+ * to tick a box about a document they cannot read.
+ */
+export const contratosDeTarjeta = onCall(
+  { secrets: [LLAVE_PUBLICA_WOMPI] },
+  async (peticion) => {
+    const db = getFirestore();
+    const { token } = (peticion.data ?? {}) as { token?: string };
+    if (!token) {
+      throw new HttpsError('permission-denied', 'Falta el enlace.');
+    }
+    const encontradas = await db
+      .collection(COL_SOLICITUDES_DE_PAGO)
+      .where('resumenDelToken', '==', resumirToken(token))
+      .limit(1)
+      .get();
+    if (encontradas.empty) {
+      throw new HttpsError('permission-denied', 'Ese enlace no vale.');
+    }
+
+    const contratos = await laPasarela().contratosParaGuardarTarjeta();
+    return {
+      ...contratos,
+      // **La pública viaja y las otras tres no.** Su widget la necesita para
+      // tokenizar la tarjeta de su lado, y es publicable justamente porque no
+      // puede cobrar. Un cerrojo afirma que ninguna de las otras sale de aquí.
+      llavePublica: LLAVE_PUBLICA_WOMPI.value(),
+    };
+  },
+);
+
+/**
+ * Turns a card token into a stored payment source, and writes it where the
+ * grant will find it.
+ *
+ * **This is the piece renewal was missing.** Wompi has no native recurring
+ * billing and documents no card-on-file option on the Web Checkout, so without
+ * this the renewal job finds no payment source and lapses the subscription.
+ *
+ * **It never sees a card.** What arrives is a token Wompi's own widget produced
+ * from the card; the number, the CVC and the expiry never reach this project
+ * (FR-011). The private key that turns that token into a payment source stays
+ * here (FR-010).
+ *
+ * It is written on the **payment request** and not on the subscription, because
+ * the card is saved before paying: there is no subscription yet. The grant
+ * copies it across, and a renewal keeps it.
+ */
+export const guardarLaTarjeta = onCall(
+  { secrets: [LLAVE_PRIVADA_WOMPI, LLAVE_PUBLICA_WOMPI] },
+  async (peticion) => {
+    const db = getFirestore();
+    const { token, tokenDeTarjeta, aceptacion, autorizacionDeDatos } =
+      (peticion.data ?? {}) as {
+        token?: string;
+        tokenDeTarjeta?: string;
+        aceptacion?: string;
+        autorizacionDeDatos?: string;
+      };
+
+    if (!token || !tokenDeTarjeta) {
+      throw new HttpsError('invalid-argument', 'Falta el enlace o la tarjeta.');
+    }
+
+    // **Las dos, y ninguna por omisión.** Wompi pide las dos y su página pide
+    // marcarlas; aceptar una sola guardaría un medio de pago sin el permiso de
+    // datos, que es justo el que la Ley 1581 protege aquí.
+    if (!aceptacion || !autorizacionDeDatos) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Hay que aceptar los dos documentos para guardar la tarjeta.',
+      );
+    }
+
+    const encontradas = await db
+      .collection(COL_SOLICITUDES_DE_PAGO)
+      .where('resumenDelToken', '==', resumirToken(token))
+      .limit(1)
+      .get();
+    if (encontradas.empty) {
+      throw new HttpsError('permission-denied', 'Ese enlace no vale.');
+    }
+    const solicitud = encontradas.docs[0]!;
+    if (solicitud.data()['usadaEn']) {
+      throw new HttpsError('permission-denied', 'Ese enlace ya se usó.');
+    }
+
+    const correo = (solicitud.data()['canal'] as string | undefined) ?? '';
+
+    let guardada: { fuenteDePago: string; estado: string };
+    try {
+      guardada = await laPasarela().crearFuenteDePago({
+        tokenDeTarjeta,
+        correo,
+        aceptacion,
+        autorizacionDeDatos,
+      });
+    } catch (e) {
+      if (e instanceof NegativaDePago) {
+        throw new HttpsError('internal', e.message);
+      }
+      throw e;
+    }
+
+    await solicitud.ref.update({
+      fuenteDePago: guardada.fuenteDePago,
+      // Qué se aceptó y cuándo, por el mismo motivo que la feature 004 guarda
+      // la constancia del consentimiento: alguien va a preguntar cómo llegó
+      // este permiso, y la respuesta tiene que estar escrita.
+      aceptoLosContratosEn: FieldValue.serverTimestamp(),
+    });
+
+    // **El identificador de la fuente NO vuelve al cliente.** No puede cobrar
+    // por sí solo, pero tampoco hace falta ahí, y lo que no viaja no se filtra.
+    return { guardada: true };
+  },
+);
+
+/** La pasarela de producción, con las dos llaves que cada paso necesita. */
+function laPasarela(): PasarelaDePago {
+  return new Wompi(
+    'https://production.wompi.co/v1',
+    LLAVE_PRIVADA_WOMPI.value(),
+    LLAVE_PUBLICA_WOMPI.value(),
+  );
+}

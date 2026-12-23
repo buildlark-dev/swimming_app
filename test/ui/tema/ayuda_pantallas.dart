@@ -293,12 +293,16 @@ List<PantallaMedible> pantallasDeLaApp() => [
   // plazas, una línea corta y un botón vivo; sin plazas, una frase larga y un
   // botón apagado, que además es el que hay que poder tocar para comprobar
   // que no hace nada.
+  // **Con el control de guardar la tarjeta puesto**, que es nuevo y el banco
+  // es quien mide si se puede tocar y si cabe al 200% de letra. Sin esto, el
+  // único control añadido por el cableado del pago no lo medía nadie.
   PantallaMedible(
     'niveles — con plazas',
     () => PantallaNiveles(
       ciclo: CicloDeCobro.mensual,
       plazasOcupadas: 7,
       alSuscribirse: (_, _) {},
+      alGuardarLaTarjeta: () {},
     ),
   ),
   // **Su suscripción, en los dos estados que dicen cosas distintas.**
