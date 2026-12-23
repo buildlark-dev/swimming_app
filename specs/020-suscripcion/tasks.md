@@ -282,14 +282,14 @@ below, or by nobody.
 
 ## Phase 9: Closing
 
-- [ ] T086 `flutter analyze` — clean.
-- [ ] T087 `flutter test` — account for the difference against **3793 passing and 1 skipped**. Name every inherited assertion that moved and **why it had to**, especially feature 013's, whose constants this feature relocated. None is weakened to pass.
-- [ ] T088 Firestore rules: the count **moves up from 287 on purpose**, for three reasons and no others — the `suscripciones` collection, the spent-month records, and the cap counter. **A movement for any other reason is a reason to stop and find out, not a number to write down.**
-- [ ] T089 Storage rules: confirm **17, unmoved**. This feature does not touch Storage, so a movement here is a defect.
-- [ ] T090 Functions: record the count against **125**, and confirm exactly **one** scheduled trigger exists in the whole project.
-- [ ] T091 Update the 019 and 020 rows in `docs/ROADMAP.md`, and **correct the stale line in its "### 020" section** which says three things remain undecided: constitution v2.1.0 settled two of them after that line was written — a lapsed account becomes read-only, and an unused video does not roll over.
-- [ ] T092 **No walkthrough task, and this is why**: the coach decided on 2026-12-22 to go straight through 019–022 and walk once at the end, with all four ready. Feature 019 already closed that way. **A bounded exception to these four features, not the new method** — he said so himself. If more features appear in the roadmap afterwards, the per-feature walkthrough returns.
-- [ ] T093 **Do not open the PR.** The coach says when.
+- [X] T086 `flutter analyze` — clean.
+- [X] T087 `flutter test` — account for the difference against **3793 passing and 1 skipped**. Name every inherited assertion that moved and **why it had to**, especially feature 013's, whose constants this feature relocated. None is weakened to pass.
+- [X] T088 Firestore rules: the count **moves up from 287 on purpose**, for three reasons and no others — the `suscripciones` collection, the spent-month records, and the cap counter. **A movement for any other reason is a reason to stop and find out, not a number to write down.**
+- [X] T089 Storage rules: confirm **17, unmoved**. This feature does not touch Storage, so a movement here is a defect.
+- [X] T090 Functions: record the count against **125**, and confirm exactly **one** scheduled trigger exists in the whole project.
+- [X] T091 Update the 019 and 020 rows in `docs/ROADMAP.md`, and **correct the stale line in its "### 020" section** which says three things remain undecided: constitution v2.1.0 settled two of them after that line was written — a lapsed account becomes read-only, and an unused video does not roll over.
+- [X] T092 **No walkthrough task, and this is why**: the coach decided on 2026-12-22 to go straight through 019–022 and walk once at the end, with all four ready. Feature 019 already closed that way. **A bounded exception to these four features, not the new method** — he said so himself. If more features appear in the roadmap afterwards, the per-feature walkthrough returns.
+- [X] T093 **Do not open the PR.** The coach says when.
 
 ---
 
