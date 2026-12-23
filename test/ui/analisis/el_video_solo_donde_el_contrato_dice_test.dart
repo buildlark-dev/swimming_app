@@ -53,6 +53,11 @@ const permitidos = <String>{
   // su primera pasada, que es exactamente para lo que existe esa guarda.
   // Donde se cablea la puerta y la petición del alcance.
   'lib/ui/hub/hub.dart',
+  // La fila donde el entrenador ya está leyendo: el control de ver el vídeo y
+  // el aviso de que ya no se guarda. Están aquí y no en una pantalla aparte
+  // por lo mismo que la pregunta (FR-017): un vídeo de una sesión se entiende
+  // al lado de la sesión.
+  'lib/ui/analisis/sesion_y_respuesta.dart',
 };
 
 void main() {

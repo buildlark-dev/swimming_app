@@ -154,8 +154,8 @@ direct path.
 
 - [X] T023 [P] [US2] Create the `Video` entity in `lib/dominio/video/`, pure Dart, no Flutter and no Firebase import (principle II). Fields exactly as `data-model.md` lists them.
 - [X] T024 [US2] Grow `ReferenciaDeVideo` in `lib/dominio/analisis/peticion_de_feedback.dart` to link the video and its end, so a request can say a video was there and is no longer kept.
-- [ ] T025 [US2] Put the storage client in `lib/datos/video/` and **nowhere else**. The domain must keep importing neither Flutter nor Firebase through a feature whose whole point is a Firebase product.
-- [ ] T026 [US2] Implement upload as: **bytes first, Firestore document after** (D3). The document is what makes a video exist.
+- [X] T025 [US2] Put the storage client in `lib/datos/video/` and **nowhere else**. The domain must keep importing neither Flutter nor Firebase through a feature whose whole point is a Firebase product.
+- [X] T026 [US2] Implement upload as: **bytes first, Firestore document after** (D3). The document is what makes a video exist.
 
 ### The rules, with their negative cases
 
@@ -171,11 +171,11 @@ direct path.
 
 ### What she and he see
 
-- [ ] T036 [US2] Add the attach control with key `adjuntar-video`, and the player with key `video-de-$peticionId`.
-- [ ] T037 [US2] Where her family has not granted the scope, show `video-no-autorizado` **instead of** the attach control — and say recording has not been authorised. Not an error, and with no way to proceed without the grant (FR-003).
-- [ ] T038 [US2] Check duration in the app before any bytes are sent and show `video-demasiado-largo` with what the limit is. The rule rejects after the bytes have travelled; on a phone connection that is a long wait ending in a refusal.
-- [ ] T039 [US2] Record `vistoEn` when the coach watches — **once**, never rewritten (I4). This is the seam feature 020 counts; if it could be written twice, 020 would count the same video twice.
-- [ ] T040 [US2] Run the gate test from T008 again. It must now **pass**, recorded in `research.md`.
+- [X] T036 [US2] Add the attach control with key `adjuntar-video`, and the player with key `video-de-$peticionId`.
+- [X] T037 [US2] Where her family has not granted the scope, show `video-no-autorizado` **instead of** the attach control — and say recording has not been authorised. Not an error, and with no way to proceed without the grant (FR-003).
+- [X] T038 [US2] Check duration in the app before any bytes are sent and show `video-demasiado-largo` with what the limit is. The rule rejects after the bytes have travelled; on a phone connection that is a long wait ending in a refusal.
+- [X] T039 [US2] Record `vistoEn` when the coach watches — **once**, never rewritten (I4). This is the seam feature 020 counts; if it could be written twice, 020 would count the same video twice.
+- [X] T040 [US2] Run the gate test from T008 again. It must now **pass**, recorded in `research.md`.
 
 **Checkpoint**: a video exists, exactly three parties can watch it, and nobody else can by any route.
 
@@ -187,14 +187,14 @@ direct path.
 what carried it survives and says so.
 
 - [X] T041 [P] [US3] Hold the retention period in **one** place in code with the project's other limits, and compute `terminaEn` from it at upload (I1, D2). A video with no declared end must not be constructible.
-- [ ] T042 [US3] Write the closing comparison into the Storage read rule: past `terminaEn`, every reader is refused **including her**. Nothing runs; the clock does it.
+- [X] T042 [US3] Write the closing comparison into the Storage read rule: past `terminaEn`, every reader is refused **including her**. Nothing runs; the clock does it.
 - [X] T043 [P] [US3] Negative test: any read past `terminaEn`, by her coach, by her, and by her guardian.
 - [X] T044 [US3] Enforce I2 in both places — no setter, no `copyWith` that accepts it, and a rule that refuses a write moving `terminaEn` later. A reader must not be able to extend an expiry by holding a session open.
 - [ ] T045 [US3] Implement deletion on request as an `onCall` that **destroys** (D3, FR-017a). Setting aside and calling it deleted does not satisfy this.
 - [ ] T046 [US3] Make revocation of the `video` scope destroy the videos already stored, by the same route (FR-017b). **This is the reading the spec drew rather than the coach giving it** — if he overturns it, this is the task that changes.
 - [ ] T047 [US3] Wire video into the existing `suprimirMisDatos`. **Do not build a parallel path.** Assert that after it runs, no video of hers survives anywhere.
-- [ ] T048 [P] [US3] Show `video-ya-no-se-guarda-$peticionId` where a video has been closed or destroyed, and assert it is **mutually exclusive** with `video-de-$peticionId` — a request never shows both.
-- [ ] T049 [US3] Assert the request outlives the video (FR-017): after destruction the question, its date and its state are all still there. **Write this so a silently swallowed difference fails it** — 027's control 10 did not fire because Flutter truncates text in silence and the test was blind to it.
+- [X] T048 [P] [US3] Show `video-ya-no-se-guarda-$peticionId` where a video has been closed or destroyed, and assert it is **mutually exclusive** with `video-de-$peticionId` — a request never shows both.
+- [X] T049 [US3] Assert the request outlives the video (FR-017): after destruction the question, its date and its state are all still there. **Write this so a silently swallowed difference fails it** — 027's control 10 did not fire because Flutter truncates text in silence and the test was blind to it.
 - [ ] T050 [P] [US3] Assert the export lists what exists and claims nothing expired or destroyed (FR-019).
 
 **Checkpoint**: the constitution's "plazo de retención declarado" is true of every stored video.
@@ -204,11 +204,11 @@ what carried it survives and says so.
 ## Phase 6: The invariants, and the trap of the single axis
 
 - [X] T051 [P] Invariant I3: `nadadorId` never empty — it is both the owner and half of the path.
-- [ ] T052 Demonstrate **all four cells** of `data-model.md`'s table: consent absent/present × is-her-coach/is-not. **Both axes must vary.** A test that only ever moves one passes in a vacuum, which is what hollowed out 025's T038, 026's first gate and 027's control 10.
-- [ ] T053 Write the cross-dialect lock: read `firebase/firestore.rules` and `firebase/storage.rules` and fail if the two membership expressions stop asking the same thing. Model it on `test/dominio/analisis/la_regla_de_ahora_no_se_duplica_test.dart`.
-- [ ] T054 **Expect T053 to need a second pass.** 026's equivalent needed two — it matched `switch` patterns as if they were constructors and flagged a file that was legitimately returning what it looked for. Before trusting it, confirm its flagged-file list is **empty for the right reason**, not empty because the matcher matches nothing.
-- [ ] T055 Write the code-side guard for the two things outside this repository: it asserts the retention constant and that the documented bucket step is recorded. **It must say in its own message that it cannot reach the bucket.** A guard admitting its blind spot is worth more than one implying coverage it has not got.
-- [ ] T056 Measure whether the storage emulator evaluates `firestore.get()` as production does, and write the answer in `research.md`. If it does not, that is a **finding to record and work around** — not a reason to leave rules untested, and not something to meet at deployment.
+- [X] T052 Demonstrate **all four cells** of `data-model.md`'s table: consent absent/present × is-her-coach/is-not. **Both axes must vary.** A test that only ever moves one passes in a vacuum, which is what hollowed out 025's T038, 026's first gate and 027's control 10.
+- [X] T053 Write the cross-dialect lock: read `firebase/firestore.rules` and `firebase/storage.rules` and fail if the two membership expressions stop asking the same thing. Model it on `test/dominio/analisis/la_regla_de_ahora_no_se_duplica_test.dart`.
+- [X] T054 **Expect T053 to need a second pass.** 026's equivalent needed two — it matched `switch` patterns as if they were constructors and flagged a file that was legitimately returning what it looked for. Before trusting it, confirm its flagged-file list is **empty for the right reason**, not empty because the matcher matches nothing.
+- [X] T055 Write the code-side guard for the two things outside this repository: it asserts the retention constant and that the documented bucket step is recorded. **It must say in its own message that it cannot reach the bucket.** A guard admitting its blind spot is worth more than one implying coverage it has not got.
+- [X] T056 Measure whether the storage emulator evaluates `firestore.get()` as production does, and write the answer in `research.md`. If it does not, that is a **finding to record and work around** — not a reason to leave rules untested, and not something to meet at deployment.
 
 ---
 

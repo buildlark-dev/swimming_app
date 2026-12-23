@@ -25,6 +25,8 @@ class SesionYRespuesta extends StatelessWidget {
     super.key,
     required this.respuesta,
     this.alMarcarVista,
+    this.alVerVideo,
+    this.huboVideoYYaNoEsta = false,
     this.marca = MarcaDeSesion.ninguna,
   });
 
@@ -33,6 +35,23 @@ class SesionYRespuesta extends StatelessWidget {
   /// Marcar vista la pregunta de esta sesión. Nulo cuando no hay ninguna, o
   /// cuando no hay servidor donde escribirlo.
   final VoidCallback? alMarcarVista;
+
+  /// Abrir el vídeo que ella adjuntó (feature 019).
+  ///
+  /// Nulo cuando no hay con qué abrirlo, y entonces el control no se ofrece:
+  /// un botón que no hace nada es peor que ningún botón.
+  final VoidCallback? alVerVideo;
+
+  /// Si hubo un vídeo aquí y ya no está: venció, o se destruyó.
+  ///
+  /// **Lo decide quien lee, no esta fila.** La fila no puede distinguir «nunca
+  /// hubo» de «ya no hay» mirando un campo nulo, y confundirlos haría que una
+  /// petición sin vídeo dijera que el suyo se borró.
+  ///
+  /// Vencido y destruido se dicen con la **misma frase** a propósito: para
+  /// ella la diferencia no existe —no lo puede ver— y nombrarla solo contaría
+  /// cómo está construido por dentro.
+  final bool huboVideoYYaNoEsta;
 
   /// Si esta sesión es la que encabeza, y en calidad de qué (FR-005).
   ///
@@ -150,6 +169,40 @@ class SesionYRespuesta extends StatelessWidget {
                     onPressed: alMarcarVista,
                     icon: const Icon(Icons.visibility_outlined),
                     label: const Text('Marcar que la vi'),
+                  ),
+                ),
+
+              // --- Y el vídeo, si adjuntó uno (feature 019) ----------------
+              //
+              // **Las dos claves son mutuamente excluyentes**: una petición
+              // nunca enseña las dos. El `else if` es lo que lo garantiza, y
+              // hay una prueba que lo afirma sobre las dos a la vez en lugar
+              // de una por una, porque afirmarlas por separado dejaría pasar
+              // el caso en que salen juntas.
+              //
+              // **Y donde no hay nada que marcar, no hay marca**: una petición
+              // sin vídeo no enseña «sin vídeo». Eso sería contar que existe
+              // algo que ella nunca pidió.
+              if (respuesta.peticion!.video != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: Espaciado.minimo),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: Key('video-de-${respuesta.peticion!.id}'),
+                      onPressed: alVerVideo,
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: const Text('Ver su vídeo'),
+                    ),
+                  ),
+                )
+              else if (huboVideoYYaNoEsta)
+                Padding(
+                  padding: const EdgeInsets.only(top: Espaciado.minimo),
+                  child: Text(
+                    key: Key('video-ya-no-se-guarda-${respuesta.peticion!.id}'),
+                    'El vídeo ya no se guarda',
+                    style: texto.bodySmall,
                   ),
                 ),
             ],
