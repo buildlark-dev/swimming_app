@@ -86,12 +86,12 @@ each test rather than in a helper's body.
 **Purpose**: the single source of truth exists, empty of behaviour, and the new
 suites can run.
 
-- [ ] T001 Record the baseline by **running it**, not from memory: `flutter analyze`, `flutter test`, `npm test` in `firebase/`, `npm test` in `firebase/functions/`. Expected: clean, 3793 passing and 1 skipped, rules 304 (Firestore 287 + Storage 17), functions 125. Write it at the top of `specs/020-suscripcion/research.md` under the existing Baseline table if it differs.
-- [ ] T002 Create `lib/dominio/suscripcion/niveles.dart` as the single source of truth, declaring **only** the paid tiers' figures for now — Basic 39900/399000 with 1 video a month; Premium 129900/1299000 with 3 videos and 1 meeting a month and **50 places**. The free tier's limits arrive in T013. No behaviour, no screens.
-- [ ] T003 [P] Create `lib/dominio/suscripcion/suscripcion.dart` with the `Suscripcion` entity's shape per data-model.md: swimmer, tier, period start and end, billing cycle (monthly or yearly — **what bills, not what meters**), cancelled-at, payment source id. **Never card data.**
-- [ ] T004 [P] Create `firebase/functions/src/suscripcion.ts` with the module skeleton and nothing exported yet, so the functions suite has a file to grow into.
-- [ ] T005 Create `firebase/functions/test/suscripcion.test.js` with a marker that **fails on purpose**, to prove the runner picks the new file up. A new suite that is green from its first second does not demonstrate it is running. T073 removes the marker.
-- [ ] T006 Confirm **no new `pubspec.yaml` dependency is needed**: charging is server-side HTTP from Cloud Functions, the client never speaks to Wompi (FR-010), and feature 019 already spent principle VII's exception once on `firebase_storage`. If implementation believes one is needed, name the concrete problem in `plan.md` or do not add it.
+- [X] T001 Record the baseline by **running it**, not from memory: `flutter analyze`, `flutter test`, `npm test` in `firebase/`, `npm test` in `firebase/functions/`. Expected: clean, 3793 passing and 1 skipped, rules 304 (Firestore 287 + Storage 17), functions 125. Write it at the top of `specs/020-suscripcion/research.md` under the existing Baseline table if it differs.
+- [X] T002 Create `lib/dominio/suscripcion/niveles.dart` as the single source of truth, declaring **only** the paid tiers' figures for now — Basic 39900/399000 with 1 video a month; Premium 129900/1299000 with 3 videos and 1 meeting a month and **50 places**. The free tier's limits arrive in T013. No behaviour, no screens.
+- [X] T003 [P] Create `lib/dominio/suscripcion/suscripcion.dart` with the `Suscripcion` entity's shape per data-model.md: swimmer, tier, period start and end, billing cycle (monthly or yearly — **what bills, not what meters**), cancelled-at, payment source id. **Never card data.**
+- [X] T004 [P] Create `firebase/functions/src/suscripcion.ts` with the module skeleton and nothing exported yet, so the functions suite has a file to grow into.
+- [X] T005 Create `firebase/functions/test/suscripcion.test.js` with a marker that **fails on purpose**, to prove the runner picks the new file up. A new suite that is green from its first second does not demonstrate it is running. T073 removes the marker.
+- [X] T006 Confirm **no new `pubspec.yaml` dependency is needed**: charging is server-side HTTP from Cloud Functions, the client never speaks to Wompi (FR-010), and feature 019 already spent principle VII's exception once on `firebase_storage`. If implementation believes one is needed, name the concrete problem in `plan.md` or do not add it.
 
 ---
 
@@ -105,10 +105,10 @@ compile error dressed as a test, and feature 027 paid for that once. So the
 gate asserts something about the system **as it stands, inside code that
 already exists**, and fails on its own assertion.
 
-- [ ] T007 Write the prediction as a comment **before** writing the assertion, in `test/dominio/suscripcion/los_limites_del_gratuito_tienen_una_casa_test.dart`: today the free tier's limits are declared in three files, so an assertion that there is exactly one declaration site will fail with three found where one is asserted.
-- [ ] T008 Implement that gate: walk `lib/`, find every declaration of a free-tier limit, and assert exactly one declaration site. Assert first that it **read more than 100 files**, so the test cannot pass by finding nothing — the anti-vacuum guard feature 019 used.
-- [ ] T009 Run it. It **must fail on its assertion** — three declarations where one is asserted — and not on a missing import. Record in `research.md` that it failed and on what.
-- [ ] T010 **If it passes before any change, STOP.** The limits are not where research.md's Finding 2 says. Find where they are and write that in `research.md` before touching production code.
+- [X] T007 Write the prediction as a comment **before** writing the assertion, in `test/dominio/suscripcion/los_limites_del_gratuito_tienen_una_casa_test.dart`: today the free tier's limits are declared in three files, so an assertion that there is exactly one declaration site will fail with three found where one is asserted.
+- [X] T008 Implement that gate: walk `lib/`, find every declaration of a free-tier limit, and assert exactly one declaration site. Assert first that it **read more than 100 files**, so the test cannot pass by finding nothing — the anti-vacuum guard feature 019 used.
+- [X] T009 Run it. It **must fail on its assertion** — three declarations where one is asserted — and not on a missing import. Record in `research.md` that it failed and on what.
+- [X] T010 **If it passes before any change, STOP.** The limits are not where research.md's Finding 2 says. Find where they are and write that in `research.md` before touching production code.
 
 **Checkpoint**: the gate is red for the right reason.
 

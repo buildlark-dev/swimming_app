@@ -317,3 +317,42 @@ Two things are named as **not provable here** and deferred to that shared
 walkthrough: that a stored payment source can actually be charged again (no
 card-on-file test flow is published), and that the scheduled job runs on time
 in production.
+
+---
+
+## What was measured during implementation
+
+Appended as the controls ran. A control that did not fire is recorded here
+**as not measured, with its reason** — never marked done quietly.
+
+### The baseline, confirmed by running it
+
+On `9d8a7c3`: `flutter analyze` clean, `flutter test` **3793 passing and 1
+skipped**, rules **304** (Firestore 287 + Storage 17), functions **125**.
+Matches what the plan assumed; nothing drifted while the documents were
+written.
+
+### The gate fired, and corrected its own prediction
+
+`test/dominio/suscripcion/los_limites_del_gratuito_tienen_una_casa_test.dart`
+failed **on its own assertion**, inside code that already existed, having first
+passed the anti-vacuum guard — so it genuinely read `lib/` rather than finding
+nothing and calling that tidy:
+
+```
+Expected: an object with length of <1>
+  Actual: Set:['lib/dominio/demostracion/catalogo_de_demostracion.dart',
+                'lib/dominio/demostracion/mes_de_demostracion.dart']
+   Which: has length of <2>
+```
+
+**Two files, not the three `tasks.md` predicted.** The difference is worth
+keeping rather than quietly correcting: `armar_el_mes.dart` does declare
+`microciclosDeUnMes`, but it **derives** it from the month's length instead of
+writing a number. A derivation is not a second home for a fact — it cannot
+exist without the first — and the gate deliberately does not count it. The task
+list had counted it, which is exactly the kind of thing a measurement is for.
+
+The other two free-tier limits share `mes_de_demostracion.dart`, so there are
+three declarations across two files. The assertion is about **files**, because
+the constitution's requirement is one home, not one line.
