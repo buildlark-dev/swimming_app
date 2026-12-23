@@ -311,3 +311,94 @@ right alone.
   as a working default and no requirement depends on the number.
 - **The missing coach-side enrolment door.** Out of scope, as in feature 027.
   Recorded again only so it is not mistaken for something this feature broke.
+
+---
+
+## Measurement phase: the twelve controls (2026-12-22)
+
+Each control removes the behaviour, runs the named test, and records what fell.
+Nothing here was reasoned about. Three did not fire on the first attempt, and
+all three turned out to be the **test** being blind rather than the control
+being wrong — which is the outcome the plan predicted from 027's control 10,
+though it predicted it for a different control.
+
+| # | What was removed | Fell | Note |
+|---|---|---|---|
+| 1 | The consent check before upload | 2 Dart tests | |
+| 2 | The community check in the Storage rule | 3 rules tests | T029 among them |
+| 3 | The swimmer filter on the video query | 2 function tests | Both deletion paths |
+| 4 | The `terminaEn` comparison | 1 rules test | All three readers |
+| 5 | `terminaEn` recomputed on watch | 2 Dart tests | |
+| 6 | Destroy → unlink | **nothing, then 1** | see below |
+| 7 | Video dropped from `suprimirMisDatos` | 1 function test | |
+| 8 | Document written before bytes | 4 Dart tests | |
+| 9 | The size cap in the rule | **nothing, then 1** | see below |
+| 10 | The duration check in the app | 1 Dart test | fired first time |
+| 11 | `in` collapsed to `== null` | **nothing, then 1** | see below |
+| 12 | One side of the cross-dialect predicate | 2 Dart tests | fired first time |
+
+Controls on invariants I3 and I4 were measured alongside 5 and both fired.
+
+### Control 10 fired, and that is worth saying
+
+027's control 10 did not fire, because Flutter truncates text in silence and
+the test was blind to the truncation. Here the equivalent fired first time —
+the duration check is in the domain, so the assertion is on a returned type
+rather than on rendered text, and there is nothing to truncate. The UI
+assertions that *do* read text compare it character by character for the same
+reason.
+
+### Control 9 did not fire: the suite never approaches the cap
+
+Removing `request.resource.size < 200MB` changed nothing, because the rules
+suite uploads four bytes and never comes near the limit. Uploading 200 MB to
+the emulator on every run is not a test, it is a punishment.
+
+Worked around with a lock that reads `firebase/storage.rules` and asserts the
+cap is written, next to the cross-dialect lock. It measures **less** than the
+emulator does and says so: it asserts the cap is present, not that it works.
+Re-measured with the lock in place and it fires.
+
+### Control 11 did not fire: the FR-025 distinction had no test
+
+`firestore.rules` asks `!('video' in request.resource.data)` rather than
+`video == null`, and its comment has explained since feature 010 that a
+document carrying `video: null` **carries the key**. Collapsing it to
+`== null` left all 301 rules tests green.
+
+The reason: no test ever sent a document with the key explicitly set to null.
+Serialisation only writes the key when there is a video, so the branch was
+never exercised. The distinction was written, commented, carried forward
+through a refusal being lifted — and never measured once.
+
+Two tests were added: one sending `video: null` with only the training-data
+scope, which must be refused, and its counterpart without the key at all,
+which must be accepted. Re-measured and control 11 fires on the first of them.
+
+This is the clearest case this feature produced of a control catching a gap in
+the tests rather than in the code: the rule was right the whole time.
+
+### Control 6 did not fire: the test could not tell destroy from unlink
+
+Replacing `.delete()` with a call that deletes nothing left the function suite
+green, because it seeded only Firestore documents. A deletion path that only
+unlinks would have passed every assertion while leaving a minor's recording in
+the bucket — which is exactly what D3 was decided to prevent.
+
+Fixed by seeding real bytes into the storage emulator and asserting they are
+gone. That took a second correction of its own: the first version initialised
+only a *named* admin app, while `destruirLosBytesDelVideo` resolves the
+default app — correct for production, where the function runs with it. The
+bytes survived and it looked like a deletion bug; it was the test looking at a
+different bucket. Re-measured with the default app initialised and control 6
+fires.
+
+The test skips **loudly** when the storage emulator is absent, reporting NOT
+MEASURED rather than passing green over a bucket that is not there.
+
+### What the measurement did not cover
+
+The two configurations outside this repository: the bucket lifecycle rule and
+the IAM grant. No test in this repository can reach either, which
+`test/datos/lo_de_fuera_del_repo_test.dart` says in its own failure message.
+They are deferred to the shared walkthrough of features 019–022.

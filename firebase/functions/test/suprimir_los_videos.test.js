@@ -37,6 +37,7 @@ const { after, before, beforeEach, describe, it } = require('node:test');
 
 const { initializeApp, deleteApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
+const { getStorage } = require('firebase-admin/storage');
 
 const {
   suprimirDatosDe,
@@ -47,19 +48,45 @@ const PROYECTO = 'demo-natacion';
 const VIDEOS = 'videos';
 
 let app;
+let appPorOmision;
 let db;
+let bucket;
+
+/// Si el emulador de Storage esta levantado para estas pruebas.
+///
+/// **Medido, no supuesto.** Si no lo esta, las afirmaciones sobre bytes se
+/// saltan DICIENDOLO, en vez de pasar en verde sobre un bucket que no existe.
+let hayBucket = false;
 
 before(() => {
   assert.ok(
     process.env.FIRESTORE_EMULATOR_HOST,
     'Estas pruebas necesitan el emulador de Firestore. Corre `npm test`.'
   );
-  app = initializeApp({ projectId: PROYECTO }, 'suprimir-los-videos');
+  app = initializeApp(
+    { projectId: PROYECTO, storageBucket: `${PROYECTO}.appspot.com` },
+    'suprimir-los-videos'
+  );
   db = getFirestore(app);
+  hayBucket = Boolean(process.env.STORAGE_EMULATOR_HOST);
+  if (hayBucket) {
+    // **La app POR OMISION, sin nombre.** `destruirLosBytesDelVideo` llama a
+    // `getStorage().bucket()`, que resuelve la app por omision; eso es lo
+    // correcto en produccion, donde la funcion corre con ella. La primera
+    // version de esta prueba montaba solo una app con nombre, los bytes
+    // sobrevivian y parecia un fallo del borrado: era la prueba mirando otro
+    // bucket.
+    appPorOmision = initializeApp({
+      projectId: PROYECTO,
+      storageBucket: `${PROYECTO}.appspot.com`,
+    });
+    bucket = getStorage(appPorOmision).bucket();
+  }
 });
 
 after(async () => {
   if (app) await deleteApp(app);
+  if (appPorOmision) await deleteApp(appPorOmision);
 });
 
 const UID = 'u-ana';
@@ -106,7 +133,22 @@ beforeEach(async () => {
     await Promise.all(todos.docs.map((d) => d.ref.delete()));
   }
   await sembrar();
+
+  if (hayBucket) {
+    // **Los bytes.** Sin ellos, esta suite no distingue destruir de
+    // desvincular: fue el control 6 de la medicion el que lo destapo, porque
+    // cambiar `delete()` por una llamada que no borra nada dejo las pruebas
+    // en verde.
+    await bucket.file(`videos/${UID}/v-uno`).save(Buffer.from([0, 1]));
+    await bucket.file(`videos/${UID}/v-dos`).save(Buffer.from([0, 1]));
+    await bucket.file(`videos/${OTRA}/v-de-camila`).save(Buffer.from([0, 1]));
+  }
 });
+
+async function existenLosBytes(nadadorId, videoId) {
+  const [existe] = await bucket.file(`videos/${nadadorId}/${videoId}`).exists();
+  return existe;
+}
 
 describe('el «borrame todo» se lleva los videos', () => {
   it('siembra lo que va a mirar', async () => {
@@ -123,6 +165,28 @@ describe('el «borrame todo» se lleva los videos', () => {
     // Y lo cuenta, porque quien ejerce el borrado tiene derecho a que le digan
     // que se fue, y un video de su hija no es un detalle.
     assert.equal(resultado.videosDestruidos, 2);
+  });
+
+  it('destruye los BYTES, no solo el documento', async (t) => {
+    // Lo que el control 6 midio que faltaba. Borrar destruye (D3): apartar y
+    // llamarlo borrado seria una mentira dicha a una familia sobre la
+    // grabacion de su hija.
+    if (!hayBucket) {
+      // **No se da por bueno en silencio.** Sin emulador de Storage esto no
+      // se puede medir, y decirlo vale mas que un verde que no significa nada.
+      t.skip('sin emulador de Storage: NO MEDIDO');
+      return;
+    }
+
+    assert.ok(
+      await existenLosBytes(UID, 'v-uno'),
+      'los bytes no estaban: la prueba no mediria nada'
+    );
+
+    await suprimirDatosDe(db, UID);
+
+    assert.equal(await existenLosBytes(UID, 'v-uno'), false);
+    assert.equal(await existenLosBytes(UID, 'v-dos'), false);
   });
 
   it('y NO se lleva los de otra nadadora', async () => {

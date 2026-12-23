@@ -116,6 +116,9 @@ void main() {
     );
   });
 
+  // Lo que el emulador no alcanza a medir.
+  laReglaConservaSuTope();
+
   group('la segunda pasada: que el cerrojo case con algo', () {
     test('la búsqueda encuentra lo que dice buscar', () {
       // **Esto es la T054.** El cerrojo de la 026 pasó en verde sin medir
@@ -157,5 +160,57 @@ void main() {
       );
       expect(faltan, contains('la comunidad no vacía'));
     });
+  });
+}
+
+/// Lo que la suite del emulador **no puede** medir, leído de la fuente.
+///
+/// El control 9 de la medición —quitar el tope de tamaño de la regla de
+/// Storage— **no disparó**: la suite sube cuatro bytes y nunca se acerca a los
+/// 200 MB, así que quitar el tope no cambia nada que esas pruebas vean. Subir
+/// 200 MB contra el emulador en cada ejecución no es una prueba, es un castigo.
+///
+/// Así que se vigila leyendo la regla, igual que la feature 027 acabó
+/// cazando su control 2 con un cerrojo que lee el código fuente. Es menos de
+/// lo que mide el emulador y se dice: afirma que el tope **está escrito**, no
+/// que funcione.
+void laReglaConservaSuTope() {
+  // Leída dentro de cada prueba: `_leer` usa `expect`, y `expect` fuera de un
+  // test lanza `OutsideTestException`. Medido al escribir esto.
+  final storage = File('firebase/storage.rules').readAsStringSync();
+
+  test('el tope de tamaño sigue escrito en la regla', () {
+    expect(
+      RegExp(r'request\.resource\.size\s*<').hasMatch(storage),
+      isTrue,
+      reason:
+          'la regla de Storage perdió su tope de tamaño. Vídeo sin tope en un '
+          'proyecto de pago por uso es un riesgo de coste real, y el cliente '
+          'no puede imponerlo: la app comprueba la duración, pero el tamaño '
+          'solo se puede frenar aquí',
+    );
+  });
+
+  test('el tipo de contenido sigue comprobándose', () {
+    expect(
+      storage.contains("contentType.matches('video/.*')"),
+      isTrue,
+      reason:
+          'sin esto, la ruta de vídeos acepta cualquier archivo: un bucket '
+          'donde se puede subir lo que sea bajo el nombre de un vídeo',
+    );
+  });
+
+  test('sobrescribir sigue cerrado', () {
+    // Medido: separar `allow create` de `allow update: if false` NO lo cerraba,
+    // porque el motor no trata subir encima como actualizar. La negativa vive
+    // en `resource == null`, así que es eso lo que se vigila.
+    expect(
+      storage.contains('resource == null'),
+      isTrue,
+      reason:
+          'un vídeo que se puede sobrescribir es un vídeo cuya fecha de '
+          'subida miente, y con ella su plazo',
+    );
   });
 }

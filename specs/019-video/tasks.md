@@ -122,14 +122,14 @@ about video — and can refuse without losing anything she has.
 is already live; granting leaves the earlier grant's date untouched, refusing
 leaves training data working exactly as before.
 
-- [ ] T012 [US1] Make the video scope requestable from the app: pass `alcances` through from the caller instead of relying on the server default. The server side needs no new function — `ALCANCES` and `emitirSolicitud` already validate it (`firebase/functions/src/consentimiento.ts`).
-- [ ] T013 [US1] Decide and implement **who asks and when** in `lib/ui/`, with the key `pedir-alcance-video`. It is not the sign-up flow: a family deciding about video at sign-up is deciding about something that does not exist yet.
-- [ ] T014 [P] [US1] Assert each scope carries its own grant date (FR-004), so "when was video authorised" is answerable separately from training data.
-- [ ] T015 [US1] Assert that granting video leaves the training-data grant's **original date** unchanged — not merely present. A test that only checks presence passes over a silently re-issued consent.
-- [ ] T016 [P] [US1] Assert that refusing or ignoring the video request leaves every training-data capability working. This is the case that stops T015's assertion from passing in a vacuum.
-- [ ] T017 [P] [US1] Assert an adult swimmer grants the scope herself, with no guardian and nothing blocking while it waits for one.
-- [ ] T018 [US1] Assert revoking the video scope stops the next upload attempt, with no sweep required (FR-005).
-- [ ] T019 [US1] Run the gate test from T010 again. It must now **pass**, and `research.md` records that it went from failing on its assertion to passing.
+- [X] T012 [US1] Make the video scope requestable from the app: pass `alcances` through from the caller instead of relying on the server default. The server side needs no new function — `ALCANCES` and `emitirSolicitud` already validate it (`firebase/functions/src/consentimiento.ts`).
+- [X] T013 [US1] Decide and implement **who asks and when** in `lib/ui/`, with the key `pedir-alcance-video`. It is not the sign-up flow: a family deciding about video at sign-up is deciding about something that does not exist yet.
+- [X] T014 [P] [US1] Assert each scope carries its own grant date (FR-004), so "when was video authorised" is answerable separately from training data.
+- [X] T015 [US1] Assert that granting video leaves the training-data grant's **original date** unchanged — not merely present. A test that only checks presence passes over a silently re-issued consent.
+- [X] T016 [P] [US1] Assert that refusing or ignoring the video request leaves every training-data capability working. This is the case that stops T015's assertion from passing in a vacuum.
+- [X] T017 [P] [US1] Assert an adult swimmer grants the scope herself, with no guardian and nothing blocking while it waits for one.
+- [X] T018 [US1] Assert revoking the video scope stops the next upload attempt, with no sweep required (FR-005).
+- [X] T019 [US1] Run the gate test from T010 again. It must now **pass**, and `research.md` records that it went from failing on its assertion to passing.
 
 **Checkpoint**: the scope exists as something a family has actually been asked for.
 
@@ -148,7 +148,7 @@ direct path.
 
 - [X] T020 [US2] Lift the refusal at `lib/dominio/analisis/peticion_de_feedback.dart:81` and **change the meaning of the test that guarded it**, with the reason written in the test file. Do not delete it and do not weaken it to pass.
 - [X] T021 [US2] Lift the refusal at `firebase/firestore.rules:754` and add the video document's own rules. **FR-025: keep the `in` versus `== null` distinction.** Its comment explains that a document carrying `video: null` *carries the key*, and that distinction survives this feature.
-- [ ] T022 [US2] Change the meaning of `test/ui/analisis/el_video_no_se_asoma_test.dart`, which walks `lib/ui` asserting that no screen mentions video. It becomes the assertion that video appears **only** where the contract says. Reason written in the file.
+- [X] T022 [US2] Change the meaning of `test/ui/analisis/el_video_no_se_asoma_test.dart`, which walks `lib/ui` asserting that no screen mentions video. It becomes the assertion that video appears **only** where the contract says. Reason written in the file.
 
 ### The domain and the data
 
@@ -195,7 +195,7 @@ what carried it survives and says so.
 - [X] T047 [US3] Wire video into the existing `suprimirMisDatos`. **Do not build a parallel path.** Assert that after it runs, no video of hers survives anywhere.
 - [X] T048 [P] [US3] Show `video-ya-no-se-guarda-$peticionId` where a video has been closed or destroyed, and assert it is **mutually exclusive** with `video-de-$peticionId` — a request never shows both.
 - [X] T049 [US3] Assert the request outlives the video (FR-017): after destruction the question, its date and its state are all still there. **Write this so a silently swallowed difference fails it** — 027's control 10 did not fire because Flutter truncates text in silence and the test was blind to it.
-- [ ] T050 [P] [US3] Assert the export lists what exists and claims nothing expired or destroyed (FR-019).
+- [X] T050 [P] [US3] Assert the export lists what exists and claims nothing expired or destroyed (FR-019).
 
 **Checkpoint**: the constitution's "plazo de retención declarado" is true of every stored video.
 
@@ -224,18 +224,18 @@ closed with its own walk and three in a row found something the tests did not
 see. These four are being walked together at the end, so what a walk would have
 caught has to be caught here or not at all.
 
-- [ ] T057 Control 1: remove the consent check on upload → the FR-002 test must fall.
-- [ ] T058 Control 2: remove the community check from the Storage rule → T029 must fall.
-- [ ] T059 Control 3: remove the listing's swimmer filter → T030 must fall.
-- [ ] T060 Control 4: remove the `terminaEn` comparison → T043 must fall.
-- [ ] T061 Control 5: allow `terminaEn` to move later → T044 must fall.
-- [ ] T062 Control 6: make deletion unlink instead of destroy → the fetch-after-delete test must fall.
-- [ ] T063 Control 7: drop video from `suprimirMisDatos` → T047 must fall.
-- [ ] T064 Control 8: write the document before the bytes → the half-upload test must fall.
-- [ ] T065 Control 9: remove the size cap from the rule → T033 must fall.
-- [ ] T066 Control 10: remove the duration check in the app → T038 must fall. **If it does not fire, the test is blind, not the control** — fix the test, not the control, exactly as 027 had to.
-- [ ] T067 Control 11: collapse the `in` versus `== null` distinction at `firestore.rules:754` → the FR-025 test must fall.
-- [ ] T068 Control 12: change one side of the cross-dialect predicate → T053's lock must fall. **It may compile where predicted not to**, as 027's control 2 did; the lock is what catches that, which is why it is budgeted as work rather than explanation.
+- [X] T057 Control 1: remove the consent check on upload → the FR-002 test must fall.
+- [X] T058 Control 2: remove the community check from the Storage rule → T029 must fall.
+- [X] T059 Control 3: remove the listing's swimmer filter → T030 must fall.
+- [X] T060 Control 4: remove the `terminaEn` comparison → T043 must fall.
+- [X] T061 Control 5: allow `terminaEn` to move later → T044 must fall.
+- [X] T062 Control 6: make deletion unlink instead of destroy → the fetch-after-delete test must fall.
+- [X] T063 Control 7: drop video from `suprimirMisDatos` → T047 must fall.
+- [X] T064 Control 8: write the document before the bytes → the half-upload test must fall.
+- [X] T065 Control 9: remove the size cap from the rule → T033 must fall.
+- [X] T066 Control 10: remove the duration check in the app → T038 must fall. **If it does not fire, the test is blind, not the control** — fix the test, not the control, exactly as 027 had to.
+- [X] T067 Control 11: collapse the `in` versus `== null` distinction at `firestore.rules:754` → the FR-025 test must fall.
+- [X] T068 Control 12: change one side of the cross-dialect predicate → T053's lock must fall. **It may compile where predicted not to**, as 027's control 2 did; the lock is what catches that, which is why it is budgeted as work rather than explanation.
 
 ---
 

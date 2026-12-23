@@ -269,13 +269,15 @@ test('sin el alcance de datos de entrenamiento no puede crear', async () => {
   await assertFails(ana().collection(COLECCION).doc(ID).set(peticion()));
 });
 
-test('una peticion con video se rechaza', async () => {
-  await sembrarVinculos();
+// **Esta prueba afirmaba lo contrario hasta la feature 019.**
+//
+// Decia «una peticion con video se rechaza» y era correcta: el campo existia y
+// la capacidad no. La 019 levanta la negativa y la afirmacion se invierte, con
+// la puerta que la sustituye —el alcance de video— demostrada aqui.
+test('una peticion con video necesita el alcance de video', async () => {
+  // Solo datos de entrenamiento: lo que TODAS las familias tienen hoy.
+  await sembrarVinculos({ alcances: ['datosDeEntrenamiento'] });
 
-  // El campo existe en el modelo y la puerta existe aqui; ninguno de los dos
-  // se usa todavia. Esta prueba es la que demuestra que la puerta esta puesta
-  // (decision D2): el dia que el video llegue, lo que se quita es la negativa,
-  // y ninguna familia tiene que volver a consentir.
   await assertFails(
     ana()
       .collection(COLECCION)
@@ -286,6 +288,55 @@ test('una peticion con video se rechaza', async () => {
         }),
       ),
   );
+});
+
+test('con los dos alcances, la peticion con video se acepta', async () => {
+  // **La que impide que la de arriba pase en vacio.** Si crear con video
+  // fallara siempre —porque la negativa siguiera puesta en otro sitio, o
+  // porque la forma del campo no casara—, esta se cae y lo dice.
+  await sembrarVinculos({ alcances: ['datosDeEntrenamiento', 'video'] });
+
+  await assertSucceeds(
+    ana()
+      .collection(COLECCION)
+      .doc(ID)
+      .set(
+        peticion({
+          video: { ruta: 'videos/n-ana/s1.mp4', subidoEn: '2026-11-02' },
+        }),
+      ),
+  );
+});
+
+// --------------------------------------------------------------------------
+// FR-025: `in` NO es `== null`, y esto es lo unico que lo demuestra
+// --------------------------------------------------------------------------
+//
+// La regla pregunta `!('video' in request.resource.data)`, no
+// `video == null`, y su comentario lo explica desde la feature 010: **un
+// documento con `video: null` LLEVA la clave**.
+//
+// Esta prueba se escribio porque el control 11 de la medicion de la 019 **no
+// disparo**: se colapso la distincion a `== null` y las 284 pruebas siguieron
+// en verde, porque ninguna mandaba nunca un documento con la clave puesta a
+// nulo. La distincion estaba escrita, comentada, y sin medir.
+test('un video explicitamente nulo LLEVA la clave, y necesita el alcance', async () => {
+  await sembrarVinculos({ alcances: ['datosDeEntrenamiento'] });
+
+  // Con `in`: la clave esta, asi que hace falta el alcance -> se niega.
+  // Con `== null`: pasaria por «sin video» y se aceptaria sin comprobar nada.
+  await assertFails(
+    ana().collection(COLECCION).doc(ID).set(peticion({ video: null })),
+  );
+});
+
+test('sin la clave del todo si se acepta con solo datos de entrenamiento', async () => {
+  // El otro lado de la distincion, y lo que impide que la de arriba pase en
+  // vacio: una peticion que NO trae la clave es la peticion de siempre y se
+  // acepta sin alcance de video.
+  await sembrarVinculos({ alcances: ['datosDeEntrenamiento'] });
+
+  await assertSucceeds(ana().collection(COLECCION).doc(ID).set(peticion()));
 });
 
 test('una pregunta vacia se rechaza', async () => {
