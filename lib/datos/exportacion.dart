@@ -14,6 +14,7 @@ import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
+import 'package:natacion_app/dominio/video/video.dart';
 
 const String formatoExportacion = 'natacion-app/v1';
 
@@ -56,7 +57,21 @@ class Exportacion {
     Plan plan, {
     List<RegistroDeSesion> registros = const [],
     String? versionMetodologia,
+    List<Video> videos = const [],
+    DateTime? ahora,
   }) {
+    // **Solo los que todavía existen** (FR-019, feature 019).
+    //
+    // Un vídeo vencido o destruido NO se nombra en la exportación. Nombrarlo
+    // sería prometer un archivo que ya no se puede recuperar, y quien abra
+    // esto dentro de dos años buscaría una ruta que no lleva a ninguna parte.
+    //
+    // Y lo que se exporta es **dónde estuvo y cuándo**, no el vídeo: el
+    // archivo legible sin la app no puede llevar los bytes dentro, y meter una
+    // miniatura «para el registro» sería el mismo dato de una menor en un
+    // archivo más pequeño.
+    final cuando = ahora ?? DateTime.now();
+    final suyos = videos.where((v) => v.siguePudiendoVerse(cuando)).toList();
     return <String, dynamic>{
       'formato': formatoExportacion,
       'exportadoEl': DateTime.now().toIso8601String(),
@@ -65,6 +80,20 @@ class Exportacion {
       // Separados del plan a propósito: el plan es carga externa y los
       // registros son carga interna, y el principio VIII pide no mezclarlos.
       'misRegistros': registros.map(registroAJson).toList(),
+      // Ausente cuando no hay ninguno: donde no hay nada que contar no se
+      // escribe una clave vacía que haga pensar que algo se perdió.
+      if (suyos.isNotEmpty)
+        'misVideos': [
+          for (final video in suyos)
+            <String, dynamic>{
+              'id': video.id,
+              'deLaPeticion': video.peticionId,
+              'subidoEl': video.subidoEn.toIso8601String(),
+              'seGuardaHasta': video.terminaEn.toIso8601String(),
+              if (video.vistoEn != null)
+                'loVioElEntrenadorEl': video.vistoEn!.toIso8601String(),
+            },
+        ],
     };
   }
 

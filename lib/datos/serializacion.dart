@@ -794,6 +794,23 @@ Map<String, dynamic> peticionDeFeedbackAJson(
   'pregunta': peticion.pregunta,
   'pedidaEn': peticion.pedidaEn.toIso8601String(),
   if (peticion.vistaEn != null) 'vistaEn': peticion.vistaEn!.toIso8601String(),
+  // El vídeo, si adjuntó uno (feature 019).
+  //
+  // **La clave solo aparece cuando hay vídeo**, y eso no es un detalle de
+  // estilo: la regla del servidor distingue un documento que no trae la clave
+  // de uno que la trae valiendo nulo, y su comentario explica por qué —un
+  // documento con `video: null` LLEVA la clave—. Escribirla siempre haría que
+  // toda petición pareciera traer vídeo.
+  //
+  // Lo que se guarda es **dónde está y cuándo se subió**, no el vídeo: los
+  // bytes viven en el bucket y aquí solo queda cómo llegar a ellos. Nada de
+  // esto es un dato personal legible —ni nombre, ni marca, ni identificador de
+  // sesión de nadie— por lo mismo que el resto de este documento.
+  if (peticion.video != null)
+    'video': <String, dynamic>{
+      'ruta': peticion.video!.ruta,
+      'subidoEn': peticion.video!.subidoEn.toIso8601String(),
+    },
 };
 
 PeticionDeFeedback peticionDeFeedbackDesdeJson(Map<String, dynamic> json) =>
@@ -806,4 +823,23 @@ PeticionDeFeedback peticionDeFeedbackDesdeJson(Map<String, dynamic> json) =>
           DateTime.tryParse(json['pedidaEn'] as String? ?? '') ??
           DateTime(2026),
       vistaEn: DateTime.tryParse(json['vistaEn'] as String? ?? ''),
+      video: _videoDesdeJson(json['video']),
     );
+
+/// El vídeo de una petición, si el documento trae uno.
+///
+/// **Ante cualquier duda, nulo.** Una referencia a medias —sin ruta, o con una
+/// fecha que no se entiende— no es un vídeo: es un documento roto, y
+/// devolverla haría que la pantalla ofreciera reproducir algo que no está.
+/// Nulo dice «no hay vídeo», que es lo que ella verá, y es cierto.
+ReferenciaDeVideo? _videoDesdeJson(Object? valor) {
+  if (valor is! Map) return null;
+
+  final ruta = valor['ruta'];
+  if (ruta is! String || ruta.isEmpty) return null;
+
+  final subido = DateTime.tryParse(valor['subidoEn'] as String? ?? '');
+  if (subido == null) return null;
+
+  return ReferenciaDeVideo(ruta: ruta, subidoEn: subido);
+}

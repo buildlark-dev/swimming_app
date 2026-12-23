@@ -27,6 +27,7 @@ import 'package:natacion_app/dominio/consentimiento/quien_puede_recibir.dart';
 import 'package:natacion_app/datos/firestore/molestias_firestore.dart';
 import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
 import 'package:natacion_app/datos/firestore/consentimientos.dart';
+import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/datos/local/almacen_local.dart';
 import 'package:natacion_app/datos/local/repositorios_locales.dart';
 import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
@@ -325,6 +326,31 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     demostracion: _repos.demostracion,
     biblioteca: widget.recursos.biblioteca,
     versionMetodologia: widget.recursos.versionMetodologia,
+    // El otro alcance (feature 019). **Otra instancia de la misma puerta**,
+    // no otra clase: `PuertaFirestore` ya nace parametrizada por alcance.
+    //
+    // Y separada de la de datos de entrenamiento a propósito, porque conceder
+    // uno no concede el otro (FR-023 de la 004). El día que alguien las
+    // juntara «porque son lo mismo», una familia que autorizó anotar sesiones
+    // habría autorizado grabar a su hija sin que se lo preguntaran.
+    puertaDeVideo: widget.recursos.firestore == null
+        ? null
+        : PuertaFirestore(widget.recursos.firestore!, alcance: Alcance.video),
+    // Y cómo se le pide a su familia ese alcance.
+    //
+    // **Solo ese**: `alcances` lleva `video` y nada más, así que lo que ya
+    // concedió sigue concedido con su fecha original. El servidor ya sabía
+    // registrarlo —`emitirSolicitud` valida contra la lista desde la 004—; lo
+    // que no existía era alguien que lo pidiera, y por eso ninguna familia lo
+    // había consentido nunca.
+    pedirAlcance: widget.recursos.operaciones == null
+        ? null
+        : ({required String nadadorId, required String canal}) =>
+              widget.recursos.operaciones!.pedirConsentimiento(
+                nadadorId: nadadorId,
+                canal: canal,
+                alcances: const {Alcance.video},
+              ),
   );
 
   /// Lo que hay cargado para pintar. **La fuente de verdad son los

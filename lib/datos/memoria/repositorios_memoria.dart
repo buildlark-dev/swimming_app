@@ -489,9 +489,12 @@ class RepositorioPeticionesDeFeedbackMemoria
     if (peticion.pregunta.trim().isEmpty) {
       throw const FalloDeDatos('la pregunta no puede estar vacía');
     }
-    if (peticion.video != null) {
-      throw const FalloDeDatos('una petición con vídeo se rechaza');
-    }
+    // **Aquí había una tercera copia de la negativa del vídeo**, levantada por
+    // la feature 019 junto con las otras. El plan de esa feature contaba tres
+    // —el constructor, la regla y el cerrojo de la interfaz— y resultaron ser
+    // cinco: esta y la del doble de `la_peticion_se_guarda_igual_test.dart`.
+    // Queda escrito porque encontrarlas una a una es el trabajo caro, y la
+    // próxima vez conviene saber que estaban repartidas.
 
     // Identificador determinista: reenviar reescribe, no duplica.
     _peticiones[peticion.id] = peticion;

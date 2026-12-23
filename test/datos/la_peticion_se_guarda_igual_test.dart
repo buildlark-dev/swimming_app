@@ -49,12 +49,13 @@ class _ComoElServidor implements RepositorioPeticionesDeFeedback {
   Future<void> guardar(PeticionDeFeedback peticion) async {
     final datos = peticionDeFeedbackAJson(peticion);
 
-    // Las mismas negativas que la regla: pregunta no vacía y sin vídeo.
+    // La misma negativa que la regla: la pregunta no puede estar vacía.
+    //
+    // **La del vídeo se fue con la feature 019.** Este doble imita al
+    // servidor, así que tenía que imitarle también la negativa; ahora el
+    // servidor acepta el vídeo y este acepta igual, o dejaría de imitar nada.
     if ((datos['pregunta'] as String).trim().isEmpty) {
       throw const FalloDeDatos('la pregunta no puede estar vacía');
-    }
-    if (datos.containsKey('video')) {
-      throw const FalloDeDatos('una petición con vídeo se rechaza');
     }
 
     documentos[peticion.id] = datos;
@@ -145,12 +146,16 @@ void main() {
         expect((await repo.deNadador('n-ana')).single.pregunta, suya);
       });
 
-      test('una petición con vídeo se rechaza en los dos lados', () async {
-        // El constructor del dominio ya lo impide, así que llegar aquí con uno
-        // pide saltárselo. Lo que esta prueba fija es que **los dos lados**
-        // tienen la negativa, y no solo el servidor.
-        expect(
-          () => PeticionDeFeedback(
+      // **Esta prueba afirmaba la negativa hasta la feature 019.**
+      //
+      // Decía que una petición con vídeo se rechazaba «en los dos lados», y lo
+      // que fijaba era que la negativa no estuviera solo en el servidor. La
+      // 019 levanta esa negativa, así que la afirmación se invierte en vez de
+      // borrarse —y conserva lo que de verdad vigilaba, que es que los dos
+      // lados se comporten igual—.
+      test('una petición con vídeo se guarda igual en los dos lados', () async {
+        await repo.guardar(
+          PeticionDeFeedback(
             nadadorId: 'n-ana',
             planId: 'plan-1',
             sesionId: 's1',
@@ -161,8 +166,11 @@ void main() {
               subidoEn: DateTime(2026, 11, 2),
             ),
           ),
-          throwsA(isA<VideoTodaviaNo>()),
         );
+
+        final suya = (await repo.deNadador('n-ana')).single;
+        expect(suya.video?.ruta, 'videos/x.mp4');
+        expect(suya.video?.subidoEn, DateTime(2026, 11, 2));
       });
     });
   }

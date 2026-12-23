@@ -60,6 +60,19 @@ dependencies:
   # `Rol`, y la prueba de frontera vigila que no se cuele mas adentro.
   firebase_auth: ^5.3.4
 
+  # Almacenamiento de archivos (feature 019). **La unica dependencia que esa
+  # feature anade**, y la primera que entra al proyecto en muchas features.
+  #
+  # Entra porque un cliente de almacenamiento no se escribe a mano y no habia
+  # alternativa en el arbol: el proyecto no tenia Storage de ninguna clase —ni
+  # bucket, ni reglas, ni emulador— y el principio V exige que un video viva
+  # privado y con plazo declarado, no en cualquier sitio.
+  #
+  # Se importa en `lib/datos/video/` y **en ningun otro sitio**: el dominio
+  # habla de `Video` y no sabe que existe Firebase (principio II), igual que
+  # con `firebase_auth`, y la prueba de frontera lo vigila.
+  firebase_storage: ^12.3.7
+
   # Recargar la pagina al cerrar sesion (feature 006).
   #
   # Se importa en UN SOLO archivo, `lib/datos/auth/reinicio_web.dart`, y solo

@@ -1,0 +1,129 @@
+/// El vídeo aparece **solo donde el contrato dice** (feature 019, T022).
+///
+/// ## Qué afirmaba antes esta prueba, y por qué cambia
+///
+/// Se llamaba `el_video_no_se_asoma_test.dart` y afirmaba que la palabra no
+/// aparecía en **ninguna** pantalla. Era correcto mientras la capacidad no
+/// existía: el campo estaba en el modelo y la puerta en las reglas, pero subir
+/// un vídeo no se podía, y un control que la app no puede cumplir es una
+/// promesa que no debería hacer.
+///
+/// La feature 019 construye esa capacidad, así que esa afirmación deja de ser
+/// verdad **a propósito**. No se borra el cerrojo: se le cambia la pregunta,
+/// que es lo que distingue levantar una negativa de quitarla por el medio.
+///
+/// ## Lo que afirma ahora, y por qué sigue valiendo la pena
+///
+/// Que el vídeo aparezca **solo** en los archivos que el contrato nombra. El
+/// peligro ya no es insinuar una capacidad que no existe; es que se filtre a
+/// pantallas que no deberían saber que existe —la del entrenador planificando,
+/// los ajustes de apariencia, el macrociclo—, y con ella la idea de que
+/// cualquier sitio es buen sitio para enseñar la grabación de una menor.
+///
+/// Una lista explícita obliga a que añadirlo a una pantalla nueva sea un acto
+/// deliberado con nombre y apellidos, no un descuido que nadie ve.
+///
+/// ## Las dos guardas contra el vacío
+///
+/// Un cerrojo que lee código puede quedarse en verde por no encontrar nada, y
+/// entonces no vigila: es lo que le pasó al de la 026 en su primera pasada. Así
+/// que aquí se comprueba, además de lo que se busca:
+///
+/// 1. que se leyeron archivos de verdad; y
+/// 2. que **cada archivo de la lista menciona el vídeo**. Una entrada que
+///    sobra —porque se renombró el archivo, o porque se quitó el vídeo de
+///    ahí— hace fallar la prueba en lugar de ensanchar la lista en silencio.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Dónde puede hablarse de vídeo dentro de `lib/ui`, y nada más.
+///
+/// Cada ruta está aquí porque el contrato (`contracts/ui.md`) la pone. Añadir
+/// una es una decisión, no un arreglo.
+const permitidos = <String>{
+  // Lo que ella entrena y lo que su familia autorizó: la puerta del alcance
+  // de vídeo y cómo se pide.
+  'lib/ui/nadador/estado_nadador.dart',
+  // `resultado_de_pedir_el_alcance.dart` NO está aquí, y no por descuido: solo
+  // nombra el vídeo en sus comentarios, y los comentarios no cuentan. Estuvo
+  // en la lista durante un minuto y la guarda de entradas muertas la tiró en
+  // su primera pasada, que es exactamente para lo que existe esa guarda.
+  // Donde se cablea la puerta y la petición del alcance.
+  'lib/ui/hub/hub.dart',
+  // La fila donde el entrenador ya está leyendo: el control de ver el vídeo y
+  // el aviso de que ya no se guarda. Están aquí y no en una pantalla aparte
+  // por lo mismo que la pregunta (FR-017): un vídeo de una sesión se entiende
+  // al lado de la sesión.
+  'lib/ui/analisis/sesion_y_respuesta.dart',
+};
+
+void main() {
+  test('el vídeo solo aparece donde el contrato lo pone', () {
+    final carpeta = Directory('lib/ui');
+    expect(
+      carpeta.existsSync(),
+      isTrue,
+      reason: 'no se encontró lib/ui; ¿cambió la estructura?',
+    );
+
+    final mencionan = <String>{};
+    final fuera = <String>[];
+    var archivosLeidos = 0;
+
+    for (final entrada in carpeta.listSync(recursive: true)) {
+      if (entrada is! File || !entrada.path.endsWith('.dart')) continue;
+
+      archivosLeidos++;
+      final ruta = entrada.path.replaceAll(r'\', '/');
+
+      final lineas = entrada.readAsLinesSync();
+      for (var i = 0; i < lineas.length; i++) {
+        final limpia = lineas[i].trimLeft();
+
+        // Los comentarios pueden nombrarlo: explicar por qué algo está o no
+        // está es parte de que lo esté o no. Se vigila el código.
+        if (limpia.startsWith('//') || limpia.startsWith('///')) continue;
+
+        final enMinusculas = lineas[i].toLowerCase();
+        if (enMinusculas.contains('video') || enMinusculas.contains('vídeo')) {
+          mencionan.add(ruta);
+          if (!permitidos.contains(ruta)) {
+            fuera.add('$ruta:${i + 1} -> ${lineas[i].trim()}');
+          }
+        }
+      }
+    }
+
+    // Guarda 1: que se haya leído algo.
+    expect(
+      archivosLeidos,
+      greaterThan(20),
+      reason: 'se leyeron $archivosLeidos archivos: la prueba estaría vacía',
+    );
+
+    // Guarda 2: que la lista no tenga entradas muertas. Sin esto, la lista
+    // crece y nadie la poda, y un cerrojo con una lista que ya no describe
+    // nada es un cerrojo que pasa siempre.
+    final sobran = permitidos.difference(mencionan);
+    expect(
+      sobran,
+      isEmpty,
+      reason:
+          'estos archivos están en la lista de permitidos y ya no mencionan '
+          'vídeo: $sobran. Quítalos de la lista en vez de dejarla crecer',
+    );
+
+    expect(
+      fuera,
+      isEmpty,
+      reason:
+          'el vídeo se asomó a una pantalla que el contrato no nombra. Si es '
+          'a propósito, añádela a `permitidos` con su razón; si no, es la '
+          'grabación de una menor apareciendo donde nadie decidió que '
+          'apareciera',
+    );
+  });
+}
