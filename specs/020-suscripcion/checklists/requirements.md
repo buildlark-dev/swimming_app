@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [X] No [NEEDS CLARIFICATION] markers remain
 - [X] Requirements are testable and unambiguous
 - [X] Success criteria are measurable
 - [X] Success criteria are technology-agnostic (no implementation details)
@@ -27,32 +27,38 @@
 - [X] All functional requirements have clear acceptance criteria
 - [X] User scenarios cover primary flows
 - [X] Feature meets measurable outcomes defined in Success Criteria
-- [ ] No implementation details leak into specification
+- [X] No implementation details leak into specification
 
 ## Notes
 
-**13 of 16 on the first pass. Two items fail and one is deliberate.**
+**16 of 16.** Thirteen on the first pass; the three clarifications were
+answered on 2026-12-23 and are written into the spec with their reasoning.
 
-**«No [NEEDS CLARIFICATION] markers remain» — fails, 3 of a maximum 3.** Q1 the
-Premium cap, Q2 how payment is actually taken, Q3 how yearly billing meters.
-None has a reasonable default: Q1 is a number only the coach knows and which
-the constitution forbids inventing, Q2 is the largest scope fork in the
-feature, and Q3 has no industry default that is not a decision about his money.
-Everything else was given a documented default in Assumptions.
+**The cap was revised the same day it was given.** The coach answered 100
+places, the arithmetic was put beside it — 100 Premium subscribers is 100
+meetings and 300 videos a month, about 19 hours a week on top of coaching — and
+he lowered it to 50, which is about 9. Both numbers are recorded, because the
+constitution requires a cap that is **real** and this is the only place anyone
+checks that. The episode is also the argument for the implementation
+requirement that followed: changing the cap must cost one line.
 
-**«No implementation details leak» — needs a second look.** The spec names
-`comunidadId`, `vistoEn`, `canjear`, `nadadores/{id}` and four constants by
-file and line. Judged **deliberate and kept**: each is a fact measured about
-the existing system that the planning phase would otherwise rediscover, and
-feature 019 paid for exactly this — its plan re-derived that
-`PuertaFirestore` was already parameterised by scope, which the spec could
-have told it. They sit in «What was measured» and «What this feature inherits»,
-not in the requirements, and no functional requirement names a file, a type or
-a framework.
+**Wompi is named, and that is a product decision rather than an implementation
+leak.** Which gateway takes the money is the scope fork the coach was asked to
+settle, and the answer changes what the feature is — webhooks, retries and
+automatic renewal rather than a link reconciled by hand. The spec records what
+follows from the choice and explicitly defers Wompi's own behaviour to the
+planning phase, to be **read from current documentation rather than from
+memory**, including anything it does not support that this spec assumed.
+
+**The other named internals were reviewed again and kept.** `comunidadId`,
+`vistoEn`, `canjear`, `nadadores/{id}` and feature 013's four constants by file
+and line are facts measured about the existing system, sitting in «What was
+measured» and «What this feature inherits» rather than in the requirements. No
+functional requirement names a file, a type or a framework. Feature 019 paid
+for the alternative: its plan re-derived that `PuertaFirestore` was already
+parameterised by scope, which its spec could have told it.
 
 Reviewed for the trap features 025, 026 and 027 each paid for — an assertion
-conditioned on the same thing it guards passes in a vacuum. The scenarios that
-could fall into it carry their own counterpart: SC-002 and SC-008 are the pair
-for the single source of truth (change it and see every screen move; remove it
-and find nothing still showing a figure), and US3's scenario 6 moves the tier
-axis against the quota axis rather than only the quota.
+conditioned on the same thing it guards passes in a vacuum. SC-002 and SC-008
+are the pair for the single source of truth, and US3's scenario 6 moves the
+tier axis against the quota axis rather than only the quota.

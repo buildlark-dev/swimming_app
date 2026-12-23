@@ -480,9 +480,11 @@ and feature 019's Storage suite at 17 — and functions 125.
 
 ---
 
-## Questions that change the scope
+## The three decisions, taken 2026-12-23
 
-Three, and no more. Everything else was given a documented default above.
+Three questions were raised and all three are answered. None reverses a
+decision taken earlier; two confirm the Assumptions above and one — the cap —
+was revised downward within the same day.
 
 - **Q1 — What is Premium's cap?** The constitution requires a cap on any tier
   whose delivery consumes the coach's hours, and requires it to be **real**: an
@@ -491,8 +493,32 @@ Three, and no more. Everything else was given a documented default above.
   week he can actually give, and only he knows that. Premium yields roughly
   $59.000 per hour of his work against Basic's roughly $94.000, which is why
   the cap exists at all.
-  [NEEDS CLARIFICATION: how many Premium places can the coach deliver, and is
-  the cap per month or standing?]
+  **Answered 2026-12-23: 50 places, standing.**
+
+  He first said 100 and lowered it to 50 the same day, when the arithmetic was
+  put beside it. That arithmetic is recorded here because the constitution does
+  not merely require a cap — it requires a cap that is **real**, and this is the
+  only place where anyone checks:
+
+  - **100 places** would have been 100 virtual meetings and 300 videos a month.
+    At half an hour a meeting and five minutes a video, roughly 75 hours a
+    month — about 19 a week — on top of coaching and of building this alone.
+  - **50 places** is 50 meetings and 150 videos a month: roughly 37 hours a
+    month, about 9 a week. Substantial, and plausible for one person.
+
+  The number stays his, and what the implementation owes him is that changing
+  it costs **one line**: the cap is one value in the single source of truth,
+  and no screen, rule or count may hardcode fifty anywhere. If the first ten
+  Premium subscribers show the week does not hold, lowering it again is an edit
+  rather than a feature — which is exactly what happened to this answer within
+  a day of giving it.
+
+  Two things follow that the planning phase must honour. The cap is **standing,
+  not per month**: it counts places taken, not sales made, so a place frees
+  when a subscription ends rather than when a month turns. And FR-015 matters
+  more at a cap that may later be lowered than at one that never moves —
+  lowering it must never eject anyone already subscribed, only stop new sales
+  until places free naturally.
 
 - **Q2 — How is payment actually taken?** No gateway has been chosen, and
   behind the choice is the largest scope fork in the feature: a payment link
@@ -500,12 +526,47 @@ Three, and no more. Everything else was given a documented default above.
   with webhooks, retries and automatic renewal is a different one. The hard
   constraint holds either way — a key that can charge a card never reaches the
   client.
-  [NEEDS CLARIFICATION: a payment link reconciled by hand, or an integrated
-  gateway with automatic renewal?]
+  **Answered 2026-12-23: an integrated gateway with webhooks, retries and
+  automatic renewal, through Wompi.**
+
+  This is the larger branch of the fork, and it decides the shape of most of
+  this feature. What follows from it, for the planning phase to settle:
+
+  - **Wompi's own behaviour must be read from its current documentation, not
+    from memory.** Which events it sends, how it signs them, how it identifies
+    a retry of an event already delivered, and what it supports for recurring
+    charges are all facts about somebody else's product that change. The plan
+    verifies them and records what it found, including anything Wompi does not
+    support that this spec assumed.
+  - **A webhook is an untrusted request until it is verified.** Anyone can post
+    to a public endpoint claiming a payment succeeded. Verifying the signature
+    is what separates a subscription from a free one, so it is a requirement
+    and not a detail.
+  - **Every event can arrive more than once, and out of order.** FR-013 already
+    requires one period per payment however many times the request was retried;
+    with webhooks that becomes the central property rather than an edge case.
+  - **The secret that signs and the secret that charges never reach the
+    client** (FR-010), which puts the webhook endpoint and the charge on the
+    server side.
+  - **Automatic renewal means the money moves without anyone present**, so
+    FR-024's warning before each renewal is the only thing standing between a
+    renewal and a surprise. Whether it can be sent without the project's first
+    scheduled job is the planning phase's hardest question.
 
 - **Q3 — How does yearly billing meter?** The agreed prices include a yearly
   figure, and that pulls in questions with no reasonable default: whether a
   yearly plan gives one video a month or twelve at once, and what happens to a
   guardian who cancels mid-year.
-  [NEEDS CLARIFICATION: does a yearly plan meter monthly, and is a mid-year
-  cancellation refunded, credited, or simply run to the end of the period?]
+  **Answered 2026-12-23: a yearly plan meters monthly — one video a month, not
+  twelve at once — and a mid-year cancellation is neither refunded nor
+  credited; it runs to the end of the period already paid for.**
+
+  This confirms the Assumptions above rather than reversing them, and it makes
+  the metering rule the same on both billing cycles: **the period that meters
+  is the month, whatever the period that bills is**. One rule for counting a
+  month, two for charging.
+
+  It also means FR-028 — a cancelled subscription keeps its tier until the paid
+  period ends — carries real weight on a yearly plan, where that can be eleven
+  months. Someone who cancels in January still has Premium in November, with
+  every month's video, and nothing may quietly degrade it in between.
