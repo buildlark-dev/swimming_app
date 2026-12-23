@@ -234,6 +234,16 @@ export async function cancelarLaSuscripcion(
  * (research Finding 1). A port does not fix that; it makes the gap visible in
  * one place instead of hidden in a mock.
  */
+/**
+ * Los dos tipos de fuente que su widget sabe tokenizar.
+ *
+ * **Se valida y no se pasa tal cual.** Crear una fuente `CARD` con un token de
+ * Nequi —o al revés— falla el día del cobro y no al guardarla, que es el peor
+ * momento para enterarse.
+ */
+export const TIPOS_DE_FUENTE = ['CARD', 'NEQUI'] as const;
+export type TipoDeFuente = (typeof TIPOS_DE_FUENTE)[number];
+
 /** The two contracts Wompi requires a payer to accept, with their tokens. */
 export interface ContratosDeWompi {
   /** `presigned_acceptance`: the end-user policy. */
@@ -268,6 +278,8 @@ export interface PasarelaDePago {
    */
   crearFuenteDePago(datos: {
     tokenDeTarjeta: string;
+    /** `CARD` o `NEQUI`: su widget tokeniza los dos. */
+    tipo: TipoDeFuente;
     correo: string;
     aceptacion: string;
     autorizacionDeDatos: string;
@@ -332,6 +344,7 @@ export class Wompi implements PasarelaDePago {
 
   async crearFuenteDePago(datos: {
     tokenDeTarjeta: string;
+    tipo: TipoDeFuente;
     correo: string;
     aceptacion: string;
     autorizacionDeDatos: string;
@@ -343,7 +356,7 @@ export class Wompi implements PasarelaDePago {
         Authorization: `Bearer ${this.llavePrivada}`,
       },
       body: JSON.stringify({
-        type: 'CARD',
+        type: datos.tipo,
         token: datos.tokenDeTarjeta,
         customer_email: datos.correo,
         acceptance_token: datos.aceptacion,
@@ -1108,10 +1121,11 @@ export const guardarLaTarjeta = onCall(
   { secrets: [LLAVE_PRIVADA_WOMPI, LLAVE_PUBLICA_WOMPI] },
   async (peticion) => {
     const db = getFirestore();
-    const { token, tokenDeTarjeta, aceptacion, autorizacionDeDatos } =
+    const { token, tokenDeTarjeta, tipo, aceptacion, autorizacionDeDatos } =
       (peticion.data ?? {}) as {
         token?: string;
         tokenDeTarjeta?: string;
+        tipo?: string;
         aceptacion?: string;
         autorizacionDeDatos?: string;
       };
@@ -1143,12 +1157,21 @@ export const guardarLaTarjeta = onCall(
       throw new HttpsError('permission-denied', 'Ese enlace ya se usó.');
     }
 
+    // **No se resuelve al más parecido** (regla de la feature 004 con los
+    // alcances): un tipo que esta versión no conoce se rechaza en vez de
+    // tratarse como tarjeta.
+    const tipoPedido = (tipo ?? 'CARD') as TipoDeFuente;
+    if (!TIPOS_DE_FUENTE.includes(tipoPedido)) {
+      throw new HttpsError('invalid-argument', `«${tipo}» no es un tipo.`);
+    }
+
     const correo = (solicitud.data()['canal'] as string | undefined) ?? '';
 
     let guardada: { fuenteDePago: string; estado: string };
     try {
       guardada = await laPasarela().crearFuenteDePago({
         tokenDeTarjeta,
+        tipo: tipoPedido,
         correo,
         aceptacion,
         autorizacionDeDatos,

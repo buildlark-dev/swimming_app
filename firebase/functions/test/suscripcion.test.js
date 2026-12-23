@@ -42,6 +42,7 @@ const {
   COL_SUSCRIPCIONES,
   COL_TRANSACCIONES,
   COL_SOLICITUDES_DE_PAGO,
+  TIPOS_DE_FUENTE,
 } = require('../lib/suscripcion');
 const { niveles } = require('../lib/niveles.generado');
 const { resumirToken } = require('../lib/consentimiento');
@@ -1096,7 +1097,9 @@ describe('cerrojos sobre el cliente de Wompi', () => {
     assert.match(cuerpo, /Bearer \$\{this\.llavePrivada\}/);
     // Y los cuatro campos que su documentacion pide, por nombre.
     for (const campo of [
-      "type: 'CARD'",
+      // El tipo dejo de estar clavado cuando se leyo que su widget tambien
+      // tokeniza Nequi: ahora viaja validado y este cerrojo sigue el cambio.
+      'type: datos.tipo',
       'token: datos.tokenDeTarjeta',
       'customer_email',
       'acceptance_token',
@@ -1144,5 +1147,31 @@ describe('cerrojos sobre el cliente de Wompi', () => {
         `el servidor nombra «${prohibido}»: estaria tocando la tarjeta`,
       );
     }
+  });
+});
+
+describe('el tipo de la fuente de pago', () => {
+  // Su widget tokeniza tarjeta Y Nequi, asi que el tipo viaja. Y se valida en
+  // vez de pasarse tal cual: una fuente `CARD` con un token de Nequi falla el
+  // dia del cobro y no al guardarla.
+  it('son exactamente dos, y ninguno se resuelve al mas parecido', () => {
+    assert.deepEqual([...TIPOS_DE_FUENTE], ['CARD', 'NEQUI']);
+  });
+
+  it('y el tipo que llega es el que se le manda a Wompi', () => {
+    const fuente = readFileSync(
+      join(__dirname, '..', 'src', 'suscripcion.ts'),
+      'utf8',
+    );
+    const desde = fuente.indexOf('async crearFuenteDePago');
+    const cuerpo = fuente.slice(
+      desde,
+      fuente.indexOf('async cobrarAFuenteGuardada'),
+    );
+    assert.match(cuerpo, /type: datos\.tipo/);
+    assert.ok(
+      !cuerpo.includes("type: 'CARD'"),
+      'el tipo esta clavado y el de Nequi se guardaria como tarjeta',
+    );
   });
 });

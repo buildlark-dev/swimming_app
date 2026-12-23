@@ -319,6 +319,7 @@ void main() {
   });
 
   _pruebasDeLaTarjeta();
+  _elErrorSiempreDiceLoMismo();
 
   testWidgets('el ciclo anual viaja como anual', (tester) async {
     // Un plan anual cobra una vez y mide por mes: si el ciclo no viajara, se
@@ -449,11 +450,12 @@ void _pruebasDeLaTarjeta() {
       // vencimiento: lo único que vuelve es un token.
       final pagina = File('web/guardar-tarjeta.html').readAsStringSync();
 
-      // El atributo se pone desde JavaScript con `setAttribute`, así que el
-      // literal con comillas no aparece: se afirman las dos piezas por
-      // separado en vez de una cadena que el archivo nunca va a tener.
-      expect(pagina, contains('data-widget-operation'));
-      expect(pagina, contains('tokenize'));
+      // **La forma salió de su propio `widget.js`, no de adivinar.** Se usa el
+      // constructor global con el callback, que es el camino que no necesita
+      // un endpoint más para recibir un POST.
+      expect(pagina, contains('window.WidgetCheckout'));
+      expect(pagina, contains('widgetOperation: "tokenize"'));
+      expect(pagina, contains('resultado.payment_source'));
       expect(pagina, contains('https://checkout.wompi.co/widget.js'));
 
       for (final campo in [
@@ -498,5 +500,23 @@ void _pruebasDeLaTarjeta() {
       final pagina = File('web/guardar-tarjeta.html').readAsStringSync();
       expect(pagina, contains('No guardar la tarjeta también vale'));
     });
+  });
+}
+
+void _elErrorSiempreDiceLoMismo() {
+  test('todo error de la página dice que no se cobró nada', () {
+    // La misma garantía que en la app, y en un solo sitio por la misma razón:
+    // escrita en cada mensaje, se olvida en uno. Ya pasó una vez aquí.
+    final pagina = File('web/guardar-tarjeta.html').readAsStringSync();
+    final desde = pagina.indexOf('function mostrarError');
+    expect(desde, greaterThan(0), reason: 'no existe el mostrador de errores');
+    final cuerpo = pagina.substring(desde, pagina.indexOf('}', desde + 100));
+
+    expect(
+      cuerpo,
+      contains('No se ha cobrado nada.'),
+      reason: 'un error de pago sin esa frase deja a alguien sin saber lo '
+          'único que necesita saber',
+    );
   });
 }

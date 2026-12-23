@@ -78,11 +78,12 @@
       </label>
 
       <!--
-        El widget en modo tokenización, con el marcado de su documentación.
-        El `action` está en su ejemplo; qué manda y cómo no lo dice ninguna de
-        sus páginas, y de ahí el diagnóstico de abajo.
+        El botón abre SU formulario, en una ventana suya. La tarjeta se escribe
+        allí: esta página no tiene ni un campo de tarjeta.
       -->
-      <div id="donde-va-el-widget"></div>
+      <button type="button" id="guardar" disabled>
+        Guardar la tarjeta
+      </button>
     </form>
 
     <div id="diagnostico" hidden></div>
@@ -96,9 +97,17 @@
 
       const token = new URLSearchParams(location.search).get("t");
 
+      /**
+       * **Todo error acaba diciendo que no se cobró nada.**
+       *
+       * Es lo único que de verdad necesita saber quien ve un error en una
+       * página de pago, y se añade aquí y no en cada sitio porque escribirlo
+       * en cada mensaje es como se olvida en uno. Ya pasó en el lado Flutter:
+       * un mensaje propio se llevó por delante la frase por omisión.
+       */
       function mostrarError(texto) {
         const caja = document.getElementById("error");
-        caja.textContent = texto;
+        caja.textContent = texto + " No se ha cobrado nada.";
         caja.hidden = false;
       }
 
@@ -120,57 +129,68 @@
       }
 
       // ---------------------------------------------------------------------
-      // **EL ÚNICO SALTO QUE WOMPI NO DOCUMENTA, y está aquí a propósito.**
+      // **Cómo vuelve el token, leído de su propio `widget.js`.**
       //
-      // Su documentación dice que el widget tiene modo tokenización y enseña el
-      // marcado, pero NO dice cómo vuelve el token: ni los campos de un POST,
-      // ni la forma de un callback. Se leyeron cinco de sus páginas el
-      // 2026-12-23 y ninguna lo dice.
+      // Su documentación dice que el widget tiene modo tokenización y NO dice
+      // cómo devuelve el token: se leyeron cinco de sus páginas y ninguna lo
+      // dice. Así que se leyó el guion que sirven en
+      // `https://checkout.wompi.co/widget.js`, que es público, y ahí está sin
+      // ambigüedad. Al terminar la tokenización hace esto:
       //
-      // Así que la lectura del token vive en UNA función, se intentan los
-      // nombres que su API REST sí documenta para un token de tarjeta
-      // (`data.id`, `id`, `token`), y si no casa ninguno **se enseña lo que
-      // llegó de verdad** en vez de fallar en silencio. Con una pasada por el
-      // sandbox se corrige una línea y se sabe cuál era.
+      //     "finishtokenization" === a
+      //       ? (closeModal(),
+      //          "function" == typeof widgetCallback
+      //            ? widgetCallback({ payment_source: u })
+      //            : submitForm(u))
+      //
+      // O sea **dos caminos**. Con callback, recibe `{payment_source: {token,
+      // type}}`. Sin él, añade al `<form>` dos campos ocultos —
+      // `payment_source_token` y `payment_source_type` — y lo envía por POST al
+      // `action`.
+      //
+      // Aquí se usa el callback, que es el que no necesita un endpoint más solo
+      // para recibir un POST. Y `configAsTokenize` exige **solo** `publicKey`:
+      // ni moneda ni importe, que es otra cosa que su documentación no decía.
       // ---------------------------------------------------------------------
-      function tokenDeLaRespuesta(respuesta) {
-        if (!respuesta) return null;
-        if (typeof respuesta === "string") return respuesta;
-        const candidatos = [
-          respuesta.id,
-          respuesta.token,
-          respuesta.tokenId,
-          respuesta.data && respuesta.data.id,
-          respuesta.data && respuesta.data.token,
-          respuesta.result && respuesta.result.id,
-        ];
-        const encontrado = candidatos.find(
-          (c) => typeof c === "string" && c.length > 0
-        );
-        return encontrado || null;
+      function tokenizar(llavePublica) {
+        const widget = new window.WidgetCheckout({
+          publicKey: llavePublica,
+          widgetOperation: "tokenize",
+        });
+
+        widget.open(function (resultado) {
+          const fuente = resultado && resultado.payment_source;
+          if (!fuente || !fuente.token) return noSupeLeerlo(resultado);
+          guardar(fuente.token, fuente.type);
+        });
       }
 
+      /**
+       * Si algún día cambian esa forma, esto lo dice en vez de fallar callado.
+       *
+       * No adivina entre varios nombres: el nombre se sabe. Lo que hace es
+       * enseñar lo que llegó, que es lo que haría falta para arreglarlo.
+       */
       function noSupeLeerlo(respuesta) {
         const caja = document.getElementById("diagnostico");
         caja.textContent =
           "El widget contestó algo que esta página no supo leer. " +
-          "Esto es lo que llegó, para arreglarlo en `tokenDeLaRespuesta`:\n\n" +
+          "Esto es lo que llegó:\n\n" +
           JSON.stringify(respuesta, null, 2);
         caja.hidden = false;
         mostrarError(
-          "No se pudo guardar la tarjeta. No se ha cobrado nada y su " +
-            "suscripción no cambia."
+          "No se pudo guardar la tarjeta. Su suscripción no cambia."
         );
       }
 
-      async function guardar(respuestaDelWidget) {
-        const tokenDeTarjeta = tokenDeLaRespuesta(respuestaDelWidget);
-        if (!tokenDeTarjeta) return noSupeLeerlo(respuestaDelWidget);
-
+      async function guardar(tokenDeTarjeta, tipo) {
         try {
           await llamar("guardarLaTarjeta", {
             token,
             tokenDeTarjeta,
+            // Su widget también tokeniza Nequi, y una fuente de pago de tipo
+            // equivocado falla el día del cobro y no hoy.
+            tipo,
             aceptacion: window.__contratos.aceptacion,
             autorizacionDeDatos: window.__contratos.autorizacionDeDatos,
           });
@@ -204,43 +224,39 @@
         document.getElementById("url-datos").href = contratos.urlDeAutorizacion;
         document.getElementById("contratos").hidden = false;
 
-        // El botón del widget solo aparece cuando las dos casillas están
-        // marcadas. **No se premarcan**, y sin las dos no hay nada que pulsar:
-        // es la diferencia entre aceptar y que te den por aceptado.
+        // El botón solo se habilita con las dos casillas marcadas. **No se
+        // premarcan**: es la diferencia entre aceptar y que te den por
+        // aceptado.
         const politica = document.getElementById("acepto-politica");
         const datos = document.getElementById("acepto-datos");
+        const boton = document.getElementById("guardar");
 
         function revisar() {
-          const listo = politica.checked && datos.checked;
-          document.getElementById("donde-va-el-widget").hidden = !listo;
-          if (listo && !window.__widgetPuesto) {
-            ponerElWidget(contratos.llavePublica);
-            window.__widgetPuesto = true;
-          }
+          boton.disabled = !(politica.checked && datos.checked);
         }
         politica.addEventListener("change", revisar);
         datos.addEventListener("change", revisar);
+        boton.addEventListener("click", () =>
+          tokenizar(contratos.llavePublica)
+        );
         revisar();
       }
 
-      function ponerElWidget(llavePublica) {
-        const guion = document.createElement("script");
-        guion.src = "https://checkout.wompi.co/widget.js";
-        guion.setAttribute("data-render", "button");
-        guion.setAttribute("data-widget-operation", "tokenize");
-        guion.setAttribute("data-public-key", llavePublica);
-        document.getElementById("donde-va-el-widget").appendChild(guion);
-
-        // Su página de transportes confirma que el modo tokenización funciona
-        // con postMessage, aunque no describe el contenido. Se escucha, se
-        // comprueba el origen, y lo que llegue pasa por la misma función.
-        window.addEventListener("message", (evento) => {
-          if (evento.origin !== "https://checkout.wompi.co") return;
-          guardar(evento.data);
+      // Su guion se carga una vez, y hasta que esté no se puede tokenizar.
+      function cargarElWidget() {
+        return new Promise((listo, falla) => {
+          const guion = document.createElement("script");
+          guion.src = "https://checkout.wompi.co/widget.js";
+          guion.onload = listo;
+          guion.onerror = () =>
+            falla(new Error("No se pudo cargar el formulario de pago."));
+          document.head.appendChild(guion);
         });
       }
 
-      arrancar();
+      cargarElWidget()
+        .then(arrancar)
+        .catch((e) => mostrarError(e.message));
     </script>
   </body>
 </html>
