@@ -192,13 +192,17 @@ botón de Wompi solo aparece con las dos marcadas.
 en Firestore, el documento `suscripciones/{su-id}` tiene `fuenteDePago` con un
 número.
 
-> **El único paso que puede fallar por algo que no está documentado.** Wompi
-> documenta que su widget tiene modo tokenización, pero **no documenta cómo
-> devuelve el token**: se leyeron cinco de sus páginas y ninguna lo dice. Si la
-> página te muestra un recuadro gris con «El widget contestó algo que esta
-> página no supo leer», **mándame lo que diga ese recuadro**: es exactamente el
-> dato que falta y se arregla en una línea, en la función `tokenDeLaRespuesta`
-> de `web/guardar-tarjeta.html`.
+> **Esto ya está resuelto, y no hizo falta probarlo para saberlo.** Wompi no
+> documenta cómo devuelve su widget el token, así que se leyó el guion que
+> sirven en `https://checkout.wompi.co/widget.js`, que es público. Al terminar
+> llama al callback con `{payment_source: {token, type}}`, y si no hay callback
+> añade dos campos ocultos al formulario y lo envía por POST. La página usa el
+> callback. De paso salieron dos cosas más que su documentación no decía: el
+> modo tokenización **solo** exige la llave pública —ni moneda ni importe— y el
+> widget tokeniza **Nequi además de tarjetas**, así que el tipo viaja validado.
+>
+> Si algún día cambian esa forma, la página te enseñará un recuadro gris con lo
+> que llegó. Entonces sí, mándamelo.
 
 ### 7.6 Comprobar que la renovación cobraría
 
@@ -233,25 +237,24 @@ como firma mala.
 
 ## Lo que falta, y conviene que lo sepas antes de cobrarle a nadie
 
-### 1. La renovación: construida, con un salto que confirmar
+### 1. La renovación: construida y resuelta
 
 El Web Checkout **no documenta ninguna forma de guardar la tarjeta**, así que la
-renovación va por el otro camino que sí está documentado: el Widget en modo
-tokenización, y después `POST /v1/payment_sources` desde el servidor con la
-llave privada y los dos tokens de aceptación. **Eso está construido** (paso 7.5)
-y la cadena entera —guardar, otorgar, renovar— tiene pruebas.
+renovación va por el otro camino, que sí está documentado: el Widget en modo
+tokenización y después `POST /v1/payment_sources` desde el servidor con la llave
+privada y los dos tokens de aceptación. Está construido (paso 7.5) y la cadena
+entera —guardar, otorgar, renovar— tiene pruebas.
 
-**Lo que falta por confirmar es un solo salto**, y no se puede confirmar
-leyendo: cómo devuelve el widget el token. Ninguna de sus cinco páginas lo dice.
-La página lo intenta con los nombres que su API REST sí documenta y, si no
-acierta, te enseña lo que llegó. Una pasada por el sandbox lo resuelve.
+El único salto que su documentación no cubría —cómo devuelve el widget el
+token— **se resolvió leyendo su propio `widget.js`**, que es público. No queda
+nada por adivinar ahí.
 
-**Qué pasa si ese salto falla:** no se guarda la tarjeta, la suscripción vence
-al final del periodo en vez de cobrarse, y **no se cobra nada que nadie
-autorizara**. El fallo va en la dirección segura, a propósito.
-
-**Y guardar la tarjeta sigue siendo opcional**: quien no quiera paga a mano cada
+**Guardar la tarjeta sigue siendo opcional**: quien no quiera paga a mano cada
 periodo con un enlace nuevo. No es un error que haya que empujar a corregir.
+
+**Lo que sigue sin poder comprobarse sin cobrar de verdad** es que Wompi acepte
+la transacción contra una fuente guardada. Eso es el paso 7.6, y es la primera
+vez que esta app mueve dinero: hazlo tú, con sandbox primero.
 
 ### 2. No hay pantalla para mandar el enlace
 
