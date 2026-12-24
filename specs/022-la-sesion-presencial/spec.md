@@ -19,6 +19,9 @@ answers made this feature bigger than the roadmap says it is
   A: **One reschedule, once. No refund unless it is strictly the coach's own
   fault and it cannot be rescheduled. Missing the rescheduled appointment means
   paying for another one.**
+- Q: Where is the charge issued, and in what order? → A: **A payment screen like
+  the subscription's. Enter the screen → request and arrange the appointment →
+  pay it → the app confirms the assignment.**
 - Q: Does the product store the meeting place? → A: **There is always a fixed
   place, the public pool where the coach works. If the family wants the session
   at their home or housing complex, that is specified at the time of booking.**
@@ -350,8 +353,14 @@ booking side is what proves the feature.
 - **FR-026**: A paid session MUST produce exactly one appointment.
 - **FR-027**: An appointment MUST be visible to the family and to the coach, and
   to nobody else.
-- **FR-028**: An unpaid quote MUST NOT hold an hour indefinitely and MUST NOT
-  create a debt.
+- **FR-028**: An hour MUST be held while its payment is pending, and the hold MUST
+  expire after a window that comes from the single source of truth. **That window
+  MUST NOT be `DIAS_DE_VIGENCIA`**, which is seven days and holds nothing scarce.
+  An expired hold MUST free the hour and MUST NOT create a debt.
+- **FR-031**: After the payment settles, the app MUST confirm the assignment to
+  the family — the hour, the place, and the amount paid.
+- **FR-032**: A payment that fails or is abandoned MUST leave no appointment and
+  MUST free the hour when the hold expires.
 - **FR-029**: Letting a subscription lapse MUST NOT affect a session already
   bought.
 - **FR-030**: No card data anywhere in the repository or in Firestore, and no key
@@ -399,14 +408,37 @@ booking side is what proves the feature.
 - The floor and the fixed pool are product-wide and belong in the single source of
   truth. The figures themselves stay out of this document: pesos in a spec would
   be a second place for a price to live.
-- **Whether the charge is issued from inside the app, or by a link the coach sends
-  himself, is left to the plan.** D1 answered what screen to build, not where the
-  charge is issued. The plan decides, and if it decides from inside the app, that
-  is the project's first real charge and carries the check below.
+- **The charge is issued from inside the app**, in the shape of the subscription's
+  payment screen. This is settled, not left to the plan, and it makes this feature
+  **the project's first real charge** — see the walkthrough section.
 
 ---
 
 ## The decisions, answered
+
+### D0 — The order of the four steps, and the defect it would have introduced
+
+**Answered**: enter the screen → request and arrange the appointment → pay it →
+the app confirms the assignment. The payment screen follows the subscription's.
+
+**This produced a real defect by being asked, and it is the kind that only shows
+up when the order is written down.** Between arranging and paying, the hour has to
+be held — otherwise two families pay for the same hour. The obvious move is to
+reuse 020's payment request, which already expires on its own.
+
+**Measured: it expires in `DIAS_DE_VIGENCIA`, which is 7, borrowed from the
+consent link** (`firebase/functions/src/consentimiento.ts:86`). Seven days costs
+nothing on a subscription, because a subscription request holds no scarce thing.
+**An appointment request holds an hour.** A family that arranges one and never
+pays would block that hour for a week, and the coach would never know why nobody
+could book it.
+
+So the hold window is **its own figure, short, and from the single source of
+truth** — not `DIAS_DE_VIGENCIA`, and not a literal. FR-028 states it.
+
+**This is also why 021 has no such problem**: there, choosing a slot books it
+outright, with no payment step in between. Adding money between choosing and
+holding is what creates the window, and the window is what needs a figure.
 
 ### D1 — A booking screen, like a doctor's
 
@@ -451,11 +483,12 @@ child lives is the stretch already rejected once.
 **Inside the bounded exception**, which the coach decided on 2026-12-22 and has
 confirmed since: one detailed walkthrough at the end for 019–022.
 
-**One check sits outside it, and the plan decides whether it is needed.** If the
-plan issues the charge from inside the app, that is the project's **first real
-charge**, and the coach already said the first real charge gets reviewed
-separately alongside Resend. That is a different check, not a deferred
-walkthrough.
+**One check sits outside it, and it IS needed — that is now settled rather than
+left to the plan.** The charge is issued from inside the app, so this feature
+carries the project's **first real charge**, and the coach already said the first
+real charge gets reviewed separately alongside Resend. That is a different check,
+not a deferred walkthrough, and it is the one thing here that cannot be proved by
+any suite: that real money moves, once, for the right amount.
 
 **And one thing no test in this repository can reach regardless**: that a family
 and the coach actually meet at the place and hour the app agreed on.

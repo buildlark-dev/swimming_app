@@ -71,3 +71,28 @@ a stale "needs the least code" is how a later reader under-plans this.
 - *Dependencies identified* — **021 merged as `b52164e` during this
   clarification**, so its slot machinery is available and reused rather than
   rebuilt. The baseline is now 4057 + 1, Firestore 352, Storage 17, functions 191.
+
+### The fourth answer, and what asking for it turned up
+
+The coach settled the one thing D1 had left open: **the charge is issued from
+inside the app**, in the subscription payment screen's shape, in four steps —
+enter, arrange, pay, be confirmed.
+
+**Writing that order down produced a real defect before any code existed.**
+Between arranging and paying, the hour must be held, or two families pay for the
+same one. The obvious reuse is 020's payment request, which expires by itself —
+and measuring it showed the expiry is `DIAS_DE_VIGENCIA`, **seven days**, borrowed
+from the consent link. Seven days costs nothing on a subscription, which holds
+nothing scarce. **An appointment request holds an hour**, so a family that
+arranges one and never pays would block it for a week and the coach would never
+learn why nobody could book it.
+
+FR-028 now requires the hold window to be its own short figure from the single
+source of truth, and says explicitly that it must not be `DIAS_DE_VIGENCIA`.
+
+**And it explains why 021 never had this problem**: there, choosing a slot books
+it outright. Putting money between choosing and holding is what creates the
+window, and a window needs a figure.
+
+This also settles the walkthrough: **the separate first-real-charge check is
+needed**, not conditional.
