@@ -161,10 +161,10 @@ This is an **adding** feature, like 019, 020 and 019b. There is no defect to rep
 
 **This is disclosure, not enforcement.** The cap is already real: `suscripcion.ts:180–197` reads `cupos/{nivel}.ocupadas` inside a transaction and refuses with `cupoLleno`. **That transaction is not touched.** What is missing is that nobody reads `cupos/` from the client — zero references in `lib/` — so no screen says how many places remain, and a family learns Premium is full only at the payment page.
 
-- [ ] T033 [P] Declare `LasPlazasQueQuedan` in `lib/dominio/suscripcion/las_plazas_que_quedan.dart` and implement it in `lib/datos/suscripcion/las_plazas_en_firestore.dart`, reading the count the server already keeps. Null for an uncapped tier, **and null is also what a failed read returns** — a null still closes no sale, because `_lleno` returns false on null and its written reason stands: «cerrar la venta por un dato que no se tiene sería tan inventado como abrirla».
-- [ ] T034 Supply it into `plazasOcupadas`, which has threaded through four interface layers since 020 with nobody ever supplying it — `lib/ui/suscripcion/pantalla_ajustes.dart:84`, `pagina_de_pago.dart:37`, `pantalla_niveles.dart:63` and the card — from `lib/datos/recursos/recursos_iniciales.dart` and `lib/main.dart`.
-- [ ] T035 [P] Show `plazas-que-quedan-$nivel` **before any payment detail is asked for** (FR-013), in `lib/ui/suscripcion/pantalla_niveles.dart`. **No false countdown, no invented scarcity**: it shows the real count or it shows nothing.
-- [ ] T036 [P] Test the disclosure in `test/ui/suscripcion/las_plazas_que_quedan_test.dart`, including that a **null** count shows no claim at all and still closes no sale.
+- [X] T033 [P] Declare `LasPlazasQueQuedan` in `lib/dominio/suscripcion/las_plazas_que_quedan.dart` and implement it in `lib/datos/suscripcion/las_plazas_en_firestore.dart`, reading the count the server already keeps. Null for an uncapped tier, **and null is also what a failed read returns** — a null still closes no sale, because `_lleno` returns false on null and its written reason stands: «cerrar la venta por un dato que no se tiene sería tan inventado como abrirla».
+- [X] T034 Supply it into `plazasOcupadas`, which has threaded through four interface layers since 020 with nobody ever supplying it — `lib/ui/suscripcion/pantalla_ajustes.dart:84`, `pagina_de_pago.dart:37`, `pantalla_niveles.dart:63` and the card — from `lib/datos/recursos/recursos_iniciales.dart` and `lib/main.dart`.
+- [X] T035 [P] Show `plazas-que-quedan-$nivel` **before any payment detail is asked for** (FR-013), in `lib/ui/suscripcion/pantalla_niveles.dart`. **No false countdown, no invented scarcity**: it shows the real count or it shows nothing.
+- [X] T036 [P] Test the disclosure in `test/ui/suscripcion/las_plazas_que_quedan_test.dart`, including that a **null** count shows no claim at all and still closes no sale.
 
 ---
 

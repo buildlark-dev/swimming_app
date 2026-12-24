@@ -255,3 +255,45 @@ a blind test: the next person reads the message, not the predicate. Fixed to
 compare the whole file name, with the reason written in the file. This is the
 third consecutive feature in which the gate's own instrument needed measuring —
 019b's twice, this one once.
+
+---
+
+## Finding 11 — The disclosure control already existed; only the supply was missing
+
+`contracts/ui.md` named a key `plazas-que-quedan-$nivel` for FR-013. **It was not
+needed.** `pantalla_niveles.dart` already carries `plazas-de-$clave` and
+`cupo-lleno-$clave`, both correctly written, with the no-false-scarcity rule in
+their own comment: *«sin cuenta atrás y sin "quedan pocas": se dice cuántas quedan
+o se dice que no queda ninguna»*.
+
+Adding a second control would have been a second place saying the same thing —
+the shape of defect this project has spent two features removing. **The existing
+key is used and no new one was added**, and this note records why the contract's
+key is absent from the code.
+
+What was genuinely missing was the supply: `plazasOcupadas` threaded four
+interface layers since 020 with nobody ever providing it. It is now read in the
+hub from `cupos/{nivel}` — the same document the server's transaction writes — and
+passed through `contenidos.dart` to Ajustes.
+
+**Nothing counts twice.** The adapter reads the server's own count rather than
+recounting, because two counts of the same thing can disagree exactly when it
+matters.
+
+---
+
+## Finding 12 — A real defect in this feature's own design, found by building it
+
+The spent-meeting record stamped `gastadoEn` with the **booking** instant, while
+the count read the window of the **slot's** month. Measured consequence: a booking
+made in November for a slot on 2 December wrote into November's window, and
+December's count never found it. She could have booked December twice.
+
+I20 says the month is the slot's; the count has to read what the invariant names.
+The record now carries `mesDelEncuentro`, copied from the slot's `empiezaEn` —
+written by the coach, living in Firestore — and the rule requires it to match what
+the slot says, so no device clock moves either which month it is or which records
+fall inside. The server stamp stays, for audit rather than for counting.
+
+**This was not caught by reasoning about the design; it appeared when the adapter
+and the use case had to agree on a field name.**

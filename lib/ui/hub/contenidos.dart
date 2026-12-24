@@ -96,6 +96,7 @@ class ContextoDelHub {
     required this.planes,
     required this.asignaciones,
     required this.resumenDelEntrenador,
+    this.plazasOcupadas,
     this.plazasDeEncuentro = const [],
     this.alOfrecerUnaPlaza,
     this.alRetirarUnaPlaza,
@@ -236,6 +237,9 @@ class ContextoDelHub {
   final List<Plan> planes;
   final List<Asignacion> asignaciones;
   final ResumenDelEntrenador? resumenDelEntrenador;
+
+  /// Cuantas plazas de Premium estan ocupadas, o nulo si no se sabe (021).
+  final int? plazasOcupadas;
 
   /// Las medias horas que el entrenador ha ofrecido (021).
   final List<PlazaDeEncuentro> plazasDeEncuentro;
@@ -516,6 +520,12 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       child: HomeDelNadador(irAVerPlan: ctx.irAVerPlan),
     ),
     Contenido.ajustes => PantallaAjustes(
+      // **El cupo, por fin suministrado** (021, FR-013). `plazasOcupadas`
+      // llevaba desde la 020 atravesando cuatro capas sin que nadie lo diera,
+      // asi que era siempre nulo y ninguna pantalla decia cuantas plazas
+      // quedan. El cupo ya se hacia cumplir en el servidor; lo que faltaba
+      // era ensenarlo antes de pedir datos de pago.
+      plazasOcupadas: ctx.plazasOcupadas,
       uid: ctx.uid,
       nadadorId: ctx.nadadorId,
       repositorioPerfil: ctx.repositorioPerfil,

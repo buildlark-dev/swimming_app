@@ -16,10 +16,12 @@ library;
 import 'dart:async';
 import 'package:natacion_app/datos/encuentro/encuentros_en_firestore.dart';
 import 'package:natacion_app/datos/encuentro/encuentros_gastados_en_firestore.dart';
+import 'package:natacion_app/datos/suscripcion/las_plazas_en_firestore.dart';
 import 'package:natacion_app/dominio/encuentro/encuentro.dart';
 import 'package:natacion_app/dominio/encuentro/encuentros_gastados.dart';
 import 'package:natacion_app/dominio/encuentro/plazas_de_encuentro.dart';
 import 'package:natacion_app/dominio/encuentro/reservar_un_encuentro.dart';
+import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
@@ -154,6 +156,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   void initState() {
     super.initState();
     unawaited(_cargar());
+    // **Los dos extremos de la 021 se enganchan aquí.** Sin esto, el lector de
+    // plazas y el del cupo estarían construidos y nunca se les preguntaría:
+    // exactamente el defecto que esta feature existe para cerrar.
+    unawaited(_cargarLasPlazas());
+    unawaited(_cargarElCupo());
 
     // **El HUB se entera de dónde está ella** (feature 012).
     //
@@ -572,6 +579,27 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// grabar: componer en vez de sustituir, que es el FR-010 de la 019.
   Future<ResultadoDeGuardar?> _mandarUnVideo() =>
       _guardarEsteVideo(ElegirConImagePicker());
+
+  // --- El cupo, divulgado (021, FR-013) -----------------------------------
+
+  int? _plazasOcupadas;
+
+  /// Lee el conteo que el servidor ya lleva. **No cuenta nada nuevo.**
+  Future<void> _cargarElCupo() async {
+    final bd = widget.recursos.firestore;
+    if (bd == null) return;
+    final quedan = await LasPlazasEnFirestore(
+      bd,
+    ).cuantasQuedanEn(ClaveDeNivel.premium);
+    if (!mounted) return;
+    final total = niveles[ClaveDeNivel.premium]!.plazas;
+    setState(() {
+      // Nulo sigue siendo nulo: no se enseña un número que nadie ha contado.
+      _plazasOcupadas = (quedan == null || total == null)
+          ? null
+          : total - quedan;
+    });
+  }
 
   // --- El encuentro virtual (021) -----------------------------------------
 
@@ -1550,6 +1578,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       planes: _planes,
       asignaciones: _asignaciones,
       resumenDelEntrenador: _resumen,
+      plazasOcupadas: _plazasOcupadas,
       // **El encuentro virtual (021), el extremo de el.**
       plazasDeEncuentro: _todasLasPlazas,
       alOfrecerUnaPlaza: _lasPlazas == null ? null : _ofrecerUnaPlaza,
