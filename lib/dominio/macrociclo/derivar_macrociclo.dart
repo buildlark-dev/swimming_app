@@ -107,30 +107,72 @@ class DerivacionImposible extends ResultadoDerivacion {
 DateTime _soloLaFecha(DateTime momento) =>
     DateTime(momento.year, momento.month, momento.day);
 
-/// Las ventanas semanales de un bloque.
+/// Las ventanas semanales de un bloque, y lo que se absorbió.
 ///
-/// Un bloque de 57 días da 8 semanas, no 9: el resto de un día **se suma a la
-/// última** en lugar de quedarse como microciclo de un día. Un microciclo de
-/// un día no es una semana de entrenamiento, y el motor repartiría en él el
-/// volumen de una.
-List<({DateTime desde, DateTime hasta})> _semanasDe(BloqueConfirmado bloque) {
+/// Un resto solo se queda como microciclo propio **si tiene días marcados para
+/// las sesiones que su frecuencia pide**; si no, se suma a la última, porque el
+/// motor repartiría en él el volumen de una semana que no puede entregar.
+///
+/// **El umbral se mide en DÍAS MARCADOS y no en días de calendario, y eso lo
+/// decidió una medición.** El entrenador fijó cuatro días naturales el
+/// 2026-12-24, razonando que cuatro casi siempre alcanzan para tres sesiones.
+/// No alcanzan: a 60 días la última ventana de acumulación tiene cuatro días de
+/// calendario y **solo dos marcados** —lunes, miércoles y viernes no caen de
+/// cuatro en cuatro—, así que el motor se negaba a derivar con «Los días
+/// disponibles no alcanzan para la frecuencia». Un umbral de calendario
+/// convierte una pérdida silenciosa en una negativa dura, que es peor.
+///
+/// Preguntarle a los días marcados hace lo que su razón quería —que una semana
+/// corta solo exista si de verdad puede entregar— sin ninguna cifra que
+/// adivinar, y el propio motor ya dice cuántas sesiones hacen falta.
+///
+/// Devuelve también cuántos días se absorbieron, **porque antes esto se perdía
+/// en silencio** y lo que el recorrido de 2026-12-15 echó en falta no fue la
+/// aritmética sino que nadie lo dijera.
+({List<({DateTime desde, DateTime hasta})> semanas, int diasAbsorbidos})
+_semanasDe(
+  BloqueConfirmado bloque,
+  List<int> diasPorSemana,
+  DateTime fechaDeCompetencia,
+) {
   final desde = _soloLaFecha(bloque.desde);
   final hasta = _soloLaFecha(bloque.hasta);
   final dias = hasta.difference(desde).inDays + 1;
 
-  final cuantas = dias ~/ 7;
+  var cuantas = dias ~/ 7;
+  final resto = dias % 7;
+
+  // ¿El resto tiene con qué ser una semana? Se le pregunta a los días marcados.
+  var restoEsSuyo = false;
+  if (resto > 0 && cuantas >= 1) {
+    final ventana = (
+      desde: desde.add(Duration(days: cuantas * 7)),
+      hasta: hasta,
+    );
+    final marcados = _diasDeLaSemana(
+      ventana,
+      diasPorSemana,
+      fechaDeCompetencia,
+    );
+    restoEsSuyo = marcados.length >= diasPorSemana.length;
+  }
+  if (restoEsSuyo) cuantas += 1;
+
   if (cuantas <= 1) {
-    return [(desde: desde, hasta: hasta)];
+    return (semanas: [(desde: desde, hasta: hasta)], diasAbsorbidos: 0);
   }
 
-  return [
-    for (var i = 0; i < cuantas; i++)
-      (
-        desde: desde.add(Duration(days: i * 7)),
-        // La última se queda con lo que sobre.
-        hasta: i == cuantas - 1 ? hasta : desde.add(Duration(days: i * 7 + 6)),
-      ),
-  ];
+  return (
+    semanas: [
+      for (var i = 0; i < cuantas; i++)
+        (
+          desde: desde.add(Duration(days: i * 7)),
+          // La última se queda con lo que sobre.
+          hasta: i == cuantas - 1 ? hasta : desde.add(Duration(days: i * 7 + 6)),
+        ),
+    ],
+    diasAbsorbidos: restoEsSuyo ? 0 : resto,
+  );
 }
 
 /// Los días de entrenamiento dentro de una ventana.
@@ -182,7 +224,30 @@ ResultadoDerivacion derivarMacrociclo({
 
   for (var i = 0; i < estructura.bloques.length; i++) {
     final bloque = estructura.bloques[i];
-    final semanas = _semanasDe(bloque);
+    final reparto = _semanasDe(
+      bloque,
+      estructura.diasPorSemana,
+      fechaDeCompetencia,
+    );
+    final semanas = reparto.semanas;
+
+    // **Lo que se absorbe SE DICE.** Antes se perdía en silencio, y lo que el
+    // recorrido de 2026-12-15 echó en falta no fue la aritmética sino que nadie
+    // lo contara: la razón se quedaba dentro de la derivación y la pantalla de
+    // revisión no la subía a la vista.
+    if (reparto.diasAbsorbidos > 0) {
+      final d = reparto.diasAbsorbidos;
+      avisos.add(
+        'El bloque ${bloque.fase == null ? "" : "de ${bloque.fase!.nombre.toLowerCase()} "}'
+        'tenía $d '
+        '${d == 1 ? "día suelto" : "días sueltos"} al final y se '
+        '${d == 1 ? "sumó" : "sumaron"} a la última semana, que queda de '
+        '${7 + d} días. Esos días no dan para '
+        'un microciclo propio con ${estructura.diasPorSemana.length} sesiones '
+        'por semana: el volumen de una semana repartido ahí no sería '
+        'entrenable.',
+      );
+    }
 
     final microciclos = <Microciclo>[];
     final sesiones = <Sesion>[];

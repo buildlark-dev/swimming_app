@@ -27,6 +27,7 @@ class MacrocicloGuardado {
   const MacrocicloGuardado({
     required this.macrociclo,
     required this.mesociclos,
+    this.avisos = const [],
   });
 
   /// Ya con identificador.
@@ -35,6 +36,15 @@ class MacrocicloGuardado {
   /// Los mesociclos guardados, cada uno con su id, el del macrociclo y sus
   /// sesiones con los identificadores que les asignó el almacenamiento.
   final List<Plan> mesociclos;
+
+  /// **Lo que la derivación tuvo que decir, para que llegue a la vista.**
+  ///
+  /// Viajan aquí porque antes morían en el sitio que manejaba el resultado:
+  /// `estructura.dart` guardaba y navegaba, y `derivado.avisos` no lo leía
+  /// nadie. El recorrido de 2026-12-15 lo dijo así —«la razón queda dentro de
+  /// los avisos de la derivación; la pantalla de revisión no la sube a la
+  /// vista»— y esto es esa mitad.
+  final List<String> avisos;
 }
 
 /// Guarda el macrociclo derivado. **Este es el único sitio que escribe algo**,
@@ -92,6 +102,7 @@ Future<MacrocicloGuardado> guardarElMacrociclo({
   return MacrocicloGuardado(
     macrociclo: macrociclo.copiarCon(id: macrocicloId),
     mesociclos: List.unmodifiable(conMacrociclo),
+    avisos: derivado.avisos,
   );
 }
 
