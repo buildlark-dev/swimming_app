@@ -49,3 +49,11 @@ node_modules/
 firebase-debug.log
 firestore-debug.log
 .firebase/
+
+# Los sobrescritos de las funciones por maquina. `.env` SI va versionado —es
+# configuracion y lo dice en su cabecera—, pero `.env.local` lo lee solo el
+# emulador y es de cada maquina: versionarlo apunta el emulador de todos al
+# Wompi de quien lo comprometio.
+firebase/functions/.env.local
+firebase/functions/.env.*.local
+firebase/functions/.env.swimming-app-ab45f

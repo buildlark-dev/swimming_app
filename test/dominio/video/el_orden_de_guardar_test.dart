@@ -17,6 +17,7 @@
 // cuál para que nadie crea que falta media tabla.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:natacion_app/dominio/suscripcion/cuota_del_mes.dart';
 import 'package:natacion_app/dominio/video/guardar_un_video.dart';
 import 'package:natacion_app/dominio/video/video.dart';
 
@@ -42,11 +43,19 @@ class _Apuntador implements GuardarUnVideo {
     return 'videos/$nadadorId/$videoId';
   }
 
+  /// El periodo con el que se anotó, para que las pruebas de la 020 puedan
+  /// comprobar que el documento y el mes gastado van juntos.
+  String? periodoAnotado;
+
   @override
-  Future<void> anotarQueExiste(Video video) async {
+  Future<void> anotarQueExiste(
+    Video video, {
+    required String periodoDeCuota,
+  }) async {
     pasos.add('documento');
     if (fallaElDocumento) throw Exception('no se anotó');
     anotado = video;
+    periodoAnotado = periodoDeCuota;
   }
 
   @override
@@ -56,10 +65,20 @@ class _Apuntador implements GuardarUnVideo {
   Future<void> olvidarQueExistia(String videoId) async => pasos.add('olvidar');
 }
 
+/// Una cuota con sitio de sobra, para que estas pruebas sigan midiendo **el
+/// orden** y no la cuota. La 020 añadió una tercera puerta a `guardarElVideo`
+/// y sin esto todas las pruebas de orden pasarían a medir la puerta nueva.
+final cuotaConSitio = CuotaDelMes(
+  incluidos: 3,
+  gastados: 0,
+  proximoMes: DateTime(2027),
+);
+
 Future<ResultadoDeGuardar> _guardar(
   _Apuntador donde, {
   bool autorizado = true,
   int duracion = 30,
+  CuotaDelMes? cuota,
 }) => guardarElVideo(
   donde: donde,
   nadadorId: 'u-ana',
@@ -70,6 +89,8 @@ Future<ResultadoDeGuardar> _guardar(
   duracionEnSegundos: duracion,
   suFamiliaLoAutorizo: autorizado,
   ahora: DateTime(2026, 12, 22, 18),
+  cuota: cuota ?? cuotaConSitio,
+  periodoDeCuota: '2026-12-01+0',
 );
 
 void main() {

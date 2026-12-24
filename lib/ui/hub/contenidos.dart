@@ -18,6 +18,7 @@ import 'package:natacion_app/dominio/cuentas/cuenta.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
@@ -29,6 +30,7 @@ import 'package:natacion_app/ui/editor/estado_editor.dart';
 import 'package:natacion_app/ui/editor/pantalla_editor.dart';
 import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/ui/generacion/pantalla_peticion.dart';
+import 'package:natacion_app/datos/suscripcion/suscripcion_en_firestore.dart';
 import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
@@ -76,6 +78,7 @@ class ContextoDelHub {
     this.miComunidad,
     this.alResolverIngreso,
     this.alSacarDeLaComunidad,
+    this.alPedirElPago,
     this.alSalirDeLaComunidad,
     this.dondeEsta,
     this.nombreDeMiComunidad,
@@ -118,6 +121,7 @@ class ContextoDelHub {
     this.identidad,
     this.constancias,
     this.derechos,
+    this.suscripciones,
     this.alElegirApariencia,
     this.conmutadorDeRecorrido,
     this.selectorDePerfil,
@@ -169,6 +173,10 @@ class ContextoDelHub {
 
   /// Sacarla de su comunidad (feature 012, FR-025). Nulo sin servidor.
   final Future<void> Function(Nadador)? alSacarDeLaComunidad;
+
+  /// Mandarle a su familia el enlace de pago (feature 020).
+  final Future<ResultadoDePedirElPago> Function(Nadador, String)?
+  alPedirElPago;
 
   /// Y que ella se vaya de la suya. Nulo sin servidor o si no pertenece a
   /// ninguna: un control que no lleva a ninguna parte es peor que no tenerlo.
@@ -309,6 +317,10 @@ class ContextoDelHub {
   final Identidad? identidad;
   final LectorDeConstancias? constancias;
   final DerechosDelTitular? derechos;
+
+  /// Su suscripción y su cuota (feature 020). Nulo sin Firestore, y entonces
+  /// la fila no aparece en vez de aparecer y no llevar a ninguna parte.
+  final SuscripcionesQueSeLeen? suscripciones;
   final ValueChanged<Apariencia>? alElegirApariencia;
 
   /// Solo en modo local: el conmutador de recorrido (decisión D13).
@@ -387,6 +399,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       alVerSuMacrociclo: ctx.alVerSuMacrociclo,
       quienTieneMacrociclo: ctx.quienTieneMacrociclo,
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
+      alPedirElPago: ctx.alPedirElPago,
       alBorrarElPlan: ctx.alBorrarElPlan,
       cargarElPlan: ctx.cargarElPlan,
     ),
@@ -489,6 +502,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       nombreDeMiComunidad: ctx.nombreDeMiComunidad,
       alRetirarSolicitud: ctx.alRetirarSolicitud,
       alPedirEntrar: ctx.alPedirEntrar,
+      suscripciones: ctx.suscripciones,
       // Lo que entrena, venga de su entrenador o de su mes de prueba. Sin
       // esto, Ajustes le decía que necesitaba un entrenador «para recibir un
       // plan» teniendo uno delante (recorrido del Pixel 7).

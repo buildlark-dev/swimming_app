@@ -23,6 +23,8 @@ import 'package:natacion_app/ui/alta/puerta_del_perfil.dart';
 import 'package:natacion_app/ui/consentimiento/enlace_del_acudiente.dart';
 import 'package:natacion_app/ui/consentimiento/pagina_del_acudiente.dart';
 import 'package:natacion_app/ui/hub/hub.dart';
+import 'package:natacion_app/ui/suscripcion/enlace_de_pago.dart';
+import 'package:natacion_app/ui/suscripcion/pagina_de_pago.dart';
 import 'package:natacion_app/ui/tema/tema.dart';
 import 'package:provider/provider.dart';
 import 'package:natacion_app/dominio/notacion/glosario.dart';
@@ -269,6 +271,35 @@ class _PantallaInicioState extends State<PantallaInicio> {
     // Esto faltaba desde la feature 004: el formulario existía, el servidor
     // sabía emitir el enlace, y no había nada que entendiera el enlace al
     // llegar (decisión D10).
+    // **Y el de pago, por lo mismo.** La feature 020 repitió exactamente el
+    // defecto que la 006 arregló aquí: `iniciarElPago` leía solicitudes de pago
+    // que nada creaba, y `PantallaNiveles` existía sin que nada la montara.
+    // Quien paga tampoco tiene cuenta, así que entra igual.
+    final tokenDePago = tokenDeLaSuscripcion();
+    if (tokenDePago != null) {
+      return FutureBuilder<RecursosIniciales>(
+        future: _recursos,
+        builder: (context, instantanea) {
+          if (!instantanea.hasData && !instantanea.hasError) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          return MaterialApp(
+            title: 'Suscripción',
+            theme: Tema.claro(),
+            darkTheme: Tema.oscuro(),
+            debugShowCheckedModeBanner: false,
+            home: PaginaDePago(
+              token: tokenDePago,
+              operaciones: instantanea.data?.operaciones,
+            ),
+          );
+        },
+      );
+    }
+
     final token = tokenDelEnlace();
     if (token != null) {
       return FutureBuilder<RecursosIniciales>(

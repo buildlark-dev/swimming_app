@@ -19,7 +19,7 @@
 /// | acceso | 6 | 4 | 0 | 0 | 1 |
 /// | sesión del día | 33 | 5 | 4 | 2 | 0 |
 /// | mi progreso | 11 | 6 | 3 | 0 | 0 |
-/// | perfiles | 4 | 3 | 1 | 0 | 0 |
+/// | perfiles | 8 | 3 | 1 | 0 | 2 |
 /// | editor de sesión | 19 | 5 | 4 | 0 | 0 |
 /// | petición de plan | 24 | 5 | 3 | 0 | 0 |
 /// | alta — nombre | 6 | 5 | 0 | 0 | 0 |
@@ -33,6 +33,10 @@
 /// | análisis — sus nadadores | 4 | 4 | 1 | 0 | 0 |
 /// | análisis — la lectura de una nadadora | 15 | 4 | 4 | 0 | 0 |
 /// | macrociclo — revisar | 23 | 4 | 4 | 2 | 0 |
+/// | niveles — con plazas | 17 | 5 | 3 | 0 | 1 |
+/// | niveles — cupo lleno | 16 | 5 | 3 | 0 | 1 |
+/// | suscripción — activa | 20 | 5 | 4 | 0 | 1 |
+/// | suscripción — vencida | 17 | 5 | 4 | 0 | 1 |
 ///
 /// **Sus tres quejas están en esa tabla.** «Se lee saturado» son los 120 textos
 /// y los 39 expansores de una pantalla, y los 67 de otra. «Demasiado texto» es
@@ -167,10 +171,18 @@ void main() {
       });
     }
 
-    test('el banco tiene las veintiuna pantallas que la 016 midió', () {
+    test('el banco tiene las veinticinco pantallas medidas hasta hoy', () {
+      // Veintiuna de la 016 y **cuatro de la 020**, medidas antes de cambiar
+      // este número y no después: la tabla del encabezado lleva sus cifras.
+      //
+      // Entraron al banco encontrando un defecto de verdad. `PantallaNiveles`
+      // era una columna sin desplazamiento y desbordó 68 píxeles en un
+      // teléfono, así que el tercer nivel —el que tiene cupo, el que hay que
+      // leer entero antes de pagar— quedaba debajo del pliegue sin forma de
+      // llegar. Al 200% de letra habría sido peor.
       expect(
         pantallasDeLaApp().length,
-        21,
+        25,
         reason:
             'si el banco crece, la tabla del encabezado de este archivo se '
             'queda vieja y hay que volver a medir antes de comparar',

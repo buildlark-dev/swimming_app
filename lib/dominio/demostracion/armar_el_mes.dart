@@ -50,6 +50,7 @@ import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/dominio/generacion/generador.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
+import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 
 /// Cuatro. Un mes son cuatro microciclos, porque la metodología cuenta en
 /// microciclos y un mes del calendario no se divide en ellos (FR-017).

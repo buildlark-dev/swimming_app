@@ -11,12 +11,12 @@
 library;
 
 import 'package:natacion_app/dominio/demostracion/estructura_de_demostracion.dart';
+import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 
-/// Cuántas estructuras vigentes hace falta para ofrecer el mes.
-///
-/// Tres, por decisión del entrenador: ofrece tres o no ofrece (FR-003). Un
-/// selector con dos opciones no es el producto que él aprobó.
-const int estructurasQueHacenFalta = 3;
+// `estructurasQueHacenFalta` ya no se declara aquí: es un límite del nivel
+// gratuito y vive en la fuente única de verdad de la 020
+// (`lib/dominio/suscripcion/niveles.dart`), de donde este archivo la importa.
+// Declararla aquí otra vez devolvería la segunda casa que la 020 cerró.
 
 sealed class CatalogoDeDemostracion {
   const CatalogoDeDemostracion();

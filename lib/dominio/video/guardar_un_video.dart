@@ -7,6 +7,7 @@
 /// Dart puro con un doble.
 library;
 
+import 'package:natacion_app/dominio/suscripcion/cuota_del_mes.dart';
 import 'package:natacion_app/dominio/video/video.dart';
 
 /// Dónde aterrizan los bytes y dónde se anota que existen.
@@ -33,7 +34,16 @@ abstract class GuardarUnVideo {
   });
 
   /// Anota que el vídeo existe. **Este es el paso que lo crea.**
-  Future<void> anotarQueExiste(Video video);
+  ///
+  /// Y desde la feature 020 anota, **en la misma escritura**, que consumió la
+  /// cuota de [periodoDeCuota] (I7). Las dos cosas son de Firestore, así que
+  /// la atomicidad está disponible: media subida sería un vídeo que existe sin
+  /// haber costado nada, o una cuota gastada sin vídeo.
+  ///
+  /// El parámetro es obligatorio a propósito. Opcional dejaría que un sitio se
+  /// olvidara de pasarlo y la cuota no se gastara nunca, que es justo la
+  /// dirección en la que un olvido no duele hasta que alguien lo encuentra.
+  Future<void> anotarQueExiste(Video video, {required String periodoDeCuota});
 
   /// Destruye los bytes. No aparta: destruye (FR-017a).
   Future<void> destruirLosBytes(String ruta);
@@ -78,6 +88,26 @@ class NoSePudoGuardar extends ResultadoDeGuardar {
   const NoSePudoGuardar();
 }
 
+/// Este mes ya gastó su cuota (feature 020, FR-020).
+///
+/// **Lleva cuándo empieza el siguiente**, porque decirle «se te acabó» sin
+/// decirle cuándo vuelve la deja sin saber si son dos días o treinta. No es un
+/// fallo y no se le enseña como tal.
+class SinCuotaEsteMes extends ResultadoDeGuardar {
+  const SinCuotaEsteMes(this.proximoMes);
+  final DateTime proximoMes;
+}
+
+/// Su nivel no incluye vídeos (feature 020, FR-021).
+///
+/// **Se distingue de [SinCuotaEsteMes] en el tipo y no en un mensaje**, por lo
+/// mismo que `SinElAlcanceDeVideo` se distingue de `NoSePudoGuardar`: a quien
+/// no tiene cuota que gastar no se le dice que se le acabó, se le dice qué
+/// incluye un nivel de pago. Donde no hay nada que decir no hay marca.
+class ElNivelNoIncluyeVideo extends ResultadoDeGuardar {
+  const ElNivelNoIncluyeVideo();
+}
+
 /// Cuánto puede durar un vídeo.
 ///
 /// **Se comprueba en la app antes de mandar un solo byte.** El tope de tamaño
@@ -104,8 +134,16 @@ Future<ResultadoDeGuardar> guardarElVideo({
   required int duracionEnSegundos,
   required bool suFamiliaLoAutorizo,
   required DateTime ahora,
+  required CuotaDelMes cuota,
+  required String periodoDeCuota,
 }) async {
   if (!suFamiliaLoAutorizo) return const SinElAlcanceDeVideo();
+
+  // **La tercera puerta, desde la 020**, y va antes de mandar un solo byte por
+  // la misma razón que la duración: una negativa después de subir es una
+  // espera larga en una conexión de teléfono que acaba en un no.
+  if (!cuota.tieneCuota) return const ElNivelNoIncluyeVideo();
+  if (cuota.seAgoto) return SinCuotaEsteMes(cuota.proximoMes);
   if (duracionEnSegundos > segundosQuePuedeDurarUnVideo) {
     return const DemasiadoLargo(segundosQuePuedeDurarUnVideo);
   }
@@ -127,7 +165,10 @@ Future<ResultadoDeGuardar> guardarElVideo({
       peticionId: peticionId,
       subidoEn: ahora,
     );
-    await donde.anotarQueExiste(video);
+    // **El documento y el mes gastado, juntos** (I7). Escribirlos aparte
+    // dejaría la puerta por la que destruir un vídeo visto devolvería una
+    // cuota ya gastada: un borrado, un vídeo gratis, repetible.
+    await donde.anotarQueExiste(video, periodoDeCuota: periodoDeCuota);
 
     return SeGuardoElVideo(video, ruta);
   } catch (_) {

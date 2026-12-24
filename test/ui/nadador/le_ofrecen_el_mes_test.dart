@@ -22,9 +22,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
-import 'package:natacion_app/dominio/demostracion/mes_de_demostracion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/dominio/metodologia/categorias.dart';
+import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 import 'package:natacion_app/ui/nadador/elegir_el_mes.dart';
 
 import 'ayuda_demostracion_ui.dart';

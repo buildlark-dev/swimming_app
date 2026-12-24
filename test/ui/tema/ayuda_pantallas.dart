@@ -20,6 +20,9 @@ import 'package:natacion_app/datos/recursos/recursos_iniciales.dart';
 import 'package:natacion_app/dominio/consentimiento/consentimiento.dart';
 import 'package:natacion_app/dominio/consentimiento/constancia.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
+import 'package:natacion_app/dominio/suscripcion/cuota_del_mes.dart';
+import 'package:natacion_app/dominio/suscripcion/niveles.dart';
+import 'package:natacion_app/dominio/suscripcion/suscripcion.dart';
 import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/ejercicio.dart';
@@ -53,6 +56,7 @@ import 'package:natacion_app/ui/nadador/pantalla_mi_progreso.dart';
 import 'package:natacion_app/ui/nadador/mi_macrociclo.dart';
 import 'package:natacion_app/ui/nadador/pantalla_sesion_del_dia.dart';
 import 'package:natacion_app/ui/nadadores/pantalla_perfiles.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/ui/peticion/estado_de_mi_peticion.dart';
 import 'package:natacion_app/ui/peticion/peticion_del_nadador.dart';
 import 'package:natacion_app/ui/planes/pantalla_plan.dart';
@@ -65,6 +69,8 @@ import 'package:natacion_app/ui/analisis/lectura_de_un_nadador.dart';
 import 'package:natacion_app/ui/analisis/pantalla_analisis.dart';
 import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
+import 'package:natacion_app/ui/suscripcion/pantalla_niveles.dart';
+import 'package:natacion_app/ui/suscripcion/pantalla_suscripcion.dart';
 import 'package:provider/provider.dart';
 
 /// Una pantalla con nombre, para que el fallo diga cuál.
@@ -265,7 +271,86 @@ RecursosIniciales _recursos() => RecursosIniciales(
 ///
 /// No están todas las de `lib/ui/`: están las que alguien abre y recorre. Los
 /// paneles sueltos viajan dentro de ellas.
+/// Una suscripción de verdad, para medir la pantalla con contenido y no con
+/// un hueco.
+Suscripcion _laSuya() => Suscripcion(
+  nadadorId: 'n1',
+  nivel: ClaveDeNivel.premium,
+  comienza: DateTime(2026, 12, 1, 9),
+  termina: DateTime(2027, 1, 1, 9),
+  ciclo: CicloDeCobro.mensual,
+);
+
 List<PantallaMedible> pantallasDeLaApp() => [
+  // **Los niveles de la 020, en sus dos estados que desbordan distinto.**
+  //
+  // Con contenido de verdad, que es lo que este banco pide: los precios salen
+  // de la fuente única y las frases son las que ella lee. «Ahora mismo no
+  // quedan plazas en Premium. Las plazas se liberan cuando alguien termina su
+  // suscripción.» al 200% de letra es lo que desborda; «lleno» no desbordaría
+  // nunca.
+  //
+  // Se miden los dos estados del cupo porque son dos disposiciones: con
+  // plazas, una línea corta y un botón vivo; sin plazas, una frase larga y un
+  // botón apagado, que además es el que hay que poder tocar para comprobar
+  // que no hace nada.
+  // **Con el control de guardar la tarjeta puesto**, que es nuevo y el banco
+  // es quien mide si se puede tocar y si cabe al 200% de letra. Sin esto, el
+  // único control añadido por el cableado del pago no lo medía nadie.
+  PantallaMedible(
+    'niveles — con plazas',
+    () => PantallaNiveles(
+      ciclo: CicloDeCobro.mensual,
+      plazasOcupadas: 7,
+      alSuscribirse: (_, _) {},
+      alGuardarLaTarjeta: () {},
+    ),
+  ),
+  // **Su suscripción, en los dos estados que dicen cosas distintas.**
+  //
+  // Activa con aviso de renovación es la pantalla más llena: nivel, cuota,
+  // importe de la próxima renovación, los tres niveles y el botón de cancelar.
+  // Vencida es la que lleva la frase larga —«Todo lo que anotaste, tu
+  // historial y tus vídeos siguen aquí…»— que al 200% de letra es lo que
+  // desborda, y la que ninguna prueba de área pulsable había visto.
+  PantallaMedible(
+    'suscripción — activa',
+    () => PantallaSuscripcion(
+      suscripcion: _laSuya(),
+      cuota: cuotaDelMes(
+        suscripcion: _laSuya(),
+        gastadosEnElPeriodo: 1,
+        ahora: DateTime(2026, 12, 15, 9),
+      ),
+      ahora: DateTime(2026, 12, 15, 9),
+      plazasOcupadas: 9,
+      renuevaPor: niveles[ClaveDeNivel.premium]!.precioAlMes,
+      alSuscribirse: (_, _) {},
+      alCancelar: () {},
+    ),
+  ),
+  PantallaMedible(
+    'suscripción — vencida',
+    () => PantallaSuscripcion(
+      suscripcion: _laSuya(),
+      cuota: cuotaDelMes(
+        suscripcion: _laSuya(),
+        gastadosEnElPeriodo: 0,
+        ahora: DateTime(2027, 3, 15, 9),
+      ),
+      ahora: DateTime(2027, 3, 15, 9),
+      plazasOcupadas: 9,
+      alSuscribirse: (_, _) {},
+    ),
+  ),
+  PantallaMedible(
+    'niveles — cupo lleno',
+    () => PantallaNiveles(
+      ciclo: CicloDeCobro.anual,
+      plazasOcupadas: niveles[ClaveDeNivel.premium]!.plazas,
+      alSuscribirse: (_, _) {},
+    ),
+  ),
   // **La pantalla que todo el mundo ve, y que nadie había medido.**
   //
   // `PantallaPrincipal` vivía en `main.dart`, fuera de `lib/ui/`, así que
@@ -369,6 +454,11 @@ List<PantallaMedible> pantallasDeLaApp() => [
             pruebaObjetivo: '800 Libre',
           ),
         ),
+      // **Con el control de pedir el pago puesto**, que es nuevo y trae un
+      // campo de texto además de un botón. El banco es quien mide si se puede
+      // tocar y si cabe al 200% de letra; sin esto, lo único que el entrenador
+      // usa para cobrar no lo medía nadie.
+      alPedirElPago: (_, _) async => const SeMandoElEnlace(),
     ),
   ),
   PantallaMedible(

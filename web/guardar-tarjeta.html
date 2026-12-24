@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<!--
+  Guardar la tarjeta para que la suscripción se renueve sola (feature 020).
+
+  **Por qué esto es una página estática y no una pantalla de Flutter.**
+
+  El widget de Wompi es JavaScript suyo que pinta su propio formulario de
+  tarjeta. Montarlo dentro de Flutter web obligaría a una vista de plataforma y
+  a interoperar con su JS, que es frágil y caro; y, sobre todo, **la tarjeta
+  tiene que escribirse en su formulario y no en el nuestro**. Una página que solo
+  aloja su widget mantiene el número, el CVC y el vencimiento fuera de este
+  proyecto entero (FR-011): lo único que vuelve es un token.
+
+  La llave que aparece aquí es la **pública**, y aparece porque no puede cobrar.
+  La privada —la que convierte ese token en una fuente de pago— se queda en el
+  servidor y no toca esta página (FR-010).
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Guardar la tarjeta</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+        line-height: 1.5;
+      }
+      h1 { font-size: 1.3rem; }
+      .aviso { padding: 0.75rem; border-radius: 0.5rem; margin: 1rem 0; }
+      .malo { background: #fdecea; }
+      .bueno { background: #e7f4e8; }
+      label { display: block; margin: 0.75rem 0; }
+      /* Una casilla de verdad: sin premarcar, que este principio lo prohíbe. */
+      input[type="checkbox"] { margin-right: 0.5rem; }
+      #diagnostico {
+        background: #f3f3f3;
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <h1>Guardar la tarjeta</h1>
+
+    <p>
+      Si guarda la tarjeta, la suscripción se renovará sola cada periodo y le
+      avisaremos antes de cada cobro, con el importe. Puede cancelar cuando
+      quiera, y lo que ya pagó corre hasta el final del periodo.
+    </p>
+    <p><strong>No guardar la tarjeta también vale</strong>: entonces cada
+      periodo se paga a mano con un enlace nuevo.</p>
+
+    <div id="error" class="aviso malo" hidden></div>
+    <div id="listo" class="aviso bueno" hidden>
+      Tarjeta guardada. Ya puede cerrar esta página.
+    </div>
+
+    <form id="contratos" hidden>
+      <label>
+        <input type="checkbox" id="acepto-politica" />
+        He leído y acepto la
+        <a id="url-politica" target="_blank" rel="noopener">política de
+        privacidad y los términos</a>.
+      </label>
+      <label>
+        <input type="checkbox" id="acepto-datos" />
+        Autorizo el
+        <a id="url-datos" target="_blank" rel="noopener">tratamiento de mis
+        datos personales</a>.
+      </label>
+
+      <!--
+        El botón abre SU formulario, en una ventana suya. La tarjeta se escribe
+        allí: esta página no tiene ni un campo de tarjeta.
+      -->
+      <button type="button" id="guardar" disabled>
+        Guardar la tarjeta
+      </button>
+    </form>
+
+    <div id="diagnostico" hidden></div>
+
+    <script>
+      // ---------------------------------------------------------------------
+      // Lo único que esta página sabe del servidor: dos funciones y un token.
+      // ---------------------------------------------------------------------
+      const FUNCIONES =
+        "https://us-central1-swimming-app-ab45f.cloudfunctions.net";
+
+      const token = new URLSearchParams(location.search).get("t");
+
+      /**
+       * **Todo error acaba diciendo que no se cobró nada.**
+       *
+       * Es lo único que de verdad necesita saber quien ve un error en una
+       * página de pago, y se añade aquí y no en cada sitio porque escribirlo
+       * en cada mensaje es como se olvida en uno. Ya pasó en el lado Flutter:
+       * un mensaje propio se llevó por delante la frase por omisión.
+       */
+      function mostrarError(texto) {
+        const caja = document.getElementById("error");
+        caja.textContent = texto + " No se ha cobrado nada.";
+        caja.hidden = false;
+      }
+
+      /** El protocolo de un callable: `{data: …}` entra, `{result: …}` sale. */
+      async function llamar(nombre, datos) {
+        const respuesta = await fetch(`${FUNCIONES}/${nombre}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: datos }),
+        });
+        const cuerpo = await respuesta.json();
+        if (!respuesta.ok || cuerpo.error) {
+          throw new Error(
+            (cuerpo.error && cuerpo.error.message) ||
+              "No se pudo completar. Inténtelo otra vez en un momento."
+          );
+        }
+        return cuerpo.result;
+      }
+
+      // ---------------------------------------------------------------------
+      // **Cómo vuelve el token, leído de su propio `widget.js`.**
+      //
+      // Su documentación dice que el widget tiene modo tokenización y NO dice
+      // cómo devuelve el token: se leyeron cinco de sus páginas y ninguna lo
+      // dice. Así que se leyó el guion que sirven en
+      // `https://checkout.wompi.co/widget.js`, que es público, y ahí está sin
+      // ambigüedad. Al terminar la tokenización hace esto:
+      //
+      //     "finishtokenization" === a
+      //       ? (closeModal(),
+      //          "function" == typeof widgetCallback
+      //            ? widgetCallback({ payment_source: u })
+      //            : submitForm(u))
+      //
+      // O sea **dos caminos**. Con callback, recibe `{payment_source: {token,
+      // type}}`. Sin él, añade al `<form>` dos campos ocultos —
+      // `payment_source_token` y `payment_source_type` — y lo envía por POST al
+      // `action`.
+      //
+      // Aquí se usa el callback, que es el que no necesita un endpoint más solo
+      // para recibir un POST. Y `configAsTokenize` exige **solo** `publicKey`:
+      // ni moneda ni importe, que es otra cosa que su documentación no decía.
+      // ---------------------------------------------------------------------
+      function tokenizar(llavePublica) {
+        const widget = new window.WidgetCheckout({
+          publicKey: llavePublica,
+          widgetOperation: "tokenize",
+        });
+
+        widget.open(function (resultado) {
+          const fuente = resultado && resultado.payment_source;
+          if (!fuente || !fuente.token) return noSupeLeerlo(resultado);
+          guardar(fuente.token, fuente.type);
+        });
+      }
+
+      /**
+       * Si algún día cambian esa forma, esto lo dice en vez de fallar callado.
+       *
+       * No adivina entre varios nombres: el nombre se sabe. Lo que hace es
+       * enseñar lo que llegó, que es lo que haría falta para arreglarlo.
+       */
+      function noSupeLeerlo(respuesta) {
+        const caja = document.getElementById("diagnostico");
+        caja.textContent =
+          "El widget contestó algo que esta página no supo leer. " +
+          "Esto es lo que llegó:\n\n" +
+          JSON.stringify(respuesta, null, 2);
+        caja.hidden = false;
+        mostrarError(
+          "No se pudo guardar la tarjeta. Su suscripción no cambia."
+        );
+      }
+
+      async function guardar(tokenDeTarjeta, tipo) {
+        try {
+          await llamar("guardarLaTarjeta", {
+            token,
+            tokenDeTarjeta,
+            // Su widget también tokeniza Nequi, y una fuente de pago de tipo
+            // equivocado falla el día del cobro y no hoy.
+            tipo,
+            aceptacion: window.__contratos.aceptacion,
+            autorizacionDeDatos: window.__contratos.autorizacionDeDatos,
+          });
+          document.getElementById("contratos").hidden = true;
+          document.getElementById("listo").hidden = false;
+        } catch (e) {
+          mostrarError(e.message);
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // El arranque.
+      // ---------------------------------------------------------------------
+      async function arrancar() {
+        if (!token) {
+          return mostrarError(
+            "Este enlace no sirve. Pídale al entrenador uno nuevo."
+          );
+        }
+
+        let contratos;
+        try {
+          contratos = await llamar("contratosDeTarjeta", { token });
+        } catch (e) {
+          return mostrarError(e.message);
+        }
+        window.__contratos = contratos;
+
+        document.getElementById("url-politica").href =
+          contratos.urlDeAceptacion;
+        document.getElementById("url-datos").href = contratos.urlDeAutorizacion;
+        document.getElementById("contratos").hidden = false;
+
+        // El botón solo se habilita con las dos casillas marcadas. **No se
+        // premarcan**: es la diferencia entre aceptar y que te den por
+        // aceptado.
+        const politica = document.getElementById("acepto-politica");
+        const datos = document.getElementById("acepto-datos");
+        const boton = document.getElementById("guardar");
+
+        function revisar() {
+          boton.disabled = !(politica.checked && datos.checked);
+        }
+        politica.addEventListener("change", revisar);
+        datos.addEventListener("change", revisar);
+        boton.addEventListener("click", () =>
+          tokenizar(contratos.llavePublica)
+        );
+        revisar();
+      }
+
+      // Su guion se carga una vez, y hasta que esté no se puede tokenizar.
+      function cargarElWidget() {
+        return new Promise((listo, falla) => {
+          const guion = document.createElement("script");
+          guion.src = "https://checkout.wompi.co/widget.js";
+          guion.onload = listo;
+          guion.onerror = () =>
+            falla(new Error("No se pudo cargar el formulario de pago."));
+          document.head.appendChild(guion);
+        });
+      }
+
+      cargarElWidget()
+        .then(arrancar)
+        .catch((e) => mostrarError(e.message));
+    </script>
+  </body>
+</html>

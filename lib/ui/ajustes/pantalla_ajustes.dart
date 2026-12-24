@@ -12,7 +12,9 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:natacion_app/datos/suscripcion/suscripcion_en_firestore.dart';
 import 'package:natacion_app/ui/ajustes/un_ajuste.dart';
+import 'package:natacion_app/ui/suscripcion/pantalla_suscripcion.dart';
 import 'package:natacion_app/ui/componentes/fila_con_icono.dart';
 import 'package:natacion_app/ui/ajustes/mi_comunidad.dart';
 import 'package:natacion_app/ui/comunidad/mi_pertenencia.dart';
@@ -53,6 +55,8 @@ class PantallaAjustes extends StatefulWidget {
     this.nombreDeMiComunidad,
     this.alRetirarSolicitud,
     this.alPedirEntrar,
+    this.suscripciones,
+    this.plazasOcupadas,
     this.yaTienePlan = false,
   });
 
@@ -66,6 +70,18 @@ class PantallaAjustes extends StatefulWidget {
 
   /// Nulas sin servidor: entonces se ve pero no se corrige, y se dice.
   final OperacionesDelServidor? operaciones;
+
+  /// Su suscripción y su cuota, para la fila de abajo. Nulo sin Firestore.
+  ///
+  /// **Aquí es donde cancelar se vuelve alcanzable.** El FR-023 pide que
+  /// cancelar no cueste más que suscribirse, y hasta esta fila no había forma
+  /// de llegar a la pantalla donde está el botón: el servidor sabía cancelar y
+  /// nada lo llamaba.
+  final SuscripcionesQueSeLeen? suscripciones;
+
+  /// Cuántas plazas Premium van ocupadas, si se sabe. Nulo **no promete ni
+  /// niega capacidad**: se calla en vez de inventar escasez.
+  final int? plazasOcupadas;
 
   final Identidad? identidad;
   final LectorDeConstancias? constancias;
@@ -125,6 +141,58 @@ class PantallaAjustes extends StatefulWidget {
 }
 
 class _PantallaAjustesState extends State<PantallaAjustes> {
+  /// Abre su suscripción: lo que tiene, lo que le queda y el botón de irse.
+  ///
+  /// **Se lee al abrir y no se guarda en el estado de esta pantalla.** La cuota
+  /// se deriva en el momento de preguntar (D2), así que una copia guardada aquí
+  /// envejecería en cuanto subiera un vídeo.
+  Future<void> _abrirLaSuscripcion(BuildContext context) async {
+    final suscripciones = widget.suscripciones;
+    final nadadorId = widget.nadadorId;
+    if (suscripciones == null || nadadorId == null) return;
+
+    final ahora = DateTime.now();
+    final LoSuyo suyo;
+    try {
+      suyo = await suscripciones.loSuyo(nadadorId, ahora);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo leer tu suscripción. Inténtalo otra vez.'),
+        ),
+      );
+      return;
+    }
+
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PantallaSuscripcion(
+          suscripcion: suyo.suscripcion,
+          cuota: suyo.cuota,
+          ahora: ahora,
+          plazasOcupadas: widget.plazasOcupadas,
+          // **Cancelar llama al servidor**, que lee de quién es la suscripción
+          // del token y no de la petición: mandarlo sería poder cancelar la de
+          // otra persona.
+          alCancelar: widget.operaciones == null
+              ? null
+              : () async {
+                  try {
+                    await widget.operaciones!.cancelarSuscripcion();
+                  } on FalloDelServidor catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(e.mensaje)),
+                    );
+                  }
+                },
+        ),
+      ),
+    );
+  }
+
   /// El valor fijo, para cuando no hay nadie a quien escuchar.
   ///
   /// Se crea una vez y no cada `build`: un `ValueNotifier` nuevo por
@@ -323,6 +391,19 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                       comunidades: widget.comunidades,
                     ),
                   ),
+                ),
+                const Divider(height: 1),
+              ],
+
+              // **Su suscripción, solo si es suya.** La cuenta del entrenador
+              // no se suscribe a nada: él cobra, no paga.
+              if (widget.nadadorId != null) ...[
+                FilaConIcono(
+                  key: const Key('ajustes-mi-suscripcion'),
+                  icono: Icons.card_membership_outlined,
+                  titulo: 'Tu suscripción',
+                  descripcion: 'Qué tienes, qué te queda este mes, y cómo irte',
+                  alAbrir: () => _abrirLaSuscripcion(context),
                 ),
                 const Divider(height: 1),
               ],

@@ -16,11 +16,36 @@
  *
  * What never enters here: methodology, plan generation, auditing, or any
  * domain rule. Those live in Dart, in `lib/dominio/`.
+ *
+ * **El techo de instancias vive aquí y en ningún otro sitio.**
+ *
+ * Se puso porque un despliegue de la 020 falló con «Quota exceeded for total
+ * allowable CPU per project per region» y se llevó por delante ocho funciones,
+ * el webhook de pagos entre ellas. **Ese mensaje manda a mirar donde no es**: la
+ * cuota de CPU de la región resultó ser 20.000 y nunca estuvo cerca. La que
+ * manda es `run.googleapis.com/instances` —instancias por proyecto y región—,
+ * con límite por omisión de 100, y se midió leyéndola, no deduciéndola.
+ *
+ * Ninguna función declaraba techo, así que cada una reservaba el margen por
+ * omisión de 100: veintidós servicios pedían 2.200 instancias donde caben 100.
+ * Con el techo en 3 bajó a 66 y veintiuna desplegaron, pero 66 sobre 100 no deja
+ * sitio para un despliegue, porque **mientras se actualiza un servicio conviven
+ * la revisión vieja y la nueva** y la reserva se dobla. Con el techo en 1 la
+ * base es 22 y sobran 78 de margen.
+ *
+ * Esta app es un entrenador y un puñado de nadadoras, y con `concurrency: 80`
+ * una instancia atiende ochenta peticiones a la vez. La función que algún día
+ * necesite más lo dirá en su sitio con su razón, y el cerrojo exige esa razón
+ * escrita al lado porque suma al mismo total de la región.
  */
 
+import { setGlobalOptions } from 'firebase-functions';
 import { initializeApp } from 'firebase-admin/app';
 
 initializeApp();
+
+
+setGlobalOptions({ maxInstances: 1 });
 
 export { alCrearseUnaCuenta, asignarRol } from './roles';
 export { emitirSolicitud, canjear, revocar } from './consentimiento';
@@ -49,3 +74,53 @@ export {
 // her device and nothing of hers travels. In particular **no server function
 // generates, composes, approves or publishes anything** (research D9).
 export { confirmarEstructura } from './demostracion';
+
+// Feature 020. Subscription and payment, and the discussion this file asks for
+// before a new operation is written.
+//
+// `pagarSuscripcion` is public, in `canjear`'s shape and for the same reason
+// feature 004 made that one public: the person paying has no account. Most
+// swimmers are minors and the payer is a guardian. Reusing the shape rather
+// than inventing a second way for someone without an account to act for a
+// swimmer.
+//
+// `emitirSolicitudDePago` is **the half this feature first built only one end
+// of**. `iniciarElPago` read payment requests that nothing created, so no
+// guardian could ever reach a payment. Feature 004 built both ends for consent;
+// this one needed both too. Unlike `emitirSolicitud`, it is the coach's alone:
+// a swimmer sending her own family a bill is not a path that needs to exist,
+// and leaving it open would let anyone with an account ask a stranger's family
+// for money.
+//
+// `webhookDeWompi` is the project's first HTTP endpoint without authentication,
+// and it has to be: Wompi calls it. It is an untrusted request until its
+// checksum matches, and that comparison is the whole difference between a paid
+// subscription and a free one.
+//
+// `renovacionDiaria` is **the project's first scheduled job, and the only one**
+// (research D4). Wompi has no native recurring billing: you create each
+// transaction yourself. Features 013 and 019 both avoided depending on a
+// schedule by comparing dates when something is asked, and that reason still
+// holds for the quota — which is derived, not reset. It was never about
+// initiating an outbound action, and no amount of comparing dates moves money.
+// `cancelarSuscripcion` is the other end FR-023 needed: the function existed,
+// tested, with no callable wrapping it, so cancelling could not be done from
+// the app at all. It cancels **the caller's own** subscription, with the
+// swimmer id read from the token rather than the request — taking it from the
+// request would be a one-line way to switch off somebody else's paid tier.
+// `contratosDeTarjeta` and `guardarLaTarjeta` are what renewal was missing.
+// Wompi has no native recurring billing and documents **no card-on-file option
+// on the Web Checkout**, so until these existed the renewal job found no
+// payment source and lapsed the subscription instead. Both are public for the
+// same reason as the payment itself — the payer has no account — and both are
+// gated by the single-use token. Neither ever sees a card: what arrives is a
+// token Wompi's own widget made from it.
+export {
+  cancelarSuscripcion,
+  contratosDeTarjeta,
+  emitirSolicitudDePago,
+  guardarLaTarjeta,
+  pagarSuscripcion,
+  webhookDeWompi,
+  renovacionDiaria,
+} from './suscripcion';

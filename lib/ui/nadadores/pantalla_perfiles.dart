@@ -15,6 +15,7 @@ import 'package:natacion_app/dominio/repositorios/repositorios.dart';
 import 'package:natacion_app/ui/componentes/campo.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/comunidad/terminar_la_pertenencia.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 
 class PantallaPerfiles extends StatefulWidget {
@@ -25,6 +26,7 @@ class PantallaPerfiles extends StatefulWidget {
     this.alVerSuMacrociclo,
     this.quienTieneMacrociclo = const {},
     this.alSacarDeLaComunidad,
+    this.alPedirElPago,
   });
 
   final RepositorioNadadores repositorio;
@@ -57,6 +59,14 @@ class PantallaPerfiles extends StatefulWidget {
   /// entonces la ficha no ofrece el control: uno deshabilitado como señuelo
   /// está prohibido desde la feature 007 (H12).
   final Future<void> Function(Nadador)? alSacarDeLaComunidad;
+
+  /// Mandarle a su familia el enlace para pagar (feature 020).
+  ///
+  /// **Vive en su ficha porque un cobro es de una nadadora concreta**, igual
+  /// que el macrociclo. Nulo cuando no hay servidor, y entonces la ficha no
+  /// ofrece nada.
+  final Future<ResultadoDePedirElPago> Function(Nadador, String)?
+  alPedirElPago;
 
   @override
   State<PantallaPerfiles> createState() => _PantallaPerfilesState();
@@ -124,6 +134,7 @@ class _PantallaPerfilesState extends State<PantallaPerfiles> {
                           ? widget.alVerSuMacrociclo
                           : null,
                       alSacarDeLaComunidad: widget.alSacarDeLaComunidad,
+                      alPedirElPago: widget.alPedirElPago,
                     ),
                 ],
               ),
@@ -138,12 +149,15 @@ class _TarjetaPerfil extends StatelessWidget {
     this.alEmpezarUnMacrociclo,
     this.alVerSuMacrociclo,
     this.alSacarDeLaComunidad,
+    this.alPedirElPago,
   });
 
   final Nadador nadador;
   final void Function(Nadador)? alEmpezarUnMacrociclo;
   final void Function(Nadador)? alVerSuMacrociclo;
   final Future<void> Function(Nadador)? alSacarDeLaComunidad;
+  final Future<ResultadoDePedirElPago> Function(Nadador, String)?
+  alPedirElPago;
 
   @override
   Widget build(BuildContext context) {
@@ -202,6 +216,16 @@ class _TarjetaPerfil extends StatelessWidget {
                   icon: const Icon(Icons.view_timeline_outlined),
                   label: const Text('Empezar un macrociclo'),
                 ),
+              ),
+            ],
+            // El cobro va antes de sacarla y después del trabajo: pedirle
+            // dinero a una familia es menos raro que echarla, y más raro que
+            // planificarle el mes.
+            if (alPedirElPago != null) ...[
+              const SizedBox(height: Espaciado.corto),
+              PedirElPago(
+                quien: nadador,
+                alPedir: (canal) => alPedirElPago!(nadador, canal),
               ),
             ],
             // **Lo último de la tarjeta, y a propósito** (feature 012,

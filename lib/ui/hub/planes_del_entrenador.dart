@@ -11,6 +11,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
@@ -38,6 +39,7 @@ class PlanesDelEntrenador extends StatefulWidget {
     this.alVerSuMacrociclo,
     this.quienTieneMacrociclo = const {},
     this.alSacarDeLaComunidad,
+    this.alPedirElPago,
     this.quienPuedeRecibir,
     this.alBorrarElPlan,
     this.cargarElPlan,
@@ -91,6 +93,10 @@ class PlanesDelEntrenador extends StatefulWidget {
   /// entonces la ficha no ofrece el control: uno deshabilitado como señuelo
   /// está prohibido desde la feature 007 (H12).
   final Future<void> Function(Nadador)? alSacarDeLaComunidad;
+
+  /// Mandarle a su familia el enlace de pago (feature 020).
+  final Future<ResultadoDePedirElPago> Function(Nadador, String)?
+  alPedirElPago;
 
   /// Borrar un plan en borrador (hallazgo 2 de la PWA).
   ///
@@ -221,6 +227,7 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 alVerSuMacrociclo: widget.alVerSuMacrociclo,
                 quienTieneMacrociclo: widget.quienTieneMacrociclo,
                 alSacarDeLaComunidad: widget.alSacarDeLaComunidad,
+                alPedirElPago: widget.alPedirElPago,
               ),
             ],
           ),

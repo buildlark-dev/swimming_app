@@ -203,6 +203,23 @@ void main() {
 // ---------------------------------------------------------------------------
 
 class _ServidorQueAcepta implements OperacionesDelServidor {
+  // **La feature 020 añadió estas dos, y este doble LANZA en vez de fingir.**
+  //
+  // Un doble que devolviera datos de checkout creíbles dejaría pasar una prueba
+  // que creyera estar pagando sin que nada pague: es exactamente la forma en que
+  // un doble miente, y el proyecto ya la ha pagado. Lo que estas pruebas miden
+  // es otro camino, así que llegar aquí es un error de la prueba y se oye.
+  @override
+  Future<DatosDelCheckout> pagarSuscripcion({
+    required String token,
+    required String nivel,
+    required String ciclo,
+  }) async => throw UnimplementedError('este doble no paga');
+
+  @override
+  Future<void> cancelarSuscripcion() async =>
+      throw UnimplementedError('este doble no cancela');
+
   // La feature 013 añadió esta. Este doble no la usa: lo que prueba es otro
   // camino, y lo que importa es que siga cumpliendo la interfaz.
   @override
@@ -286,6 +303,12 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
     String? pais,
     required String versionDeTerminos,
   }) async => const PerfilGuardado(esMenor: false, nadadorId: 'n1');
+
+  @override
+  Future<void> pedirElPago({
+    required String nadadorId,
+    required String canal,
+  }) async => throw UnimplementedError('este doble no manda enlaces de pago');
 
   @override
   Future<void> pedirConsentimiento({
