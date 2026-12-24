@@ -1242,3 +1242,98 @@ describe('el techo de instancias', () => {
     }
   });
 });
+
+describe('lo que la renovacion lee, el otorgamiento lo escribe', () => {
+  // **Este cerrojo es mas general que el defecto que lo trajo.** `correoDePago`
+  // se leia en la renovacion y no lo escribia nadie, asi que cada cobro habria
+  // salido con el correo vacio y la suscripcion habria vencido callando. Lo
+  // encontro el recorrido de sandbox del 2026-12-24 mirando Firestore, no una
+  // prueba: los dobles aceptan cualquier correo, incluido el vacio.
+  //
+  // Asi que en vez de afirmar ese campo, se afirman TODOS: cada `datos.X` que
+  // la tarea lee de una suscripcion tiene que escribirse al otorgarla.
+  it('cada campo que la tarea lee existe en el documento que se escribe', () => {
+    const fuente = readFileSync(
+      join(__dirname, '..', 'src', 'suscripcion.ts'),
+      'utf8',
+    );
+
+    const desdeTarea = fuente.indexOf('export async function renovarYAvisar');
+    assert.ok(desdeTarea > 0, 'no existe la tarea de renovacion');
+    const tarea = fuente.slice(desdeTarea, fuente.indexOf('\n}', desdeTarea));
+
+    const desdeOtorga = fuente.indexOf(
+      'export async function otorgarLaSuscripcion',
+    );
+    assert.ok(desdeOtorga > 0, 'no existe el otorgamiento');
+    const otorga = fuente.slice(desdeOtorga, fuente.indexOf('\n}', desdeOtorga));
+
+    const leidos = new Set(
+      [...tarea.matchAll(/datos\.([a-zA-Z]+)/g)].map((m) => m[1]),
+    );
+    assert.ok(leidos.size >= 4, `solo se vieron ${leidos.size} campos leidos`);
+
+    for (const campo of leidos) {
+      assert.ok(
+        new RegExp(`\\b${campo}:`).test(otorga),
+        `la renovacion lee \`${campo}\` y el otorgamiento no lo escribe`,
+      );
+    }
+  });
+});
+
+describe('las cuotas del cobro de renovacion', () => {
+  // Lo dijo Wompi al primer cobro de verdad: «422 INPUT_VALIDATION_ERROR —
+  // payment_method: No se especifico el numero de cuotas». Su documentacion de
+  // fuentes de pago no lo menciona, asi que esto no se podia saber leyendo.
+  const cobro = () => {
+    const fuente = readFileSync(
+      join(__dirname, '..', 'src', 'suscripcion.ts'),
+      'utf8',
+    );
+    const desde = fuente.indexOf('async cobrarAFuenteGuardada');
+    assert.ok(desde > 0, 'no existe el cobro a fuente guardada');
+    return fuente.slice(desde, desde + 2600);
+  };
+
+  it('una tarjeta se cobra a una sola cuota', () => {
+    const cuerpo = cobro();
+    assert.match(cuerpo, /installments:\s*1/);
+    assert.ok(
+      !/installments:\s*[02-9]/.test(cuerpo),
+      'diferir una mensualidad a cuotas seria financiarla',
+    );
+  });
+
+  it('y Nequi no las lleva, porque no las tiene', () => {
+    const cuerpo = cobro();
+    assert.match(cuerpo, /datos\.tipo === 'CARD'/);
+  });
+});
+
+describe('la firma del cobro de renovacion', () => {
+  // Su documentacion presenta la firma como cosa del Web Checkout. El primer
+  // cobro de verdad contesto «signature: Firma de integridad requerida no
+  // enviada», asi que la API de transacciones la exige igual. No se podia
+  // saber leyendo.
+  it('el cobro a fuente guardada firma la transaccion', () => {
+    const fuente = readFileSync(
+      join(__dirname, '..', 'src', 'suscripcion.ts'),
+      'utf8',
+    );
+    const desde = fuente.indexOf('async cobrarAFuenteGuardada');
+    const cuerpo = fuente.slice(desde, desde + 2600);
+    assert.match(cuerpo, /signature:\s*firmaDeIntegridad\(/);
+  });
+
+  it('y la tarea programada tiene atado el secreto que la calcula', () => {
+    // Sin esto el cobro sale con la firma vacia, que Wompi rechaza igual.
+    const fuente = readFileSync(
+      join(__dirname, '..', 'src', 'suscripcion.ts'),
+      'utf8',
+    );
+    const desde = fuente.indexOf('export const renovacionDiaria');
+    const cuerpo = fuente.slice(desde, desde + 900);
+    assert.match(cuerpo, /secrets:\s*\[[^\]]*SECRETO_DE_INTEGRIDAD_WOMPI/s);
+  });
+});

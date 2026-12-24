@@ -17,15 +17,26 @@
  * What never enters here: methodology, plan generation, auditing, or any
  * domain rule. Those live in Dart, in `lib/dominio/`.
  *
- * **El techo de instancias vive aquí y en ningún otro sitio.** Se puso porque
- * un despliegue de la 020 falló con «Quota exceeded for total allowable CPU per
- * project per region» y se llevó por delante ocho funciones, entre ellas el
- * webhook de pagos. Ninguna función declaraba techo, así que cada una reservaba
- * el margen por omisión; con veintidós servicios, la región se queda sin CPU
- * que repartir y los despliegues empiezan a fallar por servicios que nadie
- * tocó. Esta app es un entrenador y un puñado de nadadoras: tres instancias por
- * función sobran, y la que algún día necesite más lo dirá en su sitio con su
- * razón.
+ * **El techo de instancias vive aquí y en ningún otro sitio.**
+ *
+ * Se puso porque un despliegue de la 020 falló con «Quota exceeded for total
+ * allowable CPU per project per region» y se llevó por delante ocho funciones,
+ * el webhook de pagos entre ellas. **Ese mensaje manda a mirar donde no es**: la
+ * cuota de CPU de la región resultó ser 20.000 y nunca estuvo cerca. La que
+ * manda es `run.googleapis.com/instances` —instancias por proyecto y región—,
+ * con límite por omisión de 100, y se midió leyéndola, no deduciéndola.
+ *
+ * Ninguna función declaraba techo, así que cada una reservaba el margen por
+ * omisión de 100: veintidós servicios pedían 2.200 instancias donde caben 100.
+ * Con el techo en 3 bajó a 66 y veintiuna desplegaron, pero 66 sobre 100 no deja
+ * sitio para un despliegue, porque **mientras se actualiza un servicio conviven
+ * la revisión vieja y la nueva** y la reserva se dobla. Con el techo en 1 la
+ * base es 22 y sobran 78 de margen.
+ *
+ * Esta app es un entrenador y un puñado de nadadoras, y con `concurrency: 80`
+ * una instancia atiende ochenta peticiones a la vez. La función que algún día
+ * necesite más lo dirá en su sitio con su razón, y el cerrojo exige esa razón
+ * escrita al lado porque suma al mismo total de la región.
  */
 
 import { setGlobalOptions } from 'firebase-functions';
@@ -34,7 +45,7 @@ import { initializeApp } from 'firebase-admin/app';
 initializeApp();
 
 
-setGlobalOptions({ maxInstances: 3 });
+setGlobalOptions({ maxInstances: 1 });
 
 export { alCrearseUnaCuenta, asignarRol } from './roles';
 export { emitirSolicitud, canjear, revocar } from './consentimiento';

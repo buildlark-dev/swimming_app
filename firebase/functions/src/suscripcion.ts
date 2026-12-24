@@ -146,6 +146,18 @@ export async function otorgarLaSuscripcion(
     nivel: string;
     ciclo: CicloDeCobro;
     fuenteDePago?: string | null;
+    /**
+     * **A qué correo se le cobra la renovación.**
+     *
+     * Lo leía la tarea de renovación y **no lo escribía nadie**, así que cada
+     * cobro habría salido con el correo vacío, Wompi lo habría rechazado y la
+     * suscripción habría vencido en silencio. Lo encontró el recorrido de
+     * sandbox del 2026-12-24, mirando el documento que el pago acababa de
+     * crear. Es la forma de siempre: un dato con lector y sin escritor.
+     */
+    correoDePago?: string | null;
+    /** `CARD` o `NEQUI`: la renovación cobra distinto a cada uno. */
+    tipoDeFuente?: TipoDeFuente | null;
     ahora: Date;
   },
 ): Promise<void> {
@@ -219,6 +231,12 @@ export async function otorgarLaSuscripcion(
         // writing it keeps the document's shape one shape.
         canceladaEn: null,
         fuenteDePago: datos.fuenteDePago ?? actual.data()?.fuenteDePago ?? null,
+        // Se conserva al renovar: la renovación no trae solicitud, así que si
+        // no se arrastrase, el segundo cobro volvería a salir sin correo.
+        correoDePago:
+          datos.correoDePago ?? actual.data()?.correoDePago ?? null,
+        tipoDeFuente:
+          datos.tipoDeFuente ?? actual.data()?.tipoDeFuente ?? null,
         // **`comunidadId` is not here, and it never will be** (I2). Membership
         // has one home, in `nadadores/{id}`, and feature 012 owns it.
         actualizadaEn: FieldValue.serverTimestamp(),
@@ -274,6 +292,15 @@ export async function cancelarLaSuscripcion(
 export const TIPOS_DE_FUENTE = ['CARD', 'NEQUI'] as const;
 export type TipoDeFuente = (typeof TIPOS_DE_FUENTE)[number];
 
+/** La forma de un error de Wompi, de la que solo se lee lo que no identifica. */
+interface ErrorDeWompi {
+  error?: {
+    type?: string;
+    reason?: string;
+    messages?: Record<string, string | string[]>;
+  };
+}
+
 /** The two contracts Wompi requires a payer to accept, with their tokens. */
 export interface ContratosDeWompi {
   /** `presigned_acceptance`: the end-user policy. */
@@ -318,6 +345,8 @@ export interface PasarelaDePago {
   /** Step 3: create a transaction against an already-stored payment source. */
   cobrarAFuenteGuardada(datos: {
     fuenteDePago: string;
+    /** Una tarjeta exige cuotas; Nequi no las tiene. */
+    tipo: TipoDeFuente;
     centavos: number;
     referencia: string;
     correo: string;
@@ -334,6 +363,16 @@ export class Wompi implements PasarelaDePago {
      * from an endpoint authorised with the **public** key.
      */
     private readonly llavePublica: string = '',
+    /**
+     * **También hace falta para cobrar, no solo para el checkout.**
+     *
+     * Su documentación presenta la firma de integridad como cosa del Web
+     * Checkout. Pero el primer cobro de verdad contra una fuente guardada
+     * contestó «422 INPUT_VALIDATION_ERROR — signature: Firma de integridad
+     * requerida no enviada», así que la API de transacciones la exige igual.
+     * Recorrido de sandbox del 2026-12-24.
+     */
+    private readonly secretoDeIntegridad: string = '',
   ) {}
 
   /**
@@ -414,6 +453,7 @@ export class Wompi implements PasarelaDePago {
 
   async cobrarAFuenteGuardada(datos: {
     fuenteDePago: string;
+    tipo: TipoDeFuente;
     centavos: number;
     referencia: string;
     correo: string;
@@ -433,10 +473,54 @@ export class Wompi implements PasarelaDePago {
         customer_email: datos.correo,
         payment_source_id: datos.fuenteDePago,
         reference: datos.referencia,
+        signature: firmaDeIntegridad({
+          referencia: datos.referencia,
+          centavos: datos.centavos,
+          moneda: 'COP',
+          // Sin vencimiento: un cobro del servidor no tiene ventana que
+          // expirar, y la función ya contempla ese caso.
+          secreto: this.secretoDeIntegridad,
+        }),
+        // **Una tarjeta exige el número de cuotas y su documentación no lo
+        // dice en la página de fuentes de pago.** Lo dijo el propio Wompi al
+        // primer cobro del recorrido de sandbox del 2026-12-24: «422
+        // INPUT_VALIDATION_ERROR — payment_method: No se especificó el número
+        // de cuotas». Es 1 porque una suscripción se cobra entera cada
+        // periodo: diferirla a cuotas sería financiar una mensualidad.
+        //
+        // Nequi no tiene cuotas, así que no se le manda: mandárselas sería
+        // inventar un campo que ese medio no reconoce.
+        ...(datos.tipo === 'CARD'
+          ? { payment_method: { installments: 1 } }
+          : {}),
       }),
     });
     if (!respuesta.ok) {
-      throw new NegativaDePago('fallo', `Wompi: ${respuesta.status}`);
+      // **El código de estado solo no sirve para nada.** El recorrido de
+      // sandbox del 2026-12-24 vio «una renovación no se pudo cobrar» y no
+      // había forma de saber por qué: el motivo lo manda Wompi en el cuerpo y
+      // aquí se tiraba. En lo único que mueve dinero, un fallo mudo cuesta una
+      // tarde.
+      //
+      // Va el tipo y los mensajes de error, que hablan de la PETICIÓN. No el
+      // cuerpo entero: lleva el correo de quien paga, y el principio de no
+      // poner identificadores en registros no tiene excepción por depurar.
+      const detalle = await respuesta
+        .text()
+        .then((texto) => {
+          const e = (JSON.parse(texto) as ErrorDeWompi).error ?? {};
+          const mensajes = e.messages
+            ? Object.entries(e.messages)
+                .map(([campo, dichos]) => `${campo}: ${[dichos].flat().join(', ')}`)
+                .join('; ')
+            : '';
+          return [e.type, e.reason, mensajes].filter(Boolean).join(' — ');
+        })
+        .catch(() => '');
+      throw new NegativaDePago(
+        'fallo',
+        `Wompi ${respuesta.status}${detalle ? ': ' + detalle : ''}`,
+      );
     }
     const cuerpo = (await respuesta.json()) as {
       data?: { id?: string; status?: string };
@@ -774,6 +858,10 @@ export async function anotarLaTransaccion(
       (transaccion?.payment_source_id as number | string | undefined)?.toString() ??
       (solicitud?.data()?.['fuenteDePago'] as string | undefined) ??
       null,
+    // El canal es a quien el entrenador le mandó el enlace, que es quien paga.
+    correoDePago: (solicitud?.data()?.['canal'] as string | undefined) ?? null,
+    tipoDeFuente:
+      (solicitud?.data()?.['tipoDeFuente'] as TipoDeFuente | undefined) ?? null,
     ahora,
   });
 
@@ -894,16 +982,24 @@ export async function renovarYAvisar(
     try {
       await pasarela.cobrarAFuenteGuardada({
         fuenteDePago,
+        // Las suscripciones escritas antes de que esto existiera son de
+        // tarjeta: es lo único que el Web Checkout y el widget producían.
+        tipo: (datos.tipoDeFuente as TipoDeFuente | undefined) ?? 'CARD',
         centavos,
         referencia: `${doc.id}|${datos.nivel}|${datos.ciclo}|${ahora.getTime()}`,
         correo: (datos.correoDePago as string | undefined) ?? '',
       });
       cuenta.cobradas += 1;
-    } catch {
+    } catch (fallo) {
       // A declined renewal lapses. Wompi documents no automatic retry of a
       // declined charge, and inventing one here would charge a card somebody
       // may have cancelled on purpose.
-      logger.warn('una renovación no se pudo cobrar');
+      //
+      // **Con su motivo.** Sin nadadorId y sin correo: el motivo habla de la
+      // petición, no de quien paga.
+      logger.warn('una renovación no se pudo cobrar', {
+        motivo: fallo instanceof Error ? fallo.message : String(fallo),
+      });
     }
   }
 
@@ -920,7 +1016,8 @@ export const renovacionDiaria = onSchedule(
   {
     schedule: '0 7 * * *',
     timeZone: 'America/Bogota',
-    secrets: [LLAVE_PRIVADA_WOMPI],
+    // La firma de integridad hace falta para cobrar, no solo para el checkout.
+    secrets: [LLAVE_PRIVADA_WOMPI, SECRETO_DE_INTEGRIDAD_WOMPI],
   },
   async () => {
     const db = getFirestore();
@@ -932,7 +1029,12 @@ export const renovacionDiaria = onSchedule(
       logger.error('las llaves de Wompi y el entorno no coinciden');
       return;
     }
-    const pasarela = new Wompi(base, privada);
+    const pasarela = new Wompi(
+      base,
+      privada,
+      '',
+      SECRETO_DE_INTEGRIDAD_WOMPI.value(),
+    );
     const cuenta = await renovarYAvisar(
       db,
       pasarela,
@@ -1220,6 +1322,9 @@ export const guardarLaTarjeta = onCall(
 
     await solicitud.ref.update({
       fuenteDePago: guardada.fuenteDePago,
+      // **El tipo viaja con la fuente.** La renovación cobra distinto a una
+      // tarjeta que a Nequi, y sin esto tendría que adivinarlo.
+      tipoDeFuente: tipoPedido,
       // Qué se aceptó y cuándo, por el mismo motivo que la feature 004 guarda
       // la constancia del consentimiento: alguien va a preguntar cómo llegó
       // este permiso, y la respuesta tiene que estar escrita.
@@ -1245,5 +1350,10 @@ function laPasarela(): PasarelaDePago {
       'Las llaves de Wompi y el entorno no coinciden. Revisa WOMPI_BASE.',
     );
   }
-  return new Wompi(base, privada, LLAVE_PUBLICA_WOMPI.value());
+  return new Wompi(
+    base,
+    privada,
+    LLAVE_PUBLICA_WOMPI.value(),
+    SECRETO_DE_INTEGRIDAD_WOMPI.value(),
+  );
 }
