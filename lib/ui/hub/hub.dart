@@ -66,6 +66,8 @@ import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
 import 'package:natacion_app/datos/video/elegir_con_image_picker.dart';
 import 'package:natacion_app/dominio/video/elegir_un_video.dart';
 import 'package:natacion_app/datos/video/medir_con_video_player.dart';
+import 'package:natacion_app/datos/video/los_videos_en_firestore.dart';
+import 'package:natacion_app/dominio/video/los_videos_de.dart';
 import 'package:natacion_app/datos/video/video_en_storage.dart';
 import 'package:natacion_app/dominio/video/guardar_un_video.dart';
 import 'package:natacion_app/dominio/suscripcion/cuota_del_mes.dart';
@@ -555,6 +557,34 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// grabar: componer en vez de sustituir, que es el FR-010 de la 019.
   Future<ResultadoDeGuardar?> _mandarUnVideo() =>
       _guardarEsteVideo(ElegirConImagePicker());
+
+  /// Quién lee los vídeos. Nulo sin bucket o sin Firestore.
+  LosVideosDe? get _lector {
+    final bucket = widget.recursos.almacenamiento;
+    final bd = widget.recursos.firestore;
+    if (bucket == null || bd == null) return null;
+    return LosVideosEnFirestore(bd, bucket);
+  }
+
+  /// Los vídeos de ella. Lista vacía si no hay con qué leer.
+  Future<List<VideoQueSePuedeVer>> _susVideos(Nadador quien) async =>
+      await _lector?.deElla(quien.id ?? '') ?? const [];
+
+  /// Deja constancia de que él lo vio. Devuelve si quedó marcado.
+  ///
+  /// **Un no del servidor devuelve falso y no se disfraza**: la regla puede
+  /// negar el segundo tránsito (I4), y decirle que quedó marcado algo que no lo
+  /// está sería mentirle sobre lo que el producto recuerda.
+  Future<bool> _marcarVisto(String videoId) async {
+    final lector = _lector;
+    if (lector == null) return false;
+    try {
+      await lector.marcarComoVisto(videoId);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   /// Recoge un vídeo que Android se llevó por delante y lo guarda.
   ///
@@ -1450,6 +1480,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // pedirAlcance ya se le pasa al estado de ella desde la 019 y ninguna
       // pantalla lo llamaba nunca; esto lo pone donde el entrenador trabaja
       // con ella. Sin esto, ninguna familia puede autorizar nada.
+      // **Y leer lo que llegó.** Las reglas que protegen `videos` llevaban
+      // desde la 020 desplegadas y probadas, y nada en la app las ejercitaba:
+      // no había forma de ver un vídeo sin abrir la consola de Firebase.
+      losVideosDe: _sePuedeMandarVideo ? _susVideos : null,
+      alMarcarElVideoVisto: _sePuedeMandarVideo ? _marcarVisto : null,
       alPedirElAlcanceDeVideo: widget.recursos.operaciones == null
           ? null
           : _pedirElAlcanceDeVideo,

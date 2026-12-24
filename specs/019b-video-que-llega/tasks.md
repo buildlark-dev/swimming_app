@@ -180,23 +180,23 @@ appear; as a coach of another community and confirm they do not, by listing and
 by direct reference; mark one seen and confirm the time is written once and a
 second attempt changes nothing.
 
-- [ ] T025 [P] [US3] Write the `LosVideosDe` port in `lib/dominio/video/los_videos_de.dart`: `Future<List<Video>> suyos(String nadadorId)` and `Future<void> marcarComoVisto(String videoId)`.
+- [X] T025 [P] [US3] Write the `LosVideosDe` port in `lib/dominio/video/los_videos_de.dart`: `Future<List<Video>> suyos(String nadadorId)` and `Future<void> marcarComoVisto(String videoId)`.
 
-- [ ] T026 [US3] Write the adapter `lib/datos/video/videos_en_firestore.dart`. `suyos` **carries her identifier as a query filter** — feature 019's rule is that a query is proved by its filters, and a listing that fetches broadly and filters in Dart is refused in production while passing a test that seeds one swimmer. `marcarComoVisto` writes **only** `vistoEn`, because the deployed rule's `affectedKeys().hasOnly(['vistoEn'])` refuses anything wider.
+- [X] T026 [US3] Write the adapter `lib/datos/video/videos_en_firestore.dart`. `suyos` **carries her identifier as a query filter** — feature 019's rule is that a query is proved by its filters, and a listing that fetches broadly and filters in Dart is refused in production while passing a test that seeds one swimmer. `marcarComoVisto` writes **only** `vistoEn`, because the deployed rule's `affectedKeys().hasOnly(['vistoEn'])` refuses anything wider.
 
-- [ ] T027 [US3] Write in that adapter why the client writes `vistoEn` rather than a server function: the rule enforcing I4 is already deployed at `firebase/firestore.rules:973`, and admin credentials **do not pass through rules at all**, so a callable would discard the enforcement instead of adding to it (Finding 7).
+- [X] T027 [US3] Write in that adapter why the client writes `vistoEn` rather than a server function: the rule enforcing I4 is already deployed at `firebase/firestore.rules:973`, and admin credentials **do not pass through rules at all**, so a callable would discard the enforcement instead of adding to it (Finding 7).
 
-- [ ] T028 [US3] Build the listing and player in `lib/ui/video/los_videos_de_ella.dart`. Keys literally: `videos-de-$nadadorId`, `ver-el-video-$videoId`, `marcar-como-visto-$videoId`, `video-ya-visto-$videoId`, `video-vencido-$videoId`, `sin-videos-todavia`. **The player must not start on its own** — browsers prohibit autoplay with sound and throw in JS if attempted (Finding 10).
+- [X] T028 [US3] Build the listing and player in `lib/ui/video/los_videos_de_ella.dart`. Keys literally: `videos-de-$nadadorId`, `ver-el-video-$videoId`, `marcar-como-visto-$videoId`, `video-ya-visto-$videoId`, `video-vencido-$videoId`, `sin-videos-todavia`. **The player must not start on its own** — browsers prohibit autoplay with sound and throw in JS if attempted (Finding 10).
 
-- [ ] T029 [US3] Make the marking button **removed, not disabled**, once the video is seen. A disabled decoy is forbidden (H12, feature 007), and here it would be worse: it would invite a press the rule will always refuse. `marcar-como-visto-$videoId` and `video-ya-visto-$videoId` are **mutually exclusive and asserted together**.
+- [X] T029 [US3] Make the marking button **removed, not disabled**, once the video is seen. A disabled decoy is forbidden (H12, feature 007), and here it would be worse: it would invite a press the rule will always refuse. `marcar-como-visto-$videoId` and `video-ya-visto-$videoId` are **mutually exclusive and asserted together**.
 
-- [ ] T030 [P] [US3] Write `test/ui/video/los_videos_de_ella_test.dart`: the listing, the empty state, the expired video's message, and the two mutually exclusive markers. Assert existence first (017); find by key or type, **never by text**.
+- [X] T030 [P] [US3] Write `test/ui/video/los_videos_de_ella_test.dart`: the listing, the empty state, the expired video's message, and the two mutually exclusive markers. Assert existence first (017); find by key or type, **never by text**.
 
-- [ ] T031 [US3] Write **table 2** in `test/datos/video/quien_ve_que_test.dart`: who is asking × whose video. **Both axes must vary.** The crossed cells are what prove the filter and the predicate do separate jobs; a test that varies only the viewer, or only the video, measures nothing.
+- [X] T031 [US3] Write **table 2** in `test/datos/video/quien_ve_que_test.dart`: who is asking × whose video. **Both axes must vary.** The crossed cells are what prove the filter and the predicate do separate jobs; a test that varies only the viewer, or only the video, measures nothing.
 
 - [ ] T032 [US3] Write the missing rules test in `firebase/test/reglas_video_firestore.test.js`: **a document carrying `vistoEn: null`**, updated by her coach, must be refused. Measured by grep, **no test sends this shape today**, which is feature 019's control 11 still open on the very predicate its own comment describes. **This is the only reason the Firestore rule count is expected to rise.**
 
-- [ ] T033 [P] [US3] Write the reachability lock for this story: `marcarComoVisto` is called from a screen, the listing port has an adapter, and both are reached from the hub.
+- [X] T033 [P] [US3] Write the reachability lock for this story: `marcarComoVisto` is called from a screen, the listing port has an adapter, and both are reached from the hub.
 
 ---
 

@@ -71,8 +71,24 @@ const _losCuatro = <_Mecanismo>[
   ),
   _Mecanismo(
     'leer los vídeos de una nadadora',
-    declara: 'abstract class LosVideosDe',
-    usa: 'LosVideosDe',
+    // **Y la declaración es la del ADAPTADOR, no la del puerto**, igual que la
+    // entrada de `VideoEnStorage` de arriba. Puesto en el puerto, el archivo
+    // del adaptador —que contiene su propio constructor— contaba como uso, y
+    // la compuerta volvía a quedarse en verde con el lector desenchufado. La
+    // guarda que excluye el archivo declarante solo funciona si lo que se
+    // declara y lo que se usa son la misma cosa.
+    declara: 'class LosVideosEnFirestore',
+    // **Se vigila el ADAPTADOR y no el nombre del puerto, y se cambió aquí
+    // tras medirlo.**
+    //
+    // Decía `usa: 'LosVideosDe'`, y al desenchufar el lector del hub la
+    // compuerta siguió en verde: una ANOTACIÓN DE TIPO —`LosVideosDe? get
+    // _lector`— contaba como uso, así que un lector que no construye nada
+    // parecía enchufado. Es exactamente la clase de prueba ciega que esta
+    // feature existe para cazar, y le pasó a su propio instrumento.
+    //
+    // Construir el adaptador es lo único que no se puede fingir con una firma.
+    usa: 'LosVideosEnFirestore(',
   ),
   // **El quinto, y entró aquí el mismo día que se escribió.**
   //

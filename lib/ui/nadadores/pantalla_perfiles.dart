@@ -17,6 +17,8 @@ import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/comunidad/terminar_la_pertenencia.dart';
 import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/ui/video/pedir_el_alcance_de_video.dart';
+import 'package:natacion_app/ui/video/sus_videos.dart';
+import 'package:natacion_app/dominio/video/los_videos_de.dart';
 import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 
@@ -30,6 +32,8 @@ class PantallaPerfiles extends StatefulWidget {
     this.alSacarDeLaComunidad,
     this.alPedirElPago,
     this.alPedirElAlcanceDeVideo,
+    this.losVideosDe,
+    this.alMarcarElVideoVisto,
   });
 
   final RepositorioNadadores repositorio;
@@ -78,6 +82,15 @@ class PantallaPerfiles extends StatefulWidget {
   /// peticiones, dos correos y dos fechas de concesión.
   final Future<ResultadoDePedirElAlcance> Function(Nadador, String)?
   alPedirElAlcanceDeVideo;
+
+  /// Los vídeos que ella ya mandó, y cómo dejar constancia de que los vio.
+  ///
+  /// **Van en la ficha, justo debajo de donde se pide el permiso.** Pedir que
+  /// la graben y ver lo que llegó son las dos mitades de la misma conversación
+  /// con la misma familia; separarlas en dos pantallas obligaría a él a
+  /// acordarse de que la segunda existe.
+  final Future<List<VideoQueSePuedeVer>> Function(Nadador)? losVideosDe;
+  final Future<bool> Function(String)? alMarcarElVideoVisto;
 
   @override
   State<PantallaPerfiles> createState() => _PantallaPerfilesState();
@@ -147,6 +160,8 @@ class _PantallaPerfilesState extends State<PantallaPerfiles> {
                       alSacarDeLaComunidad: widget.alSacarDeLaComunidad,
                       alPedirElPago: widget.alPedirElPago,
                       alPedirElAlcanceDeVideo: widget.alPedirElAlcanceDeVideo,
+                      losVideosDe: widget.losVideosDe,
+                      alMarcarElVideoVisto: widget.alMarcarElVideoVisto,
                     ),
                 ],
               ),
@@ -163,6 +178,8 @@ class _TarjetaPerfil extends StatelessWidget {
     this.alSacarDeLaComunidad,
     this.alPedirElPago,
     this.alPedirElAlcanceDeVideo,
+    this.losVideosDe,
+    this.alMarcarElVideoVisto,
   });
 
   final Nadador nadador;
@@ -173,6 +190,15 @@ class _TarjetaPerfil extends StatelessWidget {
   alPedirElPago;
   final Future<ResultadoDePedirElAlcance> Function(Nadador, String)?
   alPedirElAlcanceDeVideo;
+
+  /// Los vídeos que ella ya mandó, y cómo dejar constancia de que los vio.
+  ///
+  /// **Van en la ficha, justo debajo de donde se pide el permiso.** Pedir que
+  /// la graben y ver lo que llegó son las dos mitades de la misma conversación
+  /// con la misma familia; separarlas en dos pantallas obligaría a él a
+  /// acordarse de que la segunda existe.
+  final Future<List<VideoQueSePuedeVer>> Function(Nadador)? losVideosDe;
+  final Future<bool> Function(String)? alMarcarElVideoVisto;
 
   @override
   Widget build(BuildContext context) {
@@ -241,6 +267,17 @@ class _TarjetaPerfil extends StatelessWidget {
               PedirElAlcanceDeVideo(
                 quien: nadador,
                 alPedir: (canal) => alPedirElAlcanceDeVideo!(nadador, canal),
+              ),
+            ],
+            // Y lo que llegó. Esto es lo único que lee los vídeos en toda la
+            // app: las reglas que los protegen llevaban desde la 020
+            // desplegadas sin que nada las ejercitara.
+            if (losVideosDe != null && alMarcarElVideoVisto != null) ...[
+              const SizedBox(height: Espaciado.corto),
+              SusVideos(
+                quien: nadador,
+                cargar: losVideosDe!,
+                alMarcarVisto: alMarcarElVideoVisto!,
               ),
             ],
             // El cobro va antes de sacarla y después del trabajo: pedirle

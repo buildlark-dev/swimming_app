@@ -96,6 +96,20 @@ const permitidos = <String>{
   // dónde está.
   'lib/ui/video/mandar_un_video.dart',
   'lib/ui/nadador/pantalla_sesion_del_dia.dart',
+  // **Y las dos del camino de lectura, que es lo que NO existía en absoluto.**
+  //
+  // Las reglas de Firestore y de Storage que protegen los vídeos llevaban desde
+  // la 020 desplegadas y probadas, y nada en la app las ejercitaba: no había
+  // forma de ver un vídeo sin abrir la consola de Firebase.
+  //
+  // Estas SÍ enseñan vídeos, y ahí está la diferencia con las de arriba: es su
+  // trabajo. Por eso están en la ficha de la nadadora, debajo de donde se pide
+  // el permiso —pedir que la graben y ver lo que llegó son las dos mitades de
+  // la misma conversación con la misma familia— y en ningún otro sitio. Este
+  // cerrojo es lo que impide que mañana aparezcan en el macrociclo o en los
+  // ajustes de apariencia.
+  'lib/ui/video/videos_de_una_nadadora.dart',
+  'lib/ui/video/sus_videos.dart',
 };
 
 void main() {

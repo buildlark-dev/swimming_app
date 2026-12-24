@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/dominio/video/los_videos_de.dart';
 import 'package:natacion_app/datos/local/almacen_local.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
@@ -81,6 +82,8 @@ class ContextoDelHub {
     this.alSacarDeLaComunidad,
     this.alPedirElPago,
     this.alPedirElAlcanceDeVideo,
+    this.losVideosDe,
+    this.alMarcarElVideoVisto,
     this.alSalirDeLaComunidad,
     this.dondeEsta,
     this.nombreDeMiComunidad,
@@ -183,6 +186,9 @@ class ContextoDelHub {
   /// Pedirle a su familia permiso para grabarla (feature 019b).
   final Future<ResultadoDePedirElAlcance> Function(Nadador, String)?
   alPedirElAlcanceDeVideo;
+
+  final Future<List<VideoQueSePuedeVer>> Function(Nadador)? losVideosDe;
+  final Future<bool> Function(String)? alMarcarElVideoVisto;
 
   /// Y que ella se vaya de la suya. Nulo sin servidor o si no pertenece a
   /// ninguna: un control que no lleva a ninguna parte es peor que no tenerlo.
@@ -407,6 +413,8 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
       alPedirElPago: ctx.alPedirElPago,
       alPedirElAlcanceDeVideo: ctx.alPedirElAlcanceDeVideo,
+      losVideosDe: ctx.losVideosDe,
+      alMarcarElVideoVisto: ctx.alMarcarElVideoVisto,
       alBorrarElPlan: ctx.alBorrarElPlan,
       cargarElPlan: ctx.cargarElPlan,
     ),
