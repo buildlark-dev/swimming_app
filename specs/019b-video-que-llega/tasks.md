@@ -208,31 +208,31 @@ with its reason.** Restore with `cp`, never `git checkout --`, which takes
 everything uncommitted with it. Scratchpad script names must be unique: a reused
 name once ran an old script and added 85 lines to a test file.
 
-- [ ] T034 Control 1 — remove the consent check in `guardarElVideo`; the upload use-case tests must fall on the consent refusal.
+- [X] T034 Control 1 — remove the consent check in `guardarElVideo`; the upload use-case tests must fall on the consent refusal.
 
-- [ ] T035 Control 2 — **add a second upload path that skips the gate** (do not remove the gate) and run T022's source-walking lock. **Predicted not to fire unless the lock reads the source**: the unit tests only know the path they call, and nothing today would notice a second route appearing.
+- [X] T035 Control 2 — **add a second upload path that skips the gate** (do not remove the gate) and run T022's source-walking lock. **Predicted not to fire unless the lock reads the source**: the unit tests only know the path they call, and nothing today would notice a second route appearing.
 
-- [ ] T036 [P] Control 3 — remove the quota check; both quota refusals must fall.
+- [X] T036 [P] Control 3 — remove the quota check; both quota refusals must fall.
 
-- [ ] T037 [P] Control 4 — remove the duration check; the too-long refusal must fall.
+- [X] T037 [P] Control 4 — remove the duration check; the too-long refusal must fall.
 
-- [ ] T038 Control 5 — move a gate to after the upload; the "no bytes sent" assertion must fall.
+- [X] T038 Control 5 — move a gate to after the upload; the "no bytes sent" assertion must fall.
 
 - [X] T039 Control 6 — collapse `!('vistoEn' in resource.data)` to `resource.data.vistoEn == null` in `firebase/firestore.rules` and run `npm test` in `firebase/`. **Predicted NOT to fire against today's suite**: Finding 8 measured all 14 staying green. T032's test is what must fall. If it does not, the shape was not constructed and sent.
 
-- [ ] T040 [P] Control 7 — remove the `affectedKeys().hasOnly` clause; a wider update must stop being refused.
+- [X] T040 [P] Control 7 — remove the `affectedKeys().hasOnly` clause; a wider update must stop being refused.
 
-- [ ] T041 [P] Control 8 — remove her id from the listing query; table 2's off-community cells must fall.
+- [X] T041 [P] Control 8 — remove her id from the listing query; table 2's off-community cells must fall.
 
-- [ ] T042 Control 9 — remove the sentinel rejection in the measuring adapter. **Predicted not to fire from a tidy fake**: `Duration(milliseconds: -9007199254740990)` has to be fed in deliberately, which is what T017 exists for.
+- [X] T042 Control 9 — remove the sentinel rejection in the measuring adapter. **Predicted not to fire from a tidy fake**: `Duration(milliseconds: -9007199254740990)` has to be fed in deliberately, which is what T017 exists for.
 
-- [ ] T043 [P] Control 10 — stop removing the button once seen; the mutual-exclusion assertion must fall.
+- [X] T043 [P] Control 10 — stop removing the button once seen; the mutual-exclusion assertion must fall.
 
-- [ ] T044 [P] Control 11 — remove the retention check from the listing; the expired video's message must fall.
+- [X] T044 [P] Control 11 — remove the retention check from the listing; the expired video's message must fall.
 
-- [ ] T045 Control 12 — remove a word from each refusal text. **Predicted to pass if any assertion uses `findsOneWidget`** — Flutter truncates silently, which is why 027's control 10 did not fire. Any control that passes here means T020 compares the wrong way.
+- [X] T045 Control 12 — remove a word from each refusal text. **Predicted to pass if any assertion uses `findsOneWidget`** — Flutter truncates silently, which is why 027's control 10 did not fire. Any control that passes here means T020 compares the wrong way.
 
-- [ ] T046 Write up all twelve in `research.md`: what fell, what did not, and for each that did not, **its reason**. The four predicted above are judged against their predictions, not against hope.
+- [X] T046 Write up all twelve in `research.md`: what fell, what did not, and for each that did not, **its reason**. The four predicted above are judged against their predictions, not against hope.
 
 ---
 

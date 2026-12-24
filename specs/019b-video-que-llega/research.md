@@ -302,3 +302,69 @@ Three of the four are *declared and unused*; the fourth does not exist at all.
 **This is the failure mode the gate was written for** — not a missing import, not
 a compile error, but the assertion itself being false about code that is merged
 and deployed. Feature 027 paid for the difference.
+
+---
+
+## Phase 6: the measurement, run 2026-12-24
+
+Each control was measured by removing the behaviour and naming which assertion
+fell. Nothing here was reasoned about.
+
+| # | What was removed | What fell | Fired |
+|---|---|---|---|
+| 1 | Unplugged the scope-request call in the hub | the reachability lock: *«nadie llama a la operación, así que ninguna familia puede autorizar nada»* | yes |
+| 2 | **Added** `lib/ui/video/atajo_de_medicion.dart`, a second upload route | the I15 lock, naming the file | yes |
+| 3 | `if (false && !suFamiliaLoAutorizo)` in the use case | the bottom-right cell: *«con las dos puertas cerradas gana la del consentimiento»* | yes |
+| 4 | Dropped `where('nadadorId', …)` from the query | *«una regla no filtra, decide»* | yes |
+| 5 | Dropped the deadline check before `getDownloadURL()` | *«pedir la URL de un vídeo vencido sería pedir la imagen de una menor…»* | yes |
+| 6 | Collapsed `!('vistoEn' in resource.data)` to `== null` | rules test 15, and nothing else | yes |
+| 7 | Made the seen-marker never render | *«el botón tiene que irse, no quedarse apagado»* | yes |
+| 8 | Unplugged the lost-video recovery in the hub | the gate, naming `elegir_con_image_picker.dart` | yes |
+| 9 | Returned `DemasiadoLargo(120)` for an unmeasurable duration | `Expected: SinDuracionLegible / Actual: DemasiadoLargo` | yes |
+| 10 | Unplugged the reader in the hub | the gate, naming `los_videos_en_firestore.dart` | **not at first — see below** |
+| 11 | Replaced `_guardarEsteVideo` for recovered videos | the gate | yes |
+| 12 | Shortened the too-long refusal | the character-by-character comparison, showing the mangled string | yes |
+
+### Control 10 did not fire, twice, and the reason was a blind test in the gate
+
+This is the finding of the phase, and it happened to the instrument this feature
+was built around.
+
+**First pass.** Unplugging the reader left the gate green. The entry read
+`usa: 'LosVideosDe'`, and `LosVideosDe? get _lector` is a **type annotation**, so
+a getter that constructs nothing and returns null still counted as use.
+
+**Second pass.** Changing the marker to `LosVideosEnFirestore(` was still not
+enough: the entry's `declara` named the *port* while `usa` named the *adapter*,
+so the adapter's own file — which contains `const LosVideosEnFirestore(...)` —
+counted as a use of itself. The gate's anti-blindness guard excludes the
+declaring file, but that guard only works when declared and used are the same
+thing.
+
+**Third pass.** With `declara: 'class LosVideosEnFirestore'` and
+`usa: 'LosVideosEnFirestore('`, matching the shape the `VideoEnStorage` entry
+already had, unplugging the reader fails the gate naming the file.
+
+Both wrong versions are written into the test beside the fix. The lesson is
+narrow and worth keeping: **a gate that matches a type name cannot tell a wiring
+from a signature.** Only constructing something cannot be faked by a declaration.
+
+### What the numbers did, and why
+
+| | Before (e7775b0) | After | Why |
+|---|---|---|---|
+| `flutter analyze` | clean | clean | — |
+| `flutter test` | 3935 + 1 skipped | 3986 + 1 skipped | the feature |
+| Firestore rules | 326 | 328 | **one reason only**: the `vistoEn: null` document, and its paired positive |
+| Storage rules | 17 | 17 | untouched, as predicted |
+| Functions | 191 | 191 | no function was added, as predicted |
+
+`firebase/firestore.rules` is byte-identical to main: the rule did not move, only
+the assertion it never had.
+
+### Two new dependencies, 22 packages, and nothing else
+
+`image_picker` 1.2.4 and `video_player` 2.14.1, both flutter.dev. No third
+dependency was needed and none was added. `cross_file` resolved at **0.3.5+5**,
+as predicted, which is the version where `XFile` has `path` — the adapters use
+what resolves, not what today's pub.dev reference page describes.
