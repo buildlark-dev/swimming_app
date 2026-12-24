@@ -56,3 +56,4 @@ firestore-debug.log
 # Wompi de quien lo comprometio.
 firebase/functions/.env.local
 firebase/functions/.env.*.local
+firebase/functions/.env.swimming-app-ab45f

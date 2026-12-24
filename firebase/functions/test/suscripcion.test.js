@@ -20,7 +20,7 @@
  */
 
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { createHash } = require('node:crypto');
 const { after, before, beforeEach, describe, it } = require('node:test');
@@ -1209,5 +1209,36 @@ describe('las llaves y el entorno de Wompi', () => {
     const cuerpo = fuente.slice(desde, desde + 3000);
     assert.match(cuerpo, /elEntornoCuadra/);
     assert.match(cuerpo, /logger\.error\('las llaves de Wompi y el entorno/);
+  });
+});
+
+describe('el techo de instancias', () => {
+  // Un despliegue fallo con «Quota exceeded for total allowable CPU per project
+  // per region» y se llevo ocho funciones, el webhook de pagos incluido.
+  // Ninguna declaraba techo. Este cerrojo existe porque el sintoma no se parece
+  // a su causa: fallan servicios que nadie toco, con un mensaje de contenedor.
+  const indice = () =>
+    readFileSync(join(__dirname, '..', 'src', 'index.ts'), 'utf8');
+
+  it('esta puesto, y en el indice, que es el unico sitio', () => {
+    const fuente = indice();
+    assert.match(fuente, /setGlobalOptions\(\{\s*maxInstances:\s*\d+/);
+  });
+
+  it('y ninguna funcion se pone un techo propio sin decir por que', () => {
+    // Un techo local no esta prohibido: lo que no vale es ponerlo callando,
+    // porque suma al total de la region y nadie lo volveria a mirar.
+    const dir = join(__dirname, '..', 'src');
+    for (const archivo of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
+      if (archivo === 'index.ts') continue;
+      const fuente = readFileSync(join(dir, archivo), 'utf8');
+      const puesto = fuente.indexOf('maxInstances');
+      if (puesto < 0) continue;
+      const alrededor = fuente.slice(Math.max(0, puesto - 400), puesto);
+      assert.ok(
+        /cuota|quota|region|instancia/i.test(alrededor),
+        `${archivo} pone maxInstances sin escribir su razon al lado`,
+      );
+    }
   });
 });

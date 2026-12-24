@@ -16,11 +16,25 @@
  *
  * What never enters here: methodology, plan generation, auditing, or any
  * domain rule. Those live in Dart, in `lib/dominio/`.
+ *
+ * **El techo de instancias vive aquí y en ningún otro sitio.** Se puso porque
+ * un despliegue de la 020 falló con «Quota exceeded for total allowable CPU per
+ * project per region» y se llevó por delante ocho funciones, entre ellas el
+ * webhook de pagos. Ninguna función declaraba techo, así que cada una reservaba
+ * el margen por omisión; con veintidós servicios, la región se queda sin CPU
+ * que repartir y los despliegues empiezan a fallar por servicios que nadie
+ * tocó. Esta app es un entrenador y un puñado de nadadoras: tres instancias por
+ * función sobran, y la que algún día necesite más lo dirá en su sitio con su
+ * razón.
  */
 
+import { setGlobalOptions } from 'firebase-functions';
 import { initializeApp } from 'firebase-admin/app';
 
 initializeApp();
+
+
+setGlobalOptions({ maxInstances: 3 });
 
 export { alCrearseUnaCuenta, asignarRol } from './roles';
 export { emitirSolicitud, canjear, revocar } from './consentimiento';
