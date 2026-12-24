@@ -96,6 +96,27 @@ dependencies:
   # mas el codigo de firmar y reintentar que esta ya trae.
   cloud_functions: ^5.1.3
 
+  # **Las dos dependencias de la 019b, y su problema concreto cada una**, que es
+  # lo que el principio VII exige nombrar antes de anadirlas.
+  #
+  # image_picker: nada en esta app puede ELEGIR un archivo de video de un
+  # dispositivo. No hay capacidad de elegir archivos de ninguna clase en lib/, y
+  # sin ella el caso de uso de subida no se puede alcanzar. Un solo paquete
+  # cubre el telefono y el navegador, que es la razon de anadirlo en vez de
+  # escribir dos.
+  #
+  # video_player: nada puede MEDIR la duracion de un video ni reproducirlo. La
+  # mitad de la duracion no es cosmetica: guardarElVideo exige
+  # duracionEnSegundos antes de mandar un byte, el selector NO la da, y
+  # maxDuration no sirve de sustituto porque image_picker_for_web lo documenta
+  # como no soportado en web. Sin forma de medirla, la tercera puerta no se
+  # puede satisfacer y el orden entero de las tres se cae.
+  #
+  # Las dos son de flutter.dev y resuelven 22 paquetes en total. La cuenta que
+  # importa es 22 y no 2: lo que el principio VII vigila es la superficie.
+  image_picker: ^1.2.4
+  video_player: ^2.14.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

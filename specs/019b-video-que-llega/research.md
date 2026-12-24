@@ -257,3 +257,48 @@ Stated so that no later reader mistakes inference for measurement:
   as opposed to the 0.4.1 reference published today.
 
 These four are what the walkthrough is for.
+
+---
+
+## Phase 1 and 2 record (2026-12-24)
+
+### T001 — the baseline, confirmed by running it
+
+| | Predicted | Measured |
+|---|---|---|
+| `flutter analyze` | clean | clean |
+| `flutter test` | 3935 + 1 skipped | 3935 + 1 skipped |
+| rules (`firebase/`) | 343 | 343 |
+| functions | 191 | 191 |
+
+Exact. Nothing had been touched, which is what the prediction depended on.
+
+### T002 — the dependencies resolved as Finding 1 said
+
+`image_picker` 1.2.4 and `video_player` 2.14.1. **`cross_file` resolved to
+0.3.5+5**, confirming the version warning in Finding 1: that is the version whose
+`XFile` carries `path`, which the web adapter needs, and not the 0.4.1 whose
+reference pub.dev publishes today.
+
+### T003 — `launchMode` checked rather than assumed
+
+`android/app/src/main/AndroidManifest.xml` declares
+`android:launchMode="singleTop"`. The documented `singleInstance` problem —
+always returning `RESULT_CANCELED` from the picker — **does not apply here**. The
+INTERNET permission was added with that check written beside it.
+
+### T005 — the gate failed, on its own assertion
+
+Run before any production code was written. It named all four:
+
+```
+«subir un vídeo» se declara en lib\dominio\video\guardar_un_video.dart y NADIE lo usa
+«escribir el vídeo en Storage» se declara en lib\datos\video\video_en_storage.dart y NADIE lo usa
+«pedirle a su familia el alcance de vídeo» se declara en lib\ui\nadador\estado_nadador.dart y NADIE lo usa
+«leer los vídeos de una nadadora» no se declara en ninguna parte
+```
+
+Three of the four are *declared and unused*; the fourth does not exist at all.
+**This is the failure mode the gate was written for** — not a missing import, not
+a compile error, but the assertion itself being false about code that is merged
+and deployed. Feature 027 paid for the difference.

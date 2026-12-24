@@ -84,11 +84,11 @@ and the rest. Look before writing a fixture.
 
 ## Phase 1: Setup
 
-- [ ] T001 Run and record the baseline in `specs/019b-video-que-llega/research.md`: `flutter analyze`, `flutter test`, `npm test` in `firebase/`, `npm test` in `firebase/functions/`. Expected from main (e7775b0): analyze clean, 3935 passing and 1 skipped, rules 343 (Firestore 326, Storage 17), functions 191. **Confirm by running it.** A figure that differs is a stop-and-find-out before any code is written.
+- [X] T001 Run and record the baseline in `specs/019b-video-que-llega/research.md`: `flutter analyze`, `flutter test`, `npm test` in `firebase/`, `npm test` in `firebase/functions/`. Expected from main (e7775b0): analyze clean, 3935 passing and 1 skipped, rules 343 (Firestore 326, Storage 17), functions 191. **Confirm by running it.** A figure that differs is a stop-and-find-out before any code is written.
 
-- [ ] T002 Add `image_picker: ^1.2.4` and `video_player: ^2.14.1` to `pubspec.yaml`, run `flutter pub get`, and confirm the resolved set matches research Finding 1 — **22 packages**, with `cross_file` at **0.3.5+5** and not 0.4.1. Write the two concrete problems as a comment beside them: nothing can choose a video file from a device, and nothing can measure a duration or play one back.
+- [X] T002 Add `image_picker: ^1.2.4` and `video_player: ^2.14.1` to `pubspec.yaml`, run `flutter pub get`, and confirm the resolved set matches research Finding 1 — **22 packages**, with `cross_file` at **0.3.5+5** and not 0.4.1. Write the two concrete problems as a comment beside them: nothing can choose a video file from a device, and nothing can measure a duration or play one back.
 
-- [ ] T003 Add `<uses-permission android:name="android.permission.INTERNET"/>` to `android/app/src/main/AndroidManifest.xml` for `video_player`, and verify `launchMode` is **not** `singleInstance` — the documentation states that mode always returns `RESULT_CANCELED` from the picker (research Finding 9).
+- [X] T003 Add `<uses-permission android:name="android.permission.INTERNET"/>` to `android/app/src/main/AndroidManifest.xml` for `video_player`, and verify `launchMode` is **not** `singleInstance` — the documentation states that mode always returns `RESULT_CANCELED` from the picker (research Finding 9).
 
 ---
 
@@ -98,9 +98,9 @@ and the rest. Look before writing a fixture.
 gate asserts something about the system as it stands, inside code that already
 exists, and fails on its own assertion.
 
-- [ ] T004 Write `test/arquitectura/la_rebanada_llega_entera_test.dart`: walk every `.dart` file under `lib/` and assert that each mechanism a feature built has **both ends** — something that calls it and something it reaches. **Write the prediction as a comment in the file before running it**: today it finds four with one end (the upload use case with no caller, `VideoEnStorage` never constructed, `pedirElAlcanceDeVideo` never called, and no read path at all). Include an anti-vacuum guard asserting it read more than 100 files — feature 020's equivalent lock needed exactly that guard on 2026-12-24, when the body it inspected changed shape and it found zero fields.
+- [X] T004 Write `test/arquitectura/la_rebanada_llega_entera_test.dart`: walk every `.dart` file under `lib/` and assert that each mechanism a feature built has **both ends** — something that calls it and something it reaches. **Write the prediction as a comment in the file before running it**: today it finds four with one end (the upload use case with no caller, `VideoEnStorage` never constructed, `pedirElAlcanceDeVideo` never called, and no read path at all). Include an anti-vacuum guard asserting it read more than 100 files — feature 020's equivalent lock needed exactly that guard on 2026-12-24, when the body it inspected changed shape and it found zero fields.
 
-- [ ] T005 Run T004 and record the result in `research.md`. **It must fail, and on its own assertion rather than on a missing import.** If it PASSES: stop, find out where the four loose ends actually are, and write that in `research.md` before touching any production code.
+- [X] T005 Run T004 and record the result in `research.md`. **It must fail, and on its own assertion rather than on a missing import.** If it PASSES: stop, find out where the four loose ends actually are, and write that in `research.md` before touching any production code.
 
 ---
 
