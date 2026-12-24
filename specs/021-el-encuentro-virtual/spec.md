@@ -3,7 +3,7 @@
 **Feature**: 021 — Premium's live half: one slot a month, booked and held
 **Branch**: `021-encuentro` (cut from `main` at `1a94daa`, the merge of PR 40)
 **Created**: 2026-12-24
-**Status**: Draft — three clarifications open
+**Status**: Clarified 2026-12-24 — D1, D2 and D3 answered; D4 is a scoping call for the plan
 **Input**: Premium sells one virtual meeting a month. Nothing delivers one.
 
 ## Why this feature is not optional
@@ -109,10 +109,28 @@ a live call. The enum's own comment explains why video was modelled years ahead:
 *«descubrirlo después obligaría a volver a pedirle el consentimiento a todas las
 familias»*.
 
-So the honest position is that this was **not** modelled ahead, and the choice is
-D3 below. It matters more than it looks: if a third scope is needed, this feature
-goes back to every family — which is exactly the cost 004 tried to avoid and which
-019b ended up paying anyway for the scope that *was* modelled and never requested.
+So the honest position is that this was **not** modelled ahead. **D3 settled it on
+2026-12-24: no new scope, because nothing is recorded.**
+
+What that rests on is a single fact, and the fact is therefore a requirement
+rather than an observation: the product records nothing and keeps nothing
+(FR-024). It is also bounded, because D1 put the room in the coach's own tool —
+see *What D3 turns into a requirement, once D1 is read beside it*.
+
+One reading was measured and rejected as dishonest rather than merely wrong:
+stretching `video` to cover a live call. What a family authorises under that scope
+is, in the product's own words to them, *«que se grabe y se guarde el entrenamiento
+de su hija»* — recorded, stored, and a training session. A live call is none of
+the three.
+
+## Clarifications
+
+### Session 2026-12-24
+
+- Q: What is the meeting held on, and who provides the room? → A: The coach pastes his own link on each slot — one link per slot, not a standing room. No dependency and no credentials.
+- Q: If a swimmer books and does not appear, is the month's meeting spent? → A: She may release the slot up to a cutoff without spending it; a no-show past the cutoff spends it.
+- Q: How long before the meeting may she release the slot? → A: 12 hours.
+- Q: Does a live video call with a minor need its own consent scope? → A: No new scope. Nothing is recorded or stored, so there is no new processing of personal data; `Alcance` keeps its two values.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -214,8 +232,16 @@ reads as spent, and that it does not spend twice.
 - **The coach offers no slots at all for a month.** A Premium family must be told
   something true, and «no hay plazas» is not the same statement as «no tienes
   encuentro».
-- **Nobody joins.** See D2.
-- **She is a minor and the call is live.** See D3.
+- **Nobody joins, and she never released the slot.** The month's meeting is
+  spent, and she was told so before booking (FR-023).
+- **She releases it with less than 12 hours to go.** Same as not appearing: the
+  meeting is spent. The slot still returns to the pool, because a free slot helps
+  somebody even when it helps nobody in particular.
+- **She releases it in time and no other family takes it.** The half hour is lost
+  to the coach and charged to nobody. This is the cost the 12-hour window accepts.
+- **She is a minor and the call is live.** No consent scope is required because
+  nothing is recorded (D3) — which is exactly why FR-024 has to hold. A recording
+  added later would remove the ground that decision stands on.
 
 ## Requirements *(mandatory)*
 
@@ -233,6 +259,14 @@ reads as spent, and that it does not spend twice.
 - **FR-004**: An entitlement MUST NOT roll over. A meeting not used in a month
   does not pass to the next, and this MUST be said before charging rather than
   after (principle VI).
+- **FR-021**: A swimmer MUST be able to release a booked slot. Released 12 hours
+  or more before the meeting, the slot returns to the pool and her entitlement is
+  untouched; released later, or not at all, the month's meeting is spent (D2).
+- **FR-022**: The release window MUST come from the single source of truth. No
+  screen, rule, count or fixture may carry twelve anywhere.
+- **FR-023**: The consequence of not appearing MUST be stated where she books,
+  before she books — not after. A rule a family meets only once it has cost them
+  something is the pattern principle VI bans.
 - **FR-005**: A refusal MUST say what actually happened, and the five possible
   refusals MUST be mutually exclusive: the tier includes no meeting; the month's
   meeting is already used; no slot is left this month; the subscription has
@@ -249,6 +283,13 @@ reads as spent, and that it does not spend twice.
   booking.
 - **FR-009**: Withdrawing a slot that is already held MUST NOT silently discard
   the booking; the swimmer MUST be told.
+- **FR-019**: A slot MUST carry the meeting link the coach pasted, and the app
+  MUST refuse to offer a slot that has none. It MUST NOT claim the room exists:
+  the app can check the field is present and shaped like a link, and nothing
+  more (D1).
+- **FR-020**: The coach MUST be able to see the link on each slot before anyone
+  books it. A link nobody ever looks at again is this option's failure mode, so
+  the product owes him the look rather than the validation it cannot do.
 
 **Counting the month**
 
@@ -273,6 +314,13 @@ reads as spent, and that it does not spend twice.
   including the meeting — MUST be shown complete (inherited: FR-005 of 020).
 - **FR-016**: Nothing in logs or analytics may carry names, marks, videos,
   meeting contents or identifiers (principle V).
+- **FR-024**: The product MUST NOT record or store any part of a meeting, and
+  MUST offer no control that produces a recording. A lock MUST fail if one is
+  added, because the whole reason no consent scope is required is that nothing is
+  recorded (D3).
+- **FR-025**: What the family is told about the meeting MUST say that the product
+  keeps no recording of it. Saying nothing would leave them to assume either way
+  about a live call with their daughter.
 - **FR-017**: No dark patterns: no false countdown on a slot, no invented
   scarcity, no pre-ticked box, no hidden cancellation.
 
@@ -284,8 +332,9 @@ reads as spent, and that it does not spend twice.
 
 ### Key Entities
 
-- **Slot** — an hour the coach has made available. Belongs to a month. Either
-  free or held by exactly one swimmer. Created and withdrawn only by him.
+- **Slot** — a half hour the coach has made available, **with the meeting link he
+  pasted on it**. Belongs to a month. Either free or held by exactly one swimmer.
+  Created and withdrawn only by him.
 - **Booking** — the link between one swimmer and one slot, with when it was made.
   What makes it count against the month is decided in FR-011 and D2.
 - **Meeting entitlement** — derived, not stored: the tier's `encuentrosAlMes`
@@ -310,6 +359,8 @@ reads as spent, and that it does not spend twice.
   happened, with its text compared character by character.
 - **SC-007**: Every mechanism built here has both ends, proved by a gate that
   fails when either is unplugged.
+- **SC-008**: No recording of a meeting exists anywhere in the product, proved by
+  a lock that fails if one is introduced rather than by reading the code once.
 
 ## Assumptions
 
@@ -325,60 +376,139 @@ reads as spent, and that it does not spend twice.
   — the inverse of 019b's scope request, where he asks and the family answers.
 - Everything visible stays in Spanish; what is published to GitHub, this spec
   included, is in English.
+- The meeting link is the coach's own (Meet, Zoom or anything else he uses) and
+  the app neither creates nor verifies the room. Settled in D1 on 2026-12-24.
 
-## The decisions still open
+## The decisions
 
-Four, and three of them are marked in the spec as needing clarification. They are
-stated here together because they interact.
+Four. **D1, D2 and D3 were answered on 2026-12-24** in a clarification session
+and each is recorded below with what it costs. **D4 is still open** and is a
+scoping call rather than a blocking ambiguity.
+
+They are kept together because they interact, and two of them turned out to
+interact in a way neither stated alone — see *What D3 turns into a requirement*.
 
 ### D1 — What the meeting is held on, and who provides the room
 
-[NEEDS CLARIFICATION: does the coach paste his own meeting link on each slot, or does the app integrate a video provider? The second is a new dependency and almost certainly server credentials.]
-
-**Open.** The roadmap bounds the scope usefully — *«a calendar with a single slot
+**Answered 2026-12-24: the coach pastes his own link, one per slot.** The roadmap bounds the scope usefully — *«a calendar with a single slot
 and a hold on it, not a scheduling product»* — but does not answer this.
 
 Two readings, and they differ by a dependency:
 
-- **The coach pastes a link.** He puts his own Meet or Zoom link on each slot.
-  Zero dependencies, zero integration. The risk is a link living in a field
-  nobody validates, and a family arriving at a dead URL.
-- **The app integrates a provider.** A new dependency, and almost certainly
-  server credentials. Principle VII requires naming the concrete problem it
-  solves. 019 spent that exception on `firebase_storage` and 019b spent it twice
-  more; the argument here has to be as concrete or the dependency is not added.
+**Chosen: the coach pastes a link, one per slot.** Zero dependencies, zero
+credentials. Principle VII makes this the default: without a concrete problem
+that only an integration solves, the option is not to add it — and a room can be
+opened without integrating anything. 019 spent that exception on
+`firebase_storage` and 019b spent it twice more on `image_picker` and
+`video_player`; a third in a row, for something a pasted link solves, is exactly
+what that principle exists to stop.
 
-**An API key never travels to the client**, which rules out any integration that
-wants the key on the device, whatever else it offers.
+**Rejected: one standing room link for everything.** It was the simplest option
+of the three and it loses on a point that is not about convenience: anybody who
+ever received that link could join any future meeting, including another
+swimmer's. With a minor on the other end that is not a trade-off worth the saved
+keystrokes.
+
+**Rejected: integrating a provider.** No concrete problem required it. It would
+also have brought server credentials — and an API key never travels to the
+client, which rules out any integration wanting the key on the device whatever
+else it offers.
+
+**What this costs, stated plainly.** The app can check that a slot carries
+something shaped like a link; it cannot know the room exists. A family can still
+arrive at a dead URL, and no test in this repository can prevent that. What the
+feature owes in exchange is that the coach sees the link he pasted, on the slot,
+before anyone books it — a link nobody ever looks at again is the failure mode
+here.
 
 ### D2 — What happens to a meeting that nobody joins
 
-[NEEDS CLARIFICATION: if a swimmer books a slot and does not appear, does that count as the month's meeting spent?]
-
-**Open.** Principle VI already says monthly quotas do not roll over and that this
+**Answered 2026-12-24: she may release the slot up to 12 hours before. A no-show past that spends the month's meeting.** Principle VI already says monthly quotas do not roll over and that this
 is said before charging. 020 implemented exactly that for videos.
 
-But a meeting is not a file: it is an hour of the coach's week that was reserved.
-If she books and does not appear, the hour was spent for him whether or not it was
-spent for her. Whether that counts as the month's meeting has to be decided and
-**said**, because it is precisely the kind of rule a family discovers when it is
-already too late.
+But a meeting is not a file: it is half an hour of the coach's week that was
+reserved. If she books and does not appear, the time was spent for him whether or
+not it was spent for her.
+
+**Chosen: a release window.** Cancelling 12 hours or more before the meeting
+returns the slot to the pool and leaves her entitlement intact. Not appearing,
+without having released it, spends the month's meeting.
+
+This was chosen because it needs no arbiter. The coach does not have to judge
+whose fault an absence was — which is what the other fair-looking option would
+have required, and which principle IV never asked of him. She is not punished for
+something unforeseen as long as she says so in time, and releasing the slot gives
+back the thing that actually costs him: the half hour.
+
+**Rejected: booking alone spends it.** Simplest to build and to say, but it
+treats an unforeseen problem exactly like a no-show and gives her no way to free a
+slot she already knows she cannot use.
+
+**Rejected: only an actual meeting spends it.** Kindest to the family and
+unbounded for him — she could book and miss every month at no cost, with the slot
+blocked for another family who would have used it.
+
+**Twelve hours, and the cost it accepts.** The coach chose 12 over the 24 that
+was recommended. The trade-off was named before he chose and is his to carry: a
+slot released late at night is unlikely to be retaken, so the half hour is lost
+to him even though it is not charged to her. Twelve is more forgiving to her than
+to his week, deliberately.
+
+**The number is his and lives in the single source of truth**, beside the prices
+and the cap. Changing it costs one line, which is exactly what the cap needed when
+he moved it from 100 to 50 within a day of setting it.
 
 ### D3 — Whether a live call needs its own consent scope
 
-[NEEDS CLARIFICATION: does a live video call with a minor need guardian consent, and if so does the existing `video` scope cover it or is a third scope needed?]
+**Answered 2026-12-24: no new scope. Nothing is recorded, so there is no new processing of personal data.**
 
-**Open, and measured rather than assumed.** `Alcance` has two values and neither
+**Measured rather than assumed.** `Alcance` has two values and neither
 names a live call. Three readings:
 
-- `video` already covers it, because a video call is video of her.
-- A third scope is needed, which means going back to every family — the cost 004
-  tried to avoid, and the one 019b paid anyway.
-- Consent for a live call sits outside this enum entirely, because nothing is
-  stored.
+**Chosen: the call needs no scope of its own.** Nothing is recorded and nothing
+is stored, so no personal data is processed that the guardian has not already
+consented to; the coach already trains her in person, and a live conversation is
+not more exposure than a session at the pool. `Alcance` keeps its two values and
+no family receives another email.
 
-This changes the size of the feature more than D1 does, which is why it is here
-rather than deferred to the plan.
+**Rejected: a third scope.** It was the recommendation, and its cost was smaller
+than it first looked — only Premium families, capped at fifty, asked through the
+flow 019b just built. The coach weighed that against asking families for
+permission to do something that leaves no trace, and chose not to ask.
+
+**Rejected: stretching `video`.** This one is worth recording because it was
+measured, not reasoned. What a family actually authorises under the `video` scope
+is, in the product's own words to them, *«que se grabe y se guarde el
+entrenamiento de su hija»*. A live call is not recorded, not stored, and not a
+training session. Reading `video` as covering it would have meant treating as
+granted something nobody was asked. Whatever else is true, that option was never
+the honest one.
+
+**What this answer costs, and it is not nothing.** The judgement now sits with us
+rather than with the family. The project's pattern until today has been to ask
+rather than to reason, and this is a deliberate departure from it, resting on one
+fact: that nothing is recorded.
+
+### What D3 turns into a requirement, once D1 is read beside it
+
+Neither decision says this on its own, and together they do.
+
+The entire basis for not asking consent is that **nothing is recorded**. That
+stops being an observation and becomes something the feature owes: not recording
+is now a property that has to hold, not an assumption that happens to be true
+today. The product must store no recording, offer none, and provide no control
+that produces one — and a lock must fail if a later feature adds one, because
+adding a recording silently withdraws the ground this decision stands on.
+
+**And there is a limit the app cannot close, named here rather than discovered
+later.** D1 put the room in the coach's own Meet or Zoom. Those tools can record,
+and the app cannot see whether he presses the button. So the guarantee the product
+can make is bounded and must be stated as such: *this product records nothing and
+keeps nothing.* What happens inside his own tool is between him and the family,
+the same as a conversation at the poolside — but unlike the poolside, it has a
+record button. If he ever wants to record a meeting, that is a consent scope and a
+different conversation, and this spec says so now so that nobody has to work it
+out afterwards.
 
 ### D4 — Whether counting the cap belongs to this feature
 
@@ -399,19 +529,21 @@ merging 019b. 019b was the exception, and its reason was specific: it introduced
 two dependencies and whether a file can be picked, measured and played are
 properties of the **device**, not the code.
 
-**This feature falls inside the deferred exception, conditionally.** Booking,
+**This feature falls inside the deferred exception, and D1 settled it.** Booking,
 holding, counting and refusing are logic, and logic is what the deferred
 walkthrough was agreed for. There is no device property here that tests cannot
 reach.
 
-**The condition is D1.** If the answer is that the app integrates a video
-provider, then whether a room is actually created and whether two people can
-actually reach it are properties of that provider and of the network, not of this
-code — and that is the same argument that earned 019b its own walkthrough. In
-that case this feature needs a short one of its own, before the shared one.
+The condition was D1, and the answer removed it: the coach pastes his own link,
+so no room is created by this code and no provider or network sits between the
+feature and its outcome. Had the answer been to integrate a provider, whether a
+room is actually created and whether two people can reach it would have been
+properties of that provider rather than of this code — the same argument that
+earned 019b its own walkthrough — and a short one would have been needed first.
 
-If the answer is that the coach pastes his own link, there is nothing here a test
-cannot reach, and the shared walkthrough covers it.
+**One thing the shared walkthrough must carry because of D1**: that a pasted
+link actually opens a room both parties can reach. No test here can check it, and
+it is the one failure the chosen option accepts by design.
 
 ## Out of scope
 
