@@ -16,6 +16,7 @@ import 'package:natacion_app/dominio/entidades/sesion.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
+import 'package:natacion_app/ui/video/mandar_un_video.dart';
 import 'package:natacion_app/ui/nadador/marca_del_mes.dart';
 import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
@@ -58,6 +59,23 @@ class PantallaSesionDelDia extends StatelessWidget {
             // cuando el aviso de arriba se calla a propósito (FR-003).
             const MarcaDelMesDePrueba(),
             AvisoSincronizacion(estado: estado),
+            // **Mandar un vídeo de lo que nadó.**
+            //
+            // Está aquí, en la pantalla de su sesión, por lo mismo que el
+            // vídeo del entrenador está junto a la sesión y no en una pantalla
+            // aparte (FR-017): un vídeo de una sesión se entiende al lado de
+            // la sesión.
+            //
+            // Y nulo significa que no se pinta. Un control apagado como
+            // señuelo está prohibido desde la 007 (H12), y aquí invitaría a
+            // elegir un archivo que no se va a poder subir.
+            if (estado.mandarUnVideo != null) ...[
+              const SizedBox(height: 12),
+              MandarUnVideo(
+                alMandar: estado.mandarUnVideo!,
+                alRecuperarLoPerdido: estado.recuperarElVideoPerdido,
+              ),
+            ],
             const SizedBox(height: Espaciado.minimo),
             UltimaSincronizacion(estado: estado),
             const SizedBox(height: 8),

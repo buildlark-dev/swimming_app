@@ -9,9 +9,11 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/dominio/video/los_videos_de.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
@@ -40,6 +42,9 @@ class PlanesDelEntrenador extends StatefulWidget {
     this.quienTieneMacrociclo = const {},
     this.alSacarDeLaComunidad,
     this.alPedirElPago,
+    this.alPedirElAlcanceDeVideo,
+    this.losVideosDe,
+    this.alMarcarElVideoVisto,
     this.quienPuedeRecibir,
     this.alBorrarElPlan,
     this.cargarElPlan,
@@ -97,6 +102,13 @@ class PlanesDelEntrenador extends StatefulWidget {
   /// Mandarle a su familia el enlace de pago (feature 020).
   final Future<ResultadoDePedirElPago> Function(Nadador, String)?
   alPedirElPago;
+
+  /// Pedirle a su familia permiso para grabarla (feature 019b).
+  final Future<ResultadoDePedirElAlcance> Function(Nadador, String)?
+  alPedirElAlcanceDeVideo;
+
+  final Future<List<VideoQueSePuedeVer>> Function(Nadador)? losVideosDe;
+  final Future<bool> Function(String)? alMarcarElVideoVisto;
 
   /// Borrar un plan en borrador (hallazgo 2 de la PWA).
   ///
@@ -228,6 +240,9 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 quienTieneMacrociclo: widget.quienTieneMacrociclo,
                 alSacarDeLaComunidad: widget.alSacarDeLaComunidad,
                 alPedirElPago: widget.alPedirElPago,
+                alPedirElAlcanceDeVideo: widget.alPedirElAlcanceDeVideo,
+              losVideosDe: widget.losVideosDe,
+              alMarcarElVideoVisto: widget.alMarcarElVideoVisto,
               ),
             ],
           ),

@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/dominio/video/los_videos_de.dart';
 import 'package:natacion_app/datos/local/almacen_local.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
@@ -19,6 +20,7 @@ import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart'
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
 import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
@@ -79,6 +81,9 @@ class ContextoDelHub {
     this.alResolverIngreso,
     this.alSacarDeLaComunidad,
     this.alPedirElPago,
+    this.alPedirElAlcanceDeVideo,
+    this.losVideosDe,
+    this.alMarcarElVideoVisto,
     this.alSalirDeLaComunidad,
     this.dondeEsta,
     this.nombreDeMiComunidad,
@@ -177,6 +182,13 @@ class ContextoDelHub {
   /// Mandarle a su familia el enlace de pago (feature 020).
   final Future<ResultadoDePedirElPago> Function(Nadador, String)?
   alPedirElPago;
+
+  /// Pedirle a su familia permiso para grabarla (feature 019b).
+  final Future<ResultadoDePedirElAlcance> Function(Nadador, String)?
+  alPedirElAlcanceDeVideo;
+
+  final Future<List<VideoQueSePuedeVer>> Function(Nadador)? losVideosDe;
+  final Future<bool> Function(String)? alMarcarElVideoVisto;
 
   /// Y que ella se vaya de la suya. Nulo sin servidor o si no pertenece a
   /// ninguna: un control que no lleva a ninguna parte es peor que no tenerlo.
@@ -400,6 +412,9 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       quienTieneMacrociclo: ctx.quienTieneMacrociclo,
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
       alPedirElPago: ctx.alPedirElPago,
+      alPedirElAlcanceDeVideo: ctx.alPedirElAlcanceDeVideo,
+      losVideosDe: ctx.losVideosDe,
+      alMarcarElVideoVisto: ctx.alMarcarElVideoVisto,
       alBorrarElPlan: ctx.alBorrarElPlan,
       cargarElPlan: ctx.cargarElPlan,
     ),

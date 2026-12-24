@@ -69,6 +69,47 @@ const permitidos = <String>{
   // vídeos para decir que **siguen ahí** (FR-029). Un vencimiento no es un
   // borrado, y callárselo dejaría a alguien pensando que lo perdió.
   'lib/ui/suscripcion/pantalla_suscripcion.dart',
+  // **Las de la 019b, y es la negativa que esta feature levanta.**
+  //
+  // La 019 construyó cómo pedirle a una familia el alcance de vídeo y ninguna
+  // pantalla lo llamaba, así que ninguna familia pudo autorizarlo nunca. El
+  // control que lo pide vive en la ficha de la nadadora, donde el entrenador ya
+  // trabaja con ella, y el callback viaja por la cadena del hub hasta allí.
+  //
+  // Las tres de la cadena hablan de vídeo **solo para pasar el callback**: no
+  // enseñan ninguno, no lo nombran por su nadadora y no dicen dónde está, que
+  // es lo que este cerrojo protege. El control sí habla de grabar, y ese es su
+  // trabajo: decirle a la familia exactamente qué se le está pidiendo.
+  'lib/ui/video/pedir_el_alcance_de_video.dart',
+  'lib/ui/nadadores/pantalla_perfiles.dart',
+  'lib/ui/hub/planes_del_entrenador.dart',
+  'lib/ui/hub/contenidos.dart',
+  // **Y las dos con las que ella manda uno**, que es la otra mitad de la
+  // negativa que esta feature levanta: `guardarElVideo` llevaba desde la 019
+  // escrito y probado sin un solo llamante.
+  //
+  // La suya va en la pantalla de su sesión y no en una aparte por lo mismo que
+  // la del entrenador va junto a la sesión (FR-017): un vídeo de una sesión se
+  // entiende al lado de la sesión. Habla de grabar porque eso es lo que ella
+  // está haciendo, y de las cinco negativas porque cada una dice qué pasó de
+  // verdad; sigue sin enseñar ninguno, ni nombrarlo por su nadadora, ni decir
+  // dónde está.
+  'lib/ui/video/mandar_un_video.dart',
+  'lib/ui/nadador/pantalla_sesion_del_dia.dart',
+  // **Y las dos del camino de lectura, que es lo que NO existía en absoluto.**
+  //
+  // Las reglas de Firestore y de Storage que protegen los vídeos llevaban desde
+  // la 020 desplegadas y probadas, y nada en la app las ejercitaba: no había
+  // forma de ver un vídeo sin abrir la consola de Firebase.
+  //
+  // Estas SÍ enseñan vídeos, y ahí está la diferencia con las de arriba: es su
+  // trabajo. Por eso están en la ficha de la nadadora, debajo de donde se pide
+  // el permiso —pedir que la graben y ver lo que llegó son las dos mitades de
+  // la misma conversación con la misma familia— y en ningún otro sitio. Este
+  // cerrojo es lo que impide que mañana aparezcan en el macrociclo o en los
+  // ajustes de apariencia.
+  'lib/ui/video/videos_de_una_nadadora.dart',
+  'lib/ui/video/sus_videos.dart',
 };
 
 void main() {

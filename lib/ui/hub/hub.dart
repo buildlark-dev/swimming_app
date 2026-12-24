@@ -62,6 +62,16 @@ import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 import 'package:natacion_app/ui/hub/contenidos.dart';
 import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
+import 'package:natacion_app/datos/video/elegir_con_image_picker.dart';
+import 'package:natacion_app/dominio/video/elegir_un_video.dart';
+import 'package:natacion_app/datos/video/medir_con_video_player.dart';
+import 'package:natacion_app/datos/video/los_videos_en_firestore.dart';
+import 'package:natacion_app/dominio/video/los_videos_de.dart';
+import 'package:natacion_app/datos/video/video_en_storage.dart';
+import 'package:natacion_app/dominio/video/guardar_un_video.dart';
+import 'package:natacion_app/dominio/suscripcion/cuota_del_mes.dart';
+import 'package:natacion_app/dominio/video/mandar_un_video.dart' as dominio;
 import 'package:natacion_app/ui/hub/repositorios_del_hub.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
 import 'package:natacion_app/ui/nadador/perfil_activo.dart';
@@ -354,6 +364,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     // uno no concede el otro (FR-023 de la 004). El día que alguien las
     // juntara «porque son lo mismo», una familia que autorizó anotar sesiones
     // habría autorizado grabar a su hija sin que se lo preguntaran.
+    // **Y cómo manda ella un vídeo, que es el extremo que faltaba.**
+    //
+    // `guardarElVideo` y `VideoEnStorage` estaban escritos y probados desde la
+    // 019 y no los construía nadie: para subir un vídeo había que escribir en
+    // Firestore a mano. Aquí se construyen por primera vez.
+    mandarUnVideo: _sePuedeMandarVideo ? _mandarUnVideo : null,
+    recuperarElVideoPerdido: _sePuedeMandarVideo
+        ? _recuperarElVideoPerdido
+        : null,
     puertaDeVideo: widget.recursos.firestore == null
         ? null
         : PuertaFirestore(widget.recursos.firestore!, alcance: Alcance.video),
@@ -524,6 +543,119 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// Después de sacarla, su pantalla tiene que dejar de contarla: sin el
   /// recuento, seguiría apareciendo en sus listas hasta el siguiente arranque,
   /// que es la misma clase de defecto que la cola de peticiones ya tuvo.
+  /// Si hay con qué subir un vídeo. **Nulo abajo significa que la pantalla no
+  /// lo ofrece**, en vez de ofrecerlo y fallar (H12).
+  bool get _sePuedeMandarVideo =>
+      widget.recursos.firestore != null &&
+      widget.recursos.almacenamiento != null &&
+      _suscripciones != null;
+
+  /// Elige, mide y guarda un vídeo suyo.
+  ///
+  /// La cuota se lee **al preguntar** y no de nada que corra (D2 de la 020), y
+  /// el consentimiento se le pregunta a la misma puerta que ya decide si puede
+  /// grabar: componer en vez de sustituir, que es el FR-010 de la 019.
+  Future<ResultadoDeGuardar?> _mandarUnVideo() =>
+      _guardarEsteVideo(ElegirConImagePicker());
+
+  /// Quién lee los vídeos. Nulo sin bucket o sin Firestore.
+  LosVideosDe? get _lector {
+    final bucket = widget.recursos.almacenamiento;
+    final bd = widget.recursos.firestore;
+    if (bucket == null || bd == null) return null;
+    return LosVideosEnFirestore(bd, bucket);
+  }
+
+  /// Los vídeos de ella. Lista vacía si no hay con qué leer.
+  Future<List<VideoQueSePuedeVer>> _susVideos(Nadador quien) async =>
+      await _lector?.deElla(quien.id ?? '') ?? const [];
+
+  /// Deja constancia de que él lo vio. Devuelve si quedó marcado.
+  ///
+  /// **Un no del servidor devuelve falso y no se disfraza**: la regla puede
+  /// negar el segundo tránsito (I4), y decirle que quedó marcado algo que no lo
+  /// está sería mentirle sobre lo que el producto recuerda.
+  Future<bool> _marcarVisto(String videoId) async {
+    final lector = _lector;
+    if (lector == null) return false;
+    try {
+      await lector.marcarComoVisto(videoId);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Recoge un vídeo que Android se llevó por delante y lo guarda.
+  ///
+  /// **Pasa por las mismas puertas y en el mismo orden**, porque comparte el
+  /// método de abajo. Darle una ruta propia sería exactamente la segunda ruta
+  /// de subida que la invariante I15 existe para que no pueda aparecer.
+  Future<ResultadoDeGuardar?> _recuperarElVideoPerdido() async {
+    final perdido = await ElegirConImagePicker().loQueSePerdio();
+    // Nulo es «no había nada perdido», que es el caso normal.
+    if (perdido == null) return null;
+    return _guardarEsteVideo(_ElSelectorYaEligio(perdido));
+  }
+
+  /// Mide y guarda lo que el selector dado devuelva.
+  Future<ResultadoDeGuardar?> _guardarEsteVideo(ElegirUnVideo selector) async {
+    final quien = _nadador.nadador;
+    final suscripciones = _suscripciones;
+    final bucket = widget.recursos.almacenamiento;
+    final bd = widget.recursos.firestore;
+    if (quien == null || suscripciones == null || bucket == null ||
+        bd == null) {
+      return const NoSePudoGuardar();
+    }
+
+    final ahora = DateTime.now();
+    final suyo = await suscripciones.loSuyo(quien.id ?? '', ahora);
+
+    return dominio.mandarUnVideo(
+      selector: selector,
+      medidor: const MedirConVideoPlayer(),
+      donde: VideoEnStorage(bucket, bd),
+      nadadorId: quien.id ?? '',
+      // El identificador lo pone el reloj del servidor al escribir; aquí hace
+      // falta uno estable para la ruta del bucket, y el instante basta.
+      videoId: 'v-${ahora.microsecondsSinceEpoch}',
+      peticionId: '',
+      suFamiliaLoAutorizo: _nadador.puedeGrabar ?? false,
+      ahora: ahora,
+      cuota: suyo.cuota,
+      // Sin suscripción no hay periodo que contar: el nivel gratuito no lleva
+      // vídeo, así que la puerta de la cuota va a negar antes de que esto se
+      // mire. Se manda una cadena vacía y no una inventada, para que si algún
+      // día llegara a escribirse se vea que no vino de ninguna parte.
+      periodoDeCuota: suyo.suscripcion == null
+          ? ''
+          : periodoDeLaCuota(suyo.suscripcion!, ahora),
+    );
+  }
+
+  /// Le pide a su familia permiso para grabarla.
+  ///
+  /// Traduce el fallo al sellado que la 019 ya había escrito en vez de dejar
+  /// escapar la excepción, porque la tarjeta tiene que poder decir que no se
+  /// mandó nada.
+  Future<ResultadoDePedirElAlcance> _pedirElAlcanceDeVideo(
+    Nadador quien,
+    String canal,
+  ) async {
+    final servidor = widget.recursos.operaciones;
+    if (servidor == null) return const NoSeLePudoPedir();
+    try {
+      await servidor.pedirElAlcanceDeVideo(
+        nadadorId: quien.id ?? '',
+        canal: canal,
+      );
+      return const SePidioElAlcance();
+    } on Object {
+      return const NoSeLePudoPedir();
+    }
+  }
+
   /// Le manda a su familia el enlace para pagar.
   ///
   /// No lleva nivel ni ciclo: los elige el acudiente viendo el precio completo.
@@ -1344,6 +1476,18 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // no había forma de cobrarle a una familia sin escribir en Firestore a
       // mano. Nulo sin servidor, y entonces la ficha no ofrece nada.
       alPedirElPago: widget.recursos.operaciones == null ? null : _pedirElPago,
+      // **El extremo que le faltaba al consentimiento de vídeo.** El callback
+      // pedirAlcance ya se le pasa al estado de ella desde la 019 y ninguna
+      // pantalla lo llamaba nunca; esto lo pone donde el entrenador trabaja
+      // con ella. Sin esto, ninguna familia puede autorizar nada.
+      // **Y leer lo que llegó.** Las reglas que protegen `videos` llevaban
+      // desde la 020 desplegadas y probadas, y nada en la app las ejercitaba:
+      // no había forma de ver un vídeo sin abrir la consola de Firebase.
+      losVideosDe: _sePuedeMandarVideo ? _susVideos : null,
+      alMarcarElVideoVisto: _sePuedeMandarVideo ? _marcarVisto : null,
+      alPedirElAlcanceDeVideo: widget.recursos.operaciones == null
+          ? null
+          : _pedirElAlcanceDeVideo,
       alSalirDeLaComunidad: _salirDeLaComunidad,
       dondeEsta: _nadador.dondeEsta,
       nombreDeMiComunidad: _nombreDeMiComunidad,
@@ -1629,4 +1773,18 @@ class _TituloDelDestino extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Un selector para un vídeo que ya se eligió.
+///
+/// **Existe para que un vídeo recuperado entre por la misma puerta.** Lo que
+/// Android se llevó por delante ya pasó por el selector de verdad; lo que falta
+/// es medirlo y guardarlo, y eso lo hace el mismo método que todo lo demás.
+class _ElSelectorYaEligio implements ElegirUnVideo {
+  const _ElSelectorYaEligio(this._loQueSeRecupero);
+
+  final VideoElegido _loQueSeRecupero;
+
+  @override
+  Future<VideoElegido?> elegir() async => _loQueSeRecupero;
 }

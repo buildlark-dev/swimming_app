@@ -97,6 +97,19 @@ beforeEach(async () => {
       terminaEn: DENTRO_DEL_PLAZO,
       vistoEn: UNA_HORA,
     });
+    // **El documento que ninguna prueba habia mandado nunca** (feature 019b).
+    //
+    // LLEVA la clave `vistoEn` con valor nulo. Es la unica forma que distingue
+    // `!('vistoEn' in resource.data)` de `resource.data.vistoEn == null`, y sin
+    // ella las catorce pruebas de este archivo siguen en verde si alguien
+    // colapsa el `in`. Medido con grep antes de escribirla: ninguna la mandaba.
+    await db.doc('videos/v-con-nulo').set({
+      nadadorId: 'u-ana',
+      peticionId: 'p-3',
+      subidoEn: UNA_HORA,
+      terminaEn: DENTRO_DEL_PLAZO,
+      vistoEn: null,
+    });
   });
 });
 
@@ -228,4 +241,32 @@ test('14. y nadie lo borra desde el cliente', async () => {
   // derecho. La misma regla que `registros`.
   await assertFails(ana().doc('videos/v-de-ana').delete());
   await assertFails(suEntrenador().doc('videos/v-de-ana').delete());
+});
+
+test('15. un documento con `vistoEn: null` NO se puede marcar visto', async () => {
+  // **La prueba que esta feature existe en parte para escribir.**
+  //
+  // La regla pregunta con `in` y no con `== null`, y el comentario que lo
+  // explica lleva desde la 010 en el archivo, arrastrado a traves de levantar
+  // una negativa entera. Nunca se ejercito: la 019 lo midio al final y
+  // descubrio que colapsarlo dejaba 301 pruebas en verde.
+  //
+  // Un documento con la clave puesta a nulo LA LLEVA. `!("vistoEn" in
+  // resource.data)` es falso, asi que la escritura se niega; `vistoEn == null`
+  // seria verdadero y la dejaria pasar. Esa es toda la diferencia, y es la
+  // unica razon por la que las reglas de Firestore suben en esta feature.
+  await assertFails(
+    suEntrenador().doc('videos/v-con-nulo').update({ vistoEn: OTRA_HORA }),
+  );
+});
+
+test('16. y el de verdad sin la clave si se marca, una sola vez', async () => {
+  // La otra mitad del par: si la 15 pasara porque la regla niega SIEMPRE, esto
+  // lo caza. Los dos ejes de la distincion, y no uno.
+  await assertSucceeds(
+    suEntrenador().doc('videos/v-de-ana').update({ vistoEn: UNA_HORA }),
+  );
+  await assertFails(
+    suEntrenador().doc('videos/v-de-ana').update({ vistoEn: OTRA_HORA }),
+  );
 });

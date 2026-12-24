@@ -1,4 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- **Lo pide video_player para reproducir desde una URL** (feature 019b).
+         Su documentacion lo nombra para videos de red, y el reproductor es lo
+         que mide la duracion ademas de reproducir, asi que sin esto la tercera
+         puerta de `guardarElVideo` no se podria satisfacer en el telefono.
+
+         `launchMode` quedo comprobado en `singleTop`: la documentacion de
+         image_picker avisa de que `singleInstance` devuelve siempre
+         RESULT_CANCELED al volver del selector, asi que no se toca. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="natacion_app"
         android:name="${applicationName}"
