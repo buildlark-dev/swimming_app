@@ -11,6 +11,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/presencial/cita.dart';
+import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 
 class CalendarioDeCitas extends StatefulWidget {
@@ -51,9 +52,8 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
 
     if (widget.horas.isEmpty) {
       // **Se dice en palabras, no se pinta una rejilla vacía** (FR-004).
-      return const Padding(
+      return const Tarjeta(
         key: Key('sin-horas-abiertas'),
-        padding: EdgeInsets.all(16),
         child: Text(
           'Todavía no hay horas abiertas para una sesión presencial. '
           'El entrenador las abre cuando sabe de qué semana dispone.',
@@ -75,18 +75,19 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
     if (hora.yaPaso(widget.ahora)) {
       // **Que pasó va ANTES que estar tomada.** Decirle a una familia que se la
       // tomaron implicaría que si no la habría podido tener, y eso es falso.
-      return const ListTile(
+      return const Tarjeta(
         key: Key('hora-pasada'),
-        title: Text('Esa hora ya pasó.'),
+        child: Text('Esa hora ya pasó.'),
       );
     }
     if (!hora.estaLibre(widget.ahora)) {
-      return const ListTile(
+      return const Tarjeta(
         key: Key('hora-ya-reservada'),
-        title: Text('Esa hora ya la tomó otra familia.'),
+        child: Text('Esa hora ya la tomó otra familia.'),
       );
     }
-    return ListTile(
+    return Tarjeta(
+      child: ListTile(
       key: Key('hora-libre-${hora.id}'),
       title: Text(_cuando(hora.empiezaEn)),
       subtitle: Text(
@@ -94,23 +95,27 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
         key: const Key('lugar-de-la-cita'),
       ),
       onTap: () => setState(() => _elegida = hora),
+      ),
     );
   }
 
   List<Widget> _loQueSeDiceAntesDePagar(HoraAbierta hora) => [
         // **El importe completo, antes de cualquier campo de pago** (FR-013).
         // Y nunca el suelo donde pueda leerse como el precio (FR-010).
-        ListTile(
+        Tarjeta(
+          child: ListTile(
           key: const Key('cotizacion-de-la-cita'),
           title: Text('Esta sesión cuesta ${pesos(hora.centavosCotizados)}.'),
           subtitle: const Text(
             'Es la cotización de este viaje, no un precio de lista: incluye el '
             'desplazamiento hasta el lugar acordado.',
           ),
+          ),
         ),
         // **Las tres reglas de la D2, antes de pagar y en el mismo sitio que el
         // precio** (FR-014).
-        const ListTile(
+        const Tarjeta(
+          child: ListTile(
           key: Key('reglas-antes-de-pagar'),
           title: Text('Antes de pagar, lo que hay que saber'),
           subtitle: Text(
@@ -118,6 +123,7 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
             'coste. Si faltas a la cita ya trasladada, hay que pagar una cita '
             'nueva. El dinero solo se devuelve si el entrenador no puede '
             'asistir y no queda ninguna fecha que sirva.',
+          ),
           ),
         ),
         CheckboxListTile(
@@ -158,11 +164,13 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
         key: Key('mi-cita-${cita.id}'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
+          Tarjeta(
+            child: ListTile(
             key: Key('cita-confirmada-${cita.id}'),
             title: const Text('Tu sesión presencial está confirmada'),
             subtitle: Text(
               '${cita.lugar}. Pagaste ${pesos(cita.centavosPagados)}.',
+            ),
             ),
           ),
           if (cita.sePuedeTrasladar && widget.alTrasladarLaCita != null)
@@ -177,12 +185,14 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
               ),
             )
           else if (cita.yaSeTraslado)
-            const ListTile(
+            const Tarjeta(
+              child: ListTile(
               key: Key('ya-se-traslado-una-vez'),
               title: Text('Esta cita ya se trasladó una vez.'),
               subtitle: Text(
                 'Una sesión se traslada una sola vez. Si no puedes asistir a '
                 'esta, habrá que pedir una cita nueva.',
+              ),
               ),
             ),
         ],

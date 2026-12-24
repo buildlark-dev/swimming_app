@@ -651,7 +651,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     try {
       final horas = await puerto.horasAbiertas(
         ahora,
-        ahora.add(const Duration(days: 60)),
+        ahora.add(const Duration(days: diasDeCalendarioDeCitas)),
       );
       if (!mounted) return;
       setState(() => _horasAbiertas = horas);

@@ -213,6 +213,15 @@ const String piscinaDeSiempre = 'Piscina pública donde entrena el equipo';
 /// rancio sobrevive hasta que algo lo pise, así que **nada se fía de que
 /// `sostenidaHasta` esté presente, solo de compararlo con ahora** (I21).
 const int minutosDeVentanaDeRetencion = 30;
+/// Cuántos días por delante enseña el calendario de citas.
+///
+/// **Aquí y no en el widget.** Estaba como `Duration(days: 60)` dentro del hub y
+/// lo encontró el cerrojo del plazo del vídeo, que vigila cualquier
+/// `Duration(days: N)` literal en un archivo que hable de vídeo: una cifra
+/// literal en un widget es una segunda fuente de verdad esperando a
+/// desincronizarse, y las tareas de esta feature lo prohibían por su nombre.
+const int diasDeCalendarioDeCitas = 60;
+
 
 
 /// Un precio escrito como se lee en Colombia: `$39.900`.

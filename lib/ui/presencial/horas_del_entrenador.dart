@@ -18,6 +18,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/presencial/cita.dart';
+import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 
 class HorasDelEntrenador extends StatefulWidget {
@@ -74,6 +75,10 @@ class _HorasDelEntrenadorState extends State<HorasDelEntrenador> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Tarjeta(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
@@ -100,9 +105,9 @@ class _HorasDelEntrenadorState extends State<HorasDelEntrenador> {
             ),
           ),
           if (_bajoElSuelo)
-            ListTile(
+            Tarjeta(
               key: const Key('cotizacion-bajo-el-suelo'),
-              title: Text(
+              child: Text(
                 'Esa cotización está por debajo de '
                 '${pesos(sueloDeLaSesionPresencial)}.',
               ),
@@ -115,12 +120,16 @@ class _HorasDelEntrenadorState extends State<HorasDelEntrenador> {
               child: const Text('Abrir esta hora'),
             ),
           ),
+              ],
+            ),
+          ),
           for (final hora in widget.horas) _unaHoraSuya(hora),
           for (final cita in widget.citas) _unaCitaSuya(cita),
         ],
       );
 
-  Widget _unaHoraSuya(HoraAbierta hora) => Column(
+  Widget _unaHoraSuya(HoraAbierta hora) => Tarjeta(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ListTile(
@@ -143,14 +152,14 @@ class _HorasDelEntrenadorState extends State<HorasDelEntrenador> {
               ),
             ),
         ],
+        ),
       );
 
   Widget _unaCitaSuya(CitaPresencial cita) {
     if (cita.devueltaEn != null || widget.alNoPoderAsistir == null) {
       return const SizedBox.shrink();
     }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Tarjeta(
       child: TextButton(
         key: Key('no-pude-asistir-${cita.id}'),
         onPressed: () => widget.alNoPoderAsistir!(cita),

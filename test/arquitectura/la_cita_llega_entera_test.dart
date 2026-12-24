@@ -192,7 +192,7 @@ void main() {
     final sinLeer = <String>[];
     for (final cifra in _lasCifras) {
       final declaraciones = RegExp(
-        'const\\s+\\w+\\s+(\\w*' + cifra + '\\w*)\\s*=',
+        'const\\s+\\w+\\s+(\\w*$cifra\\w*)\\s*=',
         caseSensitive: false,
       ).allMatches(declarado).map((m) => m.group(1)!).toList();
 

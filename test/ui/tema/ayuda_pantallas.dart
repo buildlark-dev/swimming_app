@@ -71,6 +71,9 @@ import 'package:natacion_app/ui/analisis/lectura_de_un_nadador.dart';
 import 'package:natacion_app/ui/analisis/pantalla_analisis.dart';
 import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
+import 'package:natacion_app/dominio/presencial/cita.dart';
+import 'package:natacion_app/ui/presencial/calendario_de_citas.dart';
+import 'package:natacion_app/ui/presencial/horas_del_entrenador.dart';
 import 'package:natacion_app/ui/suscripcion/pantalla_niveles.dart';
 import 'package:natacion_app/ui/suscripcion/pantalla_suscripcion.dart';
 import 'package:provider/provider.dart';
@@ -287,7 +290,80 @@ Suscripcion _laSuya() => Suscripcion(
   ciclo: CicloDeCobro.mensual,
 );
 
-List<PantallaMedible> pantallasDeLaApp() => [
+/// **Como el hub las entrega.** El banco monta cada pantalla como `home:`, y
+/// estas dos son fragmentos que viven dentro del desplazamiento del hub: sin
+/// reproducir ese envoltorio el banco mediria un fragmento fuera del sitio donde
+/// se entrega, que es medir otra cosa.
+Widget _comoLoEnvuelveElHub(Widget dentro) =>
+    Scaffold(body: SingleChildScrollView(child: dentro));
+
+List<PantallaMedible> pantallasDeLaApp() => [  // **Las pantallas de la sesión presencial (022), con SUS llamadas puestas.**
+  //
+  // La 021 reportó la cobertura de sus dos pantallas NO MEDIDA porque este banco
+  // no les suministraba sus llamadas: sin ellas, una pantalla que se construye
+  // sobre `if (alAlgo != null)` sale vacía y el banco mide un hueco. **Esta
+  // feature arregla el instrumento en vez de repetir el informe.**
+  //
+  // Ojo con el pliegue de 800×600: el calendario con la hora elegida despliega
+  // la cotización, las reglas y el botón de pagar, así que es la más alta de las
+  // dos y es justo donde el desbordamiento aparecería.
+  PantallaMedible(
+    'citas — una hora libre',
+    () => _comoLoEnvuelveElHub(CalendarioDeCitas(
+      horas: [
+        HoraAbierta(
+          id: 'h-banco',
+          empiezaEn: DateTime(2026, 12, 30, 10),
+          lugar: piscinaDeSiempre,
+          centavosCotizados: sueloDeLaSesionPresencial + 15000,
+        ),
+      ],
+      ahora: DateTime(2026, 12, 24, 12),
+      alPedirLaHora: (_, _) {},
+    )),
+  ),
+  PantallaMedible(
+    'citas — sin horas abiertas',
+    () => _comoLoEnvuelveElHub(CalendarioDeCitas(
+      horas: const [],
+      ahora: DateTime(2026, 12, 24, 12),
+      alPedirLaHora: (_, _) {},
+    )),
+  ),
+  PantallaMedible(
+    'citas — la cita confirmada',
+    () => _comoLoEnvuelveElHub(CalendarioDeCitas(
+      horas: const [],
+      ahora: DateTime(2026, 12, 24, 12),
+      alPedirLaHora: (_, _) {},
+      miCita: CitaPresencial(
+        id: 'c-banco',
+        horaId: 'h-banco',
+        nadadorId: 'u-ana',
+        centavosPagados: sueloDeLaSesionPresencial + 15000,
+        lugar: piscinaDeSiempre,
+        yaSeTraslado: false,
+      ),
+      alTrasladarLaCita: (_) {},
+    )),
+  ),
+  PantallaMedible(
+    'horas del entrenador — con una hora abierta',
+    () => _comoLoEnvuelveElHub(HorasDelEntrenador(
+      horas: [
+        HoraAbierta(
+          id: 'h-banco',
+          empiezaEn: DateTime(2026, 12, 30, 10),
+          lugar: piscinaDeSiempre,
+          centavosCotizados: sueloDeLaSesionPresencial + 15000,
+        ),
+      ],
+      ahora: DateTime(2026, 12, 24, 12),
+      alAbrirUnaHora: (_, _, _) {},
+      alRetirarUnaHora: (_) {},
+    )),
+  ),
+
   // **Los niveles de la 020, en sus dos estados que desbordan distinto.**
   //
   // Con contenido de verdad, que es lo que este banco pide: los precios salen

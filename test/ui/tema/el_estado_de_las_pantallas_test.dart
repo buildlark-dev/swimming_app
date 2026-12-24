@@ -171,18 +171,34 @@ void main() {
       });
     }
 
-    test('el banco tiene las veinticinco pantallas medidas hasta hoy', () {
-      // Veintiuna de la 016 y **cuatro de la 020**, medidas antes de cambiar
+    test('el banco tiene las veintinueve pantallas medidas hasta hoy', () {
+      // Veintiuna de la 016, **cuatro de la 020** y **cuatro de la 022**,
+      // medidas antes de cambiar
       // este número y no después: la tabla del encabezado lleva sus cifras.
       //
       // Entraron al banco encontrando un defecto de verdad. `PantallaNiveles`
       // era una columna sin desplazamiento y desbordó 68 píxeles en un
       // teléfono, así que el tercer nivel —el que tiene cupo, el que hay que
       // leer entero antes de pagar— quedaba debajo del pliegue sin forma de
-      // llegar. Al 200% de letra habría sido peor.
+      // llegar. Al 200% de letra habría sido peor.      //
+      // **Las cuatro de la 022 entraron encontrando DOS defectos de verdad**, y
+      // ese es el argumento de que el instrumento valía la pena arreglarlo: la
+      // 021 reportó su cobertura NO MEDIDA porque este banco no le suministraba
+      // sus llamadas, y esta feature se las añadió en vez de repetir el informe.
+      //
+      // Lo que encontró: (1) las dos pantallas devolvían un `Column` desnudo, y
+      // el banco las montó como `home:` —que es como se entrega una pantalla— y
+      // desbordó, así que un mes de horas abiertas habría desbordado también en
+      // la app; y (2) ninguna de las dos tenía una sola tarjeta, con el
+      // contenido sobre el suelo de la pantalla, que es justo lo que la 016
+      // arregló en cuatro pantallas y lo que hace que se lea como texto suelto.
+      // Ninguno de los dos lo habría visto ninguna de las treinta pruebas de UI
+      // que esta feature escribió, porque todas montan dentro de un
+      // `SingleChildScrollView` que les presta el desplazamiento que les falta.
+
       expect(
         pantallasDeLaApp().length,
-        25,
+        29,
         reason:
             'si el banco crece, la tabla del encabezado de este archivo se '
             'queda vieja y hay que volver a medir antes de comparar',

@@ -176,10 +176,10 @@ appointment exists for exactly that hour.
 
 - [X] T027 [US2] Add `cotizacion-de-la-cita` and `reglas-antes-de-pagar` to `lib/ui/presencial/calendario_de_citas.dart`, **together and BEFORE `pagar-la-cita`**. A rule a family meets only once it has cost them something is the pattern principle VI forbids.
 - [X] T028 [US2] Write the three rules into `reglas-antes-de-pagar` in Spanish: **one move; missing the moved one means paying again; money back only if the coach himself cannot attend and no new date works** (FR-014).
-- [ ] T029 [US2] Enforce the floor on a quote in `lib/dominio/presencial/cita.dart` and refuse below it with `cotizacion-bajo-el-suelo` (FR-009). **The floor comes from the single source of truth** and is never a literal.
-- [ ] T030 [US2] Make sure the floor is **never rendered where it could read as the price** (FR-010). Add the assertion rather than the comment.
-- [ ] T031 [P] [US2] Write `test/ui/presencial/lo_que_se_dice_antes_de_pagar_test.dart`: `cotizacion-de-la-cita` and `reglas-antes-de-pagar` both present, and both **before** `pagar-la-cita` in the tree. Compare every text **character by character** — Flutter truncates silently.
-- [ ] T032 [P] [US2] Write `test/ui/presencial/las_cinco_negativas_test.dart`: `hora-ya-reservada`, `hora-pasada`, `sin-horas-abiertas`, `ya-se-traslado-una-vez` and `cotizacion-bajo-el-suelo` are **mutually exclusive**, asserted together — the presence of one with the absence of the other four. **The pair most easily confused is `hora-ya-reservada` and `hora-pasada`**, and confusing them lies in both directions.
+- [X] T029 [US2] Enforce the floor on a quote in `lib/dominio/presencial/cita.dart` and refuse below it with `cotizacion-bajo-el-suelo` (FR-009). **The floor comes from the single source of truth** and is never a literal.
+- [X] T030 [US2] Make sure the floor is **never rendered where it could read as the price** (FR-010). Add the assertion rather than the comment.
+- [X] T031 [P] [US2] Write `test/ui/presencial/lo_que_se_dice_antes_de_pagar_test.dart`: `cotizacion-de-la-cita` and `reglas-antes-de-pagar` both present, and both **before** `pagar-la-cita` in the tree. Compare every text **character by character** — Flutter truncates silently.
+- [X] T032 [P] [US2] Write `test/ui/presencial/las_cinco_negativas_test.dart`: `hora-ya-reservada`, `hora-pasada`, `sin-horas-abiertas`, `ya-se-traslado-una-vez` and `cotizacion-bajo-el-suelo` are **mutually exclusive**, asserted together — the presence of one with the absence of the other four. **The pair most easily confused is `hora-ya-reservada` and `hora-pasada`**, and confusing them lies in both directions.
 
 ---
 
@@ -193,10 +193,10 @@ money returns only when he cannot attend and no date works.
 - [X] T034 [US3] Make a reschedule free the old hour and hold the new one, with no money moving (FR-021, FR-025).
 - [X] T035 [US3] Add `no-pude-asistir-$citaId` to `lib/ui/presencial/horas_del_entrenador.dart` as **the only route to a refund** (FR-024). Write in the file why **no refund control exists on her side**: D2 gives her no path, so a dead one would be a false promise — and why this does not make him an arbiter, since **the only fault judged is his own** (research Finding 8).
 - [X] T036 [US3] Add `trasladar-la-cita-$citaId` to her appointment view and **REMOVE it once `yaSeTraslado`** — removed, not disabled. A dead decoy has been forbidden since 007 (H12).
-- [ ] T037 [US3] Make `centavosPagados` write-once in the rules and in the adapter (FR-012, I24).
-- [ ] T038 [P] [US3] Write `test/dominio/presencial/un_solo_traslado_test.dart`. **It moves an appointment TWICE** — a suite that only ever moves one once never reaches the second attempt, which is why control 6 is predicted not to fire otherwise.
-- [ ] T039 [P] [US3] Write `test/ui/presencial/el_boton_de_trasladar_se_quita_test.dart`, asserting absence by **key**, never by text.
-- [ ] T040 [P] [US3] Add to the rules suite: a family cannot reach the refund field; the coach can; `yaSeTraslado` cannot go back to false; and `centavosPagados` cannot be edited.
+- [X] T037 [US3] Make `centavosPagados` write-once in the rules and in the adapter (FR-012, I24).
+- [X] T038 [P] [US3] Write `test/dominio/presencial/un_solo_traslado_test.dart`. **It moves an appointment TWICE** — a suite that only ever moves one once never reaches the second attempt, which is why control 6 is predicted not to fire otherwise.
+- [X] T039 [P] [US3] Write `test/ui/presencial/el_boton_de_trasladar_se_quita_test.dart`, asserting absence by **key**, never by text.
+- [X] T040 [P] [US3] Add to the rules suite: a family cannot reach the refund field; the coach can; `yaSeTraslado` cannot go back to false; and `centavosPagados` cannot be edited.
 
 ---
 
@@ -209,18 +209,18 @@ money returns only when he cannot attend and no date works.
 - [X] T042 [US4] Make `ver-la-hora-$horaId` show **exactly what the family will see, character for character** (FR-011) — the place and the quote. The validation the app cannot do is compensated by the look it can.
 - [X] T043 [US4] Make `retirar-la-hora-$horaId` **absent once the hour is paid for** (FR-006): a paid appointment is not his to delete.
 - [X] T044 [US4] Reach his screen from `lib/ui/hub/home_del_entrenador.dart` and thread its parameters through `lib/ui/hub/contenidos.dart`. **Both ends.**
-- [ ] T045 [P] [US4] Write `test/ui/presencial/una_hora_sin_lugar_ni_cotizacion_test.dart`: an hour cannot be opened without a place or with a quote below the floor.
+- [X] T045 [P] [US4] Write `test/ui/presencial/una_hora_sin_lugar_ni_cotizacion_test.dart`: an hour cannot be opened without a place or with a quote below the floor.
 
 ---
 
 ## Phase 7 — The charge, from inside the app
 
-- [ ] T046 Teach `iniciarElPago` in `firebase/functions/src/suscripcion.ts` one more source for the amount: when the request names an appointment rather than a tier, **read `centavosCotizados` from the hour's own document, by the request's token**. **Do NOT add `centavos` as a parameter** — FR-008 is defended by never reading an amount the payer can set, not by a signature. The refusal «Ese nivel no se cobra» still applies to tier requests.
-- [ ] T047 Add `cita-confirmada-$citaId` after settlement, showing the hour, the place and the amount paid (FR-031), reached from the existing webhook path and its `TERMINALES`.
-- [ ] T048 Make an abandoned or failed payment leave no appointment and free the hour when the hold expires (FR-032). **No sweep**: the hour frees by being read, per T008.
-- [ ] T049 [P] Write `firebase/functions/test/cita_presencial.test.js`: the amount comes from the hour's document; **a request carrying its own `centavos` does not change what is charged**; and a tier request still works unchanged.
-- [ ] T050 [P] Assert in `test/arquitectura/lo_que_la_022_no_toca_test.dart`: **no new `onSchedule(`** (the existing lock asserts `hasLength(1)`), **no new function in `index.ts`**, the instance ceiling still declared, I17–I20 untouched, 020's FR-015 (`!renueva`) intact, the video count still with one house, and **no new dependency in `pubspec.yaml`**. Strip comment lines before scanning.
-- [ ] T051 [P] Write the I25 lock in `test/arquitectura/ningun_lugar_de_mas_test.dart`, modelled on 021's no-recording lock: an explicit allowlist, **deliberately holding only the fixed pool and the per-booking address**, with a dead-entry guard. **Its failure message states where its reach ends**: the product keeps no place beyond a booking, and what a family writes down elsewhere is theirs.
+- [X] T046 Teach `iniciarElPago` in `firebase/functions/src/suscripcion.ts` one more source for the amount: when the request names an appointment rather than a tier, **read `centavosCotizados` from the hour's own document, by the request's token**. **Do NOT add `centavos` as a parameter** — FR-008 is defended by never reading an amount the payer can set, not by a signature. The refusal «Ese nivel no se cobra» still applies to tier requests.
+- [X] T047 Add `cita-confirmada-$citaId` after settlement, showing the hour, the place and the amount paid (FR-031), reached from the existing webhook path and its `TERMINALES`.
+- [X] T048 Make an abandoned or failed payment leave no appointment and free the hour when the hold expires (FR-032). **No sweep**: the hour frees by being read, per T008.
+- [X] T049 [P] Write `firebase/functions/test/cita_presencial.test.js`: the amount comes from the hour's document; **a request carrying its own `centavos` does not change what is charged**; and a tier request still works unchanged.
+- [X] T050 [P] Assert in `test/arquitectura/lo_que_la_022_no_toca_test.dart`: **no new `onSchedule(`** (the existing lock asserts `hasLength(1)`), **no new function in `index.ts`**, the instance ceiling still declared, I17–I20 untouched, 020's FR-015 (`!renueva`) intact, the video count still with one house, and **no new dependency in `pubspec.yaml`**. Strip comment lines before scanning.
+- [X] T051 [P] Write the I25 lock in `test/arquitectura/ningun_lugar_de_mas_test.dart`, modelled on 021's no-recording lock: an explicit allowlist, **deliberately holding only the fixed pool and the per-booking address**, with a dead-entry guard. **Its failure message states where its reach ends**: the product keeps no place beyond a booking, and what a family writes down elsewhere is theirs.
 
 ---
 
@@ -244,7 +244,7 @@ reason.** Copy to the scratchpad with `cp` and restore with `cp` —
 - [ ] T062 Control 11 — **ADD a second place field**. **Must fall**: T051. Measured by adding, not removing: against code with one place the lock would pass **in vacuum**. Same move 019b used for its second upload route and 021 for its no-recording lock.
 - [ ] T063 Control 12 — shorten one refusal text by a single character. **Must fall**: a character-by-character comparison. Flutter truncates silently, so `findsOneWidget` would pass over it — the trap 027's control 10 fell into.
 - [ ] T064 Measure the gate itself by unplugging **each** end separately, not one. 019b's gate failed to fire twice; 021's fired on all three of its ends because each pairs a declaration with its construction. Record every end's result.
-- [ ] T065 **Add the calendar's callbacks to `test/ui/tema/ayuda_pantallas.dart`** and run the screen bank over both new screens. 021 reported its coverage NOT MEASURED because the bank supplies neither of its screens' callbacks; measured, the bank supplies thirteen including `alPedirElPago`. **Fix the instrument rather than excusing it.** Then check overflow, dark mode and 200% font, and check where each screen falls against the 800×600 fold. If a screen still cannot be reached, report it NOT MEASURED with its reason.
+- [X] T065 **Add the calendar's callbacks to `test/ui/tema/ayuda_pantallas.dart`** and run the screen bank over both new screens. 021 reported its coverage NOT MEASURED because the bank supplies neither of its screens' callbacks; measured, the bank supplies thirteen including `alPedirElPago`. **Fix the instrument rather than excusing it.** Then check overflow, dark mode and 200% font, and check where each screen falls against the 800×600 fold. If a screen still cannot be reached, report it NOT MEASURED with its reason.
 
 ---
 
