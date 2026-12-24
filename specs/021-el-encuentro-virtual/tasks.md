@@ -64,7 +64,7 @@ Read this before T001. Each line is a decision already made, with its reason; a 
 
 ## Phase 1: Setup
 
-- [ ] T001 Run and record the baseline in `specs/021-el-encuentro-virtual/research.md`: `flutter analyze`, `flutter test`, `cd firebase && npm test`, `cd firebase/functions && npm test`. Expected: clean, 3989 + 1 skipped, 345 (328 + 17), 191. **Confirm by running, not from memory.** `npm test` starts its own emulators — if a set is already running it fails with «port taken»; stop ones you started with `Get-CimInstance Win32_Process` + `Stop-Process -Id`.
+- [X] T001 Run and record the baseline in `specs/021-el-encuentro-virtual/research.md`: `flutter analyze`, `flutter test`, `cd firebase && npm test`, `cd firebase/functions && npm test`. Expected: clean, 3989 + 1 skipped, 345 (328 + 17), 191. **Confirm by running, not from memory.** `npm test` starts its own emulators — if a set is already running it fails with «port taken»; stop ones you started with `Get-CimInstance Win32_Process` + `Stop-Process -Id`.
 
 ---
 
@@ -74,8 +74,8 @@ Read this before T001. Each line is a decision already made, with its reason; a 
 
 This is an **adding** feature, like 019, 020 and 019b. There is no defect to reproduce, so the gate asserts something about the system **as it stands**, inside code that already exists.
 
-- [ ] T002 Write the gate in `test/arquitectura/el_encuentro_llega_entero_test.dart`: every mechanism this feature completes has **both of its ends**. **Write the prediction as a comment in the file BEFORE running it**: it fails naming `encuentrosAlMes` as declared in `lib/dominio/suscripcion/niveles.dart:66` and displayed at `lib/ui/suscripcion/pantalla_niveles.dart:219` with nothing delivering it. Each entry pairs a **class declaration** with **its construction** (`declara: 'class X'` / `usa: 'X('`), the shape `VideoEnStorage` already had — **a gate that matches a type name cannot tell a wiring from a signature**, which 019b's gate proved twice by not firing. Include the >100-file anti-emptiness guard: 020's equivalent lock failed exactly that way when the body it inspected changed shape, found zero fields, and said so instead of passing quietly.
-- [ ] T003 Run T002 and record in `research.md` that it fails, naming which end is loose. **If it PASSES: stop.** Find out where those ends actually are and write it in `research.md` before touching production.
+- [X] T002 Write the gate in `test/arquitectura/el_encuentro_llega_entero_test.dart`: every mechanism this feature completes has **both of its ends**. **Write the prediction as a comment in the file BEFORE running it**: it fails naming `encuentrosAlMes` as declared in `lib/dominio/suscripcion/niveles.dart:66` and displayed at `lib/ui/suscripcion/pantalla_niveles.dart:219` with nothing delivering it. Each entry pairs a **class declaration** with **its construction** (`declara: 'class X'` / `usa: 'X('`), the shape `VideoEnStorage` already had — **a gate that matches a type name cannot tell a wiring from a signature**, which 019b's gate proved twice by not firing. Include the >100-file anti-emptiness guard: 020's equivalent lock failed exactly that way when the body it inspected changed shape, found zero fields, and said so instead of passing quietly.
+- [X] T003 Run T002 and record in `research.md` that it fails, naming which end is loose. **If it PASSES: stop.** Find out where those ends actually are and write it in `research.md` before touching production.
 
 **Checkpoint**: the gate fails on its own claim, inside merged code.
 

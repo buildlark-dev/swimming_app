@@ -199,3 +199,59 @@ Constitution Check rather than leaving the box blank.
 | Functions | 191 |
 
 Run, not recalled.
+
+---
+
+## Finding 9 — The baseline, run on `021-encuentro` before anything was built (T001)
+
+| | Measured |
+|---|---|
+| `flutter analyze` | clean |
+| `flutter test` | **3989 passing, 1 skipped** |
+| Firestore + Storage rules | **345** |
+| Functions | **191** |
+
+Matches `main` at `1a94daa`, as expected: the four commits on this branch are all
+documentation.
+
+---
+
+## Finding 10 — The gate failed as predicted, and on the right thing (T002–T003)
+
+`test/arquitectura/el_encuentro_llega_entero_test.dart` asserts that **a tier's
+entitlement must be read in the domain, not only painted on a screen.**
+
+It fails, inside merged code, naming:
+
+> «un encuentro virtual al mes» (`encuentrosAlMes`) se enseña en
+> `lib\ui\suscripcion\pantalla_niveles.dart` y NO SE LEE EN EL DOMINIO: nada
+> actúa sobre ella
+
+The asymmetry is real and was measured before the gate was written:
+
+- `videosAlMes` → read in `lib/dominio/suscripcion/cuota_del_mes.dart`, where it
+  is acted on, **and** displayed. Both ends.
+- `encuentrosAlMes` → read in **exactly one place in the whole project**,
+  `pantalla_niveles.dart:219`, which **displays it**. Zero readers in
+  `lib/dominio/` outside its own declaration.
+
+**Why the gate is shaped this way rather than as "the booking has both ends".**
+Nothing of the booking exists yet, so an entry for it would fail with *«no se
+declara en ninguna parte»* — which measures the absence of a file, the compile
+error dressed as a test that 027 paid for. The entitlement claim is true about
+code that is already merged, and it is the claim this feature exists to make
+false. The both-ends entries are added **as each mechanism is written**, the way
+019b added its fifth the same day.
+
+### And the gate had a blind spot of its own, found by running it
+
+Its first run reported *«se enseña en ningún sitio»* for a field displayed on line
+219. The guard that excludes the declaring file said
+`endsWith('niveles.dart')` — and **`pantalla_niveles.dart` also ends with
+that**, so the guard was excluding the screen it was supposed to find.
+
+The test failed for the right reason and **reported it wrongly**, which is half of
+a blind test: the next person reads the message, not the predicate. Fixed to
+compare the whole file name, with the reason written in the file. This is the
+third consecutive feature in which the gate's own instrument needed measuring —
+019b's twice, this one once.
