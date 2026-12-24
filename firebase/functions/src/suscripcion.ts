@@ -37,6 +37,20 @@ export const COL_CUPOS = 'cupos';
 export const COL_TRANSACCIONES = 'transaccionesDePago';
 export const COL_SOLICITUDES_DE_PAGO = 'solicitudesDePago';
 
+/** Open hours for an in-person session (022). */
+export const COL_HORAS_ABIERTAS = 'horasAbiertas';
+
+/**
+ * The floor for an in-person session, **in pesos, matching the single source of
+ * truth on the client** (`precioAlMes` is 39900 there, not 3990000).
+ *
+ * It is repeated here rather than imported because functions do not import Dart,
+ * and a floor the server does not know is a floor the server cannot enforce.
+ * Its lock lives in the rules suite: a quote below this never reaches a payment
+ * form, whatever wrote the document.
+ */
+export const SUELO_PRESENCIAL = 80000;
+
 /**
  * Wompi's three secrets, and they are three different things.
  *
@@ -570,12 +584,6 @@ export async function iniciarElPago(
   if (!datos.token) {
     throw new NegativaDePago('enlaceInvalido', 'Falta el enlace.');
   }
-  const nivel = datos.nivel ? niveles[datos.nivel] : undefined;
-  if (!nivel || nivel.precioAlMes === 0) {
-    throw new NegativaDePago('fallo', 'Ese nivel no se cobra.');
-  }
-  const ciclo: CicloDeCobro = datos.ciclo === 'anual' ? 'anual' : 'mensual';
-
   const encontradas = await db
     .collection(COL_SOLICITUDES_DE_PAGO)
     .where('resumenDelToken', '==', resumirToken(datos.token))
@@ -596,6 +604,55 @@ export async function iniciarElPago(
   }
 
   const nadadorId = datosSolicitud.nadadorId as string;
+  // --- One more source of truth for the amount (022) ----------------------
+  //
+  // **The amount is read from the hour's own document, found BY TOKEN, and
+  // never from the input.** FR-008 is not defended with a signature: there is
+  // no `centavos` parameter to defend, because accepting one at all would be
+  // the hole. A family holding a link can change anything it sends; it cannot
+  // change what this function reads on this side.
+  //
+  // Which hour is likewise not the caller's to name — it is recorded on the
+  // payment request when the hold was placed, so the token decides the hour and
+  // the hour decides the amount.
+  const horaId = datosSolicitud.horaId as string | undefined;
+  if (horaId) {
+    const hora = await db.collection(COL_HORAS_ABIERTAS).doc(horaId).get();
+    if (!hora.exists) {
+      throw new NegativaDePago('enlaceInvalido', 'Esa cita ya no está.');
+    }
+    const datosHora = hora.data()!;
+    // **A floor is a floor on this side too.** A quote written below it never
+    // reaches a payment form, whatever put it in the document.
+    const cotizados = datosHora.centavosCotizados as number | undefined;
+    if (typeof cotizados !== 'number' || cotizados < SUELO_PRESENCIAL) {
+      throw new NegativaDePago('fallo', 'Esa cita no tiene cotización.');
+    }
+
+    const referenciaDeLaCita =
+      `${nadadorId}|cita|${horaId}|${ahora.getTime()}`;
+
+    await solicitud.ref.update({
+      horaPedida: horaId,
+      referencia: referenciaDeLaCita,
+      pedidoEn: FieldValue.serverTimestamp(),
+    });
+
+    return {
+      nadadorId,
+      centavos: cotizados * 100,
+      referencia: referenciaDeLaCita,
+      vence: (datosSolicitud.venceEn.toDate() as Date).toISOString(),
+      correo: (datosSolicitud.canal as string | undefined) ?? '',
+    };
+  }
+
+  const nivel = datos.nivel ? niveles[datos.nivel] : undefined;
+  if (!nivel || nivel.precioAlMes === 0) {
+    throw new NegativaDePago('fallo', 'Ese nivel no se cobra.');
+  }
+  const ciclo: CicloDeCobro = datos.ciclo === 'anual' ? 'anual' : 'mensual';
+
 
   // **The cap is checked before sending anyone to pay** (FR-007). Taking money
   // and then refusing the tier would be the worst possible order.

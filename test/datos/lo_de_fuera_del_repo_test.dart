@@ -49,7 +49,22 @@ void main() {
     final otras = <String>[];
     for (final e in Directory('lib').listSync(recursive: true)) {
       if (e is! File || !e.path.endsWith('.dart')) continue;
-      final texto = e.readAsStringSync();
+      // **Sin las líneas de comentario.** Este cerrojo las medía: lo destapó
+      // un comentario de la 022 que escribía `Duration(days: 60)` dentro de su
+      // propia prosa explicando por qué esa cifra NO va en un widget, y el
+      // cerrojo lo marcó como si fuera código. Es la misma lección que la 021
+      // pagó con su prueba de «no usa runTransaction», que falló sobre su
+      // propia explicación de por qué no la usa, y por eso en este proyecto
+      // toda travesía de fuente quita primero `//`, `///` y `*`.
+      final texto = e
+          .readAsLinesSync()
+          .where((l) {
+            final s = l.trimLeft();
+            return !s.startsWith("//") &&
+                !s.startsWith("*") &&
+                !s.startsWith("/*");
+          })
+          .join("\n");
 
       final hablaDeVideo =
           texto.toLowerCase().contains('video') ||

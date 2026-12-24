@@ -18,6 +18,7 @@ import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/consentimiento/constancia.dart';
 import 'package:natacion_app/dominio/cuentas/cuenta.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
+import 'package:natacion_app/dominio/presencial/cita.dart';
 import 'package:natacion_app/dominio/encuentro/encuentro.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
@@ -100,6 +101,10 @@ class ContextoDelHub {
     this.plazasDeEncuentro = const [],
     this.alOfrecerUnaPlaza,
     this.alRetirarUnaPlaza,
+    this.horasAbiertas = const [],
+    this.alAbrirUnaHora,
+    this.alRetirarUnaHora,
+    this.alNoPoderAsistir,
     this.noSePudoContar,
     this.queMirar = QueMirar.todos,
     this.idsQueMirar,
@@ -243,6 +248,18 @@ class ContextoDelHub {
 
   /// Las medias horas que el entrenador ha ofrecido (021).
   final List<PlazaDeEncuentro> plazasDeEncuentro;
+
+  /// Las horas abiertas para una sesion presencial (022).
+  final List<HoraAbierta> horasAbiertas;
+
+  /// Abrir una hora, con su lugar y su cotizacion.
+  final void Function(DateTime, String, int)? alAbrirUnaHora;
+
+  /// Retirar una hora que nadie pago.
+  final void Function(String)? alRetirarUnaHora;
+
+  /// **Solo el: devolver por su propia ausencia.** No hay via del lado de ella.
+  final void Function(CitaPresencial)? alNoPoderAsistir;
 
   /// Como ofrece una.
   final void Function(DateTime empiezaEn, String enlace)? alOfrecerUnaPlaza;
@@ -479,6 +496,11 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       plazasDeEncuentro: ctx.plazasDeEncuentro,
       alOfrecerUnaPlaza: ctx.alOfrecerUnaPlaza,
       alRetirarUnaPlaza: ctx.alRetirarUnaPlaza,
+      // La sesion presencial (022): sus horas tambien.
+      horasAbiertas: ctx.horasAbiertas,
+      alAbrirUnaHora: ctx.alAbrirUnaHora,
+      alRetirarUnaHora: ctx.alRetirarUnaHora,
+      alNoPoderAsistir: ctx.alNoPoderAsistir,
       noSePudoContar: ctx.noSePudoContar,
       alMirar: ctx.alMirar,
       // Aparte del resumen, y a propósito: un fallo leyendo solicitudes no

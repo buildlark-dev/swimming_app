@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+import 'package:natacion_app/dominio/presencial/cita.dart';
 import 'package:natacion_app/dominio/encuentro/encuentro.dart';
 import 'package:natacion_app/dominio/encuentro/reservar_un_encuentro.dart';
 
@@ -50,6 +51,11 @@ class EstadoNadador extends ChangeNotifier {
     this.miEncuentro,
     this.porQueNoPuedeReservar,
     this.alReservarElEncuentro,
+    this.horasAbiertas = const [],
+    this.miCita,
+    this.alPedirLaHora,
+    this.alTrasladarLaCita,
+
     this.alSoltarLaPlaza,
     this.recuperarElVideoPerdido,
     this.pedirAlcance,
@@ -591,6 +597,20 @@ class EstadoNadador extends ChangeNotifier {
 
   /// Como reserva. Nulo deja la pantalla fuera.
   final void Function(String plazaId)? alReservarElEncuentro;
+
+  /// Las horas abiertas para una sesión presencial (022).
+  final List<HoraAbierta> horasAbiertas;
+
+  /// Su cita, si ya la pagó.
+  final CitaPresencial? miCita;
+
+  /// Pedir una hora. El segundo argumento es la dirección, **solo si pide que
+  /// sea en su casa**, y vive únicamente durante esta reserva.
+  final void Function(HoraAbierta hora, String? direccion)? alPedirLaHora;
+
+  /// Trasladar la cita. **Una sola vez** (I23).
+  final void Function(CitaPresencial cita)? alTrasladarLaCita;
+
 
   /// Como suelta la plaza que sostiene.
   final void Function(String plazaId)? alSoltarLaPlaza;
