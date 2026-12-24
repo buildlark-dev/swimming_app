@@ -347,6 +347,12 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   }) async => const PerfilGuardado(esMenor: false, nadadorId: 'n1');
 
   @override
+  Future<void> pedirElPago({
+    required String nadadorId,
+    required String canal,
+  }) async => throw UnimplementedError('este doble no manda enlaces de pago');
+
+  @override
   Future<void> pedirConsentimiento({
     required String nadadorId,
     required String canal,

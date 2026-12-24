@@ -237,6 +237,10 @@ export async function otorgarLaSuscripcion(
           datos.correoDePago ?? actual.data()?.correoDePago ?? null,
         tipoDeFuente:
           datos.tipoDeFuente ?? actual.data()?.tipoDeFuente ?? null,
+        // **El periodo nuevo aún no se ha avisado.** Renovar lo limpia por la
+        // misma razón que limpia la cancelación: el documento tiene una sola
+        // forma, y un sello viejo aquí haría dudar de si el aviso salió.
+        avisadaDeRenovacionPara: null,
         // **`comunidadId` is not here, and it never will be** (I2). Membership
         // has one home, in `nadadores/{id}`, and feature 012 owns it.
         actualizadaEn: FieldValue.serverTimestamp(),
@@ -938,9 +942,20 @@ export async function renovarYAvisar(
   db: Firestore,
   pasarela: PasarelaDePago,
   ahora: Date,
-  avisar: (nadadorId: string, centavos: number, cuando: Date) => Promise<void>,
-): Promise<{ cobradas: number; avisadas: number; sinFuente: number }> {
-  const cuenta = { cobradas: 0, avisadas: 0, sinFuente: 0 };
+  avisar: (
+    nadadorId: string,
+    /** Ya formateado en la fuente única: aquí no se formatea dinero. */
+    importe: string,
+    cuando: Date,
+    canal: string,
+  ) => Promise<void>,
+): Promise<{
+  cobradas: number;
+  avisadas: number;
+  sinFuente: number;
+  sinCanal: number;
+}> {
+  const cuenta = { cobradas: 0, avisadas: 0, sinFuente: 0, sinCanal: 0 };
 
   const pronto = new Date(ahora.getTime());
   pronto.setUTCDate(pronto.getUTCDate() + DIAS_DE_AVISO_DE_RENOVACION);
@@ -966,7 +981,37 @@ export async function renovarYAvisar(
     if (datos.canceladaEn) continue;
 
     if (termina > ahora) {
-      await avisar(doc.id, centavos, termina);
+      // **Una vez por periodo, no una vez al día.**
+      //
+      // La ventana de aviso son varios días y la tarea corre a diario, así que
+      // sin esto el acudiente recibiría el mismo aviso cada mañana hasta el
+      // cobro. Se compara contra el `termina` de ESTE periodo: cuando se
+      // renueve, `termina` se mueve y el aviso del periodo siguiente vuelve a
+      // salir una sola vez.
+      //
+      // Y esto es lo que hace que `avisadaDeRenovacionPara` se LEA. Se escribía
+      // y no lo leía nadie —el defecto de siempre, esta vez del revés— y por eso
+      // no había cómo saber si un aviso ya había salido.
+      const avisadaPara = (
+        datos.avisadaDeRenovacionPara as { toDate?: () => Date } | undefined
+      )?.toDate?.();
+      if (avisadaPara && avisadaPara.getTime() === termina.getTime()) continue;
+
+      const canal = (datos.correoDePago as string | undefined) ?? '';
+      if (!canal) {
+        // **No se finge un aviso que no se puede mandar.** Sin canal no hay a
+        // quién avisar, y contarlo como avisada escondería justo el caso en que
+        // alguien va a recibir un cobro sin haberlo visto venir.
+        cuenta.sinCanal += 1;
+        continue;
+      }
+
+      await avisar(
+        doc.id,
+        datos.ciclo === 'anual' ? nivel.precioAlAnoEnPesos : nivel.precioAlMesEnPesos,
+        termina,
+        canal,
+      );
       cuenta.avisadas += 1;
       continue;
     }
@@ -1017,7 +1062,8 @@ export const renovacionDiaria = onSchedule(
     schedule: '0 7 * * *',
     timeZone: 'America/Bogota',
     // La firma de integridad hace falta para cobrar, no solo para el checkout.
-    secrets: [LLAVE_PRIVADA_WOMPI, SECRETO_DE_INTEGRIDAD_WOMPI],
+    // La clave de Resend, porque el aviso previo al cobro sale por correo.
+    secrets: [LLAVE_PRIVADA_WOMPI, SECRETO_DE_INTEGRIDAD_WOMPI, CLAVE_DE_RESEND],
   },
   async () => {
     const db = getFirestore();
@@ -1039,10 +1085,33 @@ export const renovacionDiaria = onSchedule(
       db,
       pasarela,
       new Date(),
-      async (nadadorId, _centavos, cuando) => {
-        // The warning itself is written where she reads it, keyed
-        // `aviso-de-renovacion`, with the amount. Nothing about the amount or
-        // the tier goes in the log beside her id (FR-032).
+      async (nadadorId, importe, cuando, canal) => {
+        // **El aviso sale de la app, y esa es la razón de que exista.**
+        //
+        // Nadie está delante cuando el dinero se mueve. Un aviso que solo se
+        // calcula al abrir la app no es un aviso: es un cartel que ve quien ya
+        // estaba mirando, y el plan de esta feature lo dijo con esas palabras.
+        // Durante un tiempo fue exactamente lo que había.
+        //
+        // El correo va PRIMERO y la constancia después: si el envío falla, el
+        // campo no se escribe y mañana se reintenta. Al revés, un fallo de
+        // correo dejaría la suscripción marcada como avisada para siempre.
+        await elEnviador().enviar(
+          canal,
+          'Su suscripción se renueva pronto',
+          `El ${cuando.toLocaleDateString('es-CO', {
+            timeZone: 'America/Bogota',
+          })} se renovará la suscripción y se cobrarán ${importe}.
+
+` +
+            `Si no quiere que se renueve, puede cancelarla desde la app, en ` +
+            `Ajustes → Mi suscripción. Lo que ya pagó corre hasta el final del ` +
+            `periodo: cancelar no quita nada antes de tiempo.`,
+        );
+
+        // La pantalla sigue mostrando el aviso con la clave
+        // `aviso-de-renovacion`. Nada del importe ni del nivel va al registro
+        // junto a su identificador (FR-032).
         await db
           .collection(COL_SUSCRIPCIONES)
           .doc(nadadorId)

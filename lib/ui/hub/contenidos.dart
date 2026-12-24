@@ -18,6 +18,7 @@ import 'package:natacion_app/dominio/cuentas/cuenta.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
@@ -77,6 +78,7 @@ class ContextoDelHub {
     this.miComunidad,
     this.alResolverIngreso,
     this.alSacarDeLaComunidad,
+    this.alPedirElPago,
     this.alSalirDeLaComunidad,
     this.dondeEsta,
     this.nombreDeMiComunidad,
@@ -171,6 +173,10 @@ class ContextoDelHub {
 
   /// Sacarla de su comunidad (feature 012, FR-025). Nulo sin servidor.
   final Future<void> Function(Nadador)? alSacarDeLaComunidad;
+
+  /// Mandarle a su familia el enlace de pago (feature 020).
+  final Future<ResultadoDePedirElPago> Function(Nadador, String)?
+  alPedirElPago;
 
   /// Y que ella se vaya de la suya. Nulo sin servidor o si no pertenece a
   /// ninguna: un control que no lleva a ninguna parte es peor que no tenerlo.
@@ -393,6 +399,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       alVerSuMacrociclo: ctx.alVerSuMacrociclo,
       quienTieneMacrociclo: ctx.quienTieneMacrociclo,
       alSacarDeLaComunidad: ctx.alSacarDeLaComunidad,
+      alPedirElPago: ctx.alPedirElPago,
       alBorrarElPlan: ctx.alBorrarElPlan,
       cargarElPlan: ctx.cargarElPlan,
     ),

@@ -20,6 +20,9 @@ export interface NivelDelServidor {
   nombre: string;
   precioAlMes: number;
   precioAlAno: number;
+  /** Ya formateado, para que el servidor no formatee dinero. */
+  precioAlMesEnPesos: string;
+  precioAlAnoEnPesos: string;
   videosAlMes: number;
   encuentrosAlMes: number;
   plazas: number | null;
@@ -31,6 +34,8 @@ export const niveles: Record<string, NivelDelServidor> = {
     nombre: 'Gratis',
     precioAlMes: 0,
     precioAlAno: 0,
+    precioAlMesEnPesos: '$0',
+    precioAlAnoEnPesos: '$0',
     videosAlMes: 0,
     encuentrosAlMes: 0,
     plazas: null,
@@ -40,6 +45,8 @@ export const niveles: Record<string, NivelDelServidor> = {
     nombre: 'Básico',
     precioAlMes: 39900,
     precioAlAno: 399000,
+    precioAlMesEnPesos: '$39.900',
+    precioAlAnoEnPesos: '$399.000',
     videosAlMes: 1,
     encuentrosAlMes: 0,
     plazas: null,
@@ -49,6 +56,8 @@ export const niveles: Record<string, NivelDelServidor> = {
     nombre: 'Premium',
     precioAlMes: 129900,
     precioAlAno: 1299000,
+    precioAlMesEnPesos: '$129.900',
+    precioAlAnoEnPesos: '$1.299.000',
     videosAlMes: 3,
     encuentrosAlMes: 1,
     plazas: 50,

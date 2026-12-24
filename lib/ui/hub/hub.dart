@@ -61,6 +61,7 @@ import 'package:natacion_app/dominio/macrociclo/leer_los_mesociclos.dart';
 import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 import 'package:natacion_app/ui/hub/contenidos.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/ui/hub/repositorios_del_hub.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
 import 'package:natacion_app/ui/nadador/perfil_activo.dart';
@@ -523,6 +524,26 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// Después de sacarla, su pantalla tiene que dejar de contarla: sin el
   /// recuento, seguiría apareciendo en sus listas hasta el siguiente arranque,
   /// que es la misma clase de defecto que la cola de peticiones ya tuvo.
+  /// Le manda a su familia el enlace para pagar.
+  ///
+  /// No lleva nivel ni ciclo: los elige el acudiente viendo el precio completo.
+  /// Y traduce el fallo a un resultado sellado en vez de dejar escapar la
+  /// excepción, porque la tarjeta tiene que poder decir «no se ha cobrado
+  /// nada».
+  Future<ResultadoDePedirElPago> _pedirElPago(
+    Nadador quien,
+    String canal,
+  ) async {
+    final servidor = widget.recursos.operaciones;
+    if (servidor == null) return const NoSeMandoElEnlace();
+    try {
+      await servidor.pedirElPago(nadadorId: quien.id ?? '', canal: canal);
+      return const SeMandoElEnlace();
+    } on Object {
+      return const NoSeMandoElEnlace();
+    }
+  }
+
   Future<void> Function(Nadador)? get _sacarDeLaComunidad {
     final operaciones = widget.recursos.operaciones;
     if (operaciones == null || !_esEntrenador) return null;
@@ -1318,6 +1339,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       miComunidad: _miComunidad,
       alResolverIngreso: _resolverIngreso,
       alSacarDeLaComunidad: _sacarDeLaComunidad,
+      // **El extremo que le faltaba al pago.** El servidor sabía emitir la
+      // solicitud desde el primer commit de la 020; nadie la llamaba, así que
+      // no había forma de cobrarle a una familia sin escribir en Firestore a
+      // mano. Nulo sin servidor, y entonces la ficha no ofrece nada.
+      alPedirElPago: widget.recursos.operaciones == null ? null : _pedirElPago,
       alSalirDeLaComunidad: _salirDeLaComunidad,
       dondeEsta: _nadador.dondeEsta,
       nombreDeMiComunidad: _nombreDeMiComunidad,

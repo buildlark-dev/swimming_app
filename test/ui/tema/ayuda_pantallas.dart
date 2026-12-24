@@ -56,6 +56,7 @@ import 'package:natacion_app/ui/nadador/pantalla_mi_progreso.dart';
 import 'package:natacion_app/ui/nadador/mi_macrociclo.dart';
 import 'package:natacion_app/ui/nadador/pantalla_sesion_del_dia.dart';
 import 'package:natacion_app/ui/nadadores/pantalla_perfiles.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/ui/peticion/estado_de_mi_peticion.dart';
 import 'package:natacion_app/ui/peticion/peticion_del_nadador.dart';
 import 'package:natacion_app/ui/planes/pantalla_plan.dart';
@@ -453,6 +454,11 @@ List<PantallaMedible> pantallasDeLaApp() => [
             pruebaObjetivo: '800 Libre',
           ),
         ),
+      // **Con el control de pedir el pago puesto**, que es nuevo y trae un
+      // campo de texto además de un botón. El banco es quien mide si se puede
+      // tocar y si cabe al 200% de letra; sin esto, lo único que el entrenador
+      // usa para cobrar no lo medía nadie.
+      alPedirElPago: (_, _) async => const SeMandoElEnlace(),
     ),
   ),
   PantallaMedible(

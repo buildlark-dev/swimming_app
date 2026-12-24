@@ -621,6 +621,7 @@ describe('cancelar y renovar', () => {
       termina: casi,
       canceladaEn: null,
       fuenteDePago: 'fs-1',
+      correoDePago: 'acudiente@example.com',
     });
 
     const avisos = [];
@@ -628,15 +629,76 @@ describe('cancelar y renovar', () => {
       db(),
       { cobrarAFuenteGuardada: async () => ({ transaccionId: 'x', estado: 'APPROVED' }) },
       AHORA,
-      async (nadadorId, centavos, cuando) => {
-        avisos.push({ nadadorId, centavos, cuando });
+      async (nadadorId, importe, cuando, canal) => {
+        avisos.push({ nadadorId, importe, cuando, canal });
       },
     );
 
     assert.equal(cuenta.avisadas, 1);
     assert.equal(cuenta.cobradas, 0);
     assert.equal(avisos[0].nadadorId, 'u-ana');
-    assert.equal(avisos[0].centavos, niveles.basico.precioAlMes * 100);
+    assert.equal(avisos[0].canal, 'acudiente@example.com');
+    // **Ya formateado y desde la fuente unica.** El servidor no formatea dinero:
+    // si lo hiciera, el correo y la pantalla acabarian diciendolo distinto.
+    assert.equal(avisos[0].importe, niveles.basico.precioAlMesEnPesos);
+    assert.match(avisos[0].importe, /^\$[0-9.]+$/);
+  });
+
+  it('pero sin canal NO se cuenta como avisada', async () => {
+    // **No se finge un aviso que no se puede mandar.** Contarla como avisada
+    // esconderia justo el caso en que a alguien se le va a cobrar sin haberlo
+    // visto venir. El eje que varia aqui es el canal, con todo lo demas igual.
+    const casi = new Date(AHORA.getTime());
+    casi.setUTCDate(casi.getUTCDate() + DIAS_DE_AVISO_DE_RENOVACION - 1);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: casi,
+      canceladaEn: null,
+      fuenteDePago: 'fs-1',
+      // sin correoDePago
+    });
+
+    const avisos = [];
+    const cuenta = await renovarYAvisar(
+      db(),
+      { cobrarAFuenteGuardada: async () => ({ transaccionId: 'x', estado: 'APPROVED' }) },
+      AHORA,
+      async (...a) => { avisos.push(a); },
+    );
+
+    assert.equal(cuenta.avisadas, 0);
+    assert.equal(cuenta.sinCanal, 1);
+    assert.equal(avisos.length, 0);
+  });
+
+  it('y no avisa dos veces del mismo periodo', async () => {
+    // La ventana son varios dias y la tarea corre a diario: sin esto, el mismo
+    // aviso saldria cada manana hasta el cobro.
+    const casi = new Date(AHORA.getTime());
+    casi.setUTCDate(casi.getUTCDate() + DIAS_DE_AVISO_DE_RENOVACION - 1);
+    await db().collection(COL_SUSCRIPCIONES).doc('u-ana').set({
+      nivel: 'basico',
+      ciclo: 'mensual',
+      comienza: AHORA,
+      termina: casi,
+      canceladaEn: null,
+      fuenteDePago: 'fs-1',
+      correoDePago: 'acudiente@example.com',
+      avisadaDeRenovacionPara: casi,
+    });
+
+    const avisos = [];
+    const cuenta = await renovarYAvisar(
+      db(),
+      { cobrarAFuenteGuardada: async () => ({ transaccionId: 'x', estado: 'APPROVED' }) },
+      AHORA,
+      async (...a) => { avisos.push(a); },
+    );
+
+    assert.equal(cuenta.avisadas, 0);
+    assert.equal(avisos.length, 0);
   });
 
   it('y cobra la que ya vencio', async () => {
@@ -1258,15 +1320,25 @@ describe('lo que la renovacion lee, el otorgamiento lo escribe', () => {
       'utf8',
     );
 
+    // **El final se busca por la siguiente declaracion, no por un `}` a
+    // principio de linea.** Lo segundo parecia bastar hasta que la firma de la
+    // tarea paso a devolver un objeto en varias lineas: el `}> {` del tipo de
+    // retorno empieza linea, y el cuerpo quedaba recortado a la firma. La
+    // guarda anti-vacio de abajo fue lo unico que lo dijo.
+    const finDe = (desde) => {
+      const siguiente = fuente.indexOf('\nexport ', desde + 1);
+      return siguiente < 0 ? fuente.length : siguiente;
+    };
+
     const desdeTarea = fuente.indexOf('export async function renovarYAvisar');
     assert.ok(desdeTarea > 0, 'no existe la tarea de renovacion');
-    const tarea = fuente.slice(desdeTarea, fuente.indexOf('\n}', desdeTarea));
+    const tarea = fuente.slice(desdeTarea, finDe(desdeTarea));
 
     const desdeOtorga = fuente.indexOf(
       'export async function otorgarLaSuscripcion',
     );
     assert.ok(desdeOtorga > 0, 'no existe el otorgamiento');
-    const otorga = fuente.slice(desdeOtorga, fuente.indexOf('\n}', desdeOtorga));
+    const otorga = fuente.slice(desdeOtorga, finDe(desdeOtorga));
 
     const leidos = new Set(
       [...tarea.matchAll(/datos\.([a-zA-Z]+)/g)].map((m) => m[1]),

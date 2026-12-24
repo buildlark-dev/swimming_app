@@ -180,6 +180,12 @@ class _ServidorCaido implements OperacionesDelServidor {
   }) async => throw const FalloDelServidor('No se pudo conectar.');
 
   @override
+  Future<void> pedirElPago({
+    required String nadadorId,
+    required String canal,
+  }) async => throw UnimplementedError('este doble no manda enlaces de pago');
+
+  @override
   Future<void> pedirConsentimiento({
     required String nadadorId,
     required String canal,

@@ -165,6 +165,17 @@ abstract class OperacionesDelServidor {
     Set<Alcance> alcances,
   });
 
+  /// Le manda a una familia el enlace para pagar la suscripción.
+  ///
+  /// **Solo el entrenador**, y el servidor lo comprueba: esto le pide dinero a
+  /// una familia. No lleva nivel ni ciclo a propósito — los elige el acudiente
+  /// en la pantalla de niveles, viendo el precio completo. Mandar el enlace ya
+  /// decidido sería cobrarle lo que otro eligió por él.
+  Future<void> pedirElPago({
+    required String nadadorId,
+    required String canal,
+  });
+
   /// Canjea el enlace que abrió el acudiente y registra su autorización.
   ///
   /// **No hace falta haber entrado**: el acudiente no tiene cuenta, y ese es el
@@ -505,6 +516,17 @@ class OperacionesFirebase implements OperacionesDelServidor {
       'nadadorId': nadadorId,
       'canal': canal,
       'alcances': alcances.map((a) => a.clave).toList(),
+    });
+  }
+
+  @override
+  Future<void> pedirElPago({
+    required String nadadorId,
+    required String canal,
+  }) async {
+    await _llamar('emitirSolicitudDePago', {
+      'nadadorId': nadadorId,
+      'canal': canal,
     });
   }
 

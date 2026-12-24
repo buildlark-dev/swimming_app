@@ -61,6 +61,27 @@ function leerLosNiveles(dart) {
   return niveles;
 }
 
+/**
+ * El mismo agrupado de miles que `pesos` en el Dart, por una razon concreta:
+ * el aviso previo al cobro lleva el importe, y el servidor no puede formatear
+ * dinero por su cuenta sin que la app y el correo acaben diciendolo distinto.
+ *
+ * Asi que el servidor NO formatea: lee la cadena ya hecha de aqui, igual que
+ * lee la cifra. La regla de formato vive dos veces —aqui y en el Dart— pero
+ * su RESULTADO se genera, y la prueba del generador lo compara.
+ */
+function enPesos(valor) {
+  const digitos = String(valor);
+  const partes = [];
+  let fin = digitos.length;
+  while (fin > 0) {
+    const comienzo = fin - 3 > 0 ? fin - 3 : 0;
+    partes.unshift(digitos.slice(comienzo, fin));
+    fin = comienzo;
+  }
+  return '$' + partes.join('.');
+}
+
 function generar(niveles) {
   const filas = niveles
     .map((n) => {
@@ -71,6 +92,8 @@ function generar(niveles) {
         `    nombre: '${n.nombre}',`,
         `    precioAlMes: ${n.precioAlMes},`,
         `    precioAlAno: ${n.precioAlAno},`,
+        `    precioAlMesEnPesos: '${enPesos(n.precioAlMes)}',`,
+        `    precioAlAnoEnPesos: '${enPesos(n.precioAlAno)}',`,
         `    videosAlMes: ${n.videosAlMes},`,
         `    encuentrosAlMes: ${n.encuentrosAlMes},`,
         `    plazas: ${plazas},`,
@@ -101,6 +124,9 @@ export interface NivelDelServidor {
   nombre: string;
   precioAlMes: number;
   precioAlAno: number;
+  /** Ya formateado, para que el servidor no formatee dinero. */
+  precioAlMesEnPesos: string;
+  precioAlAnoEnPesos: string;
   videosAlMes: number;
   encuentrosAlMes: number;
   plazas: number | null;
