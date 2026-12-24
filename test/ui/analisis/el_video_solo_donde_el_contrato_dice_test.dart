@@ -84,6 +84,18 @@ const permitidos = <String>{
   'lib/ui/nadadores/pantalla_perfiles.dart',
   'lib/ui/hub/planes_del_entrenador.dart',
   'lib/ui/hub/contenidos.dart',
+  // **Y las dos con las que ella manda uno**, que es la otra mitad de la
+  // negativa que esta feature levanta: `guardarElVideo` llevaba desde la 019
+  // escrito y probado sin un solo llamante.
+  //
+  // La suya va en la pantalla de su sesión y no en una aparte por lo mismo que
+  // la del entrenador va junto a la sesión (FR-017): un vídeo de una sesión se
+  // entiende al lado de la sesión. Habla de grabar porque eso es lo que ella
+  // está haciendo, y de las cinco negativas porque cada una dice qué pasó de
+  // verdad; sigue sin enseñar ninguno, ni nombrarlo por su nadadora, ni decir
+  // dónde está.
+  'lib/ui/video/mandar_un_video.dart',
+  'lib/ui/nadador/pantalla_sesion_del_dia.dart',
 };
 
 void main() {

@@ -104,6 +104,21 @@ class SinCuotaEsteMes extends ResultadoDeGuardar {
 /// mismo que `SinElAlcanceDeVideo` se distingue de `NoSePudoGuardar`: a quien
 /// no tiene cuota que gastar no se le dice que se le acabó, se le dice qué
 /// incluye un nivel de pago. Donde no hay nada que decir no hay marca.
+/// No se pudo leer cuánto dura (feature 019b, invariante I14).
+///
+/// **Es un resultado propio y NO una reutilización de [DemasiadoLargo]**, y la
+/// diferencia importa: decirle que el vídeo es demasiado largo cuando lo que
+/// pasó es que no se pudo leer su longitud es una negativa falsa. La regla de
+/// la 019 es que una negativa dice qué pasa de verdad.
+///
+/// Y existe porque una duración ilegible no vuelve como cero ni como
+/// excepción: vuelve como un número NEGATIVO, que **pasa** la comparación de
+/// [DemasiadoLargo]. Sin este caso, un vídeo de longitud desconocida cruzaría
+/// entera la puerta que frena las subidas largas.
+class SinDuracionLegible extends ResultadoDeGuardar {
+  const SinDuracionLegible();
+}
+
 class ElNivelNoIncluyeVideo extends ResultadoDeGuardar {
   const ElNivelNoIncluyeVideo();
 }

@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/consentimiento/puerta.dart';
 import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
+import 'package:natacion_app/dominio/video/guardar_un_video.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/demostracion/armar_el_mes.dart';
 import 'package:natacion_app/dominio/demostracion/catalogo_de_demostracion.dart';
@@ -42,6 +43,8 @@ class EstadoNadador extends ChangeNotifier {
     this.versionMetodologia,
     this.puerta,
     this.puertaDeVideo,
+    this.mandarUnVideo,
+    this.recuperarElVideoPerdido,
     this.pedirAlcance,
   }) : _ahora = reloj ?? DateTime.now;
 
@@ -562,6 +565,19 @@ class EstadoNadador extends ChangeNotifier {
   ///
   /// **Nula sin servidor**, como la otra, y entonces no se afirma nada.
   final PuertaDeConsentimiento? puertaDeVideo;
+
+  /// Con qué manda ella un vídeo (feature 019b).
+  ///
+  /// **Nulo significa que la pantalla no lo ofrece.** Un control apagado
+  /// como señuelo está prohibido desde la 007 (H12), y aquí sería peor:
+  /// invitaría a elegir un archivo que no se va a poder subir.
+  final Future<ResultadoDeGuardar?> Function()? mandarUnVideo;
+
+  /// Con qué se recoge un vídeo que Android se llevó por delante (019b).
+  ///
+  /// **Sin esto el vídeo se pierde sin un solo error**: el resultado queda
+  /// guardado y solo aparece si alguien pregunta. Nadie preguntaba.
+  final Future<ResultadoDeGuardar?> Function()? recuperarElVideoPerdido;
 
   /// Cómo se le pide a su familia el alcance que falta (feature 019, US1).
   ///

@@ -6,6 +6,7 @@
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
 import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
 import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
@@ -22,6 +23,7 @@ class RecursosIniciales {
     this.identidad,
     this.operaciones,
     this.firestore,
+    this.almacenamiento,
   });
 
   final Biblioteca biblioteca;
@@ -34,6 +36,14 @@ class RecursosIniciales {
 
   /// Si hay red, para el recorrido del nadador (feature 003).
   final EstadoDeRed red;
+
+  /// El bucket, para los vídeos (feature 019b).
+  ///
+  /// **Nulo en las pruebas y fuera de un dispositivo**, igual que
+  /// `firestore`: `firebase_storage` necesita canales de plataforma y no
+  /// corre bajo `flutter test`. Nulo significa que la pantalla no ofrece
+  /// mandar vídeos, no que falle al intentarlo.
+  final FirebaseStorage? almacenamiento;
 
   /// A quién contarle cómo fue cada intento de envío (feature 011, D1).
   ///

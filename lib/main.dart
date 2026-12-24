@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:natacion_app/datos/firestore/solicitudes_firestore.dart';
@@ -219,6 +220,10 @@ class _PantallaInicioState extends State<PantallaInicio> {
     final laRed = RedSegunElUltimoIntento();
 
     return RecursosIniciales(
+      // El bucket, para los vídeos (019b). Nulo fuera de un dispositivo, que
+      // es lo que hace que la pantalla no ofrezca mandar uno en vez de
+      // ofrecerlo y fallar.
+      almacenamiento: datos == null ? null : FirebaseStorage.instance,
       biblioteca: biblioteca,
       versionMetodologia: version,
       indiceTerminos: indice,

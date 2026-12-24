@@ -74,6 +74,19 @@ const _losCuatro = <_Mecanismo>[
     declara: 'abstract class LosVideosDe',
     usa: 'LosVideosDe',
   ),
+  // **El quinto, y entró aquí el mismo día que se escribió.**
+  //
+  // No estaba en la predicción porque no existía: lo trajo la 019b junto con
+  // el selector. Está vigilado desde el primer minuto justamente porque es el
+  // caso donde un extremo suelto NO SE VE: si nadie pregunta por el vídeo que
+  // Android se llevó por delante, el vídeo se pierde sin un solo error, sin
+  // una negativa y sin nada en los registros. Es el modo de fallo más
+  // silencioso de toda la feature.
+  _Mecanismo(
+    'recoger el vídeo que Android se llevó por delante',
+    declara: 'Future<VideoElegido?> loQueSePerdio(',
+    usa: 'loQueSePerdio(',
+  ),
 ];
 
 void main() {
