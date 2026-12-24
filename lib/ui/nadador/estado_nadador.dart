@@ -7,6 +7,8 @@
 library;
 
 import 'dart:async';
+import 'package:natacion_app/dominio/encuentro/encuentro.dart';
+import 'package:natacion_app/dominio/encuentro/reservar_un_encuentro.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
@@ -44,6 +46,11 @@ class EstadoNadador extends ChangeNotifier {
     this.puerta,
     this.puertaDeVideo,
     this.mandarUnVideo,
+    this.plazasDeEncuentro = const [],
+    this.miEncuentro,
+    this.porQueNoPuedeReservar,
+    this.alReservarElEncuentro,
+    this.alSoltarLaPlaza,
     this.recuperarElVideoPerdido,
     this.pedirAlcance,
   }) : _ahora = reloj ?? DateTime.now;
@@ -572,6 +579,21 @@ class EstadoNadador extends ChangeNotifier {
   /// como señuelo está prohibido desde la 007 (H12), y aquí sería peor:
   /// invitaría a elegir un archivo que no se va a poder subir.
   final Future<ResultadoDeGuardar?> Function()? mandarUnVideo;
+
+  /// Las plazas de encuentro libres que puede elegir (021).
+  final List<PlazaDeEncuentro> plazasDeEncuentro;
+
+  /// La que ya sostiene, si sostiene alguna.
+  final PlazaDeEncuentro? miEncuentro;
+
+  /// Por que no puede reservar, o nulo si puede.
+  final ResultadoDeReservar? porQueNoPuedeReservar;
+
+  /// Como reserva. Nulo deja la pantalla fuera.
+  final void Function(String plazaId)? alReservarElEncuentro;
+
+  /// Como suelta la plaza que sostiene.
+  final void Function(String plazaId)? alSoltarLaPlaza;
 
   /// Con qué se recoge un vídeo que Android se llevó por delante (019b).
   ///

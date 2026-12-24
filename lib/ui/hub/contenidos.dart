@@ -7,49 +7,50 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:natacion_app/dominio/video/los_videos_de.dart';
 import 'package:natacion_app/datos/local/almacen_local.dart';
-import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
-import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
 import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
 import 'package:natacion_app/datos/preferencias/apariencia.dart';
 import 'package:natacion_app/datos/servidor/operaciones.dart';
+import 'package:natacion_app/datos/suscripcion/suscripcion_en_firestore.dart';
+import 'package:natacion_app/dominio/biblioteca/biblioteca.dart';
+import 'package:natacion_app/dominio/biblioteca/indice_terminos.dart';
+import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/consentimiento/constancia.dart';
 import 'package:natacion_app/dominio/cuentas/cuenta.dart';
 import 'package:natacion_app/dominio/datos_personales/derechos_del_titular.dart';
+import 'package:natacion_app/dominio/encuentro/encuentro.dart';
 import 'package:natacion_app/dominio/entidades/asignacion.dart';
 import 'package:natacion_app/dominio/entidades/nadador.dart';
-import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
-import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
-import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
+import 'package:natacion_app/dominio/generacion/peticion.dart';
 import 'package:natacion_app/dominio/generacion/resultado.dart';
 import 'package:natacion_app/dominio/hub/destino.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
+import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
 import 'package:natacion_app/dominio/repositorios/repositorios.dart';
+import 'package:natacion_app/dominio/video/los_videos_de.dart';
+import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
+import 'package:natacion_app/ui/analisis/pantalla_analisis.dart';
+import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/barra_desplazable.dart';
+import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/editor/estado_editor.dart';
 import 'package:natacion_app/ui/editor/pantalla_editor.dart';
 import 'package:natacion_app/ui/generacion/catalogo_de_demostracion.dart';
 import 'package:natacion_app/ui/generacion/pantalla_peticion.dart';
-import 'package:natacion_app/datos/suscripcion/suscripcion_en_firestore.dart';
-import 'package:natacion_app/ui/ajustes/pantalla_ajustes.dart';
-import 'package:natacion_app/dominio/comunidad/membresia.dart';
-import 'package:natacion_app/dominio/peticiones/molestias_enlazadas.dart';
 import 'package:natacion_app/ui/hub/cola_del_entrenador.dart';
 import 'package:natacion_app/ui/hub/home_del_entrenador.dart';
 import 'package:natacion_app/ui/hub/home_del_nadador.dart';
 import 'package:natacion_app/ui/hub/planes_del_entrenador.dart';
-import 'package:natacion_app/ui/analisis/pantalla_analisis.dart';
-import 'package:natacion_app/ui/componentes/aviso.dart';
-import 'package:natacion_app/ui/componentes/estado_vacio.dart';
-import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/hub/todavia_no.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
-import 'package:natacion_app/ui/nadador/pantalla_mi_progreso.dart';
-import 'package:natacion_app/ui/peticion/peticion_del_nadador.dart';
 import 'package:natacion_app/ui/nadador/mi_macrociclo.dart';
+import 'package:natacion_app/ui/nadador/pantalla_mi_progreso.dart';
 import 'package:natacion_app/ui/nadador/pantalla_sesion_del_dia.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
+import 'package:natacion_app/ui/peticion/peticion_del_nadador.dart';
+import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
+import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:provider/provider.dart';
 
@@ -95,6 +96,9 @@ class ContextoDelHub {
     required this.planes,
     required this.asignaciones,
     required this.resumenDelEntrenador,
+    this.plazasDeEncuentro = const [],
+    this.alOfrecerUnaPlaza,
+    this.alRetirarUnaPlaza,
     this.noSePudoContar,
     this.queMirar = QueMirar.todos,
     this.idsQueMirar,
@@ -232,6 +236,15 @@ class ContextoDelHub {
   final List<Plan> planes;
   final List<Asignacion> asignaciones;
   final ResumenDelEntrenador? resumenDelEntrenador;
+
+  /// Las medias horas que el entrenador ha ofrecido (021).
+  final List<PlazaDeEncuentro> plazasDeEncuentro;
+
+  /// Como ofrece una.
+  final void Function(DateTime empiezaEn, String enlace)? alOfrecerUnaPlaza;
+
+  /// Como retira una.
+  final void Function(String plazaId)? alRetirarUnaPlaza;
 
   /// Por qué no se pudo contar, si no se pudo.
   final String? noSePudoContar;
@@ -458,6 +471,10 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
             ),
     Contenido.homeDelEntrenador => HomeDelEntrenador(
       resumen: ctx.resumenDelEntrenador,
+      // El encuentro virtual (021): sus plazas viven en su portada.
+      plazasDeEncuentro: ctx.plazasDeEncuentro,
+      alOfrecerUnaPlaza: ctx.alOfrecerUnaPlaza,
+      alRetirarUnaPlaza: ctx.alRetirarUnaPlaza,
       noSePudoContar: ctx.noSePudoContar,
       alMirar: ctx.alMirar,
       // Aparte del resumen, y a propósito: un fallo leyendo solicitudes no

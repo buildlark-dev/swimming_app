@@ -145,6 +145,29 @@ const int diasDeUnMesDeDemostracion = 28;
 /// Vivía en `mes_de_demostracion.dart` y se mudó aquí por la misma razón.
 const int diasDeAvisoAntesDeVencer = 7;
 
+/// Cuánto dura un encuentro virtual, en minutos (021).
+///
+/// **No es un campo de la plaza, y eso es deliberado.** La aritmética del cupo
+/// de la 020 descansa en la media hora: cincuenta plazas son cincuenta
+/// encuentros mas ciento cincuenta videos, unas 37 horas al mes. Si cada plaza
+/// llevara su propia duración, dos plazas podrian estar en desacuerdo y el cupo
+/// quedaría invalidado sin que nada lo dijera.
+const int minutosDeUnEncuentro = 30;
+
+/// Con cuánta antelación puede soltar una plaza sin gastar su encuentro (021).
+///
+/// **El entrenador eligió doce sobre las veinticuatro recomendadas** el
+/// 2026-12-24, y aceptó el coste por escrito: una plaza liberada de noche
+/// difícilmente la reocupa nadie, así que la media hora se pierde para él
+/// aunque no se le cobre a ella.
+///
+/// Se eligió este plazo, y no un árbitro, porque **él no tiene que juzgar nunca
+/// de quién fue una ausencia** (principio IV). El reloj decide.
+///
+/// Vive aquí y no en un widget por lo mismo que los precios: cambiarlo tiene
+/// que costar una línea y no una búsqueda.
+const int horasParaSoltarSinGastar = 12;
+
 /// Un precio escrito como se lee en Colombia: `$39.900`.
 ///
 /// Vive en el dominio y no en un widget porque **ninguna pantalla puede

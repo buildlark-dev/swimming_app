@@ -6,23 +6,24 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
-import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
-import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/dominio/entidades/plan.dart';
 import 'package:natacion_app/dominio/entidades/registro_sesion.dart';
 import 'package:natacion_app/dominio/entidades/sesion.dart';
+import 'package:natacion_app/dominio/lectura/lectura.dart';
+import 'package:natacion_app/dominio/metodologia/estilos.dart';
+import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
+import 'package:natacion_app/ui/componentes/estado_vacio.dart';
+import 'package:natacion_app/ui/encuentro/reservar_un_encuentro.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
-import 'package:natacion_app/ui/video/mandar_un_video.dart';
+import 'package:natacion_app/ui/nadador/formulario_registro.dart';
 import 'package:natacion_app/ui/nadador/marca_del_mes.dart';
 import 'package:natacion_app/ui/nadador/sesion_en_lectura.dart';
 import 'package:natacion_app/ui/nadador/sin_plan_todavia.dart';
-import 'package:natacion_app/ui/nadador/formulario_registro.dart';
-import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
+import 'package:natacion_app/ui/video/mandar_un_video.dart';
 import 'package:provider/provider.dart';
 
 class PantallaSesionDelDia extends StatelessWidget {
@@ -69,6 +70,19 @@ class PantallaSesionDelDia extends StatelessWidget {
             // Y nulo significa que no se pinta. Un control apagado como
             // señuelo está prohibido desde la 007 (H12), y aquí invitaría a
             // elegir un archivo que no se va a poder subir.
+            // **El encuentro virtual (021)**, la mitad en vivo de Premium.
+            // `encuentrosAlMes` llevaba desde la 020 vendiendose y
+            // ensenandose, con nada que lo entregara.
+            if (estado.alReservarElEncuentro != null) ...[
+              const SizedBox(height: Espaciado.corto),
+              ReservarUnEncuentro(
+                plazas: estado.plazasDeEncuentro,
+                miReserva: estado.miEncuentro,
+                negativa: estado.porQueNoPuedeReservar,
+                alReservar: estado.alReservarElEncuentro,
+                alSoltar: estado.alSoltarLaPlaza,
+              ),
+            ],
             if (estado.mandarUnVideo != null) ...[
               const SizedBox(height: 12),
               MandarUnVideo(

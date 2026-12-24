@@ -79,7 +79,42 @@ class _Mecanismo {
 ///
 /// Vacía al escribir la compuerta, a propósito: ver la nota de la cabecera.
 /// Cada fase añade los suyos cuando el código existe.
-const _losMecanismos = <_Mecanismo>[];
+const _losMecanismos = <_Mecanismo>[
+  // Cada entrada empareja una DECLARACION DE CLASE con SU CONSTRUCCION, por lo
+  // que la compuerta de la 019b pagó dos veces: una anotación de tipo contaba
+  // como uso, y una entrada que declaraba el puerto mientras usaba el
+  // adaptador contaba el archivo del adaptador como uso de sí mismo.
+  _Mecanismo(
+    'saber de plazas de encuentro',
+    declara: 'class EncuentrosEnFirestore',
+    usa: 'EncuentrosEnFirestore(',
+  ),
+  _Mecanismo(
+    'contar los encuentros gastados',
+    declara: 'class EncuentrosGastadosEnFirestore',
+    usa: 'EncuentrosGastadosEnFirestore(',
+  ),
+  _Mecanismo(
+    'la pantalla donde ella reserva',
+    declara: 'class ReservarUnEncuentro',
+    usa: 'ReservarUnEncuentro(',
+  ),
+  _Mecanismo(
+    'la pantalla donde él ofrece sus medias horas',
+    declara: 'class PlazasDelEntrenador',
+    usa: 'PlazasDelEntrenador(',
+  ),
+  _Mecanismo(
+    'reservar, con sus tres puertas',
+    declara: 'Future<ResultadoDeReservar> reservarUnEncuentro(',
+    usa: 'reservarUnEncuentro(',
+  ),
+  _Mecanismo(
+    'soltar la plaza con su ventana de horas',
+    declara: 'Future<ResultadoDeSoltar> soltarLaPlaza(',
+    usa: 'soltarLaPlaza(',
+  ),
+];
 
 void main() {
   group('el encuentro llega entero', () {

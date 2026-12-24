@@ -8,11 +8,13 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:natacion_app/ui/componentes/cuadro_de_icono.dart';
+import 'package:natacion_app/dominio/encuentro/encuentro.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
+import 'package:natacion_app/ui/componentes/cuadro_de_icono.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
+import 'package:natacion_app/ui/encuentro/plazas_del_entrenador.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
 import 'package:natacion_app/ui/tema/tipografia.dart';
@@ -26,6 +28,9 @@ class HomeDelEntrenador extends StatelessWidget {
     this.ingresosEsperando,
     this.noSePudieronLeerLosIngresos,
     this.alVerLasSolicitudes,
+    this.plazasDeEncuentro = const [],
+    this.alOfrecerUnaPlaza,
+    this.alRetirarUnaPlaza,
   });
 
   /// Nulo mientras se cuenta. No se enseñan ceros como si fueran datos.
@@ -38,6 +43,15 @@ class HomeDelEntrenador extends StatelessWidget {
   /// nombre del proyecto, y la portada se quedaba girando para siempre. Girar
   /// sin fin no se distingue de «está tardando»: hay que decirlo.
   final String? noSePudoContar;
+
+  /// Las medias horas que ha ofrecido (021).
+  final List<PlazaDeEncuentro> plazasDeEncuentro;
+
+  /// Como ofrece una. Nulo deja la seccion fuera.
+  final void Function(DateTime empiezaEn, String enlace)? alOfrecerUnaPlaza;
+
+  /// Como retira una.
+  final void Function(String plazaId)? alRetirarUnaPlaza;
 
   /// Qué hacer cuando se toca un número: abrir esos planes en `Ver Plan`.
   final void Function(QueMirar)? alMirar;
@@ -149,6 +163,17 @@ class HomeDelEntrenador extends StatelessWidget {
       padding: const EdgeInsets.all(Espaciado.amplio),
       children: [
         ..._loDeLasSolicitudes(),
+        // **Las plazas del encuentro virtual (021).** Van en su portada y no
+        // en la ficha de una nadadora porque una media hora no es de nadie
+        // hasta que alguien la reserva.
+        if (alOfrecerUnaPlaza != null) ...[
+          PlazasDelEntrenador(
+            plazas: plazasDeEncuentro,
+            alOfrecer: alOfrecerUnaPlaza,
+            alRetirar: alRetirarUnaPlaza,
+          ),
+          const SizedBox(height: Espaciado.amplio),
+        ],
         if (cuentas.sinNadaTodavia)
           const EstadoVacio(
             key: Key('home-sin-nada'),
