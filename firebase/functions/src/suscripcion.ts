@@ -30,6 +30,7 @@ import {
   resumirToken,
 } from './consentimiento';
 import { BASE_DE_LA_APP, CLAVE_DE_RESEND } from './correo';
+import { defineString } from 'firebase-functions/params';
 
 export const COL_SUSCRIPCIONES = 'suscripciones';
 export const COL_CUPOS = 'cupos';
@@ -56,6 +57,35 @@ export const SECRETO_DE_EVENTOS_WOMPI = defineSecret('WOMPI_EVENTS_SECRET');
 export const SECRETO_DE_INTEGRIDAD_WOMPI = defineSecret(
   'WOMPI_INTEGRITY_SECRET',
 );
+
+/**
+ * **A qué Wompi se le habla, y esto no estaba y tenía que estar.**
+ *
+ * La dirección estaba clavada en producción en dos sitios, así que con llaves
+ * de sandbox no funcionaba nada: la guía decía «empieza en sandbox» y el código
+ * no dejaba. No es un secreto —es una dirección pública—, así que vive en
+ * `.env` como `BASE_DE_LA_APP`, versionada y visible en un diff.
+ *
+ * Para probar: `WOMPI_BASE=https://sandbox.wompi.co/v1`.
+ */
+export const BASE_DE_WOMPI = defineString('WOMPI_BASE', {
+  default: 'https://production.wompi.co/v1',
+});
+
+/**
+ * **Que las llaves y el entorno estén de acuerdo**, porque mezclarlos falla de
+ * la peor manera: una llave `test_` contra producción no da un error claro,
+ * da un rechazo que parece otra cosa.
+ *
+ * Se comprueba al construir la pasarela y no al desplegar, porque un secreto se
+ * puede cambiar sin volver a desplegar.
+ */
+export function elEntornoCuadra(base: string, llave: string): boolean {
+  if (!llave) return true; // Sin llave no hay nada que contrastar todavía.
+  const esDePrueba = llave.includes('_test_') || llave.startsWith('test_');
+  const baseDePrueba = base.includes('sandbox.');
+  return esDePrueba === baseDePrueba;
+}
 
 /** Monthly or yearly: what bills, not what meters. */
 export type CicloDeCobro = 'mensual' | 'anual';
@@ -894,10 +924,15 @@ export const renovacionDiaria = onSchedule(
   },
   async () => {
     const db = getFirestore();
-    const pasarela = new Wompi(
-      'https://production.wompi.co/v1',
-      LLAVE_PRIVADA_WOMPI.value(),
-    );
+    const base = BASE_DE_WOMPI.value();
+    const privada = LLAVE_PRIVADA_WOMPI.value();
+    if (!elEntornoCuadra(base, privada)) {
+      // Aquí no lanza: la tarea corre sin nadie delante, y caerse dejaría a
+      // todo el mundo sin cobrar ni avisar. Se registra y no se cobra nada.
+      logger.error('las llaves de Wompi y el entorno no coinciden');
+      return;
+    }
+    const pasarela = new Wompi(base, privada);
     const cuenta = await renovarYAvisar(
       db,
       pasarela,
@@ -1197,11 +1232,18 @@ export const guardarLaTarjeta = onCall(
   },
 );
 
-/** La pasarela de producción, con las dos llaves que cada paso necesita. */
+/** La pasarela, con las dos llaves que cada paso necesita. */
 function laPasarela(): PasarelaDePago {
-  return new Wompi(
-    'https://production.wompi.co/v1',
-    LLAVE_PRIVADA_WOMPI.value(),
-    LLAVE_PUBLICA_WOMPI.value(),
-  );
+  const base = BASE_DE_WOMPI.value();
+  const privada = LLAVE_PRIVADA_WOMPI.value();
+  if (!elEntornoCuadra(base, privada)) {
+    // **Se para en vez de intentarlo.** Cobrar contra el entorno equivocado es
+    // el único error de esta feature que puede mover dinero de verdad por
+    // accidente.
+    throw new HttpsError(
+      'failed-precondition',
+      'Las llaves de Wompi y el entorno no coinciden. Revisa WOMPI_BASE.',
+    );
+  }
+  return new Wompi(base, privada, LLAVE_PUBLICA_WOMPI.value());
 }

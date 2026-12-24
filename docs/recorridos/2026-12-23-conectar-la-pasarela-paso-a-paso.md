@@ -18,6 +18,22 @@ con `firebase use`, que tiene que decir `swimming-app-ab45f`.
 > **Empieza todo en sandbox.** Las llaves de prueba de Wompi llevan los prefijos
 > `pub_test_`, `prv_test_`, `test_events_` y `test_integrity_`. Con ellas puedes
 > recorrer el camino entero con sus tarjetas publicadas y sin mover un peso.
+>
+> **Y para que el sandbox funcione hay que decírselo al código.** En
+> `firebase/functions/.env` hay una línea comentada:
+>
+> ```
+> # WOMPI_BASE=https://sandbox.wompi.co/v1
+> ```
+>
+> Quítale la almohadilla mientras pruebes, y vuelve a ponérsela —o borra la
+> línea— cuando pases a producción. Sin eso, unas llaves `test_` van contra el
+> Wompi de verdad y **lo que recibes no es un error claro, es un rechazo que
+> parece otra cosa**.
+>
+> Por eso el servidor comprueba que las llaves y el entorno cuadren: si no, el
+> pago se para en seco con «Las llaves de Wompi y el entorno no coinciden», y la
+> tarea de renovación no cobra nada y lo deja escrito en sus registros.
 
 ---
 

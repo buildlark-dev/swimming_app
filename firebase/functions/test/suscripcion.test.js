@@ -43,6 +43,7 @@ const {
   COL_TRANSACCIONES,
   COL_SOLICITUDES_DE_PAGO,
   TIPOS_DE_FUENTE,
+  elEntornoCuadra,
 } = require('../lib/suscripcion');
 const { niveles } = require('../lib/niveles.generado');
 const { resumirToken } = require('../lib/consentimiento');
@@ -1173,5 +1174,40 @@ describe('el tipo de la fuente de pago', () => {
       !cuerpo.includes("type: 'CARD'"),
       'el tipo esta clavado y el de Nequi se guardaria como tarjeta',
     );
+  });
+});
+
+describe('las llaves y el entorno de Wompi', () => {
+  // La direccion estaba clavada en produccion, asi que con llaves de sandbox
+  // no funcionaba nada. Ahora es configurable, y mezclarlas se para en seco:
+  // una llave `test_` contra produccion no da un error claro, da un rechazo
+  // que parece otra cosa.
+  const PROD = 'https://production.wompi.co/v1';
+  const CAJA = 'https://sandbox.wompi.co/v1';
+
+  it('las de prueba van al sandbox y las de produccion a produccion', () => {
+    assert.equal(elEntornoCuadra(CAJA, 'prv_test_abc'), true);
+    assert.equal(elEntornoCuadra(PROD, 'prv_prod_abc'), true);
+  });
+
+  it('y cruzarlas no cuadra, en los dos sentidos', () => {
+    assert.equal(elEntornoCuadra(PROD, 'prv_test_abc'), false);
+    assert.equal(elEntornoCuadra(CAJA, 'prv_prod_abc'), false);
+  });
+
+  it('la tarea programada NO lanza: registra y no cobra', () => {
+    // Caerse dejaria a todo el mundo sin cobrar Y sin aviso, y no hay nadie
+    // delante para verlo. Es la asimetria con el callable, a proposito.
+    const fuente = readFileSync(
+      join(__dirname, '..', 'src', 'suscripcion.ts'),
+      'utf8',
+    );
+    // El guardian vive en el disparador programado, que es quien construye
+    // la pasarela, no en `renovarYAvisar`, que la recibe ya hecha.
+    const desde = fuente.indexOf('export const renovacionDiaria');
+    assert.ok(desde > 0, 'no existe el disparador programado');
+    const cuerpo = fuente.slice(desde, desde + 3000);
+    assert.match(cuerpo, /elEntornoCuadra/);
+    assert.match(cuerpo, /logger\.error\('las llaves de Wompi y el entorno/);
   });
 });
