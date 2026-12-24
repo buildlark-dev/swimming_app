@@ -235,3 +235,47 @@ promise.
 
 The figures in this spec's first draft — 3989 and 345 — were `main` before PR 41
 merged and no longer apply.
+
+---
+
+## Finding 10 — The gate's first draft fell into the trap its own tasks warn about
+
+**T001 confirmed by running it**: `flutter analyze` clean, `flutter test` 4057 + 1
+skipped, rules 369 (Firestore 352, Storage 17), functions 191.
+
+**The gate's first draft failed for a reason that measures nothing, and that is
+worth recording rather than quietly fixing.** Both its assertions failed because
+the thing they looked for did not exist yet — the five classes, then the three
+figures. **That is a compile error dressed as a test**, which is exactly what
+tasks.md's own trap list warns about and what 027 paid for. A gate has to fail on
+a claim about code that is already there.
+
+**So the real one-ended thing was measured instead of assumed.** Grep over `lib/`
+and `firebase/functions/src/`: **zero occurrences of `presencial` anywhere in the
+code.** The only occurrence in the whole project is
+`.specify/memory/constitution.md:213`, which has sold this since version 2.1.0:
+
+> «Hay **servicios sueltos que no son suscripción** —la sesión presencial,
+> cotizada según el desplazamiento—. No entran en ningún nivel ni se venden como
+> cuota.»
+
+**That is the same shape as 021's `encuentrosAlMes`**: the product promises
+something and only one end exists. There, a tier figure was displayed and never
+delivered; here, the governing document sells a service the code has no figure
+for.
+
+So the gate now asserts: **what the constitution sells, the code has somewhere to
+put.** It fails on the constitution's own sentence, inside a document that has
+been there for several features, and it passes once T005 gives the floor, the
+fixed place and the hold window a home that something reads.
+
+It also guards against measuring nothing in two ways the 021 gate did not:
+
+- it asserts the constitution **still** sells the in-person session, so that
+  removing that sentence makes the gate say so rather than pass silently;
+- it asserts the file is over 1000 characters, so an empty read cannot look like
+  success.
+
+**The first assertion in the file is kept but marked in its own comment as not a
+measurement** — it checks both ends of five classes, which is useful once they
+exist and worthless before.

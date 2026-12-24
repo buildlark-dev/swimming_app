@@ -167,6 +167,53 @@ const int minutosDeUnEncuentro = 30;
 /// Vive aquí y no en un widget por lo mismo que los precios: cambiarlo tiene
 /// que costar una línea y no una búsqueda.
 const int horasParaSoltarSinGastar = 12;
+/// El suelo de una sesión presencial: lo MENOS que puede costar.
+///
+/// **Es un suelo y no un precio.** Lo que se cobra lo cotiza el entrenador por
+/// cada viaje, y por eso la cotización NO vive aquí: un importe distinto en cada
+/// reserva escrito en la fuente única sería mentir sobre lo que esta fuente
+/// promete. El suelo sí, porque es igual para todas.
+///
+/// **Nunca se pinta donde pueda leerse como el precio** (FR-010): enseñar «desde
+/// X» como si fuera lo que se va a pagar es el patrón oscuro que el principio VI
+/// prohíbe, y una cotización por desplazamiento es justo donde más fácil se
+/// esconde el importe final.
+/// **En pesos, como el resto de esta fuente.** Se escribió en centavos al
+/// construirlo y eso metía DOS unidades en la misma fuente única, que es la
+/// forma exacta del defecto que la 021 encontró cuando dos capas no se pusieron
+/// de acuerdo en el significado de un campo. `precioAlMes` vale 39900 y se lee
+/// con [pesos], así que esto también.
+const int sueloDeLaSesionPresencial = 80000;
+
+/// Dónde ocurre una sesión presencial por defecto.
+///
+/// **Esto NO es dato personal.** Es la piscina pública donde trabaja el
+/// entrenador: su lugar de trabajo, idéntico para todas las familias. Por eso
+/// vive aquí y se enseña sin problema, al contrario que la dirección de una
+/// casa, que es dato personal de una menor y vive SOLO durante su propia
+/// reserva.
+const String piscinaDeSiempre = 'Piscina pública donde entrena el equipo';
+
+/// Cuántos minutos se le sostiene la hora a una familia mientras paga.
+///
+/// **NO es DIAS_DE_VIGENCIA, que vale 7 días**, y la diferencia es la razón de
+/// que esta constante exista. Aquella se escribió para el enlace de
+/// consentimiento y luego se reutilizó para la solicitud de pago de una
+/// suscripción: ninguna de las dos **sostiene nada escaso**, así que siete días
+/// no le cuestan nada a nadie.
+///
+/// Una solicitud de cita sostiene **una hora de la semana del entrenador**. Una
+/// familia que organiza la cita y no paga bloquearía esa hora una semana entera,
+/// y él no tendría forma de saber por qué nadie puede reservarla.
+///
+/// **La retención no se barre: caduca al leerse.** Un barrido pediría un segundo
+/// trabajo programado y hay un cerrojo que afirma que solo hay uno; y meterlo en
+/// el trabajo diario haría que esta ventana durase un día. El molde es
+/// [Suscripcion.estaActiva], que se calcula y nunca se barre. El coste: el campo
+/// rancio sobrevive hasta que algo lo pise, así que **nada se fía de que
+/// `sostenidaHasta` esté presente, solo de compararlo con ahora** (I21).
+const int minutosDeVentanaDeRetencion = 30;
+
 
 /// Un precio escrito como se lee en Colombia: `$39.900`.
 ///

@@ -1190,6 +1190,123 @@ service cloud.firestore {
       // el mes que gasta, que es justo lo que la I18 impide.
       allow update: if false;
     }
+    // --- La sesion presencial (022) ---------------------------------------
+    //
+    // La hora abierta es HERMANA de plazasDeEncuentro, no la misma: `lugar` va
+    // donde alli iba `enlace`, y el predicado que sostiene la reserva se copia
+    // TAL CUAL. Lo que NO se copia es la cuota: una sesion presencial SE COMPRA.
+    match /horasAbiertas/{horaId} {
+      // Las ve cualquiera que haya entrado: tiene que poder elegir una.
+      allow read: if autenticado();
+
+      // Solo el entrenador las abre, y nunca sin lugar ni bajo cotizacion.
+      allow create: if esEntrenador()
+          && request.resource.data.lugar is string
+          && request.resource.data.lugar != ''
+          && request.resource.data.centavosCotizados is int
+          && request.resource.data.centavosCotizados > 0
+          // **Nace sin reserva y sin retencion.** Que estas claves esten
+          // AUSENTES es lo que permite preguntar `in` mas abajo en vez de
+          // `== null`, y esa distincion es la que la 019b cerro tras nueve
+          // features sin ejercitarla.
+          && !('reservadaPor' in request.resource.data)
+          && !('sostenidaPor' in request.resource.data);
+
+      // La retira solo el entrenador, y **nunca una que ya esta pagada**: una
+      // cita comprada no es suya para borrarla.
+      allow delete: if esEntrenador()
+          && !('reservadaPor' in resource.data);
+
+      allow update: if
+          // 1. Sostenerla mientras se paga. De ausente a un valor, una vez.
+          //    **`in` y NUNCA `== null`**: un documento que lleva la clave
+          //    puesta a nulo LA LLEVA, y preguntar por nulo dejaria pasar una
+          //    segunda retencion sobre la misma hora.
+          (
+            autenticado()
+            && !('reservadaPor' in resource.data)
+            && !('sostenidaPor' in resource.data)
+            && request.resource.data.sostenidaPor == request.auth.uid
+            && request.resource.data.sostenidaHasta is timestamp
+            && request.resource.data.lugar == resource.data.lugar
+            && request.resource.data.centavosCotizados
+                == resource.data.centavosCotizados
+          )
+          // 2. Confirmarla cuando el pago se liquida. Tambien ausente -> valor.
+          || (
+            autenticado()
+            && !('reservadaPor' in resource.data)
+            && resource.data.sostenidaPor == request.auth.uid
+            && request.resource.data.reservadaPor == request.auth.uid
+            && request.resource.data.reservadaEn == request.time
+            && request.resource.data.centavosCotizados
+                == resource.data.centavosCotizados
+          )
+          // 3. Soltarla: solo quien la sostiene, y solo mientras no este pagada.
+          || (
+            autenticado()
+            && resource.data.sostenidaPor == request.auth.uid
+            && !('sostenidaPor' in request.resource.data)
+            && !('reservadaPor' in resource.data)
+          )
+          // 4. El entrenador cambia lugar o cotizacion, **solo mientras nadie
+          //    la haya pagado** (FR-012: lo ya cobrado no se mueve).
+          || (
+            esEntrenador()
+            && !('reservadaPor' in resource.data)
+            && request.resource.data.centavosCotizados is int
+            && request.resource.data.centavosCotizados > 0
+          );
+    }
+
+    match /citasPresenciales/{citaId} {
+      // La lee la familia que la compro, y su entrenador.
+      allow read: if autenticado()
+          && (
+            resource.data.nadadorId == request.auth.uid
+            || esDeMiComunidad(resource.data.nadadorId)
+          );
+
+      // La crea quien la paga, para si misma, y nace **sin trasladar**.
+      allow create: if autenticado()
+          && request.resource.data.nadadorId == request.auth.uid
+          && request.resource.data.yaSeTraslado == false
+          && request.resource.data.centavosPagados is int
+          && request.resource.data.pagadaEn == request.time
+          && !('devueltaEn' in request.resource.data);
+
+      allow update: if
+          // 1. El traslado, **UNA sola vez**: de falso a verdadero y nunca de
+          //    vuelta. Un «una vez» que no se guarda es una promesa sin
+          //    mecanismo, y este campo es el mecanismo (I23).
+          (
+            autenticado()
+            && resource.data.nadadorId == request.auth.uid
+            && resource.data.yaSeTraslado == false
+            && request.resource.data.yaSeTraslado == true
+            // **Lo cobrado no cambia nunca** (I24).
+            && request.resource.data.centavosPagados
+                == resource.data.centavosPagados
+            && request.resource.data.nadadorId == resource.data.nadadorId
+          )
+          // 2. La devolucion, **solo el entrenador y solo por su ausencia**. No
+          //    hay via del lado de ella a proposito: la D2 no le da ninguna, y
+          //    ofrecerle una muerta seria una promesa falsa. Esto NO lo
+          //    convierte en arbitro: la unica culpa que se juzga es la SUYA.
+          || (
+            esEntrenador()
+            && esDeMiComunidad(resource.data.nadadorId)
+            && !('devueltaEn' in resource.data)
+            && request.resource.data.devueltaEn == request.time
+            && request.resource.data.centavosPagados
+                == resource.data.centavosPagados
+          );
+
+      // **Nunca se borra.** Un registro de algo cobrado que se pudiera borrar
+      // dejaria sin rastro una compra, y el principio V hace suyo su registro.
+      allow delete: if false;
+    }
+
 
     match /{document=**} {
       allow read, write: if false;

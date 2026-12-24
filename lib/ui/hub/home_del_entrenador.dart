@@ -14,6 +14,8 @@ import 'package:natacion_app/ui/componentes/aviso.dart';
 import 'package:natacion_app/ui/componentes/cuadro_de_icono.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
+import 'package:natacion_app/dominio/presencial/cita.dart';
+import 'package:natacion_app/ui/presencial/horas_del_entrenador.dart';
 import 'package:natacion_app/ui/encuentro/plazas_del_entrenador.dart';
 import 'package:natacion_app/ui/tema/avisos.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
@@ -31,6 +33,11 @@ class HomeDelEntrenador extends StatelessWidget {
     this.plazasDeEncuentro = const [],
     this.alOfrecerUnaPlaza,
     this.alRetirarUnaPlaza,
+    this.horasAbiertas = const [],
+    this.alAbrirUnaHora,
+    this.alRetirarUnaHora,
+    this.alNoPoderAsistir,
+
   });
 
   /// Nulo mientras se cuenta. No se enseñan ceros como si fueran datos.
@@ -52,6 +59,16 @@ class HomeDelEntrenador extends StatelessWidget {
 
   /// Como retira una.
   final void Function(String plazaId)? alRetirarUnaPlaza;
+
+  /// Las horas abiertas para una sesión presencial (022).
+  final List<HoraAbierta> horasAbiertas;
+
+  final void Function(DateTime, String, int)? alAbrirUnaHora;
+  final void Function(String horaId)? alRetirarUnaHora;
+
+  /// **Solo él, y solo por su propia ausencia.** No hay vía del lado de ella.
+  final void Function(CitaPresencial cita)? alNoPoderAsistir;
+
 
   /// Qué hacer cuando se toca un número: abrir esos planes en `Ver Plan`.
   final void Function(QueMirar)? alMirar;
@@ -171,6 +188,18 @@ class HomeDelEntrenador extends StatelessWidget {
             plazas: plazasDeEncuentro,
             alOfrecer: alOfrecerUnaPlaza,
             alRetirar: alRetirarUnaPlaza,
+          ),
+          const SizedBox(height: Espaciado.amplio),
+        ],
+        // **Las horas de la sesión presencial (022).** Misma razón que las
+        // plazas: una hora abierta no es de nadie hasta que alguien la paga.
+        if (alAbrirUnaHora != null) ...[
+          HorasDelEntrenador(
+            horas: horasAbiertas,
+            ahora: DateTime.now(),
+            alAbrirUnaHora: alAbrirUnaHora!,
+            alRetirarUnaHora: alRetirarUnaHora ?? (_) {},
+            alNoPoderAsistir: alNoPoderAsistir,
           ),
           const SizedBox(height: Espaciado.amplio),
         ],

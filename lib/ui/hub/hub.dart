@@ -17,6 +17,10 @@ import 'dart:async';
 import 'package:natacion_app/datos/encuentro/encuentros_en_firestore.dart';
 import 'package:natacion_app/datos/encuentro/encuentros_gastados_en_firestore.dart';
 import 'package:natacion_app/datos/suscripcion/las_plazas_en_firestore.dart';
+import 'package:natacion_app/datos/presencial/citas_en_firestore.dart';
+import 'package:natacion_app/dominio/presencial/cita.dart';
+import 'package:natacion_app/dominio/presencial/citas_presenciales.dart';
+import 'package:natacion_app/dominio/presencial/pedir_una_cita.dart';
 import 'package:natacion_app/dominio/encuentro/encuentro.dart';
 import 'package:natacion_app/dominio/encuentro/encuentros_gastados.dart';
 import 'package:natacion_app/dominio/encuentro/plazas_de_encuentro.dart';
@@ -160,6 +164,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     // plazas y el del cupo estarían construidos y nunca se les preguntaría:
     // exactamente el defecto que esta feature existe para cerrar.
     unawaited(_cargarLasPlazas());
+    unawaited(_cargarLasHoras());
     unawaited(_cargarElCupo());
 
     // **El HUB se entera de dónde está ella** (feature 012).
@@ -391,6 +396,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     miEncuentro: _miEncuentro,
     porQueNoPuedeReservar: _porQueNoPuedeReservar,
     alReservarElEncuentro: _lasPlazas == null ? null : _reservarLaPlaza,
+    horasAbiertas: _horasAbiertas,
+    alPedirLaHora: _lasCitas == null ? null : _pedirLaHora,
+    alTrasladarLaCita: _lasCitas == null ? null : _trasladarLaCita,
+
     alSoltarLaPlaza: _lasPlazas == null ? null : _soltarLaPlaza,
     recuperarElVideoPerdido: _sePuedeMandarVideo
         ? _recuperarElVideoPerdido
@@ -603,6 +612,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
   // --- El encuentro virtual (021) -----------------------------------------
 
+  /// Las horas abiertas para una sesion presencial (022).
+  List<HoraAbierta> _horasAbiertas = const [];
+
   List<PlazaDeEncuentro> _plazasLibres = const [];
   PlazaDeEncuentro? _miEncuentro;
   List<PlazaDeEncuentro> _todasLasPlazas = const [];
@@ -622,6 +634,96 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     if (bd == null) return null;
     return EncuentrosGastadosEnFirestore(bd);
   }
+  /// Quien sabe de citas presenciales. **Aquí se construye el adaptador**, que
+  /// es lo único que no se puede fingir con una firma: la compuerta exige una
+  /// construcción y no una anotación de tipo.
+  CitasPresenciales? get _lasCitas {
+    final bd = widget.recursos.firestore;
+    if (bd == null) return null;
+    return CitasEnFirestore(bd);
+  }
+
+  /// Lee las horas abiertas y separa la cita suya.
+  Future<void> _cargarLasHoras() async {
+    final puerto = _lasCitas;
+    if (puerto == null) return;
+    final ahora = widget.hoyParaPruebas ?? DateTime.now();
+    try {
+      final horas = await puerto.horasAbiertas(
+        ahora,
+        ahora.add(const Duration(days: 60)),
+      );
+      if (!mounted) return;
+      setState(() => _horasAbiertas = horas);
+    } on Exception {
+      // Igual que con las plazas: no se inventa una lista si no se pudo leer.
+    }
+  }
+
+  /// Pide una hora: la sostiene mientras se paga.
+  Future<void> _pedirLaHora(HoraAbierta hora, String? direccion) async {
+    final puerto = _lasCitas;
+    final nadadorId = widget.cuenta?.nadadorId;
+    if (puerto == null || nadadorId == null) return;
+    final ahora = widget.hoyParaPruebas ?? DateTime.now();
+    await pedirUnaCita(
+      hora: direccion == null || direccion.isEmpty
+          ? hora
+          : hora.copiaCon(lugar: direccion),
+      nadadorId: nadadorId,
+      citas: puerto,
+      ahora: ahora,
+    );
+    await _cargarLasHoras();
+  }
+
+  /// Traslada la cita, una sola vez.
+  Future<void> _trasladarLaCita(CitaPresencial cita) async {
+    final puerto = _lasCitas;
+    if (puerto == null) return;
+    final libre = _horasAbiertas.where(
+      (h) => h.estaLibre(widget.hoyParaPruebas ?? DateTime.now()),
+    );
+    if (libre.isEmpty) return;
+    await puerto.trasladarLaCita(cita.id, libre.first.id);
+    await _cargarLasHoras();
+  }
+
+  /// Abre una hora, con su lugar y su cotización.
+  Future<void> _abrirUnaHora(
+    DateTime empiezaEn,
+    String lugar,
+    int cotizacion,
+  ) async {
+    final puerto = _lasCitas;
+    if (puerto == null) return;
+    await puerto.abrirUnaHora(
+      HoraAbierta(
+        id: 'h-${empiezaEn.millisecondsSinceEpoch}',
+        empiezaEn: empiezaEn,
+        lugar: lugar,
+        centavosCotizados: cotizacion,
+      ),
+    );
+    await _cargarLasHoras();
+  }
+
+  /// Retira una hora que nadie pagó.
+  Future<void> _retirarUnaHora(String horaId) async {
+    final puerto = _lasCitas;
+    if (puerto == null) return;
+    await puerto.retirarUnaHora(horaId);
+    await _cargarLasHoras();
+  }
+
+  /// Devuelve el dinero: **solo él, y solo por su propia ausencia**.
+  Future<void> _noPudeAsistir(CitaPresencial cita) async {
+    final puerto = _lasCitas;
+    if (puerto == null) return;
+    await puerto.devolverElDinero(cita.id);
+    await _cargarLasHoras();
+  }
+
 
   /// Lee las plazas y separa la suya de las libres.
   Future<void> _cargarLasPlazas() async {
@@ -1582,6 +1684,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // **El encuentro virtual (021), el extremo de el.**
       plazasDeEncuentro: _todasLasPlazas,
       alOfrecerUnaPlaza: _lasPlazas == null ? null : _ofrecerUnaPlaza,
+      horasAbiertas: _horasAbiertas,
+      alAbrirUnaHora: _lasCitas == null ? null : _abrirUnaHora,
+      alRetirarUnaHora: _lasCitas == null ? null : _retirarUnaHora,
+      alNoPoderAsistir: _lasCitas == null ? null : _noPudeAsistir,
       alRetirarUnaPlaza: _lasPlazas == null ? null : _retirarUnaPlaza,
       noSePudoContar: _noSePudoContar,
       queMirar: _queMirar,

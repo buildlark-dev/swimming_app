@@ -102,7 +102,7 @@ does not build what falls below the fold; `PantallaNiveles` requires
 
 ## Phase 1 — Baseline
 
-- [ ] T001 Run and record the baseline in `specs/022-la-sesion-presencial/research.md`: `flutter analyze`, `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test`. Expected on this branch: clean, **4057 passing and 1 skipped**, **369 rules (Firestore 352, Storage 17)**, **191 functions**. **Run it; do not trust the figures.** `npm test` starts its own emulators and fails with "port taken" if some are already running.
+- [X] T001 Run and record the baseline in `specs/022-la-sesion-presencial/research.md`: `flutter analyze`, `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test`. Expected on this branch: clean, **4057 passing and 1 skipped**, **369 rules (Firestore 352, Storage 17)**, **191 functions**. **Run it; do not trust the figures.** `npm test` starts its own emulators and fails with "port taken" if some are already running.
 
 ---
 
@@ -112,9 +112,9 @@ does not build what falls below the fold; `PantallaNiveles` requires
 defect to reproduce, so the gate asserts something about the system **as it
 stands**, inside code that already exists, and fails on its own claim.
 
-- [ ] T002 Write the prediction as a comment at the top of `test/arquitectura/la_cita_llega_entera_test.dart` **before running it**: which entry is expected to fail and why. A gate whose prediction is written after the run proves nothing.
-- [ ] T003 Build the gate in `test/arquitectura/la_cita_llega_entera_test.dart`. Each entry pairs **a class declaration with its construction** (`declara: 'class X'` / `usa: 'X('`), never a type annotation — 019b's failed twice on that. Every path comparison matches the **whole** file name, not `endsWith`. Strip `//`, `///` and `*` lines before scanning. Anti-empty guard: more than 100 files read.
-- [ ] T004 Run the gate. **It MUST FAIL before production is touched.** If it passes: **stop**, find where the ends really are, and write it in `research.md` before touching `lib/`.
+- [X] T002 Write the prediction as a comment at the top of `test/arquitectura/la_cita_llega_entera_test.dart` **before running it**: which entry is expected to fail and why. A gate whose prediction is written after the run proves nothing.
+- [X] T003 Build the gate in `test/arquitectura/la_cita_llega_entera_test.dart`. Each entry pairs **a class declaration with its construction** (`declara: 'class X'` / `usa: 'X('`), never a type annotation — 019b's failed twice on that. Every path comparison matches the **whole** file name, not `endsWith`. Strip `//`, `///` and `*` lines before scanning. Anti-empty guard: more than 100 files read.
+- [X] T004 Run the gate. **It MUST FAIL before production is touched.** If it passes: **stop**, find where the ends really are, and write it in `research.md` before touching `lib/`.
 
 ---
 
@@ -126,46 +126,46 @@ appointment exists for exactly that hour.
 
 ### The figures, first
 
-- [ ] T005 Add to `lib/dominio/suscripcion/niveles.dart`, beside the existing quotas and caps: the **floor** for an in-person session, the **fixed pool** as the default place, and the **hold window**. Write beside the window why it is **not** `DIAS_DE_VIGENCIA`: that is 7, borrowed from the consent link, and it holds nothing scarce — an appointment request holds an hour of his week.
+- [X] T005 Add to `lib/dominio/suscripcion/niveles.dart`, beside the existing quotas and caps: the **floor** for an in-person session, the **fixed pool** as the default place, and the **hold window**. Write beside the window why it is **not** `DIAS_DE_VIGENCIA`: that is 7, borrowed from the consent link, and it holds nothing scarce — an appointment request holds an hour of his week.
 
 ### The entities
 
-- [ ] T006 [P] [US1] Create `HoraAbierta` in `lib/dominio/presencial/cita.dart` with the fields and constraints data-model.md states verbatim: `id` **non-empty** (`assert(id != '')`); `empiezaEn`; `lugar` **never blank, defaulting to the fixed pool**; `centavosCotizados` **never below the floor**; `sostenidaHasta` **absent while free**; `sostenidaPor`; `reservadaPor` **absent until paid**; `reservadaEn`. Write beside `lugar` that it sits where 021's `enlace` sat, and that this is a **sibling** of `PlazaDeEncuentro` rather than a reuse, because the lifecycle differs.
-- [ ] T007 [US1] Add `CitaPresencial` to `lib/dominio/presencial/cita.dart` with `id`, `horaId`, `nadadorId`, `centavosPagados`, `lugar`, **`yaSeTraslado` (`false` at purchase)**, `pagadaEn`, `devueltaEn`. Write beside `yaSeTraslado` that **a "once" stored nowhere is a promise with no mechanism**, which is why it is a field and not a derivation.
-- [ ] T008 [US1] Add `sigueSostenida(ahora)` to `HoraAbierta`, modelled on `Suscripcion.estaActiva(ahora)`. **It compares `sostenidaHasta` against `ahora` and never tests presence alone.** Write the reason in the code: the hold is never swept, so a stale field survives until something overwrites it (I21, research Finding 1).
-- [ ] T009 [US1] Add `estaLibre(ahora)` and `yaPaso(ahora)` to `HoraAbierta`. `estaLibre` is true only when `reservadaPor` is absent **and** the hold has passed. **The three layers — domain, query and rule — must agree on what "still held" means**; 021 found a real defect exactly where two layers disagreed on a field's meaning.
+- [X] T006 [P] [US1] Create `HoraAbierta` in `lib/dominio/presencial/cita.dart` with the fields and constraints data-model.md states verbatim: `id` **non-empty** (`assert(id != '')`); `empiezaEn`; `lugar` **never blank, defaulting to the fixed pool**; `centavosCotizados` **never below the floor**; `sostenidaHasta` **absent while free**; `sostenidaPor`; `reservadaPor` **absent until paid**; `reservadaEn`. Write beside `lugar` that it sits where 021's `enlace` sat, and that this is a **sibling** of `PlazaDeEncuentro` rather than a reuse, because the lifecycle differs.
+- [X] T007 [US1] Add `CitaPresencial` to `lib/dominio/presencial/cita.dart` with `id`, `horaId`, `nadadorId`, `centavosPagados`, `lugar`, **`yaSeTraslado` (`false` at purchase)**, `pagadaEn`, `devueltaEn`. Write beside `yaSeTraslado` that **a "once" stored nowhere is a promise with no mechanism**, which is why it is a field and not a derivation.
+- [X] T008 [US1] Add `sigueSostenida(ahora)` to `HoraAbierta`, modelled on `Suscripcion.estaActiva(ahora)`. **It compares `sostenidaHasta` against `ahora` and never tests presence alone.** Write the reason in the code: the hold is never swept, so a stale field survives until something overwrites it (I21, research Finding 1).
+- [X] T009 [US1] Add `estaLibre(ahora)` and `yaPaso(ahora)` to `HoraAbierta`. `estaLibre` is true only when `reservadaPor` is absent **and** the hold has passed. **The three layers — domain, query and rule — must agree on what "still held" means**; 021 found a real defect exactly where two layers disagreed on a field's meaning.
 
 ### The port and its adapter
 
-- [ ] T010 [P] [US1] Create the port `CitasPresenciales` in `lib/dominio/presencial/citas_presenciales.dart` with the eight members of contracts/puertos.md. **`sostenerLaHora` returns `bool`; false means somebody arranged it first and is NOT retried** — the same shape as 021's `reservar`.
-- [ ] T011 [US1] Create `CitasEnFirestore` in `lib/datos/presencial/citas_en_firestore.dart` with `const coleccionDeHoras` and `const coleccionDeCitas`. `sostenerLaHora` does an `update` and catches `FirebaseException` with `e.code == 'permission-denied'` → returns false. **`abrirUnaHora` does NOT write `reservadaPor` or `sostenidaPor`** — a free hour has those keys ABSENT. Write in the file why there is no server function and no `runTransaction`: the rule enforces the invariant, and a function would arrive with admin credentials that do not pass through rules.
-- [ ] T012 [US1] Make `horasAbiertas(desde, hasta)` exclude hours in the past (FR-005) and build each `HoraAbierta` from the document, treating an **absent** `reservadaPor` as free.
+- [X] T010 [P] [US1] Create the port `CitasPresenciales` in `lib/dominio/presencial/citas_presenciales.dart` with the eight members of contracts/puertos.md. **`sostenerLaHora` returns `bool`; false means somebody arranged it first and is NOT retried** — the same shape as 021's `reservar`.
+- [X] T011 [US1] Create `CitasEnFirestore` in `lib/datos/presencial/citas_en_firestore.dart` with `const coleccionDeHoras` and `const coleccionDeCitas`. `sostenerLaHora` does an `update` and catches `FirebaseException` with `e.code == 'permission-denied'` → returns false. **`abrirUnaHora` does NOT write `reservadaPor` or `sostenidaPor`** — a free hour has those keys ABSENT. Write in the file why there is no server function and no `runTransaction`: the rule enforces the invariant, and a function would arrive with admin credentials that do not pass through rules.
+- [X] T012 [US1] Make `horasAbiertas(desde, hasta)` exclude hours in the past (FR-005) and build each `HoraAbierta` from the document, treating an **absent** `reservadaPor` as free.
 
 ### The use case
 
-- [ ] T013 [US1] Create `pedirUnaCita` in `lib/dominio/presencial/pedir_una_cita.dart` with a sealed `ResultadoDePedirCita`: `SeSostuvoLaHora`, `LaHoraYaEstaReservada`, `LaHoraYaPaso`, `NoHayHorasAbiertas`, `NoSePudoSostener`. The gates run **in order** and the message names the **first** reason.
-- [ ] T014 [US1] Make the hold the last gate and **let the rule decide it**, not the client: `sostenerLaHora` is attempted and its false answer is the refusal. A client that reads first and writes second has a race; the rule has none.
+- [X] T013 [US1] Create `pedirUnaCita` in `lib/dominio/presencial/pedir_una_cita.dart` with a sealed `ResultadoDePedirCita`: `SeSostuvoLaHora`, `LaHoraYaEstaReservada`, `LaHoraYaPaso`, `NoHayHorasAbiertas`, `NoSePudoSostener`. The gates run **in order** and the message names the **first** reason.
+- [X] T014 [US1] Make the hold the last gate and **let the rule decide it**, not the client: `sostenerLaHora` is attempted and its false answer is the refusal. A client that reads first and writes second has a race; the rule has none.
 
 ### The rules
 
-- [ ] T015 [US1] Add `match /horasAbiertas/{horaId}` and `match /citasPresenciales/{citaId}` to `firebase/firestore.rules`, **before** the final `match /{document=**}`. Use the existing `autenticado()` and `esDeMiComunidad(nadadorId)` helpers — **seven collections already use the latter; do not invent an eighth way to ask**.
-- [ ] T016 [US1] Write the hold predicate as **`!('reservadaPor' in resource.data)`** and **never `== null`**. A document carrying the key set to null **has** the key. This is the distinction 019b closed after nine features without a single test exercising it.
+- [X] T015 [US1] Add `match /horasAbiertas/{horaId}` and `match /citasPresenciales/{citaId}` to `firebase/firestore.rules`, **before** the final `match /{document=**}`. Use the existing `autenticado()` and `esDeMiComunidad(nadadorId)` helpers — **seven collections already use the latter; do not invent an eighth way to ask**.
+- [X] T016 [US1] Write the hold predicate as **`!('reservadaPor' in resource.data)`** and **never `== null`**. A document carrying the key set to null **has** the key. This is the distinction 019b closed after nine features without a single test exercising it.
 
 ### Her screen
 
-- [ ] T017 [US1] Create `CalendarioDeCitas` in `lib/ui/presencial/calendario_de_citas.dart` with the keys of contracts/ui.md used **literally**: `calendario-de-citas`, `hora-libre-$horaId`, `hora-ya-reservada`, `hora-pasada`, `sin-horas-abiertas`, `lugar-de-la-cita`, `pedir-en-mi-casa`, `direccion-de-la-cita`.
-- [ ] T018 [US1] Make `sin-horas-abiertas` say so in words rather than render an empty grid (FR-004), and make `lugar-de-la-cita` always state the place — the fixed pool by default — rather than leave it blank (FR-016).
-- [ ] T019 [US1] Reach the screen from the hub in `lib/ui/hub/hub.dart` and `lib/ui/hub/contenidos.dart`, building `CitasEnFirestore` and wiring the callbacks. **Both ends, or the gate stays red.**
+- [X] T017 [US1] Create `CalendarioDeCitas` in `lib/ui/presencial/calendario_de_citas.dart` with the keys of contracts/ui.md used **literally**: `calendario-de-citas`, `hora-libre-$horaId`, `hora-ya-reservada`, `hora-pasada`, `sin-horas-abiertas`, `lugar-de-la-cita`, `pedir-en-mi-casa`, `direccion-de-la-cita`.
+- [X] T018 [US1] Make `sin-horas-abiertas` say so in words rather than render an empty grid (FR-004), and make `lugar-de-la-cita` always state the place — the fixed pool by default — rather than leave it blank (FR-016).
+- [X] T019 [US1] Reach the screen from the hub in `lib/ui/hub/hub.dart` and `lib/ui/hub/contenidos.dart`, building `CitasEnFirestore` and wiring the callbacks. **Both ends, or the gate stays red.**
 
 ### Its tests
 
-- [ ] T020 [P] [US1] Create `test/dominio/presencial/ayuda_presencial.dart` with `CitasDeMentira` (recording `loQueSePidio`, with a `dejaSostener` switch) and builders `unaHora()` / `unaCita()`.
-- [ ] T021 [US1] Write **table 1, all four cells**, in `test/dominio/presencial/la_tabla_de_la_hora_test.dart`: free/taken × future/past. **Both axes vary in every cell.** The bottom-right cell is the one that measures anything: an hour both past and taken must say it **passed**, because telling a family it was taken implies she could otherwise have had it, which is false.
-- [ ] T022 [US1] Write the I21 test in `test/dominio/presencial/la_retencion_caduca_al_leerse_test.dart`. **It MOVES the clock past the window; it does not wait.** Assert that an hour whose `sostenidaHasta` has passed reads as free **while the field is still present** — that is the whole point of Finding 1.
-- [ ] T023 [US1] Write the rules suite `firebase/test/reglas_presencial_firestore.test.js`, seeding `h-libre`, **`h-con-nulo` (carrying `reservadaPor: null`)** and `h-de-ana`. Import `{ serverTimestamp, deleteField } from 'firebase/firestore'` — the rule requires `request.time`, and sending `new Date()` fails.
-- [ ] T024 [US1] **Copy** 021's eight-way concurrency test from `firebase/test/reglas_encuentro_firestore.test.js` into the new suite, adapted to an hour. It uses `Promise.allSettled` over eight. **Do not rewrite it**; 020 learned that two `await`s in one process serialise and its own comment says the test was fixed, not the control.
-- [ ] T025 [US1] Write **table 2, all four cells**, in `test/datos/presencial/quien_hace_que_con_una_hora_test.dart`: who asks × what they do. The crossed cells prove **the filter decides what is asked for and the rule decides whether it is allowed — a rule does not filter, it denies.**
-- [ ] T026 [P] [US1] Write the reachability lock in `test/ui/presencial/el_calendario_se_puede_alcanzar_test.dart`, modelled on `pedirle_el_alcance_a_una_familia_test.dart`. **Assert first that what it is about to look at exists** (017).
+- [X] T020 [P] [US1] Create `test/dominio/presencial/ayuda_presencial.dart` with `CitasDeMentira` (recording `loQueSePidio`, with a `dejaSostener` switch) and builders `unaHora()` / `unaCita()`.
+- [X] T021 [US1] Write **table 1, all four cells**, in `test/dominio/presencial/la_tabla_de_la_hora_test.dart`: free/taken × future/past. **Both axes vary in every cell.** The bottom-right cell is the one that measures anything: an hour both past and taken must say it **passed**, because telling a family it was taken implies she could otherwise have had it, which is false.
+- [X] T022 [US1] Write the I21 test in `test/dominio/presencial/la_retencion_caduca_al_leerse_test.dart`. **It MOVES the clock past the window; it does not wait.** Assert that an hour whose `sostenidaHasta` has passed reads as free **while the field is still present** — that is the whole point of Finding 1.
+- [X] T023 [US1] Write the rules suite `firebase/test/reglas_presencial_firestore.test.js`, seeding `h-libre`, **`h-con-nulo` (carrying `reservadaPor: null`)** and `h-de-ana`. Import `{ serverTimestamp, deleteField } from 'firebase/firestore'` — the rule requires `request.time`, and sending `new Date()` fails.
+- [X] T024 [US1] **Copy** 021's eight-way concurrency test from `firebase/test/reglas_encuentro_firestore.test.js` into the new suite, adapted to an hour. It uses `Promise.allSettled` over eight. **Do not rewrite it**; 020 learned that two `await`s in one process serialise and its own comment says the test was fixed, not the control.
+- [X] T025 [US1] Write **table 2, all four cells**, in `test/datos/presencial/quien_hace_que_con_una_hora_test.dart`: who asks × what they do. The crossed cells prove **the filter decides what is asked for and the rule decides whether it is allowed — a rule does not filter, it denies.**
+- [X] T026 [P] [US1] Write the reachability lock in `test/ui/presencial/el_calendario_se_puede_alcanzar_test.dart`, modelled on `pedirle_el_alcance_a_una_familia_test.dart`. **Assert first that what it is about to look at exists** (017).
 
 ---
 
@@ -174,8 +174,8 @@ appointment exists for exactly that hour.
 **Goal**: the complete amount and D2's rules, before any payment field.
 **Independent test**: a quote is shown in full with its rules, before payment.
 
-- [ ] T027 [US2] Add `cotizacion-de-la-cita` and `reglas-antes-de-pagar` to `lib/ui/presencial/calendario_de_citas.dart`, **together and BEFORE `pagar-la-cita`**. A rule a family meets only once it has cost them something is the pattern principle VI forbids.
-- [ ] T028 [US2] Write the three rules into `reglas-antes-de-pagar` in Spanish: **one move; missing the moved one means paying again; money back only if the coach himself cannot attend and no new date works** (FR-014).
+- [X] T027 [US2] Add `cotizacion-de-la-cita` and `reglas-antes-de-pagar` to `lib/ui/presencial/calendario_de_citas.dart`, **together and BEFORE `pagar-la-cita`**. A rule a family meets only once it has cost them something is the pattern principle VI forbids.
+- [X] T028 [US2] Write the three rules into `reglas-antes-de-pagar` in Spanish: **one move; missing the moved one means paying again; money back only if the coach himself cannot attend and no new date works** (FR-014).
 - [ ] T029 [US2] Enforce the floor on a quote in `lib/dominio/presencial/cita.dart` and refuse below it with `cotizacion-bajo-el-suelo` (FR-009). **The floor comes from the single source of truth** and is never a literal.
 - [ ] T030 [US2] Make sure the floor is **never rendered where it could read as the price** (FR-010). Add the assertion rather than the comment.
 - [ ] T031 [P] [US2] Write `test/ui/presencial/lo_que_se_dice_antes_de_pagar_test.dart`: `cotizacion-de-la-cita` and `reglas-antes-de-pagar` both present, and both **before** `pagar-la-cita` in the tree. Compare every text **character by character** — Flutter truncates silently.
@@ -189,10 +189,10 @@ appointment exists for exactly that hour.
 money returns only when he cannot attend and no date works.
 **Independent test**: an appointment moves once and a second attempt is refused.
 
-- [ ] T033 [US3] Create `trasladarLaCita` in `lib/dominio/presencial/trasladar_la_cita.dart` with a sealed result: `SeTraslado`, `YaSeTrasladoUnaVez`, `NoSePudoTrasladar`. **It reads `yaSeTraslado` and refuses when true** (FR-021, FR-022, I23).
-- [ ] T034 [US3] Make a reschedule free the old hour and hold the new one, with no money moving (FR-021, FR-025).
-- [ ] T035 [US3] Add `no-pude-asistir-$citaId` to `lib/ui/presencial/horas_del_entrenador.dart` as **the only route to a refund** (FR-024). Write in the file why **no refund control exists on her side**: D2 gives her no path, so a dead one would be a false promise — and why this does not make him an arbiter, since **the only fault judged is his own** (research Finding 8).
-- [ ] T036 [US3] Add `trasladar-la-cita-$citaId` to her appointment view and **REMOVE it once `yaSeTraslado`** — removed, not disabled. A dead decoy has been forbidden since 007 (H12).
+- [X] T033 [US3] Create `trasladarLaCita` in `lib/dominio/presencial/trasladar_la_cita.dart` with a sealed result: `SeTraslado`, `YaSeTrasladoUnaVez`, `NoSePudoTrasladar`. **It reads `yaSeTraslado` and refuses when true** (FR-021, FR-022, I23).
+- [X] T034 [US3] Make a reschedule free the old hour and hold the new one, with no money moving (FR-021, FR-025).
+- [X] T035 [US3] Add `no-pude-asistir-$citaId` to `lib/ui/presencial/horas_del_entrenador.dart` as **the only route to a refund** (FR-024). Write in the file why **no refund control exists on her side**: D2 gives her no path, so a dead one would be a false promise — and why this does not make him an arbiter, since **the only fault judged is his own** (research Finding 8).
+- [X] T036 [US3] Add `trasladar-la-cita-$citaId` to her appointment view and **REMOVE it once `yaSeTraslado`** — removed, not disabled. A dead decoy has been forbidden since 007 (H12).
 - [ ] T037 [US3] Make `centavosPagados` write-once in the rules and in the adapter (FR-012, I24).
 - [ ] T038 [P] [US3] Write `test/dominio/presencial/un_solo_traslado_test.dart`. **It moves an appointment TWICE** — a suite that only ever moves one once never reaches the second attempt, which is why control 6 is predicted not to fire otherwise.
 - [ ] T039 [P] [US3] Write `test/ui/presencial/el_boton_de_trasladar_se_quita_test.dart`, asserting absence by **key**, never by text.
@@ -205,10 +205,10 @@ money returns only when he cannot attend and no date works.
 **Goal**: he opens hours, quotes them, and sees what the family will see.
 **Independent test**: he opens an hour and sees its place and quote as she will.
 
-- [ ] T041 [US4] Create `HorasDelEntrenador` in `lib/ui/presencial/horas_del_entrenador.dart` as a `StatefulWidget`, with `abrir-una-hora`, `lugar-de-la-hora`, `cotizacion-de-la-hora`, `cotizacion-bajo-el-suelo`, `ver-la-hora-$horaId` and `retirar-la-hora-$horaId`.
-- [ ] T042 [US4] Make `ver-la-hora-$horaId` show **exactly what the family will see, character for character** (FR-011) — the place and the quote. The validation the app cannot do is compensated by the look it can.
-- [ ] T043 [US4] Make `retirar-la-hora-$horaId` **absent once the hour is paid for** (FR-006): a paid appointment is not his to delete.
-- [ ] T044 [US4] Reach his screen from `lib/ui/hub/home_del_entrenador.dart` and thread its parameters through `lib/ui/hub/contenidos.dart`. **Both ends.**
+- [X] T041 [US4] Create `HorasDelEntrenador` in `lib/ui/presencial/horas_del_entrenador.dart` as a `StatefulWidget`, with `abrir-una-hora`, `lugar-de-la-hora`, `cotizacion-de-la-hora`, `cotizacion-bajo-el-suelo`, `ver-la-hora-$horaId` and `retirar-la-hora-$horaId`.
+- [X] T042 [US4] Make `ver-la-hora-$horaId` show **exactly what the family will see, character for character** (FR-011) — the place and the quote. The validation the app cannot do is compensated by the look it can.
+- [X] T043 [US4] Make `retirar-la-hora-$horaId` **absent once the hour is paid for** (FR-006): a paid appointment is not his to delete.
+- [X] T044 [US4] Reach his screen from `lib/ui/hub/home_del_entrenador.dart` and thread its parameters through `lib/ui/hub/contenidos.dart`. **Both ends.**
 - [ ] T045 [P] [US4] Write `test/ui/presencial/una_hora_sin_lugar_ni_cotizacion_test.dart`: an hour cannot be opened without a place or with a quote below the floor.
 
 ---

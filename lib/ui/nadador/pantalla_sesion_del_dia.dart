@@ -14,6 +14,7 @@ import 'package:natacion_app/dominio/lectura/lectura.dart';
 import 'package:natacion_app/dominio/metodologia/estilos.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
+import 'package:natacion_app/ui/presencial/calendario_de_citas.dart';
 import 'package:natacion_app/ui/encuentro/reservar_un_encuentro.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
 import 'package:natacion_app/ui/nadador/aviso_sincronizacion.dart';
@@ -81,6 +82,19 @@ class PantallaSesionDelDia extends StatelessWidget {
                 negativa: estado.porQueNoPuedeReservar,
                 alReservar: estado.alReservarElEncuentro,
                 alSoltar: estado.alSoltarLaPlaza,
+              ),
+            ],
+            // **La sesion presencial (022).** Es una COMPRA, no una prestacion
+            // del nivel: no se acumula ni se agota, y sobrevive a una
+            // suscripcion vencida.
+            if (estado.alPedirLaHora != null) ...[
+              const SizedBox(height: Espaciado.corto),
+              CalendarioDeCitas(
+                horas: estado.horasAbiertas,
+                ahora: estado.ahora,
+                alPedirLaHora: estado.alPedirLaHora!,
+                miCita: estado.miCita,
+                alTrasladarLaCita: estado.alTrasladarLaCita,
               ),
             ],
             if (estado.mandarUnVideo != null) ...[
