@@ -19,23 +19,27 @@ con `firebase use`, que tiene que decir `swimming-app-ab45f`.
 > `pub_test_`, `prv_test_`, `test_events_` y `test_integrity_`. Con ellas puedes
 > recorrer el camino entero con sus tarjetas publicadas y sin mover un peso.
 >
-> **Y para que el sandbox funcione hay que decírselo al código.** En
-> `firebase/functions/.env` hay una línea comentada:
+> **Cómo se le dice al código que vaya al sandbox.** No se toca `firebase/functions/.env`,
+> que dice producción a propósito. Se crea un archivo aparte:
 >
 > ```
-> # WOMPI_BASE=https://sandbox.wompi.co/v1
+> firebase/functions/.env.swimming-app-ab45f
 > ```
 >
-> Quítale la almohadilla mientras pruebes, y vuelve a ponérsela —o borra la
-> línea— cuando pases a producción. Sin eso, unas llaves `test_` van contra el
-> Wompi de verdad y **lo que recibes no es un error claro, es un rechazo que
-> parece otra cosa**.
+> con una sola línea:
 >
-> Por eso el servidor comprueba que las llaves y el entorno cuadren: si no, el
-> pago se para en seco con «Las llaves de Wompi y el entorno no coinciden», y la
-> tarea de renovación no cobra nada y lo deja escrito en sus registros.
-
----
+> ```
+> WOMPI_BASE=https://sandbox.wompi.co/v1
+> ```
+>
+> El CLI lo carga **encima** de `.env` y `.gitignore` lo cubre, así que nadie se
+> lleva el sandbox a un despliegue de producción por un diff que se coló. (Pasó:
+> un `git add -A` metió esa línea en el archivo versionado.)
+>
+> Y las llaves tienen que ir con el entorno. Si no coinciden, el pago se para en
+> seco con «Las llaves de Wompi y el entorno no coinciden», y la tarea de
+> renovación no cobra nada y lo deja escrito. Para volver a producción: borras
+> ese archivo, pones las cuatro llaves `prod` y vuelves a desplegar.
 
 ## Paso 1 — Abrir la cuenta de Wompi y sacar las cuatro llaves
 
@@ -111,6 +115,45 @@ firebase deploy --only functions,firestore:rules
 
 Un solo comando: el `predeploy` de `firebase.json` compila las funciones antes
 de subirlas, así que no hay que construirlas aparte.
+
+> **Si el despliegue falla, lee esto antes de reintentar.** Costó una tarde.
+>
+> El mensaje que sale es:
+>
+> ```
+> Could not create or update Cloud Run service <loquesea>,
+> Container Healthcheck failed.
+> Quota exceeded for total allowable CPU per project per region.
+> ```
+>
+> **Y manda a mirar donde no es.** La cuota de CPU de la región resultó ser
+> 20.000 y nunca estuvo cerca. La que manda es otra: `run.googleapis.com/instances`,
+> instancias por proyecto y región, con límite por omisión de **100**.
+>
+> Cada función reserva su techo de instancias, y **mientras se actualiza un
+> servicio conviven la revisión vieja y la nueva**, así que la reserva se dobla
+> en lo que se está desplegando. Por eso fallan funciones que nadie tocó: no hay
+> nada malo en ellas, simplemente no queda sitio.
+>
+> El techo está puesto en `firebase/functions/src/index.ts`, en un solo sitio:
+> `setGlobalOptions({ maxInstances: 1 })`. Con veintidós funciones eso reserva 22
+> y deja 78 de margen. **No lo subas sin medir**: con 3 ya no cabía un despliegue.
+>
+> Y si aun así falla, mira cuántas revisiones hay acumuladas —cada despliegue
+> deja una y nadie las limpia—:
+>
+> ```powershell
+> gcloud run revisions list --region us-central1 --project swimming-app-ab45f --format="value(metadata.name)"
+> ```
+>
+> Llegamos a tener **219**. No era la causa, pero conviene podarlas de vez en
+> cuando: borrar las que no sirven tráfico no tira ningún servicio, solo quita la
+> posibilidad de volver atrás a una versión anterior desde la consola. Y ojo, que
+> `gcloud` escribe los nombres con retorno de carro: si los pasas a otro comando
+> sin limpiarlos, Cloud Run contesta `could not be found` a todos.
+>
+> Desplegar de pocas en pocas también funciona:
+> `firebase deploy --only functions:unaFuncion,functions:otra`.
 
 **Cómo saber que salió bien:** al final lista las **siete** funciones nuevas —
 `emitirSolicitudDePago`, `pagarSuscripcion`, `contratosDeTarjeta`,
@@ -233,15 +276,35 @@ número.
 > Si algún día cambian esa forma, la página te enseñará un recuadro gris con lo
 > que llegó. Entonces sí, mándamelo.
 
-### 7.6 Comprobar que la renovación cobraría
+### 7.6 Comprobar que la renovación cobra
 
-Sin esperar un mes: en Firestore, en `suscripciones/{su-id}`, pon `termina` en
-una fecha de ayer. A las 7:00 de la mañana siguiente, hora de Bogotá, la tarea
-tiene que cobrar.
+**Esto ya se recorrió de verdad el 2026-12-24 y funciona**, pero conviene que
+sepas hacerlo, porque es lo único que prueba que la suscripción se mantiene sola.
 
-**Cómo saber que salió bien:** en los registros de `renovacionDiaria` aparece
-`renovación diaria` con `cobradas: 1`, y `termina` se movió al periodo
-siguiente. Si sale `sinFuente: 1`, la tarjeta no quedó guardada: vuelve al 7.5.
+No hay que esperar un mes ni a las 7:00. En Firestore, en
+`suscripciones/{su-id}`, pon `termina` en una fecha de ayer. Después fuerza la
+tarea:
+
+```powershell
+gcloud scheduler jobs run firebase-schedule-renovacionDiaria-us-central1 --location us-central1 --project swimming-app-ab45f
+```
+
+Y mira qué dijo:
+
+```powershell
+gcloud logging read 'resource.labels.service_name="renovaciondiaria"' --project swimming-app-ab45f --limit 10 --freshness=5m --format="value(jsonPayload.message,jsonPayload.motivo,jsonPayload.cobradas,jsonPayload.sinFuente)"
+```
+
+**Cómo saber que salió bien:** sale `renovación diaria` con `cobradas: 1` y
+`sinFuente: 0`, y en Firestore `termina` se movió un mes **desde donde
+terminaba el periodo anterior**, no desde hoy. Si sale `sinFuente: 1`, la
+tarjeta no quedó guardada: vuelve al 7.5.
+
+> **Si falla, el registro dice por qué.** Antes no lo decía —solo «una
+> renovación no se pudo cobrar»— y encontrar la causa costó una tarde. Ahora
+> lleva el motivo que manda Wompi, sin nombres ni correos. Los tres que ya
+> salieron y están arreglados fueron: el correo de cobro vacío, las cuotas sin
+> especificar y la firma de integridad sin enviar.
 
 ### 7.7 Y las dos pruebas que más fácil se olvidan
 
@@ -257,39 +320,64 @@ siguiente. Si sale `sinFuente: 1`, la tarjeta no quedó guardada: vuelve al 7.5.
 
 ## Paso 8 — Pasar a producción
 
-Repite el paso 2 con las llaves `prod_`, vuelve a desplegar, y registra la URL
-del webhook en el panel de producción de Wompi. **Las de prueba y las de
-producción no se mezclan**: una llave `prod_` con un secreto `test_events_` falla
-como firma mala.
+Tres cosas, y en este orden:
+
+1. **Borra `firebase/functions/.env.swimming-app-ab45f`.** Es el archivo que
+   apunta al sandbox. Mientras exista, cualquier despliegue sigue yendo a pruebas.
+2. Repite el paso 2 con las cuatro llaves `prod_`.
+3. Vuelve a desplegar y registra la URL del webhook en el panel de **producción**
+   de Wompi, que es distinto del de pruebas.
+
+**Las de prueba y las de producción no se mezclan**: una llave `prod_` con un
+secreto `test_events_` falla como firma mala. Y si te dejas el entorno cruzado
+—llaves `test_` apuntando a producción o al revés— el pago se para en seco con
+«Las llaves de Wompi y el entorno no coinciden» en vez de dar un rechazo que
+parece otra cosa. Eso es a propósito.
+
+> **El primer cobro de producción es dinero de verdad de una familia.** Hazlo con
+> tu propia tarjeta y el precio más bajo antes de mandarle el enlace a nadie.
 
 ---
 
 ## Lo que falta, y conviene que lo sepas antes de cobrarle a nadie
 
-### 1. La renovación: construida y resuelta
+### 1. La renovación: recorrida de verdad y funcionando
 
 El Web Checkout **no documenta ninguna forma de guardar la tarjeta**, así que la
 renovación va por el otro camino, que sí está documentado: el Widget en modo
 tokenización y después `POST /v1/payment_sources` desde el servidor con la llave
-privada y los dos tokens de aceptación. Está construido (paso 7.5) y la cadena
-entera —guardar, otorgar, renovar— tiene pruebas.
+privada y los dos tokens de aceptación.
 
-El único salto que su documentación no cubría —cómo devuelve el widget el
-token— **se resolvió leyendo su propio `widget.js`**, que es público. No queda
-nada por adivinar ahí.
+**El 2026-12-24 se recorrió entero en sandbox con sus tarjetas de prueba**, y la
+cadena completa funciona: pagar, guardar la tarjeta, y que la tarea programada
+cobre sola contra la fuente guardada. Comprobado en Firestore, no en una
+pantalla: `termina` se movió un mes desde donde terminaba el periodo anterior, y
+la transacción de la renovación quedó en `APPROVED`.
+
+El salto que su documentación no cubría —cómo devuelve el widget el token— se
+resolvió leyendo su propio `widget.js`, que es público, y acertó a la primera.
 
 **Guardar la tarjeta sigue siendo opcional**: quien no quiera paga a mano cada
-periodo con un enlace nuevo. No es un error que haya que empujar a corregir.
+periodo con un enlace nuevo.
 
-**Lo que sigue sin poder comprobarse sin cobrar de verdad** es que Wompi acepte
-la transacción contra una fuente guardada. Eso es el paso 7.6, y es la primera
-vez que esta app mueve dinero: hazlo tú, con sandbox primero.
+### 2. Tres cosas de Wompi que no están en su documentación
 
-### 2. No hay pantalla para mandar el enlace
+Las tres salieron del primer cobro de verdad, no de leer. Están arregladas, y se
+cuentan aquí porque si algún día hay que tocar el cobro, son las que se vuelven a
+pisar.
 
-Por eso el paso 7.1 va por consola. Y se cruza con algo que ya lleva tres
-features fuera de alcance: **ninguna pantalla tuya inscribe a una nadadora**, así
-que tampoco hay sitio natural desde el que pedirle el pago a su familia.
+- **Un cobro a tarjeta exige `installments`.** Su página de fuentes de pago no lo
+  menciona. Contestó `422 — No se especificó el número de cuotas`. Va a 1: una
+  mensualidad diferida a cuotas sería financiarla.
+- **El cobro del servidor también exige la firma de integridad**, que ellos
+  presentan como cosa del Web Checkout. `422 — Firma de integridad requerida no
+  enviada`.
+- **El widget tokeniza Nequi además de tarjetas**, así que el tipo de fuente
+  viaja desde que se guarda hasta que se cobra. A Nequi no se le mandan cuotas.
+
+Y un defecto nuestro que los escondía a los tres: el error del cobro llevaba solo
+el código de estado y tiraba el cuerpo, que es donde Wompi dice la razón. En lo
+único que mueve dinero, un fallo mudo cuesta una tarde.
 
 ### 3. Dos defectos encontrados de paso
 
@@ -304,6 +392,6 @@ que tampoco hay sitio natural desde el que pedirle el pago a su familia.
 
 ### 4. Lo que sigue sin poder probarse aquí
 
-Que una fuente de pago guardada se cobre otra vez, y que la tarea programada
-corra a tiempo. Están en
+Que la tarea programada corra **a su hora** en producción. Que cobre, ya está
+probado forzándola (paso 7.6); que las 7:00 de Bogotá lleguen solas, no. Está en
 [lo-que-el-cobro-no-puede-probar](../metodologia/2026-12-23-lo-que-el-cobro-no-puede-probar.md).
