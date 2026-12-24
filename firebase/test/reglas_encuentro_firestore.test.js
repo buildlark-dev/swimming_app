@@ -295,3 +295,54 @@ test('otra no borra el apunte de Ana', async () => {
     camila().doc('encuentrosGastados/u-ana-p-de-ana').delete(),
   );
 });
+
+// --- La carrera por la plaza (T041, control 5) -----------------------------
+//
+// **Predicho a NO disparar desde intentos secuenciales**, y por eso aqui se
+// SIEMBRA el solapamiento. Dos `await` del mismo proceso se serializan: el
+// control 5 de la 020 siguio en verde hasta que se sembraron ocho pagos
+// concurrentes de verdad, y su propio comentario dice que «se arreglo la
+// prueba, no el control».
+//
+// Ocho intentos simultaneos sobre UNA plaza libre. Firestore serializa las
+// escrituras sobre un documento y vuelve a evaluar la regla contra lo ya
+// comprometido, asi que exactamente uno tiene que pasar.
+
+test('ocho reservas simultaneas de una plaza resuelven a EXACTAMENTE una', async () => {
+  const cuantas = 8;
+
+  const intentos = await Promise.allSettled(
+    Array.from({ length: cuantas }, (_, i) =>
+      entorno
+        .authenticatedContext(`u-${i}`, { rol: 'nadador' })
+        .firestore()
+        .doc('plazasDeEncuentro/p-libre')
+        .update({
+          reservadaPor: `u-${i}`,
+          reservadaEn: serverTimestamp(),
+        }),
+    ),
+  );
+
+  const quePasaron = intentos.filter((r) => r.status === 'fulfilled').length;
+
+  if (quePasaron !== 1) {
+    throw new Error(
+      `${quePasaron} de ${cuantas} reservas simultaneas pasaron, y solo puede ` +
+        'pasar UNA. Dos nadadoras sostendrian la misma media hora, y la ' +
+        'segunda llegaria a una sala donde ya hay otra.',
+    );
+  }
+
+  // Y la plaza quedo sostenida por una sola, no por la ultima que escribio.
+  await entorno.withSecurityRulesDisabled(async (ctx) => {
+    const doc = await ctx
+      .firestore()
+      .doc('plazasDeEncuentro/p-libre')
+      .get();
+    const quien = doc.data().reservadaPor;
+    if (typeof quien !== 'string' || !quien.startsWith('u-')) {
+      throw new Error(`la plaza quedo con reservadaPor = ${quien}`);
+    }
+  });
+});

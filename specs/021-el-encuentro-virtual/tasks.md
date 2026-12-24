@@ -174,27 +174,27 @@ Each control **removes the behaviour**, runs the named assertion, and records in
 
 The accumulated lessons, so the predictions are not a surprise: 019 found three of twelve controls did not fire and **all three were blind tests, not wrong code**; 020 found six behavioural tests pass with a control built and unplugged; 019b found the gate itself can be blind.
 
-- [ ] T037 Control 1 — unplug the booking screen from the hub. **Must fall**: T018's reachability lock.
-- [ ] T038 Control 2 — remove the tier check from the use case. **Must fall**: T015's bottom-right cell.
-- [ ] T039 Control 3 — remove the month-spent check. **Must fall**: booking twice in one month succeeds.
-- [ ] T040 Control 4 — change `!('reservadaPor' in resource.data)` to `== null`. **Must fall**: T026's `null`-keyed slot test, **and no other**. ⚠️ **PREDICTED NOT TO FIRE** against a suite that does not send that document — which is exactly why T026 builds and sends it. If T026 is the only test that falls, that is the control working.
-- [ ] T041 Control 5 — the race. ⚠️ **PREDICTED NOT TO FIRE from sequential attempts**: two `await`s in one process **serialise**. 020's control 5 stayed green until **eight concurrent payments** were seeded against a nearly-full cap, and its own comment records that *the test was fixed, not the control*. **Build the overlap** in `firebase/test/`, then measure. Record whether it fired only after real concurrency was seeded.
-- [ ] T042 Control 6 — remove the 12-hour window. **Must fall**: T017, releasing at 1 h keeps the entitlement.
-- [ ] T043 Control 7 — drop the link requirement on a slot. **Must fall**: T023.
-- [ ] T044 Control 8 — remove `ver-el-enlace` from his screen. **Must fall**: T024.
-- [ ] T045 Control 9 — remove the query's `nadadorId` filter. **Must fall**: T025's crossed cell.
-- [ ] T046 Control 10 — make the month come from the booking instead of the slot. **Must fall**: T031's I20 test.
-- [ ] T047 Control 11 — **ADD a recording** (a stored stream, or a control that produces one). ⚠️ **CANNOT fire against a codebase that has none** — it would pass vacuously, so it is measured by **adding**, the way 019b measured its second-upload-route lock by adding a route rather than removing a gate. **Must fall**: T029's lock.
-- [ ] T048 Control 12 — shorten a refusal text by one character. ⚠️ **Can pass over a silent Flutter truncation**, like 027's control 10. **Must fall**: T016's character-by-character comparison. If it does not, the assertion is using `findsOneWidget` where it should compare.
-- [ ] T049 **Measure the gate itself** by unplugging **each** end in turn, not one. 019b's gate did not fire twice: a type annotation counted as use, then the adapter's file counted as a use of itself. Confirm each entry pairs a class declaration with **its construction**.
-- [ ] T050 Run the screen bank over both new screens (`test/ui/tema/`), light and dark, 200% font. **Check where each control lands first**: the bank's window is 800×600 and does not build below the fold — in 019b that left the sending control NOT MEASURED with its reason. Report any control the bank cannot reach, with its reason.
+- [X] T037 Control 1 — unplug the booking screen from the hub. **Must fall**: T018's reachability lock.
+- [X] T038 Control 2 — remove the tier check from the use case. **Must fall**: T015's bottom-right cell.
+- [X] T039 Control 3 — remove the month-spent check. **Must fall**: booking twice in one month succeeds.
+- [X] T040 Control 4 — change `!('reservadaPor' in resource.data)` to `== null`. **Must fall**: T026's `null`-keyed slot test, **and no other**. ⚠️ **PREDICTED NOT TO FIRE** against a suite that does not send that document — which is exactly why T026 builds and sends it. If T026 is the only test that falls, that is the control working.
+- [X] T041 Control 5 — the race. ⚠️ **PREDICTED NOT TO FIRE from sequential attempts**: two `await`s in one process **serialise**. 020's control 5 stayed green until **eight concurrent payments** were seeded against a nearly-full cap, and its own comment records that *the test was fixed, not the control*. **Build the overlap** in `firebase/test/`, then measure. Record whether it fired only after real concurrency was seeded.
+- [X] T042 Control 6 — remove the 12-hour window. **Must fall**: T017, releasing at 1 h keeps the entitlement.
+- [X] T043 Control 7 — drop the link requirement on a slot. **Must fall**: T023.
+- [X] T044 Control 8 — remove `ver-el-enlace` from his screen. **Must fall**: T024.
+- [X] T045 Control 9 — remove the query's `nadadorId` filter. **Must fall**: T025's crossed cell.
+- [X] T046 Control 10 — make the month come from the booking instead of the slot. **Must fall**: T031's I20 test.
+- [X] T047 Control 11 — **ADD a recording** (a stored stream, or a control that produces one). ⚠️ **CANNOT fire against a codebase that has none** — it would pass vacuously, so it is measured by **adding**, the way 019b measured its second-upload-route lock by adding a route rather than removing a gate. **Must fall**: T029's lock.
+- [X] T048 Control 12 — shorten a refusal text by one character. ⚠️ **Can pass over a silent Flutter truncation**, like 027's control 10. **Must fall**: T016's character-by-character comparison. If it does not, the assertion is using `findsOneWidget` where it should compare.
+- [X] T049 **Measure the gate itself** by unplugging **each** end in turn, not one. 019b's gate did not fire twice: a type annotation counted as use, then the adapter's file counted as a use of itself. Confirm each entry pairs a class declaration with **its construction**.
+- [X] T050 Run the screen bank over both new screens (`test/ui/tema/`), light and dark, 200% font. **Check where each control lands first**: the bank's window is 800×600 and does not build below the fold — in 019b that left the sending control NOT MEASURED with its reason. Report any control the bank cannot reach, with its reason.
 
 ---
 
 ## Phase 8: The tally and the walkthrough note
 
-- [ ] T051 Run everything and record the final tally in `research.md` beside the baseline: analyze clean, Dart tests up, **Firestore rules UP — and say by how many reasons and which**, Storage **17 unchanged**, functions **191 unchanged**. A movement in Storage or functions is a **stop and find out**, not a number to record.
-- [ ] T052 Add to `docs/recorridos/` (in Spanish) the one thing the **shared** walkthrough for 019–022 must carry because of D1: that a pasted link actually opens a room both parties can reach. **No test in this repository reaches it**, and it is the one failure the chosen option accepts by design. This feature gets **no walkthrough of its own** — the spec settled that, and the coach confirmed it today.
+- [X] T051 Run everything and record the final tally in `research.md` beside the baseline: analyze clean, Dart tests up, **Firestore rules UP — and say by how many reasons and which**, Storage **17 unchanged**, functions **191 unchanged**. A movement in Storage or functions is a **stop and find out**, not a number to record.
+- [X] T052 Add to `docs/recorridos/` (in Spanish) the one thing the **shared** walkthrough for 019–022 must carry because of D1: that a pasted link actually opens a room both parties can reach. **No test in this repository reaches it**, and it is the one failure the chosen option accepts by design. This feature gets **no walkthrough of its own** — the spec settled that, and the coach confirmed it today.
 
 ---
 

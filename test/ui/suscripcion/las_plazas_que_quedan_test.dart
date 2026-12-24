@@ -22,7 +22,7 @@ Future<void> _pintar(WidgetTester tester, int? ocupadas) => tester.pumpWidget(
       body: PantallaNiveles(
         ciclo: CicloDeCobro.mensual,
         plazasOcupadas: ocupadas,
-        alSuscribirse: (_, __) {},
+        alSuscribirse: (_, _) {},
       ),
     ),
   ),

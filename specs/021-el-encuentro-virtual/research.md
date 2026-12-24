@@ -297,3 +297,135 @@ fall inside. The server stamp stays, for audit rather than for counting.
 
 **This was not caught by reasoning about the design; it appeared when the adapter
 and the use case had to agree on a field name.**
+
+---
+
+## The measurement phase (T037–T050), run on 2026-12-24
+
+Each control removed the behaviour, ran the named assertion, and was restored with
+`cp` from a scratchpad copy. **Eleven of twelve fired. One is reported NOT
+MEASURED with its reason, and the gate's own instrument was measured on all three
+of its ends.**
+
+| # | What was removed | Fired? | What fell |
+|---|---|---|---|
+| 1 | Her screen's construction in the hub | ✅ | the reachability lock, naming it |
+| 2 | The tier gate in the use case | ✅ | table 1's bottom-right cell |
+| 3 | The month-spent gate | ✅ | booking twice in one month succeeded |
+| 4 | `in` → `== null` in the rule | ✅ | **two tests** — see below |
+| 5 | The hold predicate, against 8 concurrent attempts | ✅ | «8 de 8 reservas simultáneas pasaron» |
+| 6 | The 12-hour window | ✅ | releasing late kept the entitlement |
+| 7 | The link requirement on a slot | ✅ | `plaza-sin-enlace` |
+| 8 | `ver-el-enlace` from his screen | ✅ | the FR-020 lock |
+| 9 | The count's `nadadorId` filter | ✅ | table 2's crossed cell |
+| 10 | The month, taken from the booking instead of the slot | ✅ | the I20 test |
+| 11 | **A recording ADDED** | ✅ | the no-recording lock, printing its own scope limit |
+| 12 | One character off a refusal text | ✅ | the character-by-character comparison |
+
+### Control 1 did not fire on its first attempt, and the fault was mine
+
+My first unplugging left the text `ReservarUnEncuentro(` in the file behind a
+`??`. The lock matches that string, so it found it and stayed green. **The
+measurement was wrong, not the lock.** Removing the construction block properly
+made it fire and name the screen. Worth recording because it is the same shape as
+019b's blind entries: a source-matching lock measures the string, so an unplugging
+that leaves the string behind measures nothing.
+
+### Control 4 fired, and TWO tests fell rather than one
+
+Predicted: only the `null`-keyed test would fall. Measured, collapsing
+`!('reservadaPor' in resource.data)` to `== null`:
+
+- `una plaza con la clave a nulo tampoco se puede reservar` → **failed**, meaning
+  the write SUCCEEDED. That is the widening the distinction exists to prevent, and
+  019b's lesson repeating exactly.
+- `reservar una plaza libre funciona` → **also failed**, because on a free slot the
+  key is ABSENT and `== null` against a missing field does not hold, so booking
+  broke entirely.
+
+So here the collapse is not a silent widening but a visible break **plus** a
+widening. That is a stronger result than 019b's, where the same collapse left
+fourteen tests green — because the `null`-keyed document is sent from day one.
+
+### Control 5: the race fired, and the prediction was half right
+
+The concurrent test was **built** rather than assumed, with eight simultaneous
+attempts on one free slot, following 020's mould. Removing the hold predicate
+produced `8 de 8 reservas simultáneas pasaron`.
+
+**But the sequential test fired too** for this particular removal: `una plaza ya
+sostenida no se puede volver a reservar` also failed. So the prediction that only
+concurrency would catch it was wrong *for this control*. The race test is still
+not redundant — it asserts a property no sequential test does, that Firestore
+serialises writes to a document and re-evaluates the rule against committed state
+— but removing the whole predicate is a cruder change than a race, and a cruder
+change is caught by cruder tests. A narrower mutation might still need the
+concurrency.
+
+### Control 11 printed its own scope limit, as designed
+
+The failure message named the added file **and** stated that the room is the
+coach's Meet or Zoom, whose record button the app cannot see, so what is
+guaranteed is that the product keeps nothing.
+
+### T049 — the gate's own instrument, measured on all three ends
+
+019b's gate did not fire twice. This one was measured by unplugging **each** end
+separately, not one:
+
+| End unplugged | Fired? |
+|---|---|
+| `EncuentrosEnFirestore` (the slots adapter) | ✅ |
+| `EncuentrosGastadosEnFirestore` (the count adapter) | ✅ |
+| His screen's construction | ✅ |
+
+No blind entry. Each entry pairs a class declaration with its construction, which
+is what 019b's two failures cost.
+
+### T050 — **NOT MEASURED, with its reason: the screen bank does not reach either new screen**
+
+The bank passes with 491 tests and **its counts did not move**, which is the
+finding rather than a pass. Measured with grep: `ayuda_pantallas.dart` supplies
+neither `alReservarElEncuentro` nor `alOfrecerUnaPlaza`, and both screens are
+gated on those callbacks being non-null — so the bank builds the surrounding
+screen with the new controls absent.
+
+This is the same report 019b made about its sending control, for a related but
+distinct reason: there the control fell below the 800×600 fold; here it is never
+constructed at all. **Neither new screen has been measured for overflow, dark
+mode, or 200% font**, and that is stated rather than implied by a green bank.
+
+---
+
+## Finding 13 — The final tally (T051), run rather than recalled
+
+| | Before (`main` 1a94daa) | After | Predicted? |
+|---|---|---|---|
+| `flutter analyze` | clean | **clean** | yes |
+| `flutter test` | 3989 + 1 skipped | **4057 + 1 skipped** | yes (up) |
+| Firestore rules | 328 | **352** | yes (up) |
+| Storage rules | 17 | **17** | yes (unchanged) |
+| Functions | 191 | **191** | yes (unchanged) |
+
+**The 24 new Firestore rule tests, by reason:**
+
+1. **Who sees the slots** (2) — nobody signed out; anyone signed in, because she
+   has to be able to choose one.
+2. **Who offers** (4) — not a swimmer; the coach yes; never without a link
+   (FR-019); and never born with the reservation key present.
+3. **The hold, invariant I17** (5) — booking a free slot; not for another
+   swimmer; not one already held; **not one carrying the key set to null**; and
+   not while changing the link in passing.
+4. **The race** (1) — eight simultaneous attempts resolve to exactly one.
+5. **Releasing** (2) — only who holds it, and nobody else.
+6. **Withdrawing** (2) — only the coach.
+7. **The spent-meeting records** (8) — she reads hers, another swimmer does not,
+   her coach does; she can only record against herself; **the month is not hers
+   to choose** (I20); a record can never be edited (I18); she deletes hers on
+   releasing in time, and nobody else can.
+
+Storage did not move, as predicted: this feature never touches the bucket.
+Functions did not move at all: no server function was added, because one would
+arrive with admin credentials that do not pass through rules.
+
+**Nothing moved for a reason this plan did not predict.**

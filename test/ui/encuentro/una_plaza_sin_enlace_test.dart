@@ -18,7 +18,7 @@ Future<void> _pintar(
     home: Scaffold(
       body: PlazasDelEntrenador(
         plazas: plazas,
-        alOfrecer: alOfrecer ?? (_, __) {},
+        alOfrecer: alOfrecer ?? (_, _) {},
       ),
     ),
   ),
@@ -35,7 +35,7 @@ void main() {
 
     testWidgets('con el campo vacío se niega y no ofrece nada', (tester) async {
       var ofrecidas = 0;
-      await _pintar(tester, alOfrecer: (_, __) => ofrecidas++);
+      await _pintar(tester, alOfrecer: (_, _) => ofrecidas++);
       await tester.tap(find.byKey(const Key('ofrecer-una-plaza')));
       await tester.pump();
       expect(find.byKey(const Key('plaza-sin-enlace')), findsOneWidget);
@@ -45,7 +45,7 @@ void main() {
     testWidgets('con algo que no es un enlace, también se niega',
         (tester) async {
       var ofrecidas = 0;
-      await _pintar(tester, alOfrecer: (_, __) => ofrecidas++);
+      await _pintar(tester, alOfrecer: (_, _) => ofrecidas++);
       await tester.enterText(
         find.byKey(const Key('enlace-de-la-plaza')),
         'mi sala de siempre',
