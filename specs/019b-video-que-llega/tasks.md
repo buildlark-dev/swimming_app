@@ -194,7 +194,7 @@ second attempt changes nothing.
 
 - [X] T031 [US3] Write **table 2** in `test/datos/video/quien_ve_que_test.dart`: who is asking × whose video. **Both axes must vary.** The crossed cells are what prove the filter and the predicate do separate jobs; a test that varies only the viewer, or only the video, measures nothing.
 
-- [ ] T032 [US3] Write the missing rules test in `firebase/test/reglas_video_firestore.test.js`: **a document carrying `vistoEn: null`**, updated by her coach, must be refused. Measured by grep, **no test sends this shape today**, which is feature 019's control 11 still open on the very predicate its own comment describes. **This is the only reason the Firestore rule count is expected to rise.**
+- [X] T032 [US3] Write the missing rules test in `firebase/test/reglas_video_firestore.test.js`: **a document carrying `vistoEn: null`**, updated by her coach, must be refused. Measured by grep, **no test sends this shape today**, which is feature 019's control 11 still open on the very predicate its own comment describes. **This is the only reason the Firestore rule count is expected to rise.**
 
 - [X] T033 [P] [US3] Write the reachability lock for this story: `marcarComoVisto` is called from a screen, the listing port has an adapter, and both are reached from the hub.
 
@@ -218,7 +218,7 @@ name once ran an old script and added 85 lines to a test file.
 
 - [ ] T038 Control 5 — move a gate to after the upload; the "no bytes sent" assertion must fall.
 
-- [ ] T039 Control 6 — collapse `!('vistoEn' in resource.data)` to `resource.data.vistoEn == null` in `firebase/firestore.rules` and run `npm test` in `firebase/`. **Predicted NOT to fire against today's suite**: Finding 8 measured all 14 staying green. T032's test is what must fall. If it does not, the shape was not constructed and sent.
+- [X] T039 Control 6 — collapse `!('vistoEn' in resource.data)` to `resource.data.vistoEn == null` in `firebase/firestore.rules` and run `npm test` in `firebase/`. **Predicted NOT to fire against today's suite**: Finding 8 measured all 14 staying green. T032's test is what must fall. If it does not, the shape was not constructed and sent.
 
 - [ ] T040 [P] Control 7 — remove the `affectedKeys().hasOnly` clause; a wider update must stop being refused.
 
