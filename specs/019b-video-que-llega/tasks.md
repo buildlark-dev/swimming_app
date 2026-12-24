@@ -238,17 +238,17 @@ name once ran an old script and added 85 lines to a test file.
 
 ## Phase 7: Polish and accounting
 
-- [ ] T047 [P] Add every new screen to the bank in `test/ui/tema/ayuda_pantallas.dart` and re-measure the table in `test/ui/tema/el_estado_de_las_pantallas_test.dart`. The bank found a 68-pixel overflow in 020 that no other test saw.
+- [X] T047 [P] Add every new screen to the bank in `test/ui/tema/ayuda_pantallas.dart` and re-measure the table in `test/ui/tema/el_estado_de_las_pantallas_test.dart`. The bank found a 68-pixel overflow in 020 that no other test saw.
 
-- [ ] T048 [P] Assert that no cap, quota or figure is a literal in any widget, and that no name, mark, video or swimmer identifier reaches a log (FR-017).
+- [X] T048 [P] Assert that no cap, quota or figure is a literal in any widget, and that no name, mark, video or swimmer identifier reaches a log (FR-017).
 
-- [ ] T049 Run all four suites and account for every movement against T001's baseline. **Expected: Firestore rules up for T032 and nothing else; Storage 17 unmoved; functions 191 unmoved, because this feature adds no function.** Any other movement is a stop-and-find-out, not a number to record.
+- [X] T049 Run all four suites and account for every movement against T001's baseline. **Expected: Firestore rules up for T032 and nothing else; Storage 17 unmoved; functions 191 unmoved, because this feature adds no function.** Any other movement is a stop-and-find-out, not a number to record.
 
-- [ ] T050 Confirm `flutter analyze` ends with no new errors or warnings. A suppressed lint needs a comment explaining why (principle VII).
+- [X] T050 Confirm `flutter analyze` ends with no new errors or warnings. A suppressed lint needs a comment explaining why (principle VII).
 
-- [ ] T051 Write the guard that admits what no test here reaches, **in its own failure message** rather than hinting at it: that a file can actually be picked on a device, that a real video's duration reads back finite, and that a blob URL survives the round trip in a browser. A guard that admits its blind spot is worth more than one implying coverage it lacks — the shape 019's T055 took.
+- [X] T051 Write the guard that admits what no test here reaches, **in its own failure message** rather than hinting at it: that a file can actually be picked on a device, that a real video's duration reads back finite, and that a blob URL survives the round trip in a browser. A guard that admits its blind spot is worth more than one implying coverage it lacks — the shape 019's T055 took.
 
-- [ ] T052 Write the walkthrough script in `docs/recorridos/` **in Spanish**, for the Pixel 7, covering the four things research could not verify without a device: a video can be picked from the gallery; its duration reads back **finite and positive**, not the sentinel; it plays; and in the browser a blob URL yields a duration. Include the two documented behaviours that **will look like bugs and are not**: a browser prohibits autoplay with sound and throws in JS, and seeking restarts the video on sources without HTTP range support. Note that the shared 019–022 walkthrough still stands separately.
+- [X] T052 Write the walkthrough script in `docs/recorridos/` **in Spanish**, for the Pixel 7, covering the four things research could not verify without a device: a video can be picked from the gallery; its duration reads back **finite and positive**, not the sentinel; it plays; and in the browser a blob URL yields a duration. Include the two documented behaviours that **will look like bugs and are not**: a browser prohibits autoplay with sound and throws in JS, and seeking restarts the video on sources without HTTP range support. Note that the shared 019–022 walkthrough still stands separately.
 
 ---
 

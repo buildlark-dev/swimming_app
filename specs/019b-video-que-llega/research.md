@@ -368,3 +368,33 @@ the assertion it never had.
 dependency was needed and none was added. `cross_file` resolved at **0.3.5+5**,
 as predicted, which is the version where `XFile` has `path` — the adapters use
 what resolves, not what today's pub.dev reference page describes.
+
+### One control is reported NOT MEASURED, with its reason
+
+**The screen bank does not measure the sending control.** Her screen's row (`hub
+— nadador`) reads 10 texts both before and after the feature, measured by
+stashing the change and running the bank twice. The control is supplied to the
+bank's helper and does render, but the bank's window is 800×600 and the control
+sits **below the fold** on that screen, which the project has known since 017
+does not get built at that size.
+
+It is not marked done quietly. What this means in practice: the sending control's
+layout at 200% system font — the exact thing that found a 68-pixel overflow in
+020 — is **not** covered by an automated test. It is covered only by step 1 of
+the Pixel 7 walkthrough, on a real screen.
+
+The scope-request control in the card **is** measured: `perfiles` went from 8
+texts to 12, and that row was re-measured by running the bank rather than edited
+to match.
+
+### Final tally, run 2026-12-24
+
+| | Before (e7775b0) | After | Moved because |
+|---|---|---|---|
+| `flutter analyze` | clean | clean | — |
+| `flutter test` | 3935 + 1 skipped | **3989 + 1 skipped** | the feature |
+| Firestore rules | 326 | **328** | the `vistoEn: null` document and its paired positive, and nothing else |
+| Storage rules | 17 | **17** | untouched |
+| Functions | 191 | **191** | no function was added |
+
+`firebase/firestore.rules` is byte-identical to main.

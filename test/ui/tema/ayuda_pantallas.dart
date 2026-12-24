@@ -58,6 +58,7 @@ import 'package:natacion_app/ui/nadador/pantalla_sesion_del_dia.dart';
 import 'package:natacion_app/ui/nadadores/pantalla_perfiles.dart';
 import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
 import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
+import 'package:natacion_app/dominio/video/guardar_un_video.dart';
 import 'package:natacion_app/ui/peticion/estado_de_mi_peticion.dart';
 import 'package:natacion_app/ui/peticion/peticion_del_nadador.dart';
 import 'package:natacion_app/ui/planes/pantalla_plan.dart';
@@ -240,6 +241,10 @@ Widget _alta(Perfil perfil, {int paso = 0}) {
 
 EstadoNadador _estadoNadador() {
   final estado = EstadoNadador(
+    // **Mandar un vídeo, para que el banco lo mida** (019b). Sin esto el
+    // control no se pinta —nulo significa que la pantalla no lo ofrece— y la
+    // única forma que ella tiene de mandar un vídeo no la mediría nadie.
+    mandarUnVideo: () async => const SinDuracionLegible(),
     sincronizador: Sincronizador(
       registros: _RegistrosEnMemoria(),
       bandeja: _BandejaEnMemoria(),
