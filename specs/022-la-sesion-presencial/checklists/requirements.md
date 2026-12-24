@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [X] No [NEEDS CLARIFICATION] markers remain
 - [X] Requirements are testable and unambiguous
 - [X] Success criteria are measurable
 - [X] Success criteria are technology-agnostic (no implementation details)
@@ -31,48 +31,43 @@
 
 ## Notes
 
-**Fifteen of sixteen. The one unchecked item is unchecked on purpose, and it is
-the point of this spec rather than a gap in it.**
+**Sixteen of sixteen, after the clarification of 2026-12-24.** The item that was
+unchecked was D1 — whether this feature should produce code at all — and it is
+answered: **a booking screen, like a doctor's, with a calendar and the free
+hours.**
 
-Three decisions are open — D1, D2 and D3 — and **D1 is whether this feature
-should produce code at all.** The roadmap says in its own words that 022 *«can
-run outside the app entirely until there is demand»* and is recorded *«not
-because it is next»*. A spec that silently assumed the full build would be
-overruling that; a spec that refused to be written would ignore the coach's
-instruction of 2026-12-24. So it is written with the scope question first.
+### What each answer settled, and the one it did not
 
-**What is already decided and does NOT need clarifying**, because it was measured
-rather than assumed:
+- **D1** named the screen. It did **not** say where the charge is issued, from
+  inside the app or by a link the coach sends himself. That is left to the plan
+  and recorded as an assumption rather than guessed, because it decides whether
+  this feature carries the project's first real charge and the separate check that
+  comes with it.
+- **D2** gave the rules and, importantly, does **not** make the coach an arbiter:
+  the only fault ever judged is his own. A family that misses has used its one
+  move or lost the money; no one rules on whether its excuse was good enough.
+- **D3** split the privacy question in two and defused most of it. The default
+  place is **a public pool**, his workplace, the same for everyone — **not
+  personal data**. Only the opt-in home address is, and FR-019 keeps the default
+  safe until the plan names a scope for it.
 
-- **The quoted amount is written server-side and the payer cannot influence it.**
-  This follows from how the existing payment path works: it derives the charge
-  from the tier instead of trusting its input. An amount that arrives from the
-  client is an amount that can be edited. FR-003 states it and no clarification
-  reopens it.
-- **The amount cannot live in the single source of truth as a constant**, because
-  it differs per trip. The spec separates the *floor* (same for everyone, belongs
-  there) from the *quote* (per booking, never below the floor).
-- **The existing payment call cannot issue this link as it stands** — it refuses
-  anything with a zero tier price and carries a monthly or annual cycle, and an
-  in-person session has neither.
-- **The walkthrough**, which stays inside the bounded 019–022 exception. The one
-  exception depends on D1: if real money is charged from inside the app, that is
-  the project's first real charge and gets its own check alongside Resend.
+### What is recorded against this feature rather than hidden
 
-**The items that would normally be weakest here were checked deliberately**:
+**The roadmap's sizing of 022 is now wrong.** It says 022 *«needs less code than
+anything else on this list»*; a calendar with free hours is not that. The
+correction belongs in its own commit, like the principle VIII attribution, because
+a stale "needs the least code" is how a later reader under-plans this.
 
-- *Scope is clearly bounded* — checked because the three measured pendings (the
-  missing enrolment gate, the consent link that ignores its fragment token, the
-  derivation that loses a week) are named as out of scope with the reason, and
-  the coach has said he kills them after this spec.
-- *Requirements are testable* — checked because each one names what can be
-  observed. FR-001 is testable as a gate: nothing below it may be built until D1
-  is answered.
-- *Dependencies identified* — checked because the one real dependency is stated:
-  **021 is in open PR 41 and not merged**, so if this feature reuses its booking
-  shape, implementation waits for that merge, and the baseline shifts.
+### Re-validated against the rewritten spec
 
-This item is expected to flip to checked once D1–D3 are answered. **It should not
-be checked before then**, and in particular D2 — what becomes of money already
-paid — must not be defaulted: it involves money and the honest answers differ in
-who carries the loss.
+- *Requirements are testable* — thirty FRs, each naming something observable. The
+  "once" in FR-021 is testable because the entity carries whether it has already
+  moved.
+- *Edge cases identified* — nine, including the two D2 created (a session already
+  moved, and a missed reschedule) and the one D3 created (a home address not
+  carrying to the next booking).
+- *Scope bounded* — the three pendings stay out with their reason, and so does
+  turning this into a scheduling product.
+- *Dependencies identified* — **021 merged as `b52164e` during this
+  clarification**, so its slot machinery is available and reused rather than
+  rebuilt. The baseline is now 4057 + 1, Firestore 352, Storage 17, functions 191.

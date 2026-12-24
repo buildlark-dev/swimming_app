@@ -2,85 +2,108 @@
 
 **Feature Branch**: `022-presencial`
 **Created**: 2026-12-24
-**Status**: Draft — three decisions open, and the first one is whether this
-feature should exist in code at all
+**Status**: Ready for planning — the three decisions are answered, and one of the
+answers made this feature bigger than the roadmap says it is
 **Input**: A single paid booking, quoted by travel rather than listed.
 
 ---
 
-## Why this spec opens by questioning itself
+## Clarifications
 
-**The roadmap already decided this feature is not urgent, and said so in its own
-words**: it *«needs less code than anything else on this list»*, *«can run outside
-the app entirely until there is demand for it»*, and is *«recorded here so it is
-not forgotten, not because it is next»*.
+### Session 2026-12-24
 
-The coach asked for the spec anyway on 2026-12-24, and said the three measured
-pendings would be killed after it. So the spec is written. But a spec that assumed
-the whole thing must be built would be quietly overruling what the roadmap already
-settled.
-
-**So D1 is not «how do we build it» but «do we build it, and if so what is the
-minimum».** Everything below is written so that either answer leaves a usable
-document.
+- Q: Does this feature build anything, and if so how much? → A: **It builds a
+  screen for requesting an in-person appointment, like a doctor's booking screen:
+  a calendar, the available hours, and the information needed.**
+- Q: What happens to money already paid when the session does not take place? →
+  A: **One reschedule, once. No refund unless it is strictly the coach's own
+  fault and it cannot be rescheduled. Missing the rescheduled appointment means
+  paying for another one.**
+- Q: Does the product store the meeting place? → A: **There is always a fixed
+  place, the public pool where the coach works. If the family wants the session
+  at their home or housing complex, that is specified at the time of booking.**
 
 ---
 
-## What already exists, measured on `main` (`1a94daa`) on 2026-12-24
+## What D1's answer changed, and the roadmap claim it makes wrong
+
+The roadmap says 022 *«needs less code than anything else on this list»* and *«can
+run outside the app entirely until there is demand for it»*. **The answer to D1
+makes the first half of that false.**
+
+A doctor-style booking screen — a calendar, the hours that are free, the details a
+family has to give — is **not** the smallest thing on the list. It is comparable
+to 021's booking path, and in one respect larger: 021 offers a flat list of slots,
+while this asks for a calendar.
+
+This is recorded rather than argued. The coach asked for the screen knowing what
+the roadmap said, so the screen is what gets specified. **But the roadmap's own
+sizing of 022 is now out of date and should be corrected in its own commit**, the
+way the principle VIII attribution was — a stale "needs the least code" is how a
+later reader under-plans this.
+
+What stays true from the roadmap: it is **one booking at a time, priced by
+travel**, not a scheduling product.
+
+---
+
+## What already exists, measured on `main` on 2026-12-24
+
+### 021 is merged, and it already built most of this shape
+
+PR 41 merged as `b52164e` while this spec was being clarified, so **the slot
+machinery is now on `main`** and this branch is rebased onto it.
+
+`PlazaDeEncuentro` carries:
+
+| 021's field | What 022 needs |
+|---|---|
+| `id` | the same |
+| `empiezaEn` — when the half hour starts | the same, for an appointment |
+| `enlace` — the link the coach pasted | **`lugar`** — where it happens |
+| `reservadaPor`, absent until booked | the same, held by the same rule |
+| `reservadaEn`, `soltadaEn` | the same |
+
+**An in-person appointment is 021's slot with a place where the link was.** The
+rule that holds a booking — `reservadaPor` going from absent to a value once,
+asked with `in` and never `== null` — transfers unchanged, and so does the
+concurrency test that proves eight simultaneous attempts resolve to one.
+
+What does **not** transfer: the monthly quota. 021's meeting is spent against
+`encuentrosAlMes`; an in-person session is bought, so there is nothing to spend.
 
 ### The payment machinery is real and it is tied to a tier
 
 `iniciarElPago` (`firebase/functions/src/suscripcion.ts`, around line 560) takes
-`{token, nivel, ciclo}` and **derives the amount from the tier**:
+`{token, nivel, ciclo}` and **derives the amount from the tier**: it refuses with
+*«Ese nivel no se cobra»* when `nivel.precioAlMes === 0`, and `ciclo` can only be
+`mensual` or `anual`. An in-person session has neither.
 
-- it refuses with *«Ese nivel no se cobra»* when `nivel.precioAlMes === 0`;
-- `ciclo` can only be `mensual` or `anual`;
-- it returns `centavos`, `referencia`, `vence` and `correo`, and the family pays on
-  Wompi's own hosted form, which is what keeps every key that can charge on the
-  server side (FR-010 of 020).
-
-**An in-person session has no tier and no cycle.** It is one purchase for an amount
-the coach quotes per trip. So the existing call cannot issue a link for it as it
-stands.
-
-### And the reason it derives the amount from the tier is the constraint here
+### And the reason it derives the amount is the constraint this feature inherits
 
 The amount is **not** taken from what the payer sends. If it were, a family could
-change it. That is why the tier path looks it up server-side instead of trusting
-its input — and it is the single most important thing this feature inherits:
+change it.
 
-> **Whatever a quoted amount turns out to be, it is written by the coach on the
-> server side and the payer's link only references it. An amount that travels in
-> from the client is an amount that can be edited.**
+> **A quoted amount is written by the coach on the server side and the payer's
+> link only references it. An amount that travels in from the client is an amount
+> that can be edited.**
 
 This is a conclusion, not a question, and no clarification reopens it.
 
 ### What else is in place and MUST NOT be rebuilt
 
-- The single source of truth for prices, quotas and caps
-  (`lib/dominio/suscripcion/niveles.dart`).
-- The whole subscription: two paid tiers, charging, renewal, advance warning and
-  cancellation as simple as subscribing.
-- The gateway: Wompi in sandbox, the payment page, the webhook, the tokenised link
-  a guardian without an account can use — the shape 004 established with
-  `canjear`.
-- The video path of 019 and 019b, with its retention and destruction.
-- `contarMesesGastados` as the only house of the video quota count.
-
-### What is pending merge and therefore not on `main`
-
-**021, the virtual meeting, is in open PR 41 and is not merged.** Its slot, its
-booking rule, its own count and its no-recording lock are not in `main`. If this
-feature depends on any of them, implementation waits for that merge, and this spec
-says so rather than assuming.
+The single source of truth for prices, quotas and caps; the whole subscription
+with its charging, renewal, warning and cancellation; the gateway of 020 with its
+webhook, payment page and the tokenised link a guardian without an account can
+use; the video path of 019 and 019b; and now 021's slots, booking rule, own count
+and no-recording lock.
 
 ### What is still missing and stays out of scope
 
-**No coach screen enrols a swimmer.** Measured with grep on 2026-12-24: zero
-occurrences of `inscribir` anywhere in `lib/ui/`. It has been flagged since 019's
-research and it is **out of scope here** — the coach will kill it, along with the
-consent link that does not read its fragment token and the derivation that loses a
-week, after this spec.
+**No coach screen enrols a swimmer.** Measured again on 2026-12-24: zero
+occurrences of `inscribir` anywhere in `lib/ui/`. Out of scope here — the coach
+kills it, with the consent-link fragment defect and the week-losing derivation,
+after this spec.
 
 ---
 
@@ -89,305 +112,381 @@ week, after this spec.
 | | 021, the virtual meeting | 022, the in-person session |
 |---|---|---|
 | What it is | an entitlement Premium includes | **a purchase**, on its own |
-| How many | one a month, counted against a quota | as many as are bought |
-| Unused | the month's meeting is lost, it does not accumulate | **nothing to lose**: nothing is bought until it is paid |
-| The amount | none — it comes with the tier | **quoted per trip**, different each time |
-| Where it happens | a link the coach pastes | a place, in the physical world |
-
-The booking **shape** may be reusable — a slot the coach offers, held by a rule
-that moves a key from absent to a value once. The quota machinery is not: there is
-no quota here.
+| How many | one a month, against a quota | as many as are bought |
+| Unused | the month's meeting is lost | **nothing to lose** until it is paid |
+| The amount | none — it comes with the tier | **quoted per trip** |
+| Where | a link the coach pastes | **a place**, in the physical world |
+| Choosing a time | a flat list of free slots | **a calendar with free hours** |
 
 ---
 
 ## Why the amount cannot live in the single source of truth
 
-The roadmap quotes *«from $80.000 COP upward by travel»*. Tier prices live in
-`niveles.dart` because they are the same for everyone. **A travel-quoted amount is
-different for every booking**, so writing it there as a constant would make that
-file promise something it cannot keep.
+Tier prices live in `niveles.dart` because they are the same for everyone. **A
+travel-quoted amount is different for every booking**, so writing it there as a
+constant would make that file promise what it cannot keep.
 
-But the figure the roadmap names is a **floor**, and a floor *is* the same for
-everyone. So the spec distinguishes two things that are easy to confuse:
+But the roadmap's figure is a **floor**, and a floor *is* the same for everyone.
+So two things that are easy to confuse stay separate:
 
 - **The floor** — the least an in-person session costs. Same for everyone, belongs
-  in the single source of truth if it is shown anywhere at all.
-- **The quote** — what this trip costs. Written by the coach, per booking, and
-  **never below the floor**.
+  in the single source of truth.
+- **The quote** — what this trip costs. Written by the coach, per booking, never
+  below the floor.
 
-Showing the floor as if it were the price is exactly the dark pattern principle VI
-forbids. If a family sees «$80.000» and pays more, the product misled them.
+Showing the floor as if it were the price is the dark pattern principle VI
+forbids. If a family sees the floor and pays more, the product misled them.
 
 ---
 
-## Law 1581 here: a place is a personal datum of a minor
+## Law 1581 here, after D3: the default place is not personal data, the alternative is
 
-An in-person session happens somewhere, and where a minor will be at a given hour
-is personal data of a sensitive kind.
+**D3 split the question in two, and only one half carries risk.**
 
-**The starting position is that it is NOT stored.** 004 decided the guardian's
-channel travels with each request and is never kept, and a meeting place has the
-same shape: needed once, dangerous to accumulate.
+- **The fixed place is the public pool where the coach works.** That is his
+  workplace, identical for every family, and **not personal data at all**. It can
+  live in the single source of truth and be shown freely.
+- **A family may instead ask for the session at their home or housing complex**,
+  specified at the time of booking. **That is personal data of the sharpest kind:
+  where a minor lives.**
 
-Measured: `Alcance` (`lib/dominio/consentimiento/consentimiento.dart`) has exactly
-**two** values, `datosDeEntrenamiento` and `video`. Neither is named for a
-location. If this feature decides to store a place, it must say which scope covers
-it or whether a third is needed — and a third means going back to every family,
-which is the cost 004 moved early to avoid and 019b paid anyway.
+Measured: `Alcance` has exactly **two** values, `datosDeEntrenamiento` and
+`video`. Neither is named for a location.
 
-**This is D3 below.**
+**The assumption this spec proceeds on, and the plan must confirm it:** a home
+address travels with the booking it was given for and is **not accumulated into a
+profile or reused for the next booking** — 004's precedent, where the guardian's
+channel travels with each request and is never stored. A family typing their own
+address into that one booking is giving it for that booking.
+
+**What stays open and the plan must answer**: whether a home address may be held
+for the life of that booking at all, and if so under which scope. Stretching
+`datosDeEntrenamiento` to cover where a child lives is the same stretch that was
+rejected as dishonest when `video` was proposed for a live call. **FR-016 keeps
+the default safe in the meantime: the product stores no place other than the fixed
+one unless the plan decides otherwise, with its scope named.**
 
 ---
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - A family buys one session, knowing the full price first (Priority: P1)
+### User Story 1 - A family books an appointment, like booking a doctor (Priority: P1)
 
-A family wants a session in person. The coach quotes the trip. The family sees the
-**whole** amount before any payment detail is asked for, pays once, and has a
-booking.
+A family opens the booking screen, sees a calendar, sees which hours are free,
+gives what is needed, and has an appointment at the pool — or asks for it at their
+home instead.
 
-**Why this priority**: it is the entire feature. Without it there is nothing.
+**Why this priority**: it is the feature. D1 named this screen specifically.
 
-**Independent Test**: a quote is issued, the family sees that exact amount, pays,
-and the booking exists.
+**Independent Test**: the calendar shows free hours, one is chosen, and the
+appointment exists for exactly that hour.
 
 **Acceptance Scenarios**:
 
-1. **Given** the coach has quoted an amount for a trip, **When** the family opens
-   the link, **Then** the amount shown is the quoted amount, complete, before any
-   payment field appears.
-2. **Given** the family pays, **When** the payment settles, **Then** the booking
-   is theirs and both sides can see it.
-3. **Given** the family has not paid, **When** the link is opened again, **Then**
-   nothing is booked and nothing is held against them.
-4. **Given** a quote below the floor, **When** the coach tries to issue it,
+1. **Given** the coach has opened hours, **When** a family opens the calendar,
+   **Then** only free hours can be chosen and taken ones cannot.
+2. **Given** a free hour, **When** two families choose it at the same time,
+   **Then** exactly one gets it and the other is told it was taken, not that
+   something failed.
+3. **Given** no hours are open at all, **When** a family opens the calendar,
+   **Then** it says so plainly instead of showing an empty grid.
+4. **Given** the family does nothing about the place, **Then** the appointment is
+   at the fixed pool, stated in words and not left blank.
+5. **Given** the family asks for their home instead, **When** they book, **Then**
+   they give the address for that booking and it is shown back to them before
+   they confirm.
+
+---
+
+### User Story 2 - A family knows the whole price, and the rules, before paying (Priority: P1)
+
+The quote for the trip is shown complete, with what happens if the session does
+not take place, before any payment detail is asked for.
+
+**Why this priority**: principle VI. A travel quote is the easiest place to hide a
+final amount, and D2's rules cost a family real money.
+
+**Acceptance Scenarios**:
+
+1. **Given** a quote, **When** the family sees it, **Then** the amount is the
+   quoted amount, complete, before any payment field appears.
+2. **Given** the same screen, **When** they read it, **Then** it says that a
+   session may be rescheduled **once**, that missing the rescheduled one means
+   paying again, and that money comes back only if the coach himself cannot make
+   it and no new date works.
+3. **Given** a quote below the floor, **When** the coach tries to issue it,
    **Then** it is refused.
+4. **Given** the floor, **When** anything shows it, **Then** it is never presented
+   as the price.
 
 ---
 
-### User Story 2 - The coach quotes a trip, and the app does not quote it for him (Priority: P1)
+### User Story 3 - A session is rescheduled, once (Priority: P1)
 
-The coach decides what a trip costs. He writes the quote; the app records it,
-refuses one below the floor, and shows it to the family unchanged.
+Something falls through. The appointment moves to another free hour. It can move
+**once**.
 
-**Why this priority**: principle IV. Quoting travel is his judgement, not a formula
-the app invents.
-
-**Independent Test**: the coach writes a quote and sees exactly what the family
-will see.
+**Why this priority**: D2 made this the normal path rather than the exception, so
+it is not a P2 edge case.
 
 **Acceptance Scenarios**:
 
-1. **Given** the coach writes a quote, **When** he looks at it, **Then** he sees
-   the amount the family will be shown, character for character.
-2. **Given** a quote exists, **When** nobody has paid it, **Then** he can withdraw
-   or change it.
-3. **Given** a quote has been paid, **When** he tries to change the amount,
-   **Then** it is refused: the price of a thing already bought does not move.
+1. **Given** a paid appointment that has never moved, **When** it is rescheduled,
+   **Then** it moves to a chosen free hour and no money moves.
+2. **Given** an appointment that has already moved once, **When** anyone tries to
+   move it again, **Then** it is refused, and the refusal says a session moves
+   once.
+3. **Given** a rescheduled appointment that is missed, **When** the family wants
+   another, **Then** it is a new purchase at a new quote.
+4. **Given** the coach himself cannot attend and no new date works, **When** that
+   is recorded, **Then** the money is returned.
+5. **Given** any of the above, **When** the hour is freed, **Then** it becomes
+   available to others again rather than staying blocked.
 
 ---
 
-### User Story 3 - A session that does not happen (Priority: P2)
+### User Story 4 - The coach opens the hours he actually has (Priority: P2)
 
-Something falls through — weather, illness, a trip that cannot be made.
+He opens hours on the calendar, quotes the trips, and sees what a family will see.
 
-**Why this priority**: it involves money already taken, and it is the one thing
-that cannot be decided by a default. See **D2**.
+**Why this priority**: nothing in US1 exists without hours to choose from, but the
+booking side is what proves the feature.
 
 **Acceptance Scenarios**:
 
-1. **Given** a paid session, **When** it does not happen, **Then** what becomes of
-   the money follows a rule the family was told **before** paying.
-2. **Given** that rule, **When** a family reads it, **Then** it is in the same
-   place as the price and not somewhere else.
+1. **Given** an hour he opens, **When** he looks at it, **Then** he sees the place
+   and the quote exactly as the family will, character for character.
+2. **Given** an hour nobody has taken, **When** he withdraws it, **Then** it
+   disappears from the calendar.
+3. **Given** an hour someone has paid for, **When** he tries to withdraw it,
+   **Then** it is refused: a paid appointment is not his to delete.
 
 ---
 
 ### Edge Cases
 
-- A quote issued and never paid: it expires, and expiry does not create a debt.
-- Two families paying the same quote: a quote is for one booking; the second
-  payment must not create a second booking against the same slot.
-- A paid session the coach has to move: moving is not refunding, and the two must
-  not be confused.
-- A quote written below the floor, or at zero: refused.
-- A family whose subscription lapsed: **this is a purchase, not an entitlement**,
-  so lapsing changes nothing about it. A session already bought is already bought.
-- A quote shown in one currency and charged in another: not possible here, and the
-  spec says so rather than leaving it implied.
+- **Two families, one hour** — exactly one wins, as 021's merged rule already
+  enforces.
+- **A quote never paid** — it expires, and expiry creates no debt and frees the
+  hour.
+- **An appointment already moved once** — it cannot move again; this is the state
+  the booking has to carry.
+- **A session missed with no reschedule left** — the money is spent; the family is
+  told this before paying, not after.
+- **The coach's own fault with a date that works** — reschedule, not refund. The
+  refund is only for when no new date works.
+- **A home address given for one booking** — it does not carry to the next
+  booking, which must ask again.
+- **A quote at or below zero** — refused.
+- **A lapsed subscription** — changes nothing. A bought session is bought.
+- **An hour in the past** — cannot be opened and cannot be booked.
 
 ---
 
 ## Requirements *(mandatory)*
 
-### What is built at all — see D1
+### The calendar and the booking
 
-- **FR-001**: The scope of this feature MUST be decided before any of the
-  following is built. The defensible answers are a document-only outcome, a
-  minimum that records the quote and the booking, or the full path including
-  payment from inside the app. **D1.**
+- **FR-001**: A family MUST be able to see a calendar of the hours the coach has
+  opened and choose a free one.
+- **FR-002**: An hour already taken MUST NOT be choosable.
+- **FR-003**: Two simultaneous bookings of the same hour MUST resolve to exactly
+  one, enforced by the same mechanism 021 uses rather than by the client.
+- **FR-004**: An empty calendar MUST say so rather than render blank.
+- **FR-005**: An hour in the past MUST NOT be opened or booked.
+- **FR-006**: Only the coach MUST be able to open or withdraw an hour, and he MUST
+  NOT be able to withdraw one already paid for.
 
 ### The quote
 
-- **FR-002**: An in-person session MUST carry an amount quoted for that booking,
-  not taken from a tier.
-- **FR-003**: The quoted amount MUST be written on the server side by the coach.
+- **FR-007**: An appointment MUST carry an amount quoted for that booking, not
+  taken from a tier.
+- **FR-008**: The quoted amount MUST be written on the server side by the coach.
   **A payer MUST NOT be able to influence it.**
-- **FR-004**: A quote MUST NOT be below the floor, and the floor MUST come from
+- **FR-009**: A quote MUST NOT be below the floor, and the floor MUST come from
   the single source of truth.
-- **FR-005**: The floor MUST NOT be shown as if it were the price.
-- **FR-006**: The coach MUST be able to see the quote exactly as the family will
-  see it, before the family is asked to pay.
-- **FR-007**: A quote that has been paid MUST NOT have its amount changed.
+- **FR-010**: The floor MUST NOT be shown as if it were the price.
+- **FR-011**: The coach MUST be able to see the quote and the place exactly as the
+  family will, before the family is asked to pay.
+- **FR-012**: A quote already paid MUST NOT have its amount changed.
 
-### What the family is told
+### What the family is told before paying
 
-- **FR-008**: The complete amount MUST be shown before any payment detail is
+- **FR-013**: The complete amount MUST be shown before any payment detail is
   requested.
-- **FR-009**: What happens if the session does not take place MUST be stated in the
-  same place as the price, before payment. **D2 decides the rule itself.**
-- **FR-010**: No countdown, no invented scarcity, and no pre-ticked box.
+- **FR-014**: The reschedule and refund rules MUST be stated in the same place as
+  the price, before payment: **one reschedule; missing the rescheduled appointment
+  means paying again; money returns only when the coach himself cannot attend and
+  no new date works.**
+- **FR-015**: No countdown, no invented scarcity, and no pre-ticked box.
 
-### The booking
+### The place
 
-- **FR-011**: A paid session MUST produce exactly one booking.
-- **FR-012**: A booking MUST be visible to the family and to the coach, and to
-  nobody else.
-- **FR-013**: An unpaid quote MUST NOT hold anything and MUST NOT create a debt.
-- **FR-014**: Letting a subscription lapse MUST NOT affect a session already
-  bought.
-
-### What is not kept
-
-- **FR-015**: The product MUST NOT store a meeting place unless **D3** decides
-  otherwise, and if it does, the consent scope that covers it MUST be named.
-- **FR-016**: No name, address, place or identifier may appear in logs or
+- **FR-016**: An appointment MUST have a place, and the default MUST be the fixed
+  public pool, stated in words rather than left blank.
+- **FR-017**: A family MUST be able to ask for their home or housing complex
+  instead, at the time of booking.
+- **FR-018**: A home address MUST NOT carry over to another booking, and MUST NOT
+  be accumulated into a profile.
+- **FR-019**: The product MUST store no place other than the fixed one unless the
+  plan decides otherwise and names the consent scope that covers it.
+- **FR-020**: No name, address, place or identifier may appear in logs or
   analytics.
-- **FR-017**: No card data anywhere in the repository or in Firestore, and no key
+
+### Rescheduling
+
+- **FR-021**: A paid appointment MUST be reschedulable exactly **once**, to
+  another free hour, with no money moving.
+- **FR-022**: A second reschedule MUST be refused, and the refusal MUST say that a
+  session moves once.
+- **FR-023**: Missing a rescheduled appointment MUST spend the money, and another
+  session MUST be a new purchase at a new quote.
+- **FR-024**: Money MUST be returned when the coach himself cannot attend and no
+  new date works.
+- **FR-025**: Rescheduling or releasing an hour MUST free it for others.
+
+### The purchase
+
+- **FR-026**: A paid session MUST produce exactly one appointment.
+- **FR-027**: An appointment MUST be visible to the family and to the coach, and
+  to nobody else.
+- **FR-028**: An unpaid quote MUST NOT hold an hour indefinitely and MUST NOT
+  create a debt.
+- **FR-029**: Letting a subscription lapse MUST NOT affect a session already
+  bought.
+- **FR-030**: No card data anywhere in the repository or in Firestore, and no key
   that can charge on the client.
 
 ---
 
 ## Key Entities
 
-- **Quote** — an amount for one trip, written by the coach, with a floor it cannot
-  go below and a life that ends if nobody pays it.
-- **In-person booking** — what a paid quote becomes. Not an entitlement, not a
-  quota: a thing bought.
+- **Open hour** — a time the coach has opened, with its place and its quote. Same
+  shape as 021's slot, with the place where the link was.
+- **Appointment** — what a paid booking becomes. Carries **whether it has already
+  been rescheduled**, because that is what makes "once" enforceable.
+- **Quote** — an amount for one trip, with a floor it cannot go below.
 
 ---
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: A family can see the complete price of an in-person session before
-  being asked for any payment detail, in every case.
-- **SC-002**: No family is ever shown a figure lower than what they are charged.
-- **SC-003**: A quote cannot be paid for less than the coach wrote, under any
+- **SC-001**: A family can go from opening the calendar to a confirmed appointment
+  without ever seeing an hour that is already taken.
+- **SC-002**: A family sees the complete price, and the reschedule and refund
+  rules, before being asked for any payment detail, in every case.
+- **SC-003**: No family is shown a figure lower than what they are charged.
+- **SC-004**: A quote cannot be paid for less than the coach wrote, under any
   input a payer controls.
-- **SC-004**: A session already bought survives a lapsed subscription.
-- **SC-005**: An unpaid quote leaves no obligation behind when it expires.
-- **SC-006**: The rule for a session that does not happen is readable before
-  payment, not after.
-- **SC-007**: Nothing about where a swimmer will be is recorded beyond what D3
-  allows, and a lock fails if that changes.
+- **SC-005**: An appointment can be moved exactly once; a second attempt is
+  refused with a reason.
+- **SC-006**: Two families choosing the same hour at the same moment produce one
+  appointment, never two.
+- **SC-007**: A session already bought survives a lapsed subscription.
+- **SC-008**: No place other than the fixed pool is recorded beyond the booking it
+  was given for, and a lock fails if that changes.
 
 ---
 
 ## Assumptions
 
-- The gateway of 020 is reused. A one-off charge is what a payment gateway does
-  natively, so this should be **less** work than 020's renewal, which had to be
+- **021's slot machinery is reused**, now that it is merged: the booking rule, the
+  absent-to-value predicate, and the concurrency test. Its quota machinery is not.
+- The gateway of 020 is reused for the charge. A one-off payment is what a gateway
+  does natively, so this is **less** work than 020's renewal, which had to be
   built because Wompi has no native recurring charge.
 - The tokenised link shape of 004 is reused: a guardian without an account pays.
-- The floor is a product-wide figure and belongs in the single source of truth; the
-  figure itself is the coach's and is not written into this document, because
-  pesos in a spec would be a second place for a price to live.
-- The booking shape of 021 may be reused if it is merged first; nothing here
-  depends on its quota machinery.
+- The floor and the fixed pool are product-wide and belong in the single source of
+  truth. The figures themselves stay out of this document: pesos in a spec would
+  be a second place for a price to live.
+- **Whether the charge is issued from inside the app, or by a link the coach sends
+  himself, is left to the plan.** D1 answered what screen to build, not where the
+  charge is issued. The plan decides, and if it decides from inside the app, that
+  is the project's first real charge and carries the check below.
 
 ---
 
-## The decisions still open
+## The decisions, answered
 
-### D1 — Does this feature build anything, and if so what is the minimum?
+### D1 — A booking screen, like a doctor's
 
-**Open, and it is the first question rather than the last.** The roadmap says this
-can run outside the app entirely until there is demand. Three answers are
-defensible:
+**Answered: build it.** A calendar, the hours that are free, and the information a
+family has to give. Chosen over doing nothing in code and over a record-only
+minimum.
 
-- **Nothing in code.** The coach quotes by message and settles with a payment link
-  he sends himself. Costs nothing, and the roadmap's own text supports it. The
-  price is that nothing is recorded, so nothing can be shown, counted or audited
-  later.
-- **The minimum.** Record the quote and the booking; payment stays outside. The
-  family sees the price in the app and pays by a link he sends. Honest, small, and
-  leaves a trail.
-- **The whole path.** Payment from inside the app. This is where the work is,
-  because `iniciarElPago` would have to learn an amount that does not come from a
-  tier — and FR-003 says that amount can only ever be written server-side.
+**Its cost, recorded rather than argued**: this is no longer the smallest item on
+the roadmap, and the roadmap still says it is. That sizing needs its own
+correction commit.
 
-### D2 — What happens to money already paid when the session does not happen?
+### D2 — One reschedule, and a refund only for the coach's own fault
 
-**Open, and it cannot be defaulted.** It involves money, so the honest answers all
-differ in who carries the loss:
+**Answered.** A session moves **once**. Missing the moved one means paying again.
+Money comes back only when the coach himself cannot attend and no new date works.
 
-- Refund in full, always. Simplest to say, and the coach absorbs a trip he may
-  already have committed to.
-- A deadline, like 021's twelve hours: beyond it the money is spent. This needs no
-  arbiter, which is the reason D2 of 021 was chosen.
-- Reschedule rather than refund. Avoids moving money, and risks becoming an
-  obligation with no end.
+**Why this does not make him an arbiter, which is what 021's D2 was chosen to
+avoid**: the only fault ever judged here is **his own**. He is not deciding
+whether a family's excuse is good enough — a family that misses simply used its
+one move or lost the money. A coach saying he could not make it needs no arbiter,
+because he is not ruling on someone else.
 
-Whatever is chosen, **FR-009 requires it be stated before payment**, in the same
-place as the price. A rule a family meets only after it has cost them something is
-the pattern principle VI forbids.
+**What it costs a family**, and FR-014 requires saying it before payment: a second
+absence is a second purchase.
 
-### D3 — Is the meeting place stored?
+### D3 — A fixed public pool, with the family's home as an opt-in
 
-**Open.** The starting position is no, on 004's precedent: needed once, dangerous
-to accumulate, and `Alcance` has no value named for a location.
+**Answered.** The default is the pool where he works — a public place, his
+workplace, **not personal data**, and therefore free of the whole 1581 problem.
 
-Storing it would need a named scope, and a third scope means going back to every
-family — the cost 004 moved early to avoid and 019b paid anyway. Not storing it
-means the place lives in the message that arranges it and the product cannot show
-it later.
+A family may ask for their home instead, said at booking time. **That half is
+personal data of a minor**, and this spec proceeds on the assumption that such an
+address travels with its booking and is never accumulated — 004's precedent.
+FR-019 keeps the default safe until the plan names a scope, because `Alcance` has
+no value for a location and stretching `datosDeEntrenamiento` to cover where a
+child lives is the stretch already rejected once.
 
 ---
 
 ## The walkthrough
 
-**Decided here, with its reason.** 022 falls inside the bounded exception: the
-coach decided on 2026-12-22 to go straight through 019–022 and do one detailed
-walkthrough at the end, and has confirmed it twice since.
+**Inside the bounded exception**, which the coach decided on 2026-12-22 and has
+confirmed since: one detailed walkthrough at the end for 019–022.
 
-**One exception, and it depends on D1.** If this feature ends up charging real
-money from inside the app, that is **the project's first real charge**, and the
-coach already said the first real charge gets reviewed separately alongside Resend.
-That is not a walkthrough deferred — it is a different check, and D1 decides
-whether it is needed at all.
+**One check sits outside it, and the plan decides whether it is needed.** If the
+plan issues the charge from inside the app, that is the project's **first real
+charge**, and the coach already said the first real charge gets reviewed
+separately alongside Resend. That is a different check, not a deferred
+walkthrough.
+
+**And one thing no test in this repository can reach regardless**: that a family
+and the coach actually meet at the place and hour the app agreed on.
 
 ---
 
 ## Out of scope
 
-- The missing enrolment gate — no coach screen enrols a swimmer, measured again
-  today, and the coach will kill it after this spec.
+- The missing enrolment gate — zero `inscribir` in `lib/ui/`, measured again
+  today, and the coach's next job.
 - The consent link that does not read its fragment token.
 - The derivation that loses a week (017's finding 3).
 - Anything about subscriptions, tiers, quotas or caps.
 - Rebuilding the video path, its retention or its destruction.
+- Rebuilding 021's slots, its booking rule, its count or its no-recording lock.
 - Reopening D1 of 019, D1–D3 of 019b, or D1–D4 of 021.
-- The two 021 screens that the screen bank does not reach — reported NOT MEASURED
-  with their reason, and theirs to fix, not this feature's.
+- The two 021 screens the screen bank does not reach — reported NOT MEASURED with
+  their reason, and theirs to fix.
+- Turning this into a scheduling product. The roadmap's limit still holds: one
+  booking at a time.
 
 ---
 
 ## Starting state
 
-Measured on `main` (`1a94daa`): `flutter analyze` clean, `flutter test` 3989
-passing and 1 skipped, rules 345 (Firestore 328, Storage 17), functions 191.
+**PR 41 merged as `b52164e` during this clarification**, so this branch is rebased
+onto it and 021's code is present.
 
-**With 021 merged this becomes 4057 + 1 skipped, Firestore 352, Storage 17,
-functions 191.** If this feature is implemented after that merge — which it should
-be, since PR 41 is open — **that is its baseline and not the figures above.**
+Measured on `main` after that merge: `flutter analyze` clean, `flutter test`
+**4057 passing and 1 skipped**, rules **369** (Firestore **352**, Storage **17**),
+functions **191**.
+
+**That is this feature's baseline.** The earlier figures in this spec's first
+draft — 3989 and 345 — were `main` before the merge and no longer apply.
