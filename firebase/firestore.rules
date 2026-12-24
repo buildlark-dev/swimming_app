@@ -1100,6 +1100,97 @@ service cloud.firestore {
 
     // --- Todo lo demas --------------------------------------------------
 
+    // --- Las plazas de encuentro (021) ----------------------------------
+
+    // El encuentro virtual de Premium. La reserva vive EN el documento de la
+    // plaza porque la FR-006 exige que dos reservas simultaneas resuelvan a
+    // exactamente una, y un solo documento es el unico sitio donde Firestore
+    // da esa atomicidad de balde.
+    match /plazasDeEncuentro/{plazaId} {
+      // Las ve cualquiera que haya entrado: tiene que poder elegir una.
+      allow read: if autenticado();
+
+      // Solo el entrenador ofrece plazas, y nunca sin enlace (FR-019).
+      allow create: if esEntrenador()
+          && request.resource.data.enlace is string
+          && request.resource.data.enlace != ''
+          && request.resource.data.empiezaEn is timestamp
+          // **La plaza nace SIN la clave de reserva.** Permitirla puesta a
+          // nulo la metería en el documento, y el `in` de abajo dejaría de
+          // poder distinguir una plaza libre de una ya tocada.
+          && !('reservadaPor' in request.resource.data);
+
+      // Solo el entrenador la retira.
+      allow delete: if esEntrenador();
+
+      // **La invariante I17, y toda la feature descansa aqui.**
+      //
+      // Reservar es pasar `reservadaPor` de AUSENTE a un valor, una vez. Se
+      // pregunta con `in` y NO con `== null`: un documento que lleva la clave
+      // puesta a nulo LA LLEVA, asi que `== null` seria cierto y una segunda
+      // reserva pasaria por encima de la primera. Es la distincion que la
+      // 019b midio y cerro con `vistoEn` el 2026-12-24, despues de nueve
+      // features sin que ninguna prueba la ejercitara.
+      //
+      // Firestore serializa las escrituras sobre un documento y vuelve a
+      // evaluar la regla contra lo ya comprometido, asi que de dos reservas
+      // simultaneas la segunda ve la primera y se niega.
+      allow update: if autenticado()
+          && !('reservadaPor' in resource.data)
+          && request.resource.data.reservadaPor == request.auth.uid
+          && request.resource.data.reservadaEn == request.time
+          // Nada mas cambia: ni el enlace, ni la hora, ni quien la ofrecio.
+          && request.resource.data.enlace == resource.data.enlace
+          && request.resource.data.empiezaEn == resource.data.empiezaEn;
+
+      // Soltarla: solo quien la sostiene, y solo quitando su propia reserva.
+      allow update: if autenticado()
+          && resource.data.reservadaPor == request.auth.uid
+          && !('reservadaPor' in request.resource.data)
+          && request.resource.data.enlace == resource.data.enlace
+          && request.resource.data.empiezaEn == resource.data.empiezaEn;
+
+      // El entrenador tambien puede soltarla, porque retirar una plaza
+      // sostenida tiene que poder ocurrir sin pedirle permiso a ella.
+      allow update: if esEntrenador();
+    }
+
+    // --- Los encuentros gastados (021) ----------------------------------
+
+    // Un apunte por plaza y nadadora: el identificador lo ata, que es lo que
+    // impide que el mismo encuentro gaste dos meses (I18).
+    match /encuentrosGastados/{apunteId} {
+      // Ella lee los suyos; el entrenador los de su comunidad. **Una regla no
+      // filtra, niega**: lo que se pide lo decide la consulta.
+      allow read: if autenticado()
+          && (resource.data.nadadorId == request.auth.uid
+              || esDeMiComunidad(resource.data.nadadorId));
+
+      // Solo puede apuntarse a si misma, y el apunte lleva el mes de la plaza.
+      allow create: if autenticado()
+          && request.resource.data.nadadorId == request.auth.uid
+          && request.resource.data.plazaId is string
+          && request.resource.data.mesDelEncuentro is timestamp
+          && request.resource.data.gastadoEn == request.time
+          // **El mes tiene que ser el de la plaza**, no uno que ella elija:
+          // sin esto podria apuntar el gasto en un mes cualquiera y reservar
+          // dos encuentros del mismo.
+          && request.resource.data.mesDelEncuentro ==
+             timestamp.date(
+               get(/databases/$(database)/documents/plazasDeEncuentro/$(request.resource.data.plazaId)).data.empiezaEn.year(),
+               get(/databases/$(database)/documents/plazasDeEncuentro/$(request.resource.data.plazaId)).data.empiezaEn.month(),
+               1
+             );
+
+      // Lo borra solo ella, al soltar a tiempo.
+      allow delete: if autenticado()
+          && resource.data.nadadorId == request.auth.uid;
+
+      // **Nunca se actualiza.** Un apunte que se pudiera editar dejaria mover
+      // el mes que gasta, que es justo lo que la I18 impide.
+      allow update: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

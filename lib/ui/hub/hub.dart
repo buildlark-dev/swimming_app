@@ -14,6 +14,14 @@
 library;
 
 import 'dart:async';
+import 'package:natacion_app/datos/encuentro/encuentros_en_firestore.dart';
+import 'package:natacion_app/datos/encuentro/encuentros_gastados_en_firestore.dart';
+import 'package:natacion_app/datos/suscripcion/las_plazas_en_firestore.dart';
+import 'package:natacion_app/dominio/encuentro/encuentro.dart';
+import 'package:natacion_app/dominio/encuentro/encuentros_gastados.dart';
+import 'package:natacion_app/dominio/encuentro/plazas_de_encuentro.dart';
+import 'package:natacion_app/dominio/encuentro/reservar_un_encuentro.dart';
+import 'package:natacion_app/dominio/suscripcion/niveles.dart';
 
 import 'package:flutter/material.dart';
 import 'package:natacion_app/ui/componentes/ancho_de_lectura.dart';
@@ -148,6 +156,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   void initState() {
     super.initState();
     unawaited(_cargar());
+    // **Los dos extremos de la 021 se enganchan aquí.** Sin esto, el lector de
+    // plazas y el del cupo estarían construidos y nunca se les preguntaría:
+    // exactamente el defecto que esta feature existe para cerrar.
+    unawaited(_cargarLasPlazas());
+    unawaited(_cargarElCupo());
 
     // **El HUB se entera de dónde está ella** (feature 012).
     //
@@ -370,6 +383,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     // 019 y no los construía nadie: para subir un vídeo había que escribir en
     // Firestore a mano. Aquí se construyen por primera vez.
     mandarUnVideo: _sePuedeMandarVideo ? _mandarUnVideo : null,
+    // **El encuentro virtual (021).** `encuentrosAlMes` llevaba desde la 020
+    // vendiendose en la fuente unica y ensenandose en la pantalla de niveles,
+    // sin que nada lo entregara. Aqui se construye por primera vez quien sabe
+    // de plazas y quien cuenta los encuentros gastados.
+    plazasDeEncuentro: _plazasLibres,
+    miEncuentro: _miEncuentro,
+    porQueNoPuedeReservar: _porQueNoPuedeReservar,
+    alReservarElEncuentro: _lasPlazas == null ? null : _reservarLaPlaza,
+    alSoltarLaPlaza: _lasPlazas == null ? null : _soltarLaPlaza,
     recuperarElVideoPerdido: _sePuedeMandarVideo
         ? _recuperarElVideoPerdido
         : null,
@@ -557,6 +579,145 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// grabar: componer en vez de sustituir, que es el FR-010 de la 019.
   Future<ResultadoDeGuardar?> _mandarUnVideo() =>
       _guardarEsteVideo(ElegirConImagePicker());
+
+  // --- El cupo, divulgado (021, FR-013) -----------------------------------
+
+  int? _plazasOcupadas;
+
+  /// Lee el conteo que el servidor ya lleva. **No cuenta nada nuevo.**
+  Future<void> _cargarElCupo() async {
+    final bd = widget.recursos.firestore;
+    if (bd == null) return;
+    final quedan = await LasPlazasEnFirestore(
+      bd,
+    ).cuantasQuedanEn(ClaveDeNivel.premium);
+    if (!mounted) return;
+    final total = niveles[ClaveDeNivel.premium]!.plazas;
+    setState(() {
+      // Nulo sigue siendo nulo: no se enseña un número que nadie ha contado.
+      _plazasOcupadas = (quedan == null || total == null)
+          ? null
+          : total - quedan;
+    });
+  }
+
+  // --- El encuentro virtual (021) -----------------------------------------
+
+  List<PlazaDeEncuentro> _plazasLibres = const [];
+  PlazaDeEncuentro? _miEncuentro;
+  List<PlazaDeEncuentro> _todasLasPlazas = const [];
+  ResultadoDeReservar? _porQueNoPuedeReservar;
+
+  /// Quien sabe de plazas. **Aqui se construye el adaptador**, que es lo
+  /// unico que no se puede fingir con una firma.
+  PlazasDeEncuentro? get _lasPlazas {
+    final bd = widget.recursos.firestore;
+    if (bd == null) return null;
+    return EncuentrosEnFirestore(bd);
+  }
+
+  /// Quien cuenta los encuentros gastados.
+  EncuentrosGastados? get _losGastados {
+    final bd = widget.recursos.firestore;
+    if (bd == null) return null;
+    return EncuentrosGastadosEnFirestore(bd);
+  }
+
+  /// Lee las plazas y separa la suya de las libres.
+  Future<void> _cargarLasPlazas() async {
+    final puerto = _lasPlazas;
+    if (puerto == null) return;
+    final mias = widget.cuenta?.nadadorId;
+    try {
+      final todas = await puerto.lasQueHay((widget.hoyParaPruebas ?? DateTime.now()));
+      if (!mounted) return;
+      setState(() {
+        _todasLasPlazas = todas;
+        _miEncuentro = todas
+            .where((p) => mias != null && p.reservadaPor == mias)
+            .firstOrNull;
+        _plazasLibres = todas.where((p) => p.estaLibre).toList();
+      });
+    } on Object {
+      // Un fallo leyendo plazas no se lleva el resto del hub, que es el
+      // hallazgo 4 de la 018 aplicado aqui.
+      if (!mounted) return;
+      setState(() => _porQueNoPuedeReservar = const NoSePudoReservar());
+    }
+  }
+
+  /// Reserva, pasando por las tres puertas del dominio.
+  Future<void> _reservarLaPlaza(String plazaId) async {
+    final puerto = _lasPlazas;
+    final gastados = _losGastados;
+    final nadadorId = widget.cuenta?.nadadorId;
+    final plaza = _todasLasPlazas.where((p) => p.id == plazaId).firstOrNull;
+    if (puerto == null || gastados == null || nadadorId == null ||
+        plaza == null) {
+      return;
+    }
+    final suscripciones = _suscripciones;
+    if (suscripciones == null) return;
+    final ahora = widget.hoyParaPruebas ?? DateTime.now();
+    final suya = await suscripciones.loSuyo(nadadorId, ahora);
+    final resultado = await reservarUnEncuentro(
+      nadadorId: nadadorId,
+      plazaId: plazaId,
+      plaza: plaza,
+      suscripcion: suya.suscripcion,
+      plazas: puerto,
+      gastados: gastados,
+      ahora: ahora,
+    );
+    if (!mounted) return;
+    setState(() {
+      _porQueNoPuedeReservar =
+          resultado is SeReservoLaPlaza ? null : resultado;
+    });
+    await _cargarLasPlazas();
+  }
+
+  /// Suelta la plaza que sostiene, gastando el encuentro solo pasado el plazo.
+  Future<void> _soltarLaPlaza(String plazaId) async {
+    final puerto = _lasPlazas;
+    final gastados = _losGastados;
+    final nadadorId = widget.cuenta?.nadadorId;
+    final plaza = _todasLasPlazas.where((p) => p.id == plazaId).firstOrNull;
+    if (puerto == null || gastados == null || nadadorId == null ||
+        plaza == null) {
+      return;
+    }
+    await soltarLaPlaza(
+      nadadorId: nadadorId,
+      plaza: plaza,
+      plazas: puerto,
+      gastados: gastados,
+      ahora: (widget.hoyParaPruebas ?? DateTime.now()),
+    );
+    await _cargarLasPlazas();
+  }
+
+  /// Ofrece una plaza. Solo desde su portada.
+  Future<void> _ofrecerUnaPlaza(DateTime empiezaEn, String enlace) async {
+    final puerto = _lasPlazas;
+    if (puerto == null) return;
+    await puerto.ofrecer(
+      PlazaDeEncuentro(
+        id: 'p-${empiezaEn.microsecondsSinceEpoch}',
+        empiezaEn: empiezaEn,
+        enlace: enlace,
+      ),
+    );
+    await _cargarLasPlazas();
+  }
+
+  /// Retira una plaza.
+  Future<void> _retirarUnaPlaza(String plazaId) async {
+    final puerto = _lasPlazas;
+    if (puerto == null) return;
+    await puerto.retirar(plazaId);
+    await _cargarLasPlazas();
+  }
 
   /// Quién lee los vídeos. Nulo sin bucket o sin Firestore.
   LosVideosDe? get _lector {
@@ -1417,6 +1578,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       planes: _planes,
       asignaciones: _asignaciones,
       resumenDelEntrenador: _resumen,
+      plazasOcupadas: _plazasOcupadas,
+      // **El encuentro virtual (021), el extremo de el.**
+      plazasDeEncuentro: _todasLasPlazas,
+      alOfrecerUnaPlaza: _lasPlazas == null ? null : _ofrecerUnaPlaza,
+      alRetirarUnaPlaza: _lasPlazas == null ? null : _retirarUnaPlaza,
       noSePudoContar: _noSePudoContar,
       queMirar: _queMirar,
       idsQueMirar: _resumen?.idsDe(_queMirar),
