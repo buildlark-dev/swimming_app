@@ -279,3 +279,100 @@ It also guards against measuring nothing in two ways the 021 gate did not:
 **The first assertion in the file is kept but marked in its own comment as not a
 measurement** — it checks both ends of five classes, which is useful once they
 exist and worthless before.
+
+---
+
+## The measurement: twelve controls, each removed and run
+
+Every control was **measured** — the behaviour taken out, the named assertion run,
+the result recorded. None was reasoned about. Files were copied to the scratchpad
+and restored with `cp`, never `git checkout --`, which would have taken the whole
+uncommitted tree with it.
+
+| # | What was removed | What fell |
+|---|---|---|
+| 1 | Each of the three wiring ends, **separately** | the gate, all three times |
+| 2 | The floor check in his screen | his screen's tests |
+| 3 | Gate order: taken before past | table 1's bottom-right cell |
+| 4 | `sigueSostenida` compares → tests presence | the I21 test |
+| 5 | The rules' `in` → `== null` | **10 rules tests** |
+| 6 | The single-reschedule check | the double-reschedule test |
+| 7 | The rule's `yaSeTraslado == false` | a rules test |
+| 8 | Refund opened to her side | a rules test |
+| 9 | `centavos` accepted from the caller | the tampered-amount test |
+| 10 | The server-side floor | a functions test |
+| 11 | **A second place field ADDED** to `Nadador` | the I25 lock, naming `nadador.dart` |
+| 12 | Reschedule button disabled instead of removed | her screen's H12 test |
+
+**All twelve fired. Nothing is reported NO MEDIDO.**
+
+### The four predicted to misbehave, and why they did not
+
+The plan predicted controls 4, 5, 6 and 9 would stay green. **Each prediction was
+about the suite, not the code, and each suite was built to defeat it:**
+
+- **Control 4** would not fire against a suite that never advances the clock past
+  the window, because presence and validity would never come apart. The test
+  **moves the clock** and asserts the hour reads free while the field is still
+  there.
+- **Control 5** would not fire from sequential attempts, because two `await`s in
+  one process serialise. The eight-way test was **copied from 021**, not
+  rewritten. And it tore down **ten** tests, not one: the null-keyed document was
+  seeded from day one, so the distinction 019b took nine features to exercise was
+  measurable immediately.
+- **Control 6** would not fire against a suite that reschedules once. The test
+  **reschedules twice**.
+- **Control 9** would not fire unless something sends a tampered amount. The test
+  sends `centavos`, `centavosCotizados`, `importe`, `monto`, a free tier and a
+  cheaper `horaId` **at once**.
+
+### Control 11 was mismeasured once, and that is recorded rather than hidden
+
+Its first run reported NO DISPARÓ. **It had not been measured at all**: the script
+pointed at `lib/dominio/nadador/nadador.dart`, which does not exist — the entity
+lives in `lib/dominio/entidades/nadador.dart` — so node aborted and the mutation
+never happened. A control that is never applied cannot fire, and reading that
+silence as a result would have been the exact mistake 021's control 1 made.
+Re-run against the real file, it fired and **named the right file**, which is what
+021's gate failed to do when `endsWith('niveles.dart')` also matched
+`pantalla_niveles.dart`.
+
+---
+
+## Finding 11: building it found six defects that no reasoning found
+
+Each was found by something running, and each is the project's recurring shape —
+something built that reaches only one of its two ends, or a figure that lives in
+two places:
+
+1. **The floor was written in centavos** while `precioAlMes` is `39900` — pesos.
+   The single source of truth would have carried two units at once. **This is the
+   budgeted risk from Finding 1 landing in the figures rather than in the hold**:
+   two layers disagreeing about what a field means, which is exactly what 021
+   found.
+2. **The reschedule use case never read `devueltaEn`**, though
+   `CitaPresencial.sePuedeTrasladar` did. The promise in one place, the mechanism
+   in another.
+3. **Both screens returned a bare `Column`** and overflowed when the bench
+   mounted them as a screen ships. A month of open hours would have overflowed in
+   the app.
+4. **Neither screen had a single card.** Content on the screen floor reads as text
+   on a page, which is what 016 fixed in four screens.
+5. **`Duration(days: 60)` sat literally in the hub**, which this feature's own
+   tasks forbid by name.
+6. **The inherited video-retention lock was measuring its own comments.** It
+   flagged a comment in `niveles.dart` that writes `Duration(days: 60)` while
+   explaining why that figure must not live in a widget — the same lesson 021 paid
+   for when its "no `runTransaction`" test failed on its own prose. It now strips
+   `//`, `///` and `*`, like every other source traversal here.
+
+**Defects 3 and 4 are the argument for fixing the bench rather than repeating
+021's NO MEDIDO report.** Neither would have been caught by any of the thirty UI
+tests this feature wrote, because every one of them mounts inside a
+`SingleChildScrollView` that lends the screens the scrolling they lacked. The
+instrument saw what the tests could not.
+
+And the guard written for T050 **fell into Finding 10's trap itself**: its first
+draft looked for `int contarMesesGastados(` when the real signature is
+`Future<int>`, so it failed by finding nothing. Recorded here rather than quietly
+corrected, because a test that fails for want of a string is not a measurement.

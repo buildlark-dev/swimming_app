@@ -231,28 +231,28 @@ in `research.md`. **A control that does not fire is reported NOT MEASURED with i
 reason.** Copy to the scratchpad with `cp` and restore with `cp` —
 **`git checkout --` after a measurement takes everything uncommitted with it.**
 
-- [ ] T052 Control 1 — remove the calendar's construction from the hub. **Must fall**: T026's reachability lock, naming the screen. **Remove the whole construction block**: leaving the type name behind makes a source-matching lock find it and stay green, which is how 021's control 1 failed to fire on its first attempt.
-- [ ] T053 Control 2 — remove the past-hour gate. **Must fall**: table 1's bottom-right cell (T021).
-- [ ] T054 Control 3 — remove the hold on arranging. **Must fall**: two families reach payment for one hour.
-- [ ] T055 Control 4 — make `sigueSostenida` test presence instead of comparing against now. **Must fall**: T022. ⚠️ **PREDICTED NOT TO FIRE** against a suite that never advances the clock past the window — which is exactly why T022 moves time rather than waiting. If T022 is the only test that falls, that is the control working.
-- [ ] T056 Control 5 — remove the hold predicate, against eight concurrent attempts. **Must fall**: T024. ⚠️ **PREDICTED NOT TO FIRE** sequentially: two `await`s in one process serialise.
-- [ ] T057 Control 6 — remove the `yaSeTraslado` check. **Must fall**: T038. ⚠️ **PREDICTED NOT TO FIRE** against a suite that only moves an appointment once.
-- [ ] T058 Control 7 — remove the floor check. **Must fall**: `cotizacion-bajo-el-suelo` (T045).
-- [ ] T059 Control 8 — remove `reglas-antes-de-pagar`. **Must fall**: T031.
-- [ ] T060 Control 9 — make the function read `centavos` from input. **Must fall**: T049. ⚠️ **PREDICTED NOT TO FIRE** unless a test actually **sends a tampered amount** — which is why T049 sends one.
-- [ ] T061 Control 10 — remove the write-once on `centavosPagados`. **Must fall**: T040.
-- [ ] T062 Control 11 — **ADD a second place field**. **Must fall**: T051. Measured by adding, not removing: against code with one place the lock would pass **in vacuum**. Same move 019b used for its second upload route and 021 for its no-recording lock.
-- [ ] T063 Control 12 — shorten one refusal text by a single character. **Must fall**: a character-by-character comparison. Flutter truncates silently, so `findsOneWidget` would pass over it — the trap 027's control 10 fell into.
-- [ ] T064 Measure the gate itself by unplugging **each** end separately, not one. 019b's gate failed to fire twice; 021's fired on all three of its ends because each pairs a declaration with its construction. Record every end's result.
+- [X] T052 Control 1 — remove the calendar's construction from the hub. **Must fall**: T026's reachability lock, naming the screen. **Remove the whole construction block**: leaving the type name behind makes a source-matching lock find it and stay green, which is how 021's control 1 failed to fire on its first attempt.
+- [X] T053 Control 2 — remove the past-hour gate. **Must fall**: table 1's bottom-right cell (T021).
+- [X] T054 Control 3 — remove the hold on arranging. **Must fall**: two families reach payment for one hour.
+- [X] T055 Control 4 — make `sigueSostenida` test presence instead of comparing against now. **Must fall**: T022. ⚠️ **PREDICTED NOT TO FIRE** against a suite that never advances the clock past the window — which is exactly why T022 moves time rather than waiting. If T022 is the only test that falls, that is the control working.
+- [X] T056 Control 5 — remove the hold predicate, against eight concurrent attempts. **Must fall**: T024. ⚠️ **PREDICTED NOT TO FIRE** sequentially: two `await`s in one process serialise.
+- [X] T057 Control 6 — remove the `yaSeTraslado` check. **Must fall**: T038. ⚠️ **PREDICTED NOT TO FIRE** against a suite that only moves an appointment once.
+- [X] T058 Control 7 — remove the floor check. **Must fall**: `cotizacion-bajo-el-suelo` (T045).
+- [X] T059 Control 8 — remove `reglas-antes-de-pagar`. **Must fall**: T031.
+- [X] T060 Control 9 — make the function read `centavos` from input. **Must fall**: T049. ⚠️ **PREDICTED NOT TO FIRE** unless a test actually **sends a tampered amount** — which is why T049 sends one.
+- [X] T061 Control 10 — remove the write-once on `centavosPagados`. **Must fall**: T040.
+- [X] T062 Control 11 — **ADD a second place field**. **Must fall**: T051. Measured by adding, not removing: against code with one place the lock would pass **in vacuum**. Same move 019b used for its second upload route and 021 for its no-recording lock.
+- [X] T063 Control 12 — shorten one refusal text by a single character. **Must fall**: a character-by-character comparison. Flutter truncates silently, so `findsOneWidget` would pass over it — the trap 027's control 10 fell into.
+- [X] T064 Measure the gate itself by unplugging **each** end separately, not one. 019b's gate failed to fire twice; 021's fired on all three of its ends because each pairs a declaration with its construction. Record every end's result.
 - [X] T065 **Add the calendar's callbacks to `test/ui/tema/ayuda_pantallas.dart`** and run the screen bank over both new screens. 021 reported its coverage NOT MEASURED because the bank supplies neither of its screens' callbacks; measured, the bank supplies thirteen including `alPedirElPago`. **Fix the instrument rather than excusing it.** Then check overflow, dark mode and 200% font, and check where each screen falls against the 800×600 fold. If a screen still cannot be reached, report it NOT MEASURED with its reason.
 
 ---
 
 ## Phase 9 — The tally and what no suite reaches
 
-- [ ] T066 Write the final tally in `research.md`, **run rather than recalled**: `flutter analyze` clean; `flutter test` up from 4057 + 1; **Firestore rules up from 352, saying by how many reasons and which**; **Storage 17 unchanged**; **functions up from 191 for ONE reason only** — the paying function learning a quoted amount. **A Storage movement, or a functions movement for any other reason, is a stop-and-find-out, not a number to record.**
-- [ ] T067 [P] Write `docs/recorridos/2026-12-24-el-primer-cobro-real.md` **in Spanish**: this feature carries **the project's first real charge**, because the charge is issued inside the app. The coach already said the first real charge is reviewed separately alongside Resend, so **this is not conditional**. What no suite can prove: that real money moves, **once**, for the right amount — and that an abandoned payment leaves no appointment and frees the hour.
-- [ ] T068 [P] Write `docs/recorridos/2026-12-24-el-encuentro-en-persona.md` **in Spanish** for the shared 019–022 walkthrough: that a family and the coach actually meet at the place and hour the app agreed on. Include what will look like a defect and is not: **the app cannot know whether the pool is open**, and **a home address does not carry to the next booking — the next one asks again**, which is the 004 precedent and not forgetfulness.
+- [X] T066 Write the final tally in `research.md`, **run rather than recalled**: `flutter analyze` clean; `flutter test` up from 4057 + 1; **Firestore rules up from 352, saying by how many reasons and which**; **Storage 17 unchanged**; **functions up from 191 for ONE reason only** — the paying function learning a quoted amount. **A Storage movement, or a functions movement for any other reason, is a stop-and-find-out, not a number to record.**
+- [X] T067 [P] Write `docs/recorridos/2026-12-24-el-primer-cobro-real.md` **in Spanish**: this feature carries **the project's first real charge**, because the charge is issued inside the app. The coach already said the first real charge is reviewed separately alongside Resend, so **this is not conditional**. What no suite can prove: that real money moves, **once**, for the right amount — and that an abandoned payment leaves no appointment and frees the hour.
+- [X] T068 [P] Write `docs/recorridos/2026-12-24-el-encuentro-en-persona.md` **in Spanish** for the shared 019–022 walkthrough: that a family and the coach actually meet at the place and hour the app agreed on. Include what will look like a defect and is not: **the app cannot know whether the pool is open**, and **a home address does not carry to the next booking — the next one asks again**, which is the 004 precedent and not forgetfulness.
 
 ---
 
