@@ -1,0 +1,201 @@
+# Research: The Virtual Meeting (021)
+
+**Measured on `main` at `1a94daa`, 2026-12-24.** Everything here was read from the
+source or run, not recalled. Where a claim in `spec.md` turned out to be wrong,
+the correction is recorded first rather than quietly applied.
+
+---
+
+## Finding 1 — **A claim in this feature's own spec was wrong, and it reframes D4**
+
+`spec.md` says, as its second loose end, that *«Premium can be sold past its cap
+today»*. **That is false.** Measured by reading `firebase/functions/src/suscripcion.ts`:
+
+- The cap **is** enforced, server-side, inside a transaction
+  (`suscripcion.ts:180–197`). It reads `cupos/{nivel}.ocupadas`, compares against
+  `nivel.plazas` from the single source of truth, and refuses with
+  `'cupoLleno'`.
+- The refusal reaches the family. `operaciones.dart:600` maps the server's
+  `resource-exhausted` to `ClaseDeNegativa.cupoLleno`, and
+  `pagina_de_pago.dart:79` renders `CupoLlenoAlPagar`.
+- FR-015 of 020 is honoured in the same place: the check is skipped when
+  `renueva`, so reaching a cap never affects anyone already subscribed.
+- A `cupos` collection exists and `COL_CUPOS` is counted; the 020 function suite
+  seeds **eight concurrent grants** against a cap one short of full, precisely
+  because *«con ocho, el solapamiento sí ocurre»* — its own comment records that
+  the test was fixed rather than the control.
+
+So the cap is real, counted and defended at the moment of payment.
+
+### What is actually wrong, which is narrower and different
+
+**Nobody reads `cupos/` from the client.** Measured with grep: zero references in
+`lib/`. That is why `plazasOcupadas` is threaded through four interface layers and
+is always null — the layers are correct, the supply never arrives.
+
+The consequence is a **disclosure** defect, not an overselling one: the cap is
+enforced at the till and never shown on the shelf. A family learns Premium is full
+only after choosing it and reaching the payment page. Principle VI requires that
+what a tier includes be *«mostrados completos antes de pedir datos de pago»*, and
+a tier that cannot be bought at all is the most complete thing there is to say
+about it.
+
+### What this does to D4
+
+D4 asked whether *making the cap real* belongs to this feature. It is already
+real. The question becomes: **does showing the remaining places, before payment,
+belong here?**
+
+That is a much smaller piece of work — one read of `cupos/{nivel}` wired into a
+supply that already exists — and the argument for doing it here is stronger than
+the original D4's was, because this feature is the one that makes those places
+mean something. **Decision: yes, in scope**, as a small sixth piece, and `plan.md`
+records it as such.
+
+**The spec is corrected rather than left standing.** A measured claim that turns
+out wrong is worth more as a correction than as a quiet edit: the same reasoning
+that produced the wrong conclusion — four unwired UI layers *looked* exactly like
+019b's defect — is the reasoning that will produce the next one.
+
+---
+
+## Finding 2 — The client has never used a read-then-write transaction
+
+Measured with grep across `lib/`:
+
+- `runTransaction`: **zero** occurrences in `lib/`. Every one lives in
+  `firebase/functions/src` (`comunidad.ts` ×3, `consentimiento.ts`).
+- The client uses `WriteBatch` only, and `video_en_storage.dart:62` records why:
+  *«se escribe con `WriteBatch` y no con `runTransaction` porque no hay nada que
+  leer»*.
+
+So there is no client precedent for compare-and-set, and inventing one is a
+design choice that needs its reason stated rather than assumed.
+
+---
+
+## Finding 3 — The slot can hold itself, with the rule the project already measured
+
+**Decision: the booking lives on the slot document, and a Firestore rule enforces
+absent → value, once.**
+
+**Rationale.** This is the same transition `vistoEn` makes, and 019b closed its
+blind spot on 2026-12-24: the rule asks `!('reservadaPor' in resource.data)`
+rather than `== null`, because a document carrying the key with a null value
+*has* the key, and asking for null would let a second write through. Firestore
+serialises writes to one document and re-evaluates rules against committed state,
+so two concurrent bookings of one slot resolve to exactly one — the second sees
+the first's write and is refused.
+
+**What it buys**: no new function, no admin credentials, and the protection sits
+where a client cannot go around it. 019b established the principle plainly — a
+server function arrives with admin credentials that **do not pass through rules**,
+so using one here would remove the protection rather than add to it.
+
+**Alternatives considered**:
+
+- *A callable function doing `runTransaction`.* Would work, and would cost the
+  191 functions their stability plus a privileged path around the rule. Rejected:
+  no concrete problem required it, and the rule does the job.
+- *A client `runTransaction`.* Possible, but it would be the project's first, and
+  it is not needed: the rule enforces the invariant whether or not the client
+  reads first.
+
+**And the known trap, carried forward**: two `await`s from one process serialise,
+which is why 020's control 5 did not fire until eight concurrent payments were
+seeded. The race here must be **built**, not described.
+
+---
+
+## Finding 4 — The meeting count reuses the quota shape rather than copying it
+
+`contarMesesGastados` (`lib/datos/suscripcion/meses_gastados.dart:19`) counts by
+`nadadorId` plus a server-stamped `apuntadoEn` window:
+
+```
+.collection('mesesGastados')
+.where('nadadorId', isEqualTo: nadadorId)
+.where('apuntadoEn', isGreaterThanOrEqualTo: …)
+.where('apuntadoEn', isLessThan: …)
+```
+
+The shape generalises: an identifier, a server stamp, a window. The meeting count
+needs exactly that.
+
+**Decision: reuse the shape, not the collection.** A meeting is not a spent month
+of video quota, and putting both in `mesesGastados` would make
+`contarMesesGastados` answer two questions — which is how a count acquires a
+second home. The meeting count gets its own collection and the same proved shape,
+with the server stamp as the only thing the count trusts (FR-022 of 020: the
+device writes `periodo`, and a fast clock would put it wherever it liked).
+
+---
+
+## Finding 5 — Which month a meeting belongs to (FR-011)
+
+**Decision: the month of the slot's time, not of the booking.**
+
+**Rationale.** I8 takes the video period from the **upload** rather than the
+viewing, and its written reason is that uploading is hers while watching is his —
+measuring her quota with his clock would make a late viewing cost her a video
+from the following month. Here both ends are hers, so that reason does not
+transfer, and the question is different: she books in November for a meeting on
+the 2nd of December.
+
+The meeting is what Premium sells. She receives it in December, so December is
+the month it spends. Booking in advance must not cost her November's meeting for
+something she gets in December — that would let one month's entitlement be
+consumed by a slot in another.
+
+**What this costs, stated**: a swimmer could book December's meeting in November
+and December's again in December, which is correct, and would hold two slots at
+once across the turn of the month. FR-001 caps her at one meeting **per month**,
+not one at a time, so this is the rule working rather than a hole in it.
+
+---
+
+## Finding 6 — How the no-recording lock is enforced (FR-024)
+
+**Decision: a source-walking lock over `lib/` and `firebase/`, in the shape of
+019b's `el_video_solo_donde_el_contrato_dice_test.dart`.**
+
+That guard already proves the pattern works: it holds an explicit allowlist, it
+fails when video appears somewhere the contract does not name, and — the part
+that matters — it has a **dead-entry check**, so an entry that stops being true
+fails rather than widening the list in silence.
+
+The meeting lock is the inverse: an empty allowlist. No file may introduce a
+recording, a stored stream, or a control that produces one. It walks the source
+because the whole basis of D3 is a property of the system rather than of one code
+path, and a property is not proved by exercising the path somebody remembered.
+
+**Where this lock's reach ends, and it is written into the lock's own message**:
+D1 put the room in the coach's own Meet or Zoom, which has a record button the app
+cannot see. The product can guarantee that *it* records nothing and keeps nothing.
+It cannot guarantee that he does not. 019 set the precedent for this exact
+situation — two things live outside the repository and no test reaches either, and
+its guard says so in its own failure message.
+
+---
+
+## Finding 7 — Principle VII: no dependency is added, and that is now measured
+
+D1 settled it. `pubspec.yaml` needs nothing for this feature: a pasted link is a
+string, a slot is a document, and a hold is a rule. 019 spent the dependency
+exception on `firebase_storage` and 019b spent it twice more on `image_picker`
+and `video_player`. **This feature spends none**, and `plan.md` states that in its
+Constitution Check rather than leaving the box blank.
+
+---
+
+## Finding 8 — The baseline, confirmed by running it
+
+| | On `main` (`1a94daa`) |
+|---|---|
+| `flutter analyze` | clean |
+| `flutter test` | 3989 passing, 1 skipped |
+| Firestore rules | 328 |
+| Storage rules | 17 |
+| Functions | 191 |
+
+Run, not recalled.

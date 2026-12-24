@@ -37,7 +37,14 @@ Its only consumer in the entire project is
 `lib/ui/suscripcion/pantalla_niveles.dart:219`, which **displays** it. There is no
 booking, no slot, no hold, no count and no record of a meeting having happened.
 
-### 2. The cap of 50 places is never counted, so it closes nothing
+### 2. The cap is enforced at the till and never shown on the shelf
+
+> **Corrected 2026-12-24, during planning.** This section first said the cap is
+> never counted and that Premium can be sold past it. **That was wrong**, and the
+> correction is recorded rather than quietly applied, because the reasoning that
+> produced it — four unwired interface layers looking exactly like 019b's defect —
+> is the reasoning that will produce the next wrong conclusion. See research.md,
+> Finding 1.
 
 `plazas: 50` and `tieneCupo` are in the single source of truth.
 `plazasOcupadas` is threaded through **four** layers of interface —
@@ -48,18 +55,27 @@ and the tier card — and **nobody ever supplies it**. Neither the hub nor
 The getter that decides whether a tier is full
 (`pantalla_niveles.dart:176`) returns false when it is null, and its written
 reason is sound: *«cerrar la venta por un dato que no se tiene sería tan
-inventado como abrirla»*. The reason is right. The measured effect is that
-**Premium can be sold past its cap today**.
+inventado como abrirla»*.
 
-Principle VI does not merely require a cap; it requires one that is **real**, and
-calls an invented one invented scarcity. A cap that nobody counts is not invented
-scarcity — it is a cap that does not exist. The 020 spec recorded the arithmetic
-behind fifty precisely because *«this is the only place where anyone checks»*.
-Nobody checks.
+**The cap itself is real.** Measured in `firebase/functions/src/suscripcion.ts`
+(lines 180–197): granting a subscription reads `cupos/{nivel}.ocupadas` inside a
+transaction, compares it against `plazas` from the single source of truth, and
+refuses with `cupoLleno`. The refusal reaches the family —
+`operaciones.dart:600` maps it, `pagina_de_pago.dart:79` renders it — and FR-015
+of 020 is honoured in the same place, because the check is skipped on renewal.
+The 020 function suite seeds eight concurrent grants against a nearly-full cap
+for exactly this reason.
 
-Whether closing that gap belongs to this feature is **D4** below. The argument for
-is strong: Premium is the tier whose delivery consumes the coach's hours, and this
-feature is what turns those hours into something that can run out.
+**What is actually missing is the disclosure.** Nobody reads `cupos/` from the
+client — zero references in `lib/`, measured with grep — so no screen ever says
+how many places remain. A family learns Premium is full only after choosing it
+and arriving at the payment page. Principle VI requires that what a tier includes
+be shown complete *before* payment details are asked for, and that a tier cannot
+be bought at all is the most complete thing there is to say about it.
+
+So the defect is narrower than it first looked and still real: the cap is
+defended at the till and never shown on the shelf. **D4** below asks whether
+showing it belongs here.
 
 ## What already works and MUST NOT be rebuilt
 
@@ -302,9 +318,10 @@ reads as spent, and that it does not spend twice.
 
 **The cap**
 
-- **FR-013**: Whether a Premium place is available MUST be answerable from a
-  real count, or the sale MUST NOT claim a cap at all. (Scope of this
-  requirement is **D4**.)
+- **FR-013**: How many Premium places remain MUST be shown before any payment
+  detail is asked for, read from the count the server already keeps. The
+  enforcement stays on the server; this requirement is about disclosure, not
+  about the cap (D4).
 - **FR-014**: Reaching the cap MUST NOT affect anyone already subscribed,
   including at renewal (inherited: FR-015 of 020).
 
@@ -512,14 +529,20 @@ out afterwards.
 
 ### D4 — Whether counting the cap belongs to this feature
 
-**Open.** Finding 2 above is real and is in merged code: Premium can be sold past
-fifty today. The argument for fixing it here is that this feature is what makes
-the coach's hours exhaustible, so the cap stops being decorative exactly now. The
-argument against is that it is 020's defect, and folding it in widens a feature
-that already has the whole booking path to build.
+**Answered 2026-12-24 during planning, after the question changed.**
 
-Either answer is defensible. What is not defensible is shipping a third feature on
-top of a cap that counts nothing.
+D4 originally asked whether *making the cap real* belongs here. Measuring it
+showed the cap is already real and already defended — see Finding 2 above and
+research.md Finding 1. The question that survived is smaller: **does showing the
+remaining places, before payment, belong here?**
+
+**Yes, in scope.** It is one read of `cupos/{nivel}` wired into a supply that
+already exists through four layers, and the argument is stronger than the
+original D4's: this is the feature that makes those places mean something, since
+a place is now an hour of his week that can actually be spent.
+
+What it does **not** become is a rewrite of the cap. The enforcement stays where
+it is, on the server, inside the transaction that already works.
 
 ## The walkthrough: decided here, with its reason
 
