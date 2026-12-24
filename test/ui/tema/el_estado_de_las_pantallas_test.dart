@@ -19,7 +19,7 @@
 /// | acceso | 6 | 4 | 0 | 0 | 1 |
 /// | sesión del día | 33 | 5 | 4 | 2 | 0 |
 /// | mi progreso | 11 | 6 | 3 | 0 | 0 |
-/// | perfiles | 8 | 3 | 1 | 0 | 2 |
+/// | perfiles | 12 | 3 | 1 | 0 | 2 |
 /// | editor de sesión | 19 | 5 | 4 | 0 | 0 |
 /// | petición de plan | 24 | 5 | 3 | 0 | 0 |
 /// | alta — nombre | 6 | 5 | 0 | 0 | 0 |

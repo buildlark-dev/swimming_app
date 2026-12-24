@@ -57,6 +57,7 @@ import 'package:natacion_app/ui/nadador/mi_macrociclo.dart';
 import 'package:natacion_app/ui/nadador/pantalla_sesion_del_dia.dart';
 import 'package:natacion_app/ui/nadadores/pantalla_perfiles.dart';
 import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
 import 'package:natacion_app/ui/peticion/estado_de_mi_peticion.dart';
 import 'package:natacion_app/ui/peticion/peticion_del_nadador.dart';
 import 'package:natacion_app/ui/planes/pantalla_plan.dart';
@@ -459,6 +460,11 @@ List<PantallaMedible> pantallasDeLaApp() => [
       // tocar y si cabe al 200% de letra; sin esto, lo único que el entrenador
       // usa para cobrar no lo medía nadie.
       alPedirElPago: (_, _) async => const SeMandoElEnlace(),
+      // **Y el de pedir el permiso de grabación** (019b), que trae su propio
+      // campo de texto. El banco es quien mide si se puede tocar y si cabe al
+      // 200% de letra: sin esto, lo único con lo que una familia puede
+      // autorizar que graben a su hija no lo mediría nadie.
+      alPedirElAlcanceDeVideo: (_, _) async => const SePidioElAlcance(),
     ),
   ),
   PantallaMedible(

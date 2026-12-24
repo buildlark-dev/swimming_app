@@ -165,6 +165,20 @@ abstract class OperacionesDelServidor {
     Set<Alcance> alcances,
   });
 
+  /// Le pide a una familia el alcance de vídeo, y **solo ese**.
+  ///
+  /// Lo que ya concedió sigue concedido con su fecha original: la 004 modeló el
+  /// alcance por adelantado justo para no tener que volver a preguntarle a cada
+  /// familia por todo. El callable acepta una lista de alcances, así que un
+  /// solo correo pidiendo los dos **estaba disponible y se rechazó** (D3): a
+  /// quien ya concedió datos de entrenamiento se le volvería a pedir lo que ya
+  /// dio, y un correo que pide dos cosas recibe una sola respuesta, que no
+  /// distingue qué autorizó.
+  Future<void> pedirElAlcanceDeVideo({
+    required String nadadorId,
+    required String canal,
+  });
+
   /// Le manda a una familia el enlace para pagar la suscripción.
   ///
   /// **Solo el entrenador**, y el servidor lo comprueba: esto le pide dinero a
@@ -516,6 +530,20 @@ class OperacionesFirebase implements OperacionesDelServidor {
       'nadadorId': nadadorId,
       'canal': canal,
       'alcances': alcances.map((a) => a.clave).toList(),
+    });
+  }
+
+  @override
+  Future<void> pedirElAlcanceDeVideo({
+    required String nadadorId,
+    required String canal,
+  }) async {
+    await _llamar('emitirSolicitud', {
+      'nadadorId': nadadorId,
+      'canal': canal,
+      // **Solo vídeo.** Mandar más de uno aquí sería la decisión que la D3
+      // rechazó por escrito.
+      'alcances': const ['video'],
     });
   }
 

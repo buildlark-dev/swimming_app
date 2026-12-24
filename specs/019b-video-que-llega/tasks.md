@@ -118,17 +118,17 @@ leaves training data working exactly as before.
 in this feature technically, and it is the only story that does not depend on the
 two new dependencies at all.
 
-- [ ] T006 [US1] Add `pedirElAlcanceDeVideo` to the server operations interface and its implementation in `lib/datos/servidor/operaciones.dart`, calling the existing `emitirSolicitud` callable with `alcances: ['video']` **and that scope alone** (D3). Add the method to every test double the analyzer names, throwing rather than faking.
+- [X] T006 [US1] Add `pedirElAlcanceDeVideo` to the server operations interface and its implementation in `lib/datos/servidor/operaciones.dart`, calling the existing `emitirSolicitud` callable with `alcances: ['video']` **and that scope alone** (D3). Add the method to every test double the analyzer names, throwing rather than faking.
 
-- [ ] T007 [P] [US1] Build the control in `lib/ui/video/pedir_el_alcance_de_video.dart`, following `lib/ui/suscripcion/pedir_el_pago.dart` exactly. Keys from `contracts/ui.md`, literally: `correo-para-el-alcance-$nadadorId`, `pedir-alcance-de-video-$nadadorId`, `alcance-de-video-pedido-$nadadorId`, `alcance-de-video-no-se-pidio-$nadadorId`. Reuse the sealed result in `lib/ui/nadador/resultado_de_pedir_el_alcance.dart`, which already exists.
+- [X] T007 [P] [US1] Build the control in `lib/ui/video/pedir_el_alcance_de_video.dart`, following `lib/ui/suscripcion/pedir_el_pago.dart` exactly. Keys from `contracts/ui.md`, literally: `correo-para-el-alcance-$nadadorId`, `pedir-alcance-de-video-$nadadorId`, `alcance-de-video-pedido-$nadadorId`, `alcance-de-video-no-se-pidio-$nadadorId`. Reuse the sealed result in `lib/ui/nadador/resultado_de_pedir_el_alcance.dart`, which already exists.
 
-- [ ] T008 [US1] Wire it into the swimmer's card in `lib/ui/nadadores/pantalla_perfiles.dart`, beside the payment control, threading the callback through `lib/ui/hub/planes_del_entrenador.dart`, `lib/ui/hub/contenidos.dart` and `lib/ui/hub/hub.dart`. Null when there is no server, and then the card offers nothing (H12).
+- [X] T008 [US1] Wire it into the swimmer's card in `lib/ui/nadadores/pantalla_perfiles.dart`, beside the payment control, threading the callback through `lib/ui/hub/planes_del_entrenador.dart`, `lib/ui/hub/contenidos.dart` and `lib/ui/hub/hub.dart`. Null when there is no server, and then the card offers nothing (H12).
 
-- [ ] T009 [P] [US1] Write `test/ui/video/pedirle_el_alcance_a_una_familia_test.dart`: the control exists and is off until there is an address; the address is **trimmed**; in flight it does not send twice; both outcomes are reported. Assert first that what is looked at exists (017), find controls by key or type and **never by text**.
+- [X] T009 [P] [US1] Write `test/ui/video/pedirle_el_alcance_a_una_familia_test.dart`: the control exists and is off until there is an address; the address is **trimmed**; in flight it does not send twice; both outcomes are reported. Assert first that what is looked at exists (017), find controls by key or type and **never by text**.
 
-- [ ] T010 [US1] Write the reachability lock in the same file: walk `lib/` and demand both ends — the callable called from exactly one place, the control built by a screen, and the wire between them. **Six behavioural tests would pass with the control built and unplugged, which is exactly what happened in 019.**
+- [X] T010 [US1] Write the reachability lock in the same file: walk `lib/` and demand both ends — the callable called from exactly one place, the control built by a screen, and the wire between them. **Six behavioural tests would pass with the control built and unplugged, which is exactly what happened in 019.**
 
-- [ ] T011 [P] [US1] Assert in `test/dominio/consentimiento/` that the request carries `video` and **no other scope** (D3), and that an existing grant keeps its original date. One request can carry several scopes; this one must not.
+- [X] T011 [P] [US1] Assert in `test/dominio/consentimiento/` that the request carries `video` and **no other scope** (D3), and that an existing grant keeps its original date. One request can carry several scopes; this one must not.
 
 ---
 

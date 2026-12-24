@@ -62,6 +62,7 @@ import 'package:natacion_app/ui/macrociclo/estructura.dart';
 import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 import 'package:natacion_app/ui/hub/contenidos.dart';
 import 'package:natacion_app/ui/suscripcion/pedir_el_pago.dart';
+import 'package:natacion_app/ui/nadador/resultado_de_pedir_el_alcance.dart';
 import 'package:natacion_app/ui/hub/repositorios_del_hub.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
 import 'package:natacion_app/ui/nadador/perfil_activo.dart';
@@ -524,6 +525,28 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// Después de sacarla, su pantalla tiene que dejar de contarla: sin el
   /// recuento, seguiría apareciendo en sus listas hasta el siguiente arranque,
   /// que es la misma clase de defecto que la cola de peticiones ya tuvo.
+  /// Le pide a su familia permiso para grabarla.
+  ///
+  /// Traduce el fallo al sellado que la 019 ya había escrito en vez de dejar
+  /// escapar la excepción, porque la tarjeta tiene que poder decir que no se
+  /// mandó nada.
+  Future<ResultadoDePedirElAlcance> _pedirElAlcanceDeVideo(
+    Nadador quien,
+    String canal,
+  ) async {
+    final servidor = widget.recursos.operaciones;
+    if (servidor == null) return const NoSeLePudoPedir();
+    try {
+      await servidor.pedirElAlcanceDeVideo(
+        nadadorId: quien.id ?? '',
+        canal: canal,
+      );
+      return const SePidioElAlcance();
+    } on Object {
+      return const NoSeLePudoPedir();
+    }
+  }
+
   /// Le manda a su familia el enlace para pagar.
   ///
   /// No lleva nivel ni ciclo: los elige el acudiente viendo el precio completo.
@@ -1344,6 +1367,13 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // no había forma de cobrarle a una familia sin escribir en Firestore a
       // mano. Nulo sin servidor, y entonces la ficha no ofrece nada.
       alPedirElPago: widget.recursos.operaciones == null ? null : _pedirElPago,
+      // **El extremo que le faltaba al consentimiento de vídeo.** El callback
+      // pedirAlcance ya se le pasa al estado de ella desde la 019 y ninguna
+      // pantalla lo llamaba nunca; esto lo pone donde el entrenador trabaja
+      // con ella. Sin esto, ninguna familia puede autorizar nada.
+      alPedirElAlcanceDeVideo: widget.recursos.operaciones == null
+          ? null
+          : _pedirElAlcanceDeVideo,
       alSalirDeLaComunidad: _salirDeLaComunidad,
       dondeEsta: _nadador.dondeEsta,
       nombreDeMiComunidad: _nombreDeMiComunidad,

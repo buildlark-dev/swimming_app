@@ -69,6 +69,21 @@ const permitidos = <String>{
   // vídeos para decir que **siguen ahí** (FR-029). Un vencimiento no es un
   // borrado, y callárselo dejaría a alguien pensando que lo perdió.
   'lib/ui/suscripcion/pantalla_suscripcion.dart',
+  // **Las de la 019b, y es la negativa que esta feature levanta.**
+  //
+  // La 019 construyó cómo pedirle a una familia el alcance de vídeo y ninguna
+  // pantalla lo llamaba, así que ninguna familia pudo autorizarlo nunca. El
+  // control que lo pide vive en la ficha de la nadadora, donde el entrenador ya
+  // trabaja con ella, y el callback viaja por la cadena del hub hasta allí.
+  //
+  // Las tres de la cadena hablan de vídeo **solo para pasar el callback**: no
+  // enseñan ninguno, no lo nombran por su nadadora y no dicen dónde está, que
+  // es lo que este cerrojo protege. El control sí habla de grabar, y ese es su
+  // trabajo: decirle a la familia exactamente qué se le está pidiendo.
+  'lib/ui/video/pedir_el_alcance_de_video.dart',
+  'lib/ui/nadadores/pantalla_perfiles.dart',
+  'lib/ui/hub/planes_del_entrenador.dart',
+  'lib/ui/hub/contenidos.dart',
 };
 
 void main() {
