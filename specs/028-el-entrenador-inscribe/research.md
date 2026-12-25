@@ -1,0 +1,301 @@
+# Research: The Coach Enrols a Swimmer (028)
+
+**Phase 0** · measured on branch `028-inscribir`, cut from `main` at `cf33b47`,
+on 2026-12-24.
+
+Nine findings. Each is measured, not reasoned, and each says how.
+
+---
+
+## Finding 1 — The repair is one predicate. The test is the hard part.
+
+**Decision**: change the `create` predicate on `nadadores` so a coach may attach
+**his own** community at creation, and leave `update` as it is.
+
+**What is there now**, read from `firebase/firestore.rules`:
+
+```
+allow create: if esEntrenador()
+              && !('comunidadId' in request.resource.data);
+
+allow update: if esEntrenador()
+              && resource.data.get('comunidadId', '') == miComunidad()
+              && request.resource.data.get('comunidadId', '')
+                 == resource.data.get('comunidadId', '');
+```
+
+So the coach may create a profile **only without** a community; membership *is*
+`comunidadId`; and `lib/datos/firestore/mis_nadadores.dart` lists his swimmers
+with `.where('comunidadId', isEqualTo: comunidadId)`. A profile he creates is
+therefore guaranteed invisible to him. He cannot attach it afterwards either:
+with the field absent, `resource.data.get('comunidadId','')` is `''`, which never
+equals `miComunidad()`, so update denies.
+
+**Rationale**: `create` must permit exactly one widening — the community being
+**his own** — and nothing else. `update` stays untouched, which keeps two
+existing guarantees intact: no client may move a profile between communities, and
+no client may attach a community to a profile that lacks one. The membership
+grant stays the only path for that, which is what FR-003 asks for.
+
+**And the reason this was invisible, which matters more than the fix.** The only
+test covering it is `firebase/test/reglas.test.js:420`, «el entrenador gestiona
+nadadores», and it writes `{ nombre: 'Ana' }` — **no community** — asserting
+success. Green because it never attempts what FR-013 requires. Every test that
+needs a swimmer to belong to him calls `sembrarLaPertenencia`, which writes
+`comunidadId` through the **admin** SDK, and the admin SDK **does not pass
+through rules at all**. So in the whole suite, no client has ever attached a
+membership. FR-005 requires that test to exist, and control 1 requires that
+restoring the old predicate breaks it.
+
+**This is the third time in two days** that a suite has been green over
+something the product cannot do, after the two the re-walk of 2026-12-24 closed.
+The shape repeats: *the tests never build the thing the way the product would
+have to build it.*
+
+**Alternatives considered**: widening `update` instead, so he could attach the
+community after creating the profile. Rejected: it would have to permit a
+transition from "no community" to "his", which is exactly the transition the
+membership grant owns, and it would put a second path to membership in the rules
+themselves.
+
+---
+
+## Finding 2 — The grant needs one new check, not a rewrite. The architecture already separated the pieces.
+
+**Decision**: reuse `aceptarIngresoDe` as the single grant and add **one** check
+to it: that the caller matches the record's origin.
+
+**What is there now**, read from `firebase/functions/src/comunidad.ts`:
+
+- `aceptarIngresoDe(db, {entrenadorId, nadadorId})` at line 78 is a domain
+  function. It takes both identifiers **as data**.
+- The "only the coach" gate is **outside** it, in `soloElEntrenador(auth)` at
+  line 251, used by the `aceptarIngreso` callable at 264, which takes the coach
+  from the token and never from the payload.
+
+That separation is what makes D1 cheap. A second callable with a different gate —
+hers — can call the same grant.
+
+**And the grant's existing gates already pass for an invitation**, which is the
+measurement that mattered. In its transaction it requires: the request document
+exists; its `estado` is `esperando`; the profile exists; she is not already in
+another community. An invitation written into the same collection with
+`estado: 'esperando'` satisfies all four. **Nothing in the transaction needs to
+change to make an invitation work.**
+
+What *does* need adding is the refusal in the other direction, which FR-008
+requires: the coach must not be able to accept an invitation on her behalf, and
+she must not be able to accept a request that is hers to have made. One check on
+origin versus caller, and it is the only change to the grant's body.
+
+**Rationale**: FR-008a requires exactly one place where a membership is granted.
+Two callables with two gates calling one grant satisfies it; two grants would
+not. 026 measured what the duplicate costs — a locally rewritten copy of a shared
+rule left every test passing, and the finding was «a duplicate that is right
+today is still a duplicate».
+
+**How FR-008b is checked, because a requirement nobody checks does not exist**:
+the existing request-path suites must pass **unedited**, and that is verified
+mechanically — `git diff --stat` over those test files must be empty at the end
+of the feature. An edit to them is the signal that the change went further than
+it should.
+
+**Alternatives considered**: a separate `aceptarInvitacionDe` with its own
+transaction. Rejected above. Also considered: branching inside the single
+callable on who the caller is. Rejected because the caller gate is what
+distinguishes them, and collapsing two gates into one function is how a gate
+gets weakened by accident.
+
+---
+
+## Finding 3 — Which identifier goes where, settled before anything else is designed
+
+**Decision**: every write in this feature uses the identifier named below, and
+the two are never interchangeable.
+
+| Written | Identifier | Why |
+|---|---|---|
+| `nadadores/{id}` document id | **profile** | A coach-created profile exists before any account; it cannot be a uid. |
+| `nadadores/{id}.comunidadId` | the coach's **community** | Derived from his token, never from a payload. |
+| `solicitudesDeIngreso/{profile}|{community}` | **profile** + community | The existing key shape, unchanged. |
+| `invitadaPor` on that document | the **coach's account** | It records who acted. |
+| `usuarios/{uid}.nadadorId` | **account** → **profile** | The binding. The one place the two meet. |
+| Rule comparisons `request.auth.uid` | **account** | Always. |
+
+**Measured**: `firebase/functions/src/perfil.ts:146` reads
+`const nadadorId = esEntrenador ? null : (yaExiste ?? uid);` — so for a swimmer
+who signs herself up, **the profile id is her account uid**, and the `yaExiste`
+branch exists for a profile that predates the account and **has never been
+written by anything**. This feature is the first thing to write it.
+
+**Rationale**: the re-walk of 2026-12-24 found the app writing the profile id
+where the rule compares `request.auth.uid`, dead in two whole features, with
+4175 Dart tests and 410 rules tests green over it — because **every test passed
+the uid in the slot where the app passes the profile id**, so the two were never
+distinguishable. This feature creates the first case in the product where they
+genuinely differ, so it is the first that can be tested properly and the first
+that can be got wrong invisibly.
+
+**The consequence is a test requirement, not a note**: fixtures use a profile id
+and an account id with **different values**, and passing one where the other
+belongs must break them (FR-020). Control 9 measures exactly that.
+
+---
+
+## Finding 4 — A code that identifies nobody, and how that is actually achieved
+
+**Decision**: the invitation document is keyed by the profile and the community
+as it already is, and the **code is a separate random secret** stored on it. The
+code is what is handed over; it names no one.
+
+**Rationale**: FR-009b requires that a code identify nobody until redeemed.
+Handing over a document id would identify the profile to anyone holding it. A
+random secret, checked server-side against the document, reveals nothing about
+who it is for, and the product stores no contact detail of hers on this path at
+all — which is principle V's minimisation and what keeps FR-014 whole: on the
+default channel, **inviting creates no datum of the minor whatsoever**.
+
+**The cost, named**: a code is a bearer token. Whoever holds it can redeem it, so
+a code read out to the wrong family enrols the wrong person. That is an accepted
+property of handing something over in person, it is listed as an edge case, and
+it is one of the things the code walkthrough has to exercise by hand.
+
+**Alternatives considered**: deriving the code from the profile id (reversible,
+so it identifies her — rejected), and a short numeric code (collides and is
+guessable at the lengths that are readable aloud — rejected; the shape and its
+validation live in `lib/dominio/comunidad/codigo_de_invitacion.dart`).
+
+---
+
+## Finding 5 — The public `canjear` shape is deliberately not reused
+
+**Decision**: redemption requires an authenticated caller. She signs up first and
+redeems second.
+
+**Rationale**: FR-009a requires the invitation to be able to **precede** her
+account, and it does — the invitation exists while she has no account at all.
+But *redeeming* it need not precede her account, and keeping redemption behind
+authentication means no public endpoint ever writes a membership.
+
+`canjear` is public on purpose and `index.ts:81` records that `pagarSuscripcion`
+is public «in `canjear`'s shape and for the same reason», so the pattern exists
+and is tested. It is **not** reused here, and the reason is written so nobody
+re-proposes it: those two are public because the actor — a guardian consenting,
+a payer paying — may have no account *and never will*. An invited swimmer is
+going to have an account by definition; that is what she is accepting.
+
+**Alternatives considered**: a public redemption that creates the account and
+grants in one step. Rejected: it would put account creation, consent and
+membership behind one unauthenticated endpoint, and FR-015 requires acceptance
+and consent to stay distinguishable, with separate refusals.
+
+---
+
+## Finding 6 — The expiry figure is a retention bound, and that is what makes it defensible
+
+**Decision**: the window is its own figure in
+`lib/dominio/suscripcion/niveles.dart` — the single source of truth — with its
+reason written beside it, and it is **not** `DIAS_DE_VIGENCIA`.
+
+**Measured**: `DIAS_DE_VIGENCIA` is **7**, at
+`firebase/functions/src/consentimiento.ts:86`, borrowed from the consent link
+and imported into `suscripcion.ts`. 022 measured that reusing it by reflex for an
+appointment hold was wrong. **The lesson is the reflex, not the number.**
+
+**Rationale, and it changed during clarification.** Asked on its own, the window
+looked indefensible: an invitation holds nothing scarce — no hour is kept from
+anyone — so a figure would be defending nothing. Once D2 put email in scope, the
+window became **a data retention bound**: how long the product may hold a way to
+contact a person who has consented to nothing. That is a reason a figure can be
+defended by, and it is the reason that goes in the source of truth beside it.
+
+**Alternatives considered**: no expiry at all, with withdrawal as the only
+control (FR-010 requires withdrawal regardless). Defensible on the code path,
+where nothing is stored; indefensible on the email path, where it would mean an
+address held indefinitely. One rule for both channels is simpler and is the one
+the stricter channel demands.
+
+---
+
+## Finding 7 — Read-time expiry is not enough here, and 022's refusal of a sweep does not transfer
+
+**Decision**: expiry is enforced by the daily job that already runs, and it
+**deletes** the stored address.
+
+**Why read-time expiry fails here, which is a real difference from 022.** 022's
+hold expires by being read, and explicitly accepted the cost that *the stale
+field survives until something overwrites it*. For an appointment hold that is
+harmless: a stale `sostenidaHasta` is a field nobody honours. **For a minor's
+contact address it is the data still being there.** FR-009c therefore requires
+removal, not disregard. A control measures it by reading the document **as
+admin** after expiry — a read through rules would prove nothing, because rules
+can hide a field that still exists.
+
+**Why a sweep is allowed here when it was refused there.** 022 rejected a sweep
+because a hold measured in **hours** cannot wait for a job that runs once a day.
+An invitation window measured in **days** can. Measured:
+`firebase/functions/src/suscripcion.ts:1117` is `renovacionDiaria`, scheduled
+`'0 7 * * *'` in `America/Bogota`, and it is the project's only `onSchedule`.
+**Giving existing work to the job that already runs is not a second job**, so the
+lock in `test/ui/suscripcion/cancelar_y_vencer_test.dart:290` — which asserts
+`hasLength(1)` over every `onSchedule(` in the server source, comment lines
+stripped — stays green untouched. FR-010d forbids a second job without
+forbidding the work.
+
+**This refusal was checked rather than inherited**, and that is the point worth
+keeping: a constraint recorded by an earlier feature is a measurement of *that*
+feature's situation, not a law.
+
+---
+
+## Finding 8 — The sweep deletes the invitation and the address, and leaves the profile alone
+
+**Decision**: on expiry the invitation is closed and the address removed; the
+profile the coach created is untouched.
+
+**Rationale**: D4. The two are separated because they are different things — the
+profile is **his work**, a real person he trains, possibly with plans written
+against her, and deleting it because she never typed a code would delete that
+work. The invitation is only the offer of an account.
+
+**The accepted cost, recorded rather than discovered later**: expiry is silent,
+so he is not told. A family meaning to accept late meets a dead code and he
+learns by asking. The mitigation that already exists for free is FR-010: his
+outstanding invitations are in front of him with the date each was issued, so the
+information is available by looking even though nothing pushes it at him.
+
+**And this makes an unanswered invitation's end state a normal one, not a
+failure**: a coach-created profile, never claimed, belonging to him and usable.
+Story 1 already delivers value for exactly that profile, which is why the repair
+is P1 and not a prerequisite chore.
+
+---
+
+## Finding 9 — The screen bank reaches new screens if they are supplied, and this feature supplies its own
+
+**Decision**: the two new screens are added to `test/ui/tema/ayuda_pantallas.dart`
+with their callbacks, in the same movement 022 made.
+
+**Rationale**: 021 reported its screen-bank coverage **NOT MEASURED** because the
+bank did not supply its screens' callbacks. 022 repaired the instrument instead
+of repeating the report, and **found two real defects in its own screens the
+moment it did** — two that no unit test could see. Repeating 021's report here
+would be choosing not to look.
+
+**Carried**: the bank's 800×600 window does not build what falls below the fold,
+so where these screens fall is checked rather than assumed. Overflow, dark mode
+and 200% font follow. If a screen still cannot be reached, it is reported **NOT
+MEASURED with its reason**, never marked done quietly.
+
+---
+
+## What this research did not have to decide
+
+- **Whether the coach may become a swimmer of his own community**: already
+  refused. `Cuenta` has said since 004 that «el entrenador no es un nadador de su
+  propia comunidad», and `perfil.ts` gives a coach account `nadadorId: null`.
+  This feature must not become a way around it (FR-013 of this spec), which is a
+  test, not a design.
+- **What membership means**: 012 decided it and nothing here changes it.
+- **Whether self-signup survives**: it does, untouched, and FR-021 states it as a
+  requirement so a test holds it rather than an intention.
