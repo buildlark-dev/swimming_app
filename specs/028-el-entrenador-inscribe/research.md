@@ -418,3 +418,38 @@ The second positive runs **the query the app actually makes**
 (`.where('comunidadId', '==', …)`), not a `get` by id. A suite that only reads by
 identifier goes green over a rule the app cannot use, and that was paid for twice
 in feature 009.
+
+### Finding 12 — the gate, run in full, accused the wrong file twice
+
+T013 ran the gate once the screens existed. It failed, and both failures were
+the gate's, not the code's — the 021 lesson repeating in a new shape.
+
+**The call lives in the wiring, not in the screen.** The gate demanded
+`crearFicha(`, `emitirInvitacion(` and `canjearInvitacion(` inside
+`pantalla_inscribir.dart` and `canjear_una_invitacion.dart`. No screen in this
+project calls a port: every one takes callbacks and `hub.dart` supplies them.
+So the gate was asserting a thing this architecture never does, and would have
+been satisfied only by breaking the layering. `usaEn` now points at `hub.dart`,
+which is also the end that matters most: 020 measured that six behaviour tests
+pass with a control built and never plugged in, and the wiring is exactly what
+they miss.
+
+**And the screens were asserted against the test bank.** The two class entries
+pointed `usaEn` at `ayuda_pantallas.dart` — the measuring instrument. A screen
+constructed only in the bank is a screen nobody can open: that is the 020 defect
+written inside the gate meant to catch it. They now point at
+`planes_del_entrenador.dart` and `pantalla_ajustes.dart`, where the app itself
+builds them. A third entry was added for `CanjearUnaInvitacion`, which had none.
+
+Gate green after the correction: 3 tests, 3 passing.
+
+### T056 — the bank found three real defects, the third feature running
+
+Feeding `ayuda_pantallas.dart` the six new screens with their calls (21 of 016,
+4 of 020, 4 of 022, 6 here → 35) failed immediately: `pantalla-inscribir`, the
+empty state of the pending list, and `canjear-invitacion` all put their content
+**straight on the screen floor with no card** — the thing 016 fixed in four
+screens and 022 found again in its own two. No UI test of this feature would
+have seen it: they all mount the widget bare, never as it is delivered.
+
+Fixed in the screens, not in the bank. Bank green: 631 tests passing.

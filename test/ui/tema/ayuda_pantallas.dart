@@ -74,6 +74,11 @@ import 'package:natacion_app/ui/macrociclo/revisar_macrociclo.dart';
 import 'package:natacion_app/dominio/presencial/cita.dart';
 import 'package:natacion_app/ui/presencial/calendario_de_citas.dart';
 import 'package:natacion_app/ui/presencial/horas_del_entrenador.dart';
+import 'package:natacion_app/dominio/comunidad/invitacion.dart';
+import 'package:natacion_app/dominio/comunidad/invitar_a_una_nadadora.dart';
+import 'package:natacion_app/ui/comunidad/canjear_una_invitacion.dart';
+import 'package:natacion_app/ui/comunidad/invitaciones_pendientes.dart';
+import 'package:natacion_app/ui/comunidad/pantalla_inscribir.dart';
 import 'package:natacion_app/ui/suscripcion/pantalla_niveles.dart';
 import 'package:natacion_app/ui/suscripcion/pantalla_suscripcion.dart';
 import 'package:provider/provider.dart';
@@ -88,6 +93,10 @@ class PantallaMedible {
   @override
   String toString() => nombre;
 }
+
+String _nombreDePrueba(String fichaId) => 'Ana Maria Restrepo';
+
+void _nadaQueRetirar(String fichaId) {}
 
 final DateTime _hoy = DateTime(2026, 10, 20, 7);
 
@@ -307,6 +316,73 @@ List<PantallaMedible> pantallasDeLaApp() => [  // **Las pantallas de la sesión 
   // Ojo con el pliegue de 800×600: el calendario con la hora elegida despliega
   // la cotización, las reglas y el botón de pagar, así que es la más alta de las
   // dos y es justo donde el desbordamiento aparecería.
+  // **Las tres pantallas de inscribir (028), con SUS llamadas puestas.**
+  //
+  // La 021 reportó la cobertura de sus pantallas NO MEDIDA porque este banco no
+  // les suministraba sus llamadas. La 022 arregló el instrumento y **encontró
+  // dos defectos reales en sus propias pantallas en cuanto lo hizo**, ninguno
+  // visible para una prueba unitaria. Repetir aquel informe sería elegir no
+  // mirar.
+  //
+  // Ojo con el pliegue de 800×600: la de inscribir con el código emitido es la
+  // más alta de las tres —nombre, crear, dos botones de invitar y la tarjeta del
+  // código—, así que es justo donde el desbordamiento aparecería.
+  PantallaMedible(
+    'inscribir — sin ficha todavía',
+    () => _comoLoEnvuelveElHub(PantallaInscribir(
+      alCrearFicha: (_) async => 'ficha-banco',
+      alInvitarConCodigo: (_) async {},
+      alInvitarPorCorreo: (_, _) async {},
+    )),
+  ),
+  PantallaMedible(
+    'inscribir — con el código emitido',
+    () => _comoLoEnvuelveElHub(PantallaInscribir(
+      alCrearFicha: (_) async => 'ficha-banco',
+      alInvitarConCodigo: (_) async {},
+      alInvitarPorCorreo: (_, _) async {},
+      fichaRecienCreada: 'ficha-banco',
+      codigoEmitido: 'BCDFGHJKMN',
+    )),
+  ),
+  PantallaMedible(
+    'invitaciones pendientes',
+    () => _comoLoEnvuelveElHub(InvitacionesPendientes(
+      invitaciones: [
+        Invitacion(
+          fichaId: 'ficha-banco',
+          origen: OrigenDelIngreso.invitacion,
+          estado: EstadoDelIngreso.esperando,
+          emitidaEn: DateTime(2026, 12, 25),
+          caducaEn: DateTime(2027, 1, 24),
+        ),
+      ],
+      nombrePorFicha: (_) => 'Ana María Restrepo',
+      alRetirar: (_) {},
+    )),
+  ),
+  PantallaMedible(
+    'invitaciones pendientes — ninguna',
+    () => _comoLoEnvuelveElHub(const InvitacionesPendientes(
+      invitaciones: [],
+      nombrePorFicha: _nombreDePrueba,
+      alRetirar: _nadaQueRetirar,
+    )),
+  ),
+  PantallaMedible(
+    'canjear — con el código caducado',
+    () => _comoLoEnvuelveElHub(CanjearUnaInvitacion(
+      alCanjear: (_) async {},
+      noProspero: ElCanjeNoProspero.caduco,
+    )),
+  ),
+  PantallaMedible(
+    'canjear — faltan la aceptación y el consentimiento',
+    () => _comoLoEnvuelveElHub(CanjearUnaInvitacion(
+      alCanjear: (_) async {},
+      loQueFalta: const LoQueFalta(laAceptacion: true, elConsentimiento: true),
+    )),
+  ),
   PantallaMedible(
     'citas — una hora libre',
     () => _comoLoEnvuelveElHub(CalendarioDeCitas(

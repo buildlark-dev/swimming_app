@@ -17,6 +17,7 @@ import 'package:natacion_app/ui/ajustes/un_ajuste.dart';
 import 'package:natacion_app/ui/suscripcion/pantalla_suscripcion.dart';
 import 'package:natacion_app/ui/componentes/fila_con_icono.dart';
 import 'package:natacion_app/ui/ajustes/mi_comunidad.dart';
+import 'package:natacion_app/ui/comunidad/canjear_una_invitacion.dart';
 import 'package:natacion_app/ui/comunidad/mi_pertenencia.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
@@ -55,6 +56,7 @@ class PantallaAjustes extends StatefulWidget {
     this.nombreDeMiComunidad,
     this.alRetirarSolicitud,
     this.alPedirEntrar,
+    this.alCanjearUnCodigo,
     this.suscripciones,
     this.plazasOcupadas,
     this.yaTienePlan = false,
@@ -131,6 +133,12 @@ class PantallaAjustes extends StatefulWidget {
 
   /// Abrir donde elige comunidad y pide entrar (FR-005). Nulo sin servidor.
   final VoidCallback? alPedirEntrar;
+
+  /// Ella canjea el codigo que le dieron (feature 028).
+  ///
+  /// Nulo sin servidor, y entonces no se pinta: un control que no lleva a
+  /// ninguna parte es peor que no tenerlo.
+  final Future<void> Function(String codigo)? alCanjearUnCodigo;
 
   /// Si ya tiene un plan que entrenar: cambia lo que la tarjeta de
   /// pertenencia puede afirmar.
@@ -420,16 +428,31 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                   // **Escuchando, no una foto** (A6). La tarjeta de dentro
                   // cambia sola cuando ella pide entrar, sin que haya que
                   // salir y volver a entrar en esta página.
-                  child: ValueListenableBuilder<DondeEsta?>(
-                    valueListenable: widget.dondeEstaEnVivo ?? _laFoto,
-                    builder: (_, donde, _) => MiPertenencia(
-                      dondeEsta: donde,
-                      nombreDeLaComunidad: widget.nombreDeMiComunidad,
-                      alSalir: widget.alSalirDeLaComunidad,
-                      alRetirarSolicitud: widget.alRetirarSolicitud,
-                      alPedirEntrar: widget.alPedirEntrar,
-                      yaTienePlan: widget.yaTienePlan,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ValueListenableBuilder<DondeEsta?>(
+                        valueListenable: widget.dondeEstaEnVivo ?? _laFoto,
+                        builder: (_, donde, _) => MiPertenencia(
+                          dondeEsta: donde,
+                          nombreDeLaComunidad: widget.nombreDeMiComunidad,
+                          alSalir: widget.alSalirDeLaComunidad,
+                          alRetirarSolicitud: widget.alRetirarSolicitud,
+                          alPedirEntrar: widget.alPedirEntrar,
+                          yaTienePlan: widget.yaTienePlan,
+                        ),
+                      ),
+                      // **Canjear un código va aquí** (feature 028), junto a su
+                      // pertenencia, porque es la misma pregunta mirada desde
+                      // el otro lado: con quién entrena. Quien recibió un
+                      // código no está pidiendo entrar —ya la invitaron—, así
+                      // que el control vive al lado y no dentro de «pedir
+                      // entrar», que es otra cosa.
+                      if (widget.alCanjearUnCodigo != null)
+                        CanjearUnaInvitacion(
+                          alCanjear: widget.alCanjearUnCodigo!,
+                        ),
+                    ],
                   ),
                 ),
               ),

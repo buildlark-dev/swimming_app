@@ -65,11 +65,19 @@ const extremos = <Map<String, String>>[
   // eso está medido (research, hallazgo 10): nada en `lib/` escribía
   // `nadadores`, y una llamada al servidor usaría el SDK de administrador, que
   // no pasa por reglas — con lo que la reparación no protegería nada.
+  //
+  // **El extremo que USA es `hub.dart` y no la pantalla**, y eso lo corrigió la
+  // compuerta al correrse entera (hallazgo 12): en este proyecto ninguna
+  // pantalla llama a un puerto —reciben callbacks— así que exigir la llamada
+  // dentro de la pantalla acusaba al archivo equivocado, que es exactamente lo
+  // que le pasó a la de la 021 con `endsWith`. Y el sitio donde se cablea es el
+  // que de verdad importa: la 020 midió que seis pruebas de comportamiento
+  // pasan igual con un control construido y sin enchufar.
   {
     'que': 'crear una ficha que nace con su comunidad',
     'declaraEn': 'invitaciones.dart',
     'declara': 'crearFicha',
-    'usaEn': 'pantalla_inscribir.dart',
+    'usaEn': 'hub.dart',
     'usa': 'crearFicha(',
   },
   // Emitir y canjear SÍ van por el servidor: el código lo genera él, nunca el
@@ -78,29 +86,42 @@ const extremos = <Map<String, String>>[
     'que': 'emitir una invitación',
     'declaraEn': 'operaciones.dart',
     'declara': 'emitirInvitacion',
-    'usaEn': 'pantalla_inscribir.dart',
+    'usaEn': 'hub.dart',
     'usa': 'emitirInvitacion(',
   },
   {
     'que': 'canjear una invitación',
     'declaraEn': 'operaciones.dart',
     'declara': 'canjearInvitacion',
-    'usaEn': 'canjear_una_invitacion.dart',
+    'usaEn': 'hub.dart',
     'usa': 'canjearInvitacion(',
   },
+  // **Las pantallas se construyen en la APP, no en el banco.** Apuntar aquí a
+  // `ayuda_pantallas.dart` era el defecto de la 020 escrito dentro de su propia
+  // compuerta: el banco es el instrumento que las MIDE, y una pantalla que solo
+  // existe ahí es una pantalla que nadie puede abrir. El banco las lleva
+  // igualmente —la T056 se las dio y encontró tres defectos— pero eso lo afirma
+  // el banco, no esto.
   {
     'que': 'la pantalla de inscribir',
     'declaraEn': 'pantalla_inscribir.dart',
     'declara': 'class PantallaInscribir',
-    'usaEn': 'ayuda_pantallas.dart',
+    'usaEn': 'planes_del_entrenador.dart',
     'usa': 'PantallaInscribir(',
   },
   {
     'que': 'la lista de invitaciones pendientes',
     'declaraEn': 'invitaciones_pendientes.dart',
     'declara': 'class InvitacionesPendientes',
-    'usaEn': 'ayuda_pantallas.dart',
+    'usaEn': 'planes_del_entrenador.dart',
     'usa': 'InvitacionesPendientes(',
+  },
+  {
+    'que': 'la pantalla de canjear',
+    'declaraEn': 'canjear_una_invitacion.dart',
+    'declara': 'class CanjearUnaInvitacion',
+    'usaEn': 'pantalla_ajustes.dart',
+    'usa': 'CanjearUnaInvitacion(',
   },
 ];
 

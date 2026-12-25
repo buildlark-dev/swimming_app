@@ -42,8 +42,14 @@ bool tieneFormaDeCodigo(String candidato) {
   return true;
 }
 
-/// Lo que se teclea se compara en mayúsculas y sin espacios: dictar un código
-/// y escribirlo a mano son dos sitios donde se cuela un espacio o una
-/// minúscula, y ninguno de los dos es un error de la persona.
+/// Lo que se teclea se compara en mayúsculas, sin espacios y **sin guiones**:
+/// dictar un código y escribirlo a mano son dos sitios donde se cuela un
+/// espacio, un guion o una minúscula, y ninguno de los tres es un error de la
+/// persona.
+///
+/// **El guion está aquí por la FR-010c.** Diez caracteres dictados se escriben
+/// agrupados —`BCDF-GHJK-MN`—, y negar esa forma le diría «no tiene forma de
+/// código» a alguien que recibió el código bien, que es justo la respuesta
+/// equivocada que esa exigencia prohíbe.
 String comoSeTecleo(String crudo) =>
-    crudo.replaceAll(RegExp(r'\s'), '').toUpperCase();
+    crudo.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
