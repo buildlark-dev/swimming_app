@@ -221,6 +221,30 @@ const int minutosDeVentanaDeRetencion = 30;
 /// literal en un widget es una segunda fuente de verdad esperando a
 /// desincronizarse, y las tareas de esta feature lo prohibían por su nombre.
 const int diasDeCalendarioDeCitas = 60;
+/// Cuántos días vive una invitación antes de caducar (feature 028, D3).
+///
+/// **La razón de esta cifra NO es escasez, y por eso no se parece a ninguna
+/// otra de este archivo.** Una invitación no sostiene nada escaso: ninguna hora
+/// se le quita a nadie mientras está pendiente, a diferencia de la retención de
+/// una cita. Preguntado así, un número aquí no defendería nada.
+///
+/// Lo que defiende es **un límite de retención de datos**: cuánto tiempo puede
+/// el producto guardar una forma de contactar a una persona que no ha
+/// consentido nada (FR-009c). Por el canal del código no se guarda ninguna, así
+/// que la ventana no hace falta; por el del correo se guarda una dirección, y
+/// el canal más estricto es el que manda. Una sola regla para los dos.
+///
+/// **NO es `DIAS_DE_VIGENCIA`, que vale 7** y vive en el enlace de
+/// consentimiento. La 022 midió lo que cuesta reutilizar una ventana por
+/// reflejo; lo que se aprendió fue el reflejo, no el número.
+///
+/// **Y caducar aquí BORRA, no desatiende.** La 022 aceptó que su campo rancio
+/// sobreviva porque una retención rancia es un campo inofensivo; una dirección
+/// rancia de una menor **es el dato todavía ahí**. Lo barre el trabajo diario
+/// que ya existe —darle trabajo existente no es un segundo trabajo—, porque una
+/// ventana medida en días sí puede esperar a mañana y una medida en horas no.
+const int diasDeUnaInvitacion = 30;
+
 
 
 
