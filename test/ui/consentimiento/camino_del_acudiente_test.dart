@@ -51,6 +51,38 @@ void main() {
       expect(tokenDelEnlace(Uri.parse('https://x/')), isNull);
       expect(tokenDelEnlace(Uri.parse('https://x/planes?t=abc')), isNull);
     });
+    test('EL TOKEN DENTRO DEL FRAGMENTO, que es la forma de una PWA', () {
+      // **Este es el defecto que la 020 encontró y anotó sin tocar.**
+      //
+      // La comprobación de la ruta de arriba YA acepta el fragmento —dice
+      // `url.fragment.startsWith('/consentimiento')`—, así que un enlace de esta
+      // forma pasa la puerta y luego se queda sin token, porque en
+      // `https://…/#/consentimiento?t=abc` el `?t=abc` es parte del FRAGMENTO y
+      // `queryParameters` está vacío.
+      //
+      // El resultado para un acudiente: la app le dice que su enlace no sirve.
+      // Y no se puede distinguir de un enlace de verdad caducado, porque los
+      // tres motivos se callan a propósito.
+      expect(
+        tokenDelEnlace(Uri.parse('https://x/#/consentimiento?t=abc')),
+        'abc',
+        reason: 'un enlace de PWA pasa la comprobación de ruta y pierde el '
+            'token: al acudiente se le dice que no sirve',
+      );
+    });
+
+    test('y con la app servida desde una subcarpeta, también', () {
+      expect(
+        tokenDelEnlace(Uri.parse('https://x/app/#/consentimiento?t=abc')),
+        'abc',
+      );
+    });
+
+    test('el fragmento sin token sigue sin servir', () {
+      expect(tokenDelEnlace(Uri.parse('https://x/#/consentimiento')), isNull);
+      expect(tokenDelEnlace(Uri.parse('https://x/#/consentimiento?t=')), isNull);
+    });
+
 
     test('la ruta correcta sin token tampoco sirve', () {
       expect(tokenDelEnlace(Uri.parse('https://x/consentimiento')), isNull);

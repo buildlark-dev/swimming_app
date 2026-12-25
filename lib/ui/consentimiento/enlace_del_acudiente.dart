@@ -36,8 +36,26 @@ String? tokenDelEnlace([Uri? desde]) {
 
   if (!esDeConsentimiento) return null;
 
-  final token = url.queryParameters['t']?.trim();
-  return (token == null || token.isEmpty) ? null : token;
+  // **El token puede venir dentro del fragmento, y ahí `queryParameters` está
+  // vacío.** En `https://…/#/consentimiento?t=abc` el `?t=abc` es parte del
+  // fragmento, no de la consulta de la URL, así que preguntarle a `Uri` por sus
+  // parámetros devuelve nada. Se mira en los dos sitios.
+  //
+  // **La comprobación de ruta de arriba ya aceptaba el fragmento**, así que un
+  // enlace de esa forma pasaba la puerta y se quedaba sin token: al acudiente se
+  // le decía que su enlace no servía, indistinguible de uno caducado de verdad
+  // porque los tres motivos se callan a propósito. Lo encontró la primera prueba
+  // del enlace de pago de la 020, que lo anotó sin tocarlo por ser código de una
+  // feature fusionada.
+  final deLaConsulta = url.queryParameters['t']?.trim();
+  if (deLaConsulta != null && deLaConsulta.isNotEmpty) return deLaConsulta;
+
+  final interrogante = url.fragment.indexOf('?');
+  if (interrogante < 0) return null;
+  final delFragmento = Uri.splitQueryString(
+    url.fragment.substring(interrogante + 1),
+  )['t']?.trim();
+  return (delFragmento == null || delFragmento.isEmpty) ? null : delFragmento;
 }
 
 /// Lo que se le enseña a un acudiente cuyo enlace no sirve.
