@@ -29,6 +29,10 @@ import {
   esEntrenador,
   resumirToken,
 } from './consentimiento';
+// El barrido de invitaciones caducadas vive en comunidad.ts, donde vive todo
+// lo de la comunidad. Importarlo aqui es lo que lo mete en el trabajo diario
+// SIN crear un segundo trabajo programado (feature 028).
+import { caducarLasInvitaciones } from './comunidad';
 import { BASE_DE_LA_APP, CLAVE_DE_RESEND } from './correo';
 import { defineString } from 'firebase-functions/params';
 
@@ -1175,7 +1179,25 @@ export const renovacionDiaria = onSchedule(
           .set({ avisadaDeRenovacionPara: cuando }, { merge: true });
       },
     );
-    logger.info('renovación diaria', cuenta);
+    // **El barrido de invitaciones caducadas va AQUÍ** (feature 028), en el
+    // trabajo que ya existe. Darle trabajo existente no es un segundo trabajo,
+    // y el cerrojo que afirma `hasLength(1)` sobre los `onSchedule(` del
+    // servidor sigue verde sin tocarlo.
+    //
+    // Va DESPUÉS de cobrar y avisar, y en su propio `try`: una invitación sin
+    // caducar es una dirección que sobra un día más; un fallo aquí que tumbara
+    // el cobro dejaría a todo el mundo sin cobrar. El orden dice cuál de las dos
+    // cosas duele más.
+    let invitacionesCaducadas = 0;
+    try {
+      invitacionesCaducadas = await caducarLasInvitaciones(db, new Date());
+    } catch (fallo) {
+      // Sin identificadores ni direcciones en el registro (principio V).
+      logger.error('el barrido de invitaciones falló', { fallo: String(fallo) });
+    }
+
+    // Solo cuentas: ni un identificador, ni una dirección (FR-032).
+    logger.info('renovación diaria', { ...cuenta, invitacionesCaducadas });
   },
 );
 

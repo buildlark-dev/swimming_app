@@ -649,6 +649,61 @@ export async function canjearElCodigo(
  * address**. Deleting the document would remove the record that somebody was
  * invited at all.
  */
+/**
+ * **Expire the invitations that ran out, and DELETE what they held**
+ * (feature 028, FR-009c / FR-010d).
+ *
+ * Exported so the daily job can call it and the tests can call it directly.
+ *
+ * ## Why a sweep here and not expiry-on-read
+ *
+ * 022 accepted that a stale retention field survives, because a stale retention
+ * is a harmless field. **A stale address belonging to a minor is the data still
+ * being there.** FR-009c demands deletion, not inattention.
+ *
+ * ## Why this is not a second scheduled job
+ *
+ * It is work handed to the job that already runs — `renovacionDiaria`,
+ * `'0 7 * * *'`, America/Bogota. 022 rejected a sweep because a retention
+ * measured in hours cannot wait for something that runs once a day; a window
+ * measured in **days** can. Giving existing work more to do is not a second job,
+ * and the lock asserting `hasLength(1)` over every `onSchedule(` stays green
+ * untouched.
+ *
+ * ## What it deletes and what it leaves
+ *
+ * It deletes `codigo` and `correo` — the address is gone from the document, not
+ * hidden by a rule, which is what control 6 measures by reading as **admin**.
+ * **The profile he created is left alone**: it is his work, possibly with plans
+ * written against it, and a profile never claimed is the expected end state of
+ * an unanswered invitation, not a failure (D4).
+ *
+ * Expiry is silent. Nothing is sent to anyone; the cost is accepted and
+ * written, and FR-010's pending list with its date is the mitigation.
+ */
+export async function caducarLasInvitaciones(
+  db: Firestore,
+  ahora: Date,
+): Promise<number> {
+  const vencidas = await db
+    .collection(COL_SOLICITUDES)
+    .where('origen', '==', 'invitacion')
+    .where('estado', '==', 'esperando')
+    .where('caducaEn', '<=', ahora)
+    .get();
+
+  let caducadas = 0;
+  for (const doc of vencidas.docs) {
+    await doc.ref.update({
+      estado: 'caducada',
+      caducadaEn: FieldValue.serverTimestamp(),
+      ...loQueSeBorraAlCerrar(),
+    });
+    caducadas += 1;
+  }
+  return caducadas;
+}
+
 export async function retirarLaInvitacion(
   db: Firestore,
   datos: { entrenadorId: string; nadadorId: string }
