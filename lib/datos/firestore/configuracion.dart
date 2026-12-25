@@ -84,6 +84,11 @@ class ConfiguracionDatos {
           appId: '1:000000000000:android:0000000000000000',
           messagingSenderId: '000000000000',
           projectId: proyectoLocal,
+          // **El bucket también es de mentira, y hace falta igual.** Sin él,
+          // pedir Storage por esta app falla con `no-bucket` aunque la app
+          // exista: las opciones son las que lo llevan. Salió al arreglar el
+          // arranque contra emuladores, y era la segunda capa del mismo fallo.
+          storageBucket: '$proyectoLocal.firebasestorage.app',
         )
       : DefaultFirebaseOptions.currentPlatform;
 

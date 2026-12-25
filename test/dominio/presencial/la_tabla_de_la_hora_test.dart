@@ -20,7 +20,7 @@ void main() {
       final citas = CitasDeMentira();
       final r = await pedirUnaCita(
         hora: unaHora(empiezaEn: futura),
-        nadadorId: 'u-ana',
+        cuentaId: 'u-ana',
         citas: citas,
         ahora: ahora,
       );
@@ -31,7 +31,7 @@ void main() {
       final citas = CitasDeMentira();
       final r = await pedirUnaCita(
         hora: unaHora(empiezaEn: futura, reservadaPor: 'u-camila'),
-        nadadorId: 'u-ana',
+        cuentaId: 'u-ana',
         citas: citas,
         ahora: ahora,
       );
@@ -42,7 +42,7 @@ void main() {
       final citas = CitasDeMentira();
       final r = await pedirUnaCita(
         hora: unaHora(empiezaEn: pasada),
-        nadadorId: 'u-ana',
+        cuentaId: 'u-ana',
         citas: citas,
         ahora: ahora,
       );
@@ -58,7 +58,7 @@ void main() {
         final citas = CitasDeMentira();
         final r = await pedirUnaCita(
           hora: unaHora(empiezaEn: pasada, reservadaPor: 'u-camila'),
-          nadadorId: 'u-ana',
+          cuentaId: 'u-ana',
           citas: citas,
           ahora: ahora,
         );
@@ -78,7 +78,7 @@ void main() {
     final citas = CitasDeMentira(dejaSostener: false);
     final r = await pedirUnaCita(
       hora: unaHora(empiezaEn: futura),
-      nadadorId: 'u-ana',
+      cuentaId: 'u-ana',
       citas: citas,
       ahora: ahora,
     );

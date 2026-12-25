@@ -30,7 +30,8 @@ void main() {
       final plaza = unaPlaza(empiezaEn: DateTime(2026, 12, 2, 15));
 
       await reservarUnEncuentro(
-        nadadorId: 'u-ana',
+        nadadorId: 'n-ana',
+        cuentaId: 'u-ana',
         plazaId: plaza.id,
         plaza: plaza,
         suscripcion: unaSuscripcion(ClaveDeNivel.premium),
@@ -47,7 +48,9 @@ void main() {
       );
       expect(
         gastados.loQueSePidio,
-        contains('anotar(${DateTime(2026, 12)})'),
+        // El apunte lleva ahora de QUIÉN es, y va por ficha: la cuota es de
+        // la nadadora, no de la cuenta con la que entra.
+        contains('anotar(${DateTime(2026, 12)}):n-ana'),
         reason: 'y el apunte gasta ese mismo mes',
       );
     });
@@ -56,7 +59,8 @@ void main() {
       final gastados = GastadosDeMentira();
       final plaza = unaPlaza(empiezaEn: DateTime(2026, 12, 2, 15));
       await reservarUnEncuentro(
-        nadadorId: 'u-ana',
+        nadadorId: 'n-ana',
+        cuentaId: 'u-ana',
         plazaId: plaza.id,
         plaza: plaza,
         suscripcion: unaSuscripcion(ClaveDeNivel.premium),
@@ -66,7 +70,7 @@ void main() {
       );
       expect(
         gastados.loQueSePidio,
-        isNot(contains('anotar(${DateTime(2026, 11)})')),
+        isNot(contains('anotar(${DateTime(2026, 11)}):n-ana')),
       );
     });
 
@@ -85,7 +89,8 @@ void main() {
       final gastados = GastadosDeMentira();
       final plaza = unaPlaza(id: 'p-concreta');
       await reservarUnEncuentro(
-        nadadorId: 'u-ana',
+        nadadorId: 'n-ana',
+        cuentaId: 'u-ana',
         plazaId: plaza.id,
         plaza: plaza,
         suscripcion: unaSuscripcion(ClaveDeNivel.premium),
@@ -100,7 +105,8 @@ void main() {
       final gastados = GastadosDeMentira(yaGastados: 1);
       final plaza = unaPlaza();
       await reservarUnEncuentro(
-        nadadorId: 'u-ana',
+        nadadorId: 'n-ana',
+        cuentaId: 'u-ana',
         plazaId: plaza.id,
         plaza: plaza,
         suscripcion: unaSuscripcion(ClaveDeNivel.premium),

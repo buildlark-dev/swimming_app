@@ -266,6 +266,15 @@ async function main() {
   //    montar a mano.
   await sembrarLaDemostracion(usuario.uid);
 
+  // 8. Lo que las features 019 a 022 necesitan, y que **no estaba**.
+  //
+  // El recorrido del 2026-12-24 no pudo empezar: este archivo tenía 785 líneas
+  // y cero menciones de `suscripciones`, `videos`, `plazasDeEncuentro`,
+  // `horasAbiertas`, `citasPresenciales` y `cupos`. Hubo que sembrar a mano
+  // para poder caminar nada. La herramienta que existe para hacer posible un
+  // recorrido se había quedado cuatro features atrás.
+  await sembrarLoDeLasCuatro(laNadadora.uid);
+
   // **El rol se vuelve a poner al final, y no es redundante.** El disparador
   // `alCrearseUnaCuenta` corre cuando la cuenta se crea y escribe el rol por
   // omisión, así que pisa el que se asignó arriba: el entrenador entraba como
@@ -781,5 +790,94 @@ async function sembrarLaDemostracion(entrenadorUid) {
   );
   console.log(
     'Adulta del entrenador: Carolina Agudelo (n-adulta), sin fecha de nacimiento',
+  );
+}
+
+/// Lo que hace falta para recorrer la 019, la 020, la 021 y la 022.
+///
+/// **Se siembra el ESTADO, no el camino.** Las horas y las plazas se abren como
+/// las abre él; la suscripción se pone directamente porque sembrar un cobro de
+/// verdad no se puede y fingirlo sería peor: el primer cobro real se comprueba
+/// aparte, con dinero, y así está escrito en los recorridos.
+///
+/// Cada cosa viene en los dos estados que importan, porque sembrar solo el caso
+/// bonito deja la mitad de la pantalla sin recorrer: una hora libre y una que
+/// otra familia ya tiene, una plaza futura y una pasada.
+async function sembrarLoDeLasCuatro(nadadoraUid) {
+  const ahora = new Date();
+  const enDias = (d) => new Date(ahora.getTime() + d * 86400000);
+
+  // --- 020: Ana con Premium vigente ----------------------------------------
+  //
+  // Sin esto no hay nada que recorrer de la 021: `reservarUnEncuentro` se
+  // niega en seco cuando `encuentrosAlMes` vale cero, así que un recorrido
+  // sin suscripción no llega ni a la primera pantalla.
+  await db.collection('suscripciones').doc('n-ana').set({
+    nivel: 'premium',
+    comienza: enDias(-10),
+    termina: enDias(20),
+    ciclo: 'mensual',
+    fuenteDePago: 'sembrada-para-el-recorrido',
+  });
+
+  // El cupo de Premium. **Tiene que ser real** (principio VI): un cupo
+  // inventado es escasez inventada. Se siembra ocupado por una sola persona,
+  // que es lo que la suscripción de arriba significa.
+  await db.collection('cupos').doc('premium').set({ ocupadas: 1 });
+
+  // --- 021: dos plazas, una elegible y una pasada --------------------------
+  //
+  // La pasada **no sobra**: sin ella no se recorre que una plaza que ya fue no
+  // se ofrece, que es la mitad de la tabla.
+  await db.collection('plazasDeEncuentro').doc('p-libre').set({
+    empiezaEn: enDias(3),
+    enlace: 'https://meet.example.test/sala-de-prueba',
+  });
+  await db.collection('plazasDeEncuentro').doc('p-pasada').set({
+    empiezaEn: enDias(-2),
+    enlace: 'https://meet.example.test/sala-vieja',
+  });
+
+  // --- 022: tres horas, y las tres celdas que importan ---------------------
+  //
+  // Libre y futura, pasada, y tomada por otra familia. **La tomada y la pasada
+  // son el par que más fácil se confunde**, y confundirlas miente en las dos
+  // direcciones, así que las dos se siembran.
+  //
+  // Nacen SIN `reservadaPor` ni `sostenidaPor`: que la clave esté ausente es
+  // lo que permite preguntar `in` en la regla en vez de `== null`.
+  await db.collection('horasAbiertas').doc('h-libre').set({
+    empiezaEn: enDias(4),
+    lugar: 'Piscina pública donde entrena el equipo',
+    centavosCotizados: 95000,
+  });
+  await db.collection('horasAbiertas').doc('h-pasada').set({
+    empiezaEn: enDias(-3),
+    lugar: 'Piscina pública donde entrena el equipo',
+    centavosCotizados: 95000,
+  });
+  await db.collection('horasAbiertas').doc('h-de-otra').set({
+    empiezaEn: enDias(5),
+    lugar: 'Piscina pública donde entrena el equipo',
+    centavosCotizados: 110000,
+    reservadaPor: 'otra-familia',
+    reservadaEn: ahora,
+  });
+
+  // **Y se comprueba, no se supone.** Una semilla que dice haber dejado algo
+  // listo y no lo dejó cuesta un recorrido entero: ya pasó con el rol del
+  // entrenador el 2026-11-06.
+  const horas = await db.collection('horasAbiertas').get();
+  assert.equal(horas.size, 3, 'tienen que quedar TRES horas abiertas');
+  const plazas = await db.collection('plazasDeEncuentro').get();
+  assert.equal(plazas.size, 2, 'tienen que quedar DOS plazas de encuentro');
+  const suya = await db.collection('suscripciones').doc('n-ana').get();
+  assert.ok(suya.exists, 'Ana tiene que quedar con suscripción');
+
+  console.log(
+    `019-022: Premium para n-ana (uid ${nadadoraUid}), 2 plazas, 3 horas`,
+  );
+  console.log(
+    '         Sin vídeos: subir uno es parte del recorrido, no de la semilla',
   );
 }

@@ -95,6 +95,8 @@ class PantallaSesionDelDia extends StatelessWidget {
                 alPedirLaHora: estado.alPedirLaHora!,
                 miCita: estado.miCita,
                 alTrasladarLaCita: estado.alTrasladarLaCita,
+                noSePudoLeer: estado.noSePudoLeerLasHoras,
+                miCuentaId: estado.miCuentaId,
               ),
             ],
             if (estado.mandarUnVideo != null) ...[

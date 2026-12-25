@@ -20,7 +20,8 @@ Future<ResultadoDeReservar> intentar({
 }) {
   final plaza = unaPlaza();
   return reservarUnEncuentro(
-    nadadorId: 'u-ana',
+    nadadorId: 'n-ana',
+    cuentaId: 'u-ana',
     plazaId: plaza.id,
     plaza: plaza,
     suscripcion: unaSuscripcion(nivel),
@@ -81,7 +82,8 @@ void main() {
       final gastados = GastadosDeMentira();
       final plaza = unaPlaza();
       await reservarUnEncuentro(
-        nadadorId: 'u-ana',
+        nadadorId: 'n-ana',
+        cuentaId: 'u-ana',
         plazaId: plaza.id,
         plaza: plaza,
         suscripcion: unaSuscripcion(ClaveDeNivel.basico),
@@ -100,7 +102,8 @@ void main() {
       final plaza = unaPlaza();
       expect(
         await reservarUnEncuentro(
-          nadadorId: 'u-ana',
+          nadadorId: 'n-ana',
+          cuentaId: 'u-ana',
           plazaId: plaza.id,
           plaza: plaza,
           suscripcion: null,
@@ -118,7 +121,8 @@ void main() {
     test('si otra llegó primero, ella SIGUE teniendo su encuentro', () async {
       final plaza = unaPlaza();
       final resultado = await reservarUnEncuentro(
-        nadadorId: 'u-ana',
+        nadadorId: 'n-ana',
+        cuentaId: 'u-ana',
         plazaId: plaza.id,
         plaza: plaza,
         suscripcion: unaSuscripcion(ClaveDeNivel.premium),
@@ -138,7 +142,8 @@ void main() {
       final gastados = GastadosDeMentira();
       final plaza = unaPlaza();
       await reservarUnEncuentro(
-        nadadorId: 'u-ana',
+        nadadorId: 'n-ana',
+        cuentaId: 'u-ana',
         plazaId: plaza.id,
         plaza: plaza,
         suscripcion: unaSuscripcion(ClaveDeNivel.premium),

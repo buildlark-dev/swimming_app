@@ -47,19 +47,31 @@ class EstadoNadador extends ChangeNotifier {
     this.puerta,
     this.puertaDeVideo,
     this.mandarUnVideo,
-    this.plazasDeEncuentro = const [],
-    this.miEncuentro,
-    this.porQueNoPuedeReservar,
+    List<PlazaDeEncuentro> plazasDeEncuentro = const [],
+    PlazaDeEncuentro? miEncuentro,
+    ResultadoDeReservar? porQueNoPuedeReservar,
     this.alReservarElEncuentro,
-    this.horasAbiertas = const [],
-    this.miCita,
+    List<HoraAbierta> horasAbiertas = const [],
+    CitaPresencial? miCita,
     this.alPedirLaHora,
     this.alTrasladarLaCita,
 
     this.alSoltarLaPlaza,
     this.recuperarElVideoPerdido,
     this.pedirAlcance,
-  }) : _ahora = reloj ?? DateTime.now;
+    // **`prefer_initializing_formals` se suprime con su razón.** El lint pide
+    // `this._plazasDeEncuentro`, que convertiría el parámetro en `_plazas…:` y
+    // obligaría a escribir el nombre privado en cada sitio que construye este
+    // estado. El nombre público es el contrato; que el campo sea privado y
+    // mutable es asunto de aquí dentro, y lo es para que lo que el HUB lee
+    // después pueda entrar.
+    // ignore_for_file: prefer_initializing_formals
+  }) : _plazasDeEncuentro = plazasDeEncuentro,
+       _miEncuentro = miEncuentro,
+       _porQueNoPuedeReservar = porQueNoPuedeReservar,
+       _horasAbiertas = horasAbiertas,
+       _miCita = miCita,
+       _ahora = reloj ?? DateTime.now;
 
   final Sincronizador sincronizador;
   final DateTime Function() _ahora;
@@ -586,23 +598,84 @@ class EstadoNadador extends ChangeNotifier {
   /// invitaría a elegir un archivo que no se va a poder subir.
   final Future<ResultadoDeGuardar?> Function()? mandarUnVideo;
 
-  /// Las plazas de encuentro libres que puede elegir (021).
-  final List<PlazaDeEncuentro> plazasDeEncuentro;
+  /// Lo que el HUB lee del servidor **después** de construir este estado.
+  ///
+  /// **Estos seis NO pueden ser finales, y la razón está medida.** El HUB
+  /// construye este objeto una sola vez —es un `late final`— y arranca las
+  /// lecturas de plazas y de horas en su `initState`, que terminan despues.
+  /// Con campos finales, lo que llegaba no entraba nunca: el recorrido del
+  /// 2026-12-24 vio en la consola `horas recibidas = 2` mientras la pantalla
+  /// decia «Todavia no hay horas abiertas». El lado del entrenador no lo sufria
+  /// porque su contexto se construye dentro de `build`, asi que el mismo dato
+  /// llegaba a el y no a ella: **el abria una hora, la veia, y la familia no.**
+  ///
+  /// Ponerlos al día va por `loDeLasReservas`, que avisa. No se expone un
+  /// asignador por campo para que nadie actualice uno y se deje otro: el aviso
+  /// de reserva y la lista que lo justifica se leen juntos.
+  List<PlazaDeEncuentro> get plazasDeEncuentro => _plazasDeEncuentro;
+  List<PlazaDeEncuentro> _plazasDeEncuentro;
 
   /// La que ya sostiene, si sostiene alguna.
-  final PlazaDeEncuentro? miEncuentro;
+  PlazaDeEncuentro? get miEncuentro => _miEncuentro;
+  PlazaDeEncuentro? _miEncuentro;
 
   /// Por que no puede reservar, o nulo si puede.
-  final ResultadoDeReservar? porQueNoPuedeReservar;
+  ResultadoDeReservar? get porQueNoPuedeReservar => _porQueNoPuedeReservar;
+  ResultadoDeReservar? _porQueNoPuedeReservar;
 
   /// Como reserva. Nulo deja la pantalla fuera.
   final void Function(String plazaId)? alReservarElEncuentro;
 
   /// Las horas abiertas para una sesión presencial (022).
-  final List<HoraAbierta> horasAbiertas;
+  List<HoraAbierta> get horasAbiertas => _horasAbiertas;
+  List<HoraAbierta> _horasAbiertas;
+
+  /// El id de **su cuenta**, que es lo que las reglas comparan y lo que queda
+  /// escrito cuando aparta o reserva algo. La pantalla lo necesita para no
+  /// decirle que otra familia tomó lo que apartó ella.
+  String? get miCuentaId => _miCuentaId;
+  String? _miCuentaId;
 
   /// Su cita, si ya la pagó.
-  final CitaPresencial? miCita;
+  CitaPresencial? get miCita => _miCita;
+  CitaPresencial? _miCita;
+
+  /// **No se pudo leer**, que no es lo mismo que «no hay» (022).
+  ///
+  /// Una lectura fallida se le enseñaba a la familia como la afirmación de que
+  /// el entrenador no ha abierto ninguna hora. Son estados distintos y ahora se
+  /// distinguen: es la misma forma del enlace de consentimiento que se arregló
+  /// esta semana, donde un fallo era indistinguible de un enlace caducado.
+  bool get noSePudoLeerLasHoras => _noSePudoLeerLasHoras;
+  bool _noSePudoLeerLasHoras = false;
+
+  /// Pone al día lo que el HUB acaba de leer, y avisa.
+  ///
+  /// Cada argumento omitido deja su campo como estaba, para que quien lee solo
+  /// las horas no borre la plaza que ella sostiene.
+  void loDeLasReservas({
+    List<PlazaDeEncuentro>? plazas,
+    PlazaDeEncuentro? encuentro,
+    bool encuentroPuesto = false,
+    ResultadoDeReservar? porQueNo,
+    bool porQueNoPuesto = false,
+    List<HoraAbierta>? horas,
+    CitaPresencial? cita,
+    bool citaPuesta = false,
+    bool? noSePudoLeerLasHoras,
+    String? miCuentaId,
+  }) {
+    if (plazas != null) _plazasDeEncuentro = plazas;
+    if (encuentroPuesto) _miEncuentro = encuentro;
+    if (porQueNoPuesto) _porQueNoPuedeReservar = porQueNo;
+    if (horas != null) _horasAbiertas = horas;
+    if (citaPuesta) _miCita = cita;
+    if (miCuentaId != null) _miCuentaId = miCuentaId;
+    if (noSePudoLeerLasHoras != null) {
+      _noSePudoLeerLasHoras = noSePudoLeerLasHoras;
+    }
+    notifyListeners();
+  }
 
   /// Pedir una hora. El segundo argumento es la dirección, **solo si pide que
   /// sea en su casa**, y vive únicamente durante esta reserva.

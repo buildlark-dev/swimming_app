@@ -65,6 +65,14 @@ class NoSePudoReservar extends ResultadoDeReservar {
 /// pedir la escritura y creer lo que la regla conteste.
 Future<ResultadoDeReservar> reservarUnEncuentro({
   required String nadadorId,
+
+  /// **El identificador de la CUENTA, y no es lo mismo que el de la ficha.**
+  ///
+  /// La cuota se cuenta por ficha —es de la nadadora— pero lo que se escribe
+  /// en `reservadaPor` lo compara la regla con `request.auth.uid`. Mandar uno
+  /// donde va el otro deja la reserva muerta sin decir nada, que es como estuvo
+  /// hasta el recorrido del 2026-12-24.
+  required String cuentaId,
   required String plazaId,
   required PlazaDeEncuentro plaza,
   required Suscripcion? suscripcion,
@@ -107,7 +115,10 @@ Future<ResultadoDeReservar> reservarUnEncuentro({
   try {
     quedoSostenida = await plazas.reservar(
       plazaId: plazaId,
-      nadadorId: nadadorId,
+      // **La CUENTA, no la ficha**: es con `request.auth.uid` con lo que la
+      // regla compara `reservadaPor`. El apunte de abajo sí va por ficha,
+      // porque la cuota es de la nadadora y no de su cuenta.
+      nadadorId: cuentaId,
     );
   } on Exception {
     return const NoSePudoReservar();

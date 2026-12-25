@@ -21,6 +21,8 @@ class CalendarioDeCitas extends StatefulWidget {
     required this.alPedirLaHora,
     this.miCita,
     this.alTrasladarLaCita,
+    this.noSePudoLeer = false,
+    this.miCuentaId,
     super.key,
   });
 
@@ -29,6 +31,22 @@ class CalendarioDeCitas extends StatefulWidget {
   final void Function(HoraAbierta hora, String? direccion) alPedirLaHora;
   final CitaPresencial? miCita;
   final void Function(CitaPresencial cita)? alTrasladarLaCita;
+
+  /// **La lectura falló**, que NO es «el entrenador no ha abierto ninguna».
+  ///
+  /// Sin esto, las dos cosas se veían iguales y la pantalla afirmaba la
+  /// segunda. Es el mismo defecto que tenía el enlace del acudiente: un fallo
+  /// indistinguible de un estado legítimo, y la familia sin saber a quién
+  /// preguntar.
+  final bool noSePudoLeer;
+
+  /// Quién es ella, **para no decirle que otra familia tomó lo que apartó ella**.
+  ///
+  /// Es el id de la cuenta, que es lo que queda escrito en `sostenidaPor`. Sin
+  /// esto, apartar una hora hacía que la pantalla contestara «Esa hora ya la
+  /// tomó otra familia» sobre la hora que ella misma acababa de apartar, un
+  /// segundo antes. Lo vio el recorrido del 2026-12-24.
+  final String? miCuentaId;
 
   @override
   State<CalendarioDeCitas> createState() => _CalendarioDeCitasState();
@@ -49,6 +67,19 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
   Widget build(BuildContext context) {
     final cita = widget.miCita;
     if (cita != null) return _laCitaQueTengo(cita);
+
+    // **Primero el fallo, y antes que el vacío.** Si no se pudo leer, no se
+    // sabe si hay horas o no, así que afirmar que no hay sería inventarse una
+    // respuesta. El orden de estas dos puertas ES la corrección.
+    if (widget.noSePudoLeer) {
+      return const Tarjeta(
+        key: Key('no-se-pudieron-leer-las-horas'),
+        child: Text(
+          'No se pudieron cargar las horas para una sesión presencial. '
+          'Puede ser la conexión; vuelve a entrar en un rato.',
+        ),
+      );
+    }
 
     if (widget.horas.isEmpty) {
       // **Se dice en palabras, no se pinta una rejilla vacía** (FR-004).
@@ -72,18 +103,41 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
   }
 
   Widget _unaHora(HoraAbierta hora) {
+    // **Estas dos claves llevan la hora, y es obligatorio que la lleven.**
+    //
+    // Eran fijas, y con dos horas en el mismo estado el `Column` acababa con
+    // dos hijos de la misma clave: Flutter lanza «Duplicate keys found» y
+    // **la pantalla entera se queda en blanco**. Pasó en el recorrido del
+    // 2026-12-24 en cuanto una familia apartó una hora habiendo otra tomada.
+    // Las claves de pantalla —`sin-horas-abiertas` y las demás— siguen fijas
+    // porque de esas solo puede haber una.
     if (hora.yaPaso(widget.ahora)) {
       // **Que pasó va ANTES que estar tomada.** Decirle a una familia que se la
       // tomaron implicaría que si no la habría podido tener, y eso es falso.
-      return const Tarjeta(
-        key: Key('hora-pasada'),
-        child: Text('Esa hora ya pasó.'),
+      return Tarjeta(
+        key: Key('hora-pasada-${hora.id}'),
+        child: const Text('Esa hora ya pasó.'),
       );
     }
     if (!hora.estaLibre(widget.ahora)) {
-      return const Tarjeta(
-        key: Key('hora-ya-reservada'),
-        child: Text('Esa hora ya la tomó otra familia.'),
+      // **Y antes de culpar a otra familia, se mira si fue ella.** Decirle que
+      // se la tomó otra cuando la apartó ella misma es mentirle sobre algo que
+      // acaba de hacer, y la deja sin saber qué pasó con su reserva.
+      final suya = widget.miCuentaId != null &&
+          hora.sostenidaPor == widget.miCuentaId &&
+          hora.sigueSostenida(widget.ahora);
+      if (suya) {
+        return Tarjeta(
+          key: Key('hora-apartada-por-ti-${hora.id}'),
+          child: const Text(
+            'Tienes esta hora apartada un rato mientras se paga. Si no se '
+            'paga, vuelve a quedar libre para cualquiera.',
+          ),
+        );
+      }
+      return Tarjeta(
+        key: Key('hora-ya-reservada-${hora.id}'),
+        child: const Text('Esa hora ya la tomó otra familia.'),
       );
     }
     return Tarjeta(
