@@ -887,9 +887,29 @@ service cloud.firestore {
                   || (esEntrenador()
                       && resource.data.comunidadId == miComunidad());
 
+      // Una invitación es **este mismo documento con su origen** (feature 028,
+      // D1), y lo que un cliente puede escribir no cambia por eso: emitir una
+      // invitación es un acto del servidor, porque el código lo genera él.
+      //
+      // **Lo que esto cierra es que ella se forje una.** Sin estas líneas podía
+      // crear su propia solicitud marcándola como invitación y con quién la
+      // invitó; después `aceptarInvitacion` —que la autoriza a ella— se la
+      // concedería, y se habría metido en la comunidad de él por su cuenta. Es
+      // justo lo que la frontera de la 012 existe para impedir, y el camino que
+      // la 028 añade lo habría abierto por el costado.
+      function noSeLaForja() {
+        return (!('origen' in request.resource.data)
+                || request.resource.data.origen == 'solicitud')
+               && !('invitadaPor' in request.resource.data)
+               && !('codigo' in request.resource.data)
+               && !('correo' in request.resource.data)
+               && !('caducaEn' in request.resource.data);
+      }
+
       // El identificador es determinista y tiene que concordar con lo que
       // lleva dentro: pedir dos veces es pedir lo mismo.
       allow create: if laPidoYo()
+                    && noSeLaForja()
                     && solicitudId == request.resource.data.nadadorId
                                       + '|'
                                       + request.resource.data.comunidadId
@@ -899,13 +919,19 @@ service cloud.firestore {
       // **Lo unico que ella puede hacerle.** «aceptada» es una palabra del
       // entrenador, y aceptar escribe ademas la pertenencia, asi que eso es un
       // acto del servidor y no de un cliente (research D4).
+      //
+      // **Y el origen tampoco se toca por aquí** (028): si pudiera cambiarlo al
+      // retirarla, tendría el mismo camino de forjarse una invitación en dos
+      // pasos en vez de uno.
       allow update: if esMia()
                     && resource.data.estado == 'esperando'
                     && request.resource.data.estado == 'retirada'
                     && request.resource.data.nadadorId
                        == resource.data.nadadorId
                     && request.resource.data.comunidadId
-                       == resource.data.comunidadId;
+                       == resource.data.comunidadId
+                    && request.resource.data.get('origen', 'solicitud')
+                       == resource.data.get('origen', 'solicitud');
 
       // Retirarla la deja en `retirada`, que es un dato. Borrarla seria
       // quitar la constancia de que alguien pidio entrar.
