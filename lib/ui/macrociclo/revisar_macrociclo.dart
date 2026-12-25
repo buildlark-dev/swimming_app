@@ -238,6 +238,34 @@ class _PantallaRevisarMacrocicloState extends State<PantallaRevisarMacrociclo> {
           child: ListView(
             padding: const EdgeInsets.all(Espaciado.amplio),
             children: [
+              // **Lo que la derivación tuvo que decir, a la vista.**
+              //
+              // El recorrido de 2026-12-15 lo pidió así: «la razón queda dentro
+              // de los avisos de la derivación; la pantalla de revisión no la
+              // sube a la vista». Antes se guardaba y se navegaba aquí sin que
+              // nadie leyera `derivado.avisos`, así que una semana absorbida se
+              // perdía en silencio y él no tenía forma de saber por qué salían
+              // menos sesiones de las que la pantalla anterior prometía.
+              if (widget.guardado.avisos.isNotEmpty) ...[
+                Aviso(
+                  key: const Key('avisos-de-la-derivacion'),
+                  tono: TonoDeAviso.informativo,
+                  titulo: 'Lo que hay que saber de esta derivación',
+                  mensaje:
+                      'El macrociclo está completo. Esto es lo que el motor '
+                      'tuvo que decidir por el calendario, y queda dicho aquí '
+                      'para que no sorprenda después.',
+                  detalles: [
+                    for (final aviso in widget.guardado.avisos)
+                      LineaDeAviso(
+                        icono: Icons.info_outline,
+                        texto: aviso,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: Espaciado.amplio),
+              ],
+
               Tarjeta(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
