@@ -39,6 +39,7 @@ was lost. A roadmap that lives in a chat is not a roadmap.
 | **020** Subscription and payment | The free limit, the two paid tiers, the gateway, and cancelling as easily as subscribing | **Merged** (PR 39) — 93 of 93 tasks. 3906 Dart passing and 1 skipped, Firestore rules **287 → 320 on purpose**, Storage 17 unmoved, functions **125 → 157**. The single source of truth absorbed four constants that feature 013 had put in three files, because a source of truth born beside the figures it replaces is a lie from the first commit; and the server needed the same figures, which the plan had not named, so its copy is **generated** from the Dart with a test that regenerates and compares. Wompi has **no native recurring charge** — measured from its current documentation, not from memory — so the renewal is built here, which is why the project now has its first and only scheduled job, carrying both the charge and the warning; a lock fails on a second one. **Ten of the twelve controls fired.** Control 5 behaved exactly as predicted: removing the transaction left all 157 green, because two awaits from one process serialise, so the test was seeded with eight concurrent payments and the race became real. Control 1 found a blind spot rather than a bug — a hardcoded but currently correct price passed all nine behavioural assertions and only the code locks caught it. And this feature found that **019 had no Firestore rule for its own `videos` collection**: the client write fell through to the deny-all, and since the Storage rule reads that document, the whole feature was dead in production with 304 tests green. Fixed here with its own suite. Two things cannot be proved in this repository and a guard says so in its own failure message. No walkthrough: deferred to the shared one for 019–022 |
 | **021** The virtual meeting | Premium's live half: one slot a month, booked and held | **Merged** (PR 41) — 52 of 52 tasks. 4057 Dart passing and 1 skipped, Firestore rules **328 → 352 on purpose**, Storage 17 unmoved, functions 191 unmoved: **no dependency, no server function and no client transaction were added**, and principle VII's box is explicitly empty rather than blank. The hold is a rule requiring `reservadaPor` to go from absent to a value once, asking `in` and never `== null` — the distinction 019b closed the day before, so the null-keyed document is sent here from day one, and collapsing the predicate broke two tests rather than leaving fourteen green. **A claim in this feature's own spec was wrong and the correction is marked in place**: Premium cannot be sold past its cap, which is enforced inside a server transaction; what was missing was that nobody read the count from the client, so no screen said how many places remain. That reframed D4 from enforcement to disclosure. **A real defect was found by building rather than by reasoning**: the spent-meeting record stamped the booking instant while the count read the slot's month, so a November booking for a December slot was invisible to December. Eleven of twelve controls fired; the gate's own instrument was measured on all three of its ends and had no blind entry. **One control is reported NOT MEASURED with its reason** — the screen bank reaches neither new screen, so neither has been checked for overflow, dark mode or 200% font. **022 fixed that instrument rather than repeating the report**, and doing so immediately found two real defects in its own screens that no unit test here could see — so 021's two screens are still unchecked, and that is now a known gap with a known fix rather than an open question. No walkthrough: deferred to the shared one for 019–022, which carries the one thing no test here reaches — that a pasted link opens a room both parties can reach |
 | **022** The in-person session | A single paid booking, quoted by travel rather than listed | **Merged** (PR 42) — 68 of 68 tasks. 4160 Dart passing and 1 skipped, Firestore rules **352 → 393 for two reasons and only two** (`horasAbiertas`, `citasPresenciales`), Storage 17 unmoved, functions **191 → 200 for one reason**: `iniciarElPago` learning the quoted amount. **No new function and no new scheduled job** — still exactly one — so the instance cap was never touched. The central decision is that **the hold expires by being read, not by being swept**: a sweep is blocked twice, both measured, and the cost it accepts is that a stale field survives, so nothing trusts that `sostenidaHasta` is present, only comparing it to now. The amount is read from the hour's document **by token**, and FR-008 is defended by there being no `centavos` parameter at all. **All twelve controls fired — nothing reported NOT MEASURED, the first time since 019** — including the four the plan predicted would stay green, because each prediction was about the suite and each suite was built to defeat it: the clock is moved rather than waited on, the eight-way race was copied from 021, a booking is rescheduled twice, and a tampered amount is actually sent. **Control 11's first run is recorded as a mismeasurement rather than a result**: it reported nothing fired because the script pointed at a path that does not exist, so the mutation never happened. **Building it found six defects that reasoning did not** — the floor written in centavos against a source of truth in pesos (the budgeted two-layers-disagree risk landing in the figures), a reschedule path that never read `devueltaEn`, two screens overflowing as a bare column, neither carrying a single card, a literal `Duration(days: 60)` in a widget, and an inherited lock measuring its own comments. **Two of the six only the screen bank could see.** No walkthrough of its own: covered by the shared one for 019–022, plus two small notes for what no suite reaches — that real money moves once for the right amount, and that two people actually meet |
+| **028** The coach enrols a swimmer | The one direction that does not exist: he invites, rather than waiting to be asked. Measured 2026-12-24 — zero `inscribir` anywhere in `lib/`, while the reverse path is complete and wired (she requests, he accepts at `hub.dart:273`) | Planned — **needs a spec, not a patch**, and the coach said so on 2026-12-24. Four decisions nobody has answered: by email or by a code he hands over; whether she needs an account before he can invite her; whether an invitation expires; and what happens if she never accepts it. The tokenised-link shape 004 built for guardians already lets someone without an account act, so the mechanism exists — what is missing is the decisions |
 
 **Four features were inserted on 2026-12-09 and video, payment, the meeting and
 the in-person session each moved back four.** The coach asked for the order
@@ -983,6 +984,8 @@ is new.
 picked, «Pedir el macrociclo» is drawn over a row and hides the surname. Same
 family as the three places 018 found. **017's own**, because the list is new.
 
+**3. ~~A week of a macrocycle produces no session and nothing says so.~~ RESOLVED IN PR 43, and the case it described does not reproduce.** At fourteen weeks exactly the blocks come out 56/28/14 — multiples of seven — so the truncation never bites and the derivation produces **14 microcycles and 42 sessions**. His structure must have been something else. Where it did bite, measured by sweeping spans from 56 to 180 days: **107 of the 125**, every span that is not a multiple of seven, because accumulation keeps the remainder. **Both halves are closed**: a remainder becomes its own microcycle when it holds enough marked days for the frequency, and the derivation's warnings now ride on `MacrocicloGuardado` so the review screen explains what it absorbed. **FR-014 still says «hasta»**, and should: a remainder below the frequency is still absorbed on purpose, so the ceiling and the outcome can still differ by design rather than by accident. **The threshold the coach first chose could not work, and measuring is what said so** — four calendar days do not guarantee three marked days, and the derivation refused outright at 60 days; it is measured in marked days instead, with no figure to guess. The original text follows.
+
 **3. A week of a macrocycle produces no session and nothing says so.** A
 14-week structure with three marked days yields **13 microcycles and 39
 sessions** where the arithmetic says 14 and 42; the first block gives 21 where
@@ -996,6 +999,49 @@ week it dropped and why.
 **And one thing that was tested but not walked**: a style the priority table
 does not cover (backstroke) warns before deriving. Measured in both directions
 in the tests; no seeded swimmer swims backstroke, so no walk.
+
+## What is measured and still open, as of 2026-12-24
+
+**These lived only in a chat until now, which is the thing this file's own opening
+says cannot happen.** Each is measured, not suspected, and each says how.
+
+**1. A block of ten weeks cannot be derived at all.** From 111 days the derivation
+refuses, and **not for days**: it answers «El escalón de la semana 1 saca el
+volumen del rango de Precompetitivo (1800-2200 m por sesión). El motor no recorta:
+una semana recortada deja de ser la que la regla pidió.» **It was already true
+before PR 43** — 112 days is 70, ten weeks exactly — and measured by stashing that
+change and re-running the same sweep; the fix moved the edge one day earlier,
+because 111 goes from nine weeks to ten. **This is larger than either defect PR 43
+closed**, because it is not a lost week but a macrocycle that cannot be built: a
+coach picking a competition date fifteen or more weeks out gets a refusal. The lock
+in `la_semana_que_se_pierde_test.dart` stops at 110 days and says why, so nothing
+here is silently green. **Not the derivation's week-splitting** — that is now
+correct — but the volume ramp's first step, which is 009's.
+
+**2. No coach screen enrols a swimmer.** Measured: zero `inscribir` anywhere in
+`lib/`. But **the reverse path exists and is wired** — she requests entry and he
+accepts at `hub.dart:273`, with `aceptarIngreso` and `rechazarIngreso` on the
+server — so what is missing is only him initiating. The coach decided on 2026-12-24
+that this gets **its own spec rather than a patch**, because it needs four
+decisions nobody has answered: by email or by a code he hands over, whether she
+needs an account first, whether an invitation expires, and what happens if she
+never accepts it. Declared below as **028**.
+
+**3. 021's two screens are still unchecked** for overflow, dark mode and 200% font.
+This is no longer an open question: 021 reported it NOT MEASURED because the screen
+bank did not supply its callbacks, and **022 fixed that instrument** — finding two
+real defects in its own screens as soon as it did, neither of which any unit test
+could see. So this is a known gap with a known fix: add 021's two screens to the
+bank the way 022 added its four.
+
+**And one thing that is closed and was never written here**: the consent link lost
+its token when it arrived inside the fragment, so a guardian clicking a PWA-shaped
+link was told the link did not work — indistinguishable from a genuinely expired
+one, because the three reasons are deliberately not told apart. Found by 020's
+first payment-link test, which documented it and left it alone as merged code.
+Fixed in PR 43.
+
+---
 
 ## What 023 sorted out of itself
 
