@@ -169,6 +169,28 @@ that creates her data first.
 
 ---
 
+## Clarifications
+
+### Session 2026-12-24
+
+- Q: When the coach invites somebody, what does the product record, and what
+  grants the membership? (D1) → A: **Reuse the existing collection, mark the
+  origin, and let her acceptance trigger the grant.** An invitation is written
+  into `solicitudesDeIngreso` carrying that it is an invitation and who issued
+  it; the grant transaction and the rule shape are reused rather than
+  duplicated; what changes is **who may trigger the grant** — for a request it
+  is the coach, for an invitation it is her.
+- Q: How does the invitation travel, and may it arrive before she has an
+  account? (D2) → A: **Both channels, with a code handed over as the default.**
+  A code he reads out needs no address of hers; email reaches someone who is not
+  in front of him. Either may precede her account.
+- Q: Does an unanswered invitation expire by itself? (D3) → A: **Yes, on its own
+  figure from the single source of truth** — its own number with its reason
+  beside it, never `DIAS_DE_VIGENCIA`.
+- Q: When she never answers, what becomes of the invitation and of the profile
+  he created? (D4) → A: **The invitation lapses silently; the profile stays.**
+  The profile is his work and survives; the invitation simply ends.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A profile he creates is his (Priority: P1)
@@ -272,7 +294,16 @@ coach's reads against her. Every one is refused.
 - He invites himself. `Cuenta` already refuses to let a coach be a swimmer of his
   own community; an invitation must not be the way around it.
 - A profile he created, never claimed, with plans written against it. It is his
-  record of a real person who never arrived.
+  record of a real person who never arrived. **This is now the expected end
+  state of an unanswered invitation**, not a failure.
+- A code **read out wrong** at the pool, and the same code **typed by the wrong
+  person**. A code that identifies nobody until redeemed is redeemed by whoever
+  holds it.
+- The **same invitation issued twice by different channels** — a code and an
+  email for one person — and one of the two redeemed.
+- An invitation that **expires between her opening it and accepting it**.
+- An email invitation that expires while the address is still stored: the
+  address must be gone, and something must have actually removed it.
 
 ---
 
@@ -301,16 +332,56 @@ coach's reads against her. Every one is refused.
 - **FR-006**: A coach MUST be able to invite a specific person to his community.
   Nothing about who to invite may be suggested, ranked or automated by the
   product (principle IV).
-- **FR-007**: An invitation MUST record that **he** invited. The product MUST NOT
-  record that she asked for something she did not send.
+- **FR-007**: An invitation MUST record that **he** invited, carrying its origin
+  and who issued it, and MUST be stored alongside requests rather than in a
+  collection of its own. The product MUST NOT record that she asked for
+  something she did not send, and the two origins MUST remain distinguishable
+  for as long as either record exists.
 - **FR-008**: Acceptance by the invited party MUST be the only thing that turns
   an invitation into a membership, and it MUST be as deliberate an act as the
-  coach's acceptance is on the other path.
+  coach's acceptance is on the other path. **The grant MUST therefore accept a
+  different caller depending on origin** — the coach for a request, the invited
+  party for an invitation — and MUST refuse the other way round in each case.
+- **FR-008a**: There MUST remain exactly **one** place where a membership is
+  granted. Two origins MUST NOT become two grants. 026 measured what the second
+  copy costs: a locally rewritten copy of a shared rule left every test passing,
+  and a duplicate that is right today is still a duplicate.
+- **FR-008b**: The existing request path MUST keep working unchanged, and its
+  tests MUST pass without being edited to accommodate this feature. Changing the
+  single grant is changing load-bearing code; an edit to those tests is a signal
+  that the change went further than it should.
 - **FR-009**: Before acceptance, the coach MUST read nothing of the invited
   person's beyond what the invitation itself carries, enforced where a screen
   cannot bypass it.
-- **FR-010**: The coach MUST be able to see his outstanding invitations and
-  withdraw one, and withdrawal MUST make it unacceptable from that moment.
+- **FR-009a**: An invitation MUST be issuable in two ways: a **code he hands
+  over**, which is the default, and **email**. Both MUST be able to precede the
+  invited person having an account.
+- **FR-009b**: The code path MUST store no contact detail of the invited person
+  at all. A code MUST NOT identify anybody until it is redeemed.
+- **FR-009c**: Where email is used, the address MUST be stored **only for the
+  life of that invitation**, MUST NOT be reused for a later one, MUST NOT reach
+  any profile, and MUST be **removed** when the invitation is accepted,
+  withdrawn or expires. It MUST NOT merely be treated as expired while remaining
+  stored: a stale appointment hold is a harmless field, a stale contact address
+  of a minor is the data still being there.
+- **FR-010**: The coach MUST be able to see his outstanding invitations, each
+  with the date it was issued, and withdraw one; withdrawal MUST make it
+  unacceptable from that moment.
+- **FR-010a**: An invitation MUST expire. The window MUST be its own figure in
+  the single source of truth with its reason written beside it, and MUST NOT be
+  `DIAS_DE_VIGENCIA` nor any figure borrowed from another feature.
+- **FR-010b**: Expiry MUST lapse the invitation **silently** — nothing is sent to
+  anyone — and MUST leave any profile the coach created untouched. His work
+  survives an invitation nobody answered.
+- **FR-010c**: An expired invitation MUST be unacceptable, and the person
+  presenting it MUST be told it has expired rather than that it is invalid. The
+  three reasons an invitation can fail — expired, withdrawn, never existed —
+  MUST NOT be collapsed into one message where doing so would mislead the person
+  holding it.
+- **FR-010d**: Enforcing expiry MUST NOT add a second scheduled job. The project
+  has exactly one and a lock fails on a second; a window measured in days can be
+  served by the daily job that already exists, which is why the refusal 022
+  recorded does not apply here.
 - **FR-011**: An invited person MUST be able to decline, and declining MUST NOT
   prevent her from joining later, there or elsewhere.
 - **FR-012**: An invitation MUST NOT move a swimmer who already belongs to
@@ -359,65 +430,123 @@ coach's reads against her. Every one is refused.
 
 ---
 
-## The decisions still open
+## The decisions, answered
 
 Four, named by the roadmap on 2026-12-24 when the coach said this needs a spec
-and not a patch. **This spec deliberately does not answer them** — each changes
-what gets built, and the measurements above change what some of them cost. They
-are for `/speckit-clarify`.
+and not a patch. **All four are answered**, on 2026-12-24, and each is recorded
+below with what it rules out and what it costs.
 
-### D1 — Does the invitation write her request for her, or get its own path?
+**Answering them in order changed two of them.** D1 produced a third shape that
+neither of the two the roadmap imagined had reached: reuse the record and the
+grant, distinguish the origin, and move the trigger. And D2's answer gave D3 the
+reason it was missing — the window stops being about scarcity, which an
+invitation has none of, and becomes a bound on how long a minor's contact
+address may be held. **A question that looked arbitrary got a defensible figure
+by answering a different one first.**
 
-The measured constraint: `aceptarIngresoDe` refuses when no request exists, so
-the grant that is already built cannot be reused unchanged. Writing her request
-for her is the cheapest code and makes the product record a request she never
-sent. Its own path builds more and keeps "he invited" and "she asked"
-distinguishable forever after. **This is the biggest of the four**, because the
-other three sit inside whichever shape wins.
+### D1 — ANSWERED: the collection is reused, the origin is recorded, and she grants
 
-### D2 — By email, or by a code he hands over? And must she have an account first?
+**One record, two origins, and the trigger moves with the origin.**
 
-The roadmap splits these; measuring joins them, because they answer the same
-underlying question: whether the invitation travels to an address the product
-holds, or to a person standing in front of him.
+An invitation is written into the collection that already exists, carrying that
+it **is** an invitation and who issued it. The grant transaction, its rule and
+its concurrency shape are reused rather than duplicated. What changes is who may
+trigger the grant: for a request it stays the coach, and **for an invitation it
+is her acceptance**.
 
-A code he hands over needs no email, no address of hers stored, and fits a coach
-who meets his swimmers at a pool. An email reaches someone who is not there, and
-means the product stores a way to contact a person who has consented to nothing —
-which collides with FR-014.
+This was chosen over the two obvious alternatives for reasons worth keeping:
 
-Whether she needs an account first is the same question from the other side: an
-invitation that can precede her account is the one `canjear`'s shape already
-supports, and it is the one that forces a profile to exist before she does.
+- **Over "he writes her request and accepts it"**: that is by far the cheapest
+  code — nothing on the existing path is touched — and it fails twice. The
+  product would record that she asked for something she never sent, which the
+  constitution forbids; and because he would write and accept in one act, **she
+  would never act at all**, leaving FR-008 without the deliberate acceptance it
+  requires. It would have forced FR-007 and FR-008 to be rewritten to match the
+  implementation, which is the wrong direction.
+- **Over a separate collection of its own**: cleanest on paper and the most
+  expensive, because it produces **a second place where a membership is
+  granted**. 026 measured exactly that cost — a locally rewritten copy of a
+  shared rule left every test passing, and the finding was recorded as «a
+  duplicate that is right today is still a duplicate». One grant with two
+  origins is the shape that does not create one.
 
-### D3 — Does an invitation expire?
+**What this answer costs, stated plainly**: `aceptarIngresoDe` today admits only
+the coach as caller and refuses when no request document exists. Both change.
+That function is the single place a membership is granted, so changing it is
+changing load-bearing code, and the suite covering the existing path must keep
+passing untouched — that is a requirement below, not a hope.
 
-**Not by reflex.** 022 measured that reusing `DIAS_DE_VIGENCIA` — seven days,
-borrowed from the consent link — was wrong for an appointment hold, because that
-hold keeps a scarce hour out of everyone's reach. An invitation holds nothing
-scarce, so the cost of a long window is different and smaller, and the cost of a
-short one is a swimmer who misses her chance to join and has to be chased.
+### D2 — ANSWERED: both channels, with the handed-over code as the default
 
-The figure, if there is one, comes from the single source of truth, and it is its
-own figure with its own reason written beside it.
+A code he reads out at the pool is the ordinary way, and email is there for
+reaching someone who is not in front of him. Either may arrive before she has an
+account; a code points at nobody until it is redeemed.
 
-### D4 — What happens when she never accepts?
+**The default matters and is not decoration.** The code path stores no address
+of hers at all, which is what principle V's minimisation asks for and what keeps
+FR-014 whole: inviting, by that path, creates no datum of the minor whatsoever.
 
-An invitation nobody answers is the common case, not the edge case. The choices
-differ in who is left holding something: it lapses silently, it waits forever in
-his list, or he is told so he can ask her in person. If D1 produces a profile
-before acceptance, this question also decides what happens to **that profile**,
-which may be the only record that a real person exists.
+**And the email path's cost is real, so the spec carries it rather than hiding
+it**: the product will hold a way to contact a person who has consented to
+nothing. That is only acceptable if the address is bounded, which is exactly
+what D3 turned out to provide.
+
+### D3 — ANSWERED: it expires, on its own figure from the single source of truth
+
+Its own number, with its reason written beside it, and **never**
+`DIAS_DE_VIGENCIA` — 022 measured that borrowing those seven days by reflex was
+wrong, and the lesson is the reflex, not the number.
+
+**D2's answer gave this figure the reason it was missing.** The question as the
+roadmap posed it was awkward, because an invitation holds nothing scarce: there
+is no hour kept from anyone, so a window looked like a number defending nothing.
+With email in scope the window stops being about scarcity and becomes **a data
+retention bound**: it is how long the product may hold a way to contact a person
+who has consented to nothing. That is a reason a figure can be defended by, and
+it is the reason that goes beside it in the single source of truth.
+
+**What that forces, and it is a requirement rather than a plan note.** 022's
+hold expires *by being read*, and accepted as its cost that the stale field
+survives until something overwrites it. **That is not sufficient here.** A stale
+appointment hold is a harmless field; a stale contact address of a minor is the
+data still being there. Expiry must therefore actually remove the address, not
+merely cause it to be disregarded.
+
+**And the constraint that blocked 022 does not block this**, which is worth
+stating so the plan does not inherit a refusal that no longer applies: a sweep
+was rejected there because a hold measured in hours cannot wait for a job that
+runs once a day. An invitation window measured in days **can**. The project's
+single scheduled job already runs daily, and giving existing work to it is not a
+second job, so the lock that fails on a second one is not threatened.
+
+### D4 — ANSWERED: the invitation lapses silently, and the profile stays
+
+The two are separated, and separating them is what makes the answer safe: **the
+profile is his work** — a real person he trains, possibly with plans written
+against her — so it survives an invitation nobody answered. The invitation is
+only the offer of an account, and it simply ends.
+
+**The cost is that he is not told**, and it is recorded here rather than
+discovered later: a family that meant to accept late meets a dead code, and he
+has no signal that it lapsed, so he learns only by asking. He accepted that,
+and the mitigation that exists for free is FR-010 — his outstanding invitations
+are visible to him with the date they were issued, so the information is
+available by looking even though nothing pushes it at him.
+
+Lapsing is also what deletes the stored address on the email path, which is why
+D3 and D4 answer to the same window.
 
 ---
 
 ## Key Entities
 
 - **An invitation**: a coach offering a membership that does not exist yet,
-  before the invited person has asked for anything. It carries who invited, which
-  community, how it travels and when it was issued; it is outstanding, accepted,
-  declined or withdrawn. It is the mirror of a request to join, and the product
-  must be able to tell the two apart after the fact.
+  before the invited person has asked for anything. **It is the same record as a
+  request to join, distinguished by its origin**, so there is one collection and
+  one grant rather than two of each. It carries who invited, which community,
+  how it travels, when it was issued and when it expires; it is outstanding,
+  accepted, declined, withdrawn or expired. On the email path it also carries an
+  address, which lives only as long as it does.
 - **A coach-created profile**: a swimmer profile that exists before any account
   does. It belongs to his community from creation (012 FR-013), has no account
   behind it, and nobody has consented for the person it names.
@@ -438,8 +567,15 @@ which may be the only record that a real person exists.
 - **SC-003**: With an invitation outstanding and unaccepted, **every** read the
   coach attempts of the invited person is refused, with no exception reachable
   from a screen.
-- **SC-004**: No minor's personal data exists in the product as a result of an
-  invitation alone, before anyone entitled to consent has consented.
+- **SC-004**: An invitation issued by the default path — a code handed over —
+  leaves **no** contact detail or personal datum of the invited person anywhere
+  in the product. Where email is used instead, the address exists only while
+  that invitation does, and is gone once it is accepted, withdrawn or expired.
+- **SC-004a**: After a membership begins, the product can still say whether it
+  came from a request she made or an invitation he issued. Collapsing the two
+  into one indistinguishable record is a failure of this feature.
+- **SC-004b**: There is exactly one place in the system where a membership is
+  granted, before this feature and after it.
 - **SC-005**: After the feature, a person has exactly one profile no matter which
   of the two doors she came through, and that is proved by a test in which the
   account identifier and the profile identifier hold **different** values.
@@ -460,7 +596,14 @@ exception the coach granted for 019–022 is spent: that shared walk happened on
 It also has a reason of its own, and a strong one. **An invitation leaves the
 product and reaches a real person** — an email, a code, a link — and whether it
 arrives, is legible, and can be acted on by someone who has never seen this app
-is precisely what no suite can prove. The walk also has to cover the one thing
+is precisely what no suite can prove.
+
+**D2's answer makes that two walks and not one**, because the two channels fail
+in ways that have nothing in common: a code is misread, mistyped or handed to
+the wrong person, while an email does not arrive, lands in spam, or arrives with
+a link that the person's mail client mangles. Both must be walked by hand. The
+email half also joins the short list of things this repository cannot prove
+about itself, alongside the first real charge. The walk also has to cover the one thing
 measuring already showed is easy to get wrong: that the person who accepts ends
 up as **one** swimmer and not two.
 
@@ -487,9 +630,11 @@ up as **one** swimmer and not two.
   link, and nothing since contradicts it, so this is about the shape the product
   has from now on.
 - The tokenised-link shape of 004 (`canjear`, public on purpose) is available to
-  be reused if D2 goes that way. It is a shape that exists and is tested, not a
-  thing to be invented.
-- The mail sender works; 019b confirmed it. Whether an invitation uses it is D2.
+  be reused, and **D2's answer means it is**: an invitation may precede the
+  invited person's account on either channel. It is a shape that exists and is
+  tested, not a thing to be invented.
+- The mail sender works; 019b confirmed it. **D2 put it in scope**, as the
+  non-default channel.
 - The screen bank reaches new screens **if they are supplied to it**. 021
   reported its two screens NOT MEASURED, 022 repaired the instrument rather than
   repeating the report, and found two real defects the moment it did. This

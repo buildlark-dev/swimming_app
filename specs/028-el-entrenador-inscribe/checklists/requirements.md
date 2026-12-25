@@ -26,22 +26,22 @@
 
 - [X] All functional requirements have clear acceptance criteria
 - [X] User scenarios cover primary flows
-- [ ] Feature meets measurable outcomes defined in Success Criteria
+- [X] Feature meets measurable outcomes defined in Success Criteria
 - [X] No implementation details leak into specification
 
 ## Notes
 
-**Fifteen of sixteen, and the sixteenth is unchecked on purpose.**
+**Sixteen of sixteen, as of the clarification of 2026-12-24.**
 
-*Feature meets measurable outcomes* cannot be checked while **D1 is open**, and
-pretending otherwise would be the dishonesty this checklist exists to catch.
-SC-002 and SC-005 are the ones that move: whether the product can tell "he
-invited" from "she asked" afterwards, and which identifier a claimed profile
-ends up carrying, both depend on whether the invitation writes her request for
-her or gets a path of its own. The other five outcomes hold under either answer.
+The one item that was unchecked — *feature meets measurable outcomes* — was
+unchecked because D1 was open, and SC-002 and SC-004a moved with it. D1 is
+answered: the origin is recorded on the record itself, so "he invited" and "she
+asked" stay distinguishable, and SC-004a now states that as an outcome rather
+than hoping for it. All four decisions are answered and the success criteria
+hold against them.
 
-This is the same shape as 022's checklist, which ran at fifteen of sixteen for
-the same reason and reached sixteen when the coach answered.
+Same shape as 022's checklist, which ran at fifteen of sixteen for the same
+reason and reached sixteen when the coach answered.
 
 ### On the ones that do pass, and why some were close
 
@@ -65,6 +65,36 @@ the same reason and reached sixteen when the coach answered.
   suggesting who to invite.
 - *Dependencies identified* — baseline measured on `main` (cf33b47) the same
   day: analyze clean, **4188 + 1**, rules **410**, functions **200**.
+
+### What answering the four changed
+
+Two of the four did not survive contact with their own answers, and both
+changes are improvements the questions could not have been written to expect.
+
+**D1 produced a third shape.** The roadmap framed it as a binary — write her
+request for her, or build a path of its own — and both are wrong for reasons
+that only line up side by side. Writing her request fakes a request *and*
+leaves her never acting, so FR-008 would have had to be rewritten to match the
+code. A separate path fakes nothing and creates **a second place where a
+membership is granted**, which is the duplicate 026 measured the cost of. The
+answer is neither: one record with an origin, one grant, and the trigger moving
+with the origin. FR-008a and FR-008b now hold that line, including that the
+existing path's tests must pass **unedited**.
+
+**D2 gave D3 the reason it was missing.** Asked on its own, the expiry window
+looked indefensible: an invitation holds nothing scarce, so a figure would be
+defending nothing — which is why the question warned against answering it by
+reflex. With email in scope the window becomes a **data retention bound** on how
+long a contact address of a person who has consented to nothing may be held.
+That also forced a distinction 022 did not need: expiring *by being read* leaves
+the stale field alive, which is harmless for an appointment hold and is **the
+data still being there** for an address. FR-009c therefore requires removal, not
+disregard.
+
+And one refusal was checked rather than inherited: 022 rejected a sweep because a
+hold measured in hours cannot wait for a daily job. A window measured in days
+can, and the project's one scheduled job already runs daily, so FR-010d forbids a
+*second* job without forbidding the work.
 
 ### What measuring found before any decision was asked
 
