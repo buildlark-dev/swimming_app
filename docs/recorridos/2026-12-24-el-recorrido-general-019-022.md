@@ -108,8 +108,203 @@ para que ninguna se confunda con un hallazgo nuevo del recorrido:
 
 ## Hallazgos
 
-*(Pendiente: se llena al caminarlo.)*
+Recorrido hecho el 2026-12-24 contra los emuladores de Firebase, con la app web
+en modo emuladores y con el Pixel 7. Cada hallazgo dice **qué se vio**, **qué lo
+causa** y **de quién es**, porque la 017 enseñó que un hallazgo archivado en la
+feature equivocada se arregla tarde o no se arregla.
 
-## Lo que no se caminó
+### H1 — Las dos features nuevas nunca le llegan a la familia · **de la 021 y la 022** · el más grave
 
-*(Pendiente: cada cosa con su razón.)*
+**Lo que se ve:** la nadadora tiene Premium activo y su pantalla dice «Todavía no
+hay encuentros abiertos» y «Todavía no hay horas abiertas para una sesión
+presencial», **habiendo dos plazas y tres horas abiertas en la base**.
+
+**Lo que lo causa, medido y no razonado.** Se instrumentó la carga y la consola
+dijo exactamente esto:
+
+```
+RECORRIDO: firestore nulo? false
+RECORRIDO: pidiendo horas
+RECORRIDO: horas recibidas = 2
+```
+
+**El hub las recibe. La pantalla no.** El estado de la nadadora se construye en
+`lib/ui/hub/hub.dart:349` como **`late final EstadoNadador _nadador = …`**: su
+inicializador corre **una sola vez**, la primera vez que alguien lo lee, que es
+antes de que terminen las cargas asíncronas de `initState`. Y sus campos son
+**finales**, sin setter y sin `copyWith`:
+
+- `lib/ui/nadador/estado_nadador.dart:590` → `final List<PlazaDeEncuentro> plazasDeEncuentro;`
+- `lib/ui/nadador/estado_nadador.dart:602` → `final List<HoraAbierta> horasAbiertas;`
+
+Así que quedan congelados en `const []` para toda la vida del objeto. `setState`
+repinta, pero el inicializador de un `late final` no vuelve a correr.
+
+**Y la asimetría es lo que lo hace invisible:** el mismo campo está cableado dos
+veces. El del entrenador (`ContextoDelHub`, sobre `hub.dart:1674`) se construye
+**dentro de `build`**, así que él sí ve lo que abre. El de ella se construye una
+vez. **El entrenador abre una hora, la ve en su lista, y la familia no la ve
+nunca.**
+
+**Por qué ninguna prueba lo coge:** las pruebas de UI construyen `EstadoNadador`
+a mano con las horas ya dentro. El doble es más cómodo que la realidad — el
+patrón que este proyecto ya tiene escrito y que ha causado todos los defectos que
+ha encontrado un recorrido a mano.
+
+**Alcance:** se lleva por delante el camino entero de la 021 y el de la 022 del
+lado de la familia. Es decir, **las dos features que este recorrido venía a
+comprobar no se pueden comprobar**, y no por los emuladores.
+
+### H2 — La app no arranca contra emuladores, y el error culpa a quien no es · **de la 019/019b**
+
+**Lo que se ve:** con `--dart-define=USAR_EMULADORES=true` la app muere en el
+arranque, reproducible, con un callejón sin salida y sin reintento:
+
+> No se pudo cargar la Biblioteca Oficial de ejercicios.
+> Sin ella no se puede comprobar la regla de no invención.
+> [core/no-app] No Firebase App '[DEFAULT]' has been created
+
+**Sin la bandera arranca perfectamente.** Esa es la medición que separa las dos
+causas, y se hizo antes de tocar nada.
+
+**Lo que lo causa, en dos capas, las dos medidas quitándolas una a una:**
+
+1. `lib/main.dart:226` pide **`FirebaseStorage.instance`**, que es la app de
+   Firebase **por omisión**. Contra emuladores el proyecto crea a propósito una
+   app **con nombre** (`nombreDeLaAppLocal`) y **no crea la de por omisión** —
+   está escrito y razonado en `configuracion.dart`—, así que esa línea revienta.
+2. Cambiada a `instanceFor(app: appDeFirebase(...))`, el error **cambia** a
+   `[firebase_storage/no-bucket] No storage bucket could be found for the app
+   'emuladores'`: las `FirebaseOptions` de emulador de
+   `lib/datos/firestore/configuracion.dart:82` **no llevan `storageBucket`**.
+
+O sea: **Storage nunca estuvo enchufado al camino de emuladores**, y la 019 lo
+metió en el arranque. Desde entonces nadie ha podido abrir la app contra
+emuladores, que es exactamente por qué los recorridos aplazados nunca se
+caminaron.
+
+**Y el mensaje miente, como su propio código predijo.** El comentario de
+`lib/main.dart:195` dice, palabra por palabra: «Si algún día otro recurso empieza
+a propagar, el mensaje de error de abajo pasa a mentir». Ya pasó: el fallo es de
+Storage y la pantalla acusa a la Biblioteca.
+
+### H3 — Un fallo al leer las horas se le enseña a la familia como «no hay horas» · **de la 022**
+
+`lib/ui/hub/hub.dart` captura la lectura de horas con un **`on Exception { }`
+vacío** y deja la lista como estaba. La pantalla entonces afirma en positivo:
+«Todavía no hay horas abiertas… El entrenador las abre cuando sabe de qué semana
+dispone.»
+
+**Una lectura que falló y un calendario de verdad vacío se ven igual**, y la
+frase afirma la segunda. Es la misma forma que el enlace de consentimiento que se
+arregló esta semana: un fallo indistinguible de un estado legítimo. La de las
+plazas (021) tiene el mismo `catch` vacío, con el comentario «no se inventa una
+lista si no se pudo leer» — que es cierto y aun así deja a la familia con una
+frase que afirma otra cosa.
+
+### H4 — `getLostData()` revienta en web cada vez que se monta «Mandar un vídeo» · **de la 019b**
+
+Error sin recoger en la consola, en cada montaje:
+
+```
+UnimplementedError: getLostData() has not been implemented.
+  at ElegirConImagePicker.loQueSePerdio
+  at _recuperarElVideoPerdido (hub.dart)
+  at MandarUnVideo.initState
+```
+
+`image_picker_for_web` no implementa `getLostData`: es recuperación propia de
+Android, para cuando el sistema mata la actividad mientras se graba. La llamada
+no está protegida por plataforma. No tumba la pantalla, pero es un error sin
+recoger en cada montaje y tapa cualquier otro que salga por ahí.
+
+### H5 — El sembrador no cubre nada de las cuatro features que este recorrido camina · **del método**
+
+`firebase/functions/tools/sembrar-emulador.js` tiene **785 líneas y cero
+menciones** de `suscripciones`, `videos`, `plazasDeEncuentro`, `horasAbiertas`,
+`citasPresenciales`, `cupos`, `encuentrosGastados` y `solicitudesDePago`.
+
+Para caminar la 019, la 020, la 021 y la 022 **hubo que sembrar a mano**: una
+suscripción Premium, el cupo, dos plazas y tres horas. Sin eso el recorrido no
+empieza. La herramienta que existe para hacer posible un recorrido se quedó en la
+018.
+
+**Ojo con cómo se mide esto:** el primer intento lo midió leyendo las colecciones
+por REST y daba cero en todas, **incluidas las que sí tenían datos**, porque el
+REST del emulador pasa por las reglas y las niega. Esa medición era falsa y se
+rehízo con el SDK de administrador. Queda escrito para que nadie la repita.
+
+## Lo que no se caminó, y por qué
+
+- **El cobro real** (020 y 022). Sigue pendiente y sigue siendo lo único que
+  ninguna suite puede probar. No se tocó aquí: el entrenador ya decidió que se
+  revisa aparte junto con el Resend.
+- **El vídeo de principio a fin** (019). No se llegó: la nadadora sembrada no
+  tiene plan asignado con sesión de hoy, así que no hay dónde colgar un vídeo, y
+  en web el selector no existe de todas formas. **Pide el Pixel.**
+- **El encuentro virtual y la cita presencial del lado de la familia.**
+  Imposible de caminar por el **H1**: la pantalla no recibe los datos. Lo que se
+  pudo comprobar es el lado del entrenador, que sí se reconstruye.
+- **Las dos cosas que viven fuera del repositorio** —la regla de ciclo de vida
+  del bucket y el permiso IAM—. No se tocan desde aquí: son de la consola de
+  Firebase y están en la lista de abajo.
+
+---
+
+## Lo que depende de ti, y solo de ti
+
+Nada de esto se puede hacer desde el repositorio ni desde una spec. Va en orden
+de lo que bloquea más.
+
+### 1. El permiso IAM que deja a las reglas de Storage leer Firestore
+
+**Es lo que más urge y es invisible desde aquí.** Sin él, **todas** las
+peticiones de vídeo fallan en producción mientras la suite sigue en verde. Está
+escrito en `docs/metodologia/2026-12-22-lo-que-vive-fuera-del-repo.md` y el
+guardián del código dice en su propio mensaje de fallo que no puede
+comprobarlo. Se concede en la consola de Google Cloud, en el proyecto real.
+
+### 2. La regla de ciclo de vida del bucket
+
+Tiene que coincidir con el plazo de retención que está en el código. Es la otra
+mitad de lo que vive fuera del repositorio. Consola de Firebase → Storage.
+
+### 3. El primer cobro real
+
+Lo único que ninguna suite puede probar: **que el dinero se mueve, una vez, por
+el importe correcto.** Hay que hacerlo con una tarjeta de verdad y un importe
+pequeño, y revisarlo junto con el Resend, como ya decidiste. Lo que hay que
+mirar está en `docs/recorridos/2026-12-24-el-primer-cobro-real.md`.
+
+### 4. Un vídeo de verdad, desde tu teléfono
+
+Aquí no se pudo cerrar: el Pixel 7 emulado **no indexa los archivos que se le
+empujan** y no tiene grabaciones propias, así que el selector sale vacío. Hace
+falta **tu teléfono con vídeos tuyos** para comprobar las tres cosas que solo
+se ven ahí: que el selector devuelva un vídeo y no solo fotos, que la duración
+se lea en los MP4 y MOV **de ese** teléfono, y que se reproduzca desde la ficha.
+El detalle está en `docs/recorridos/2026-12-24-el-video-que-de-verdad-llega.md`.
+
+### 5. Que un enlace de encuentro abra una sala de verdad
+
+Tú creas la sala y pegas el enlace; la app no lo verifica y no puede. Que las
+dos partes lleguen a la misma sala solo lo comprueba una persona entrando.
+Está en `docs/recorridos/2026-12-24-el-enlace-que-abre-una-sala.md`.
+
+### 6. Decidir las cuatro cosas de la 028
+
+La puerta de inscripción no se puede especificar sin tus respuestas: ¿invitas
+por correo o por un código que entregas en mano?, ¿necesita ella tener cuenta
+antes?, ¿caduca la invitación?, y ¿qué pasa si nunca la acepta?
+
+### 7. Y una advertencia, para que no te cueste una tarde
+
+**Mientras el H2 no se arregle, la app no abre contra los emuladores.** Este
+recorrido se pudo hacer con un apaño de dos líneas que **no está comprometido**
+y que la spec de corrección tendrá que poner bien:
+
+- `lib/main.dart:226` → `FirebaseStorage.instanceFor(app: appDeFirebase(usarEmuladores: usarEmuladores))`
+- `lib/datos/firestore/configuracion.dart`, en las opciones de emulador → añadir `storageBucket`
+
+Si abres la app contra emuladores sin eso, verás «No se pudo cargar la
+Biblioteca Oficial» y **no es la Biblioteca**.
