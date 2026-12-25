@@ -21,6 +21,7 @@ class CalendarioDeCitas extends StatefulWidget {
     required this.alPedirLaHora,
     this.miCita,
     this.alTrasladarLaCita,
+    this.noSePudoLeer = false,
     super.key,
   });
 
@@ -29,6 +30,14 @@ class CalendarioDeCitas extends StatefulWidget {
   final void Function(HoraAbierta hora, String? direccion) alPedirLaHora;
   final CitaPresencial? miCita;
   final void Function(CitaPresencial cita)? alTrasladarLaCita;
+
+  /// **La lectura falló**, que NO es «el entrenador no ha abierto ninguna».
+  ///
+  /// Sin esto, las dos cosas se veían iguales y la pantalla afirmaba la
+  /// segunda. Es el mismo defecto que tenía el enlace del acudiente: un fallo
+  /// indistinguible de un estado legítimo, y la familia sin saber a quién
+  /// preguntar.
+  final bool noSePudoLeer;
 
   @override
   State<CalendarioDeCitas> createState() => _CalendarioDeCitasState();
@@ -49,6 +58,19 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
   Widget build(BuildContext context) {
     final cita = widget.miCita;
     if (cita != null) return _laCitaQueTengo(cita);
+
+    // **Primero el fallo, y antes que el vacío.** Si no se pudo leer, no se
+    // sabe si hay horas o no, así que afirmar que no hay sería inventarse una
+    // respuesta. El orden de estas dos puertas ES la corrección.
+    if (widget.noSePudoLeer) {
+      return const Tarjeta(
+        key: Key('no-se-pudieron-leer-las-horas'),
+        child: Text(
+          'No se pudieron cargar las horas para una sesión presencial. '
+          'Puede ser la conexión; vuelve a entrar en un rato.',
+        ),
+      );
+    }
 
     if (widget.horas.isEmpty) {
       // **Se dice en palabras, no se pinta una rejilla vacía** (FR-004).

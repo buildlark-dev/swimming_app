@@ -113,7 +113,7 @@ en modo emuladores y con el Pixel 7. Cada hallazgo dice **qué se vio**, **qué 
 causa** y **de quién es**, porque la 017 enseñó que un hallazgo archivado en la
 feature equivocada se arregla tarde o no se arregla.
 
-### H1 — Las dos features nuevas nunca le llegan a la familia · **de la 021 y la 022** · el más grave
+### H1 — ~~Las dos features nuevas nunca le llegan a la familia~~ · **ARREGLADO** · de la 021 y la 022
 
 **Lo que se ve:** la nadadora tiene Premium activo y su pantalla dice «Todavía no
 hay encuentros abiertos» y «Todavía no hay horas abiertas para una sesión
@@ -155,7 +155,7 @@ ha encontrado un recorrido a mano.
 lado de la familia. Es decir, **las dos features que este recorrido venía a
 comprobar no se pueden comprobar**, y no por los emuladores.
 
-### H2 — La app no arranca contra emuladores, y el error culpa a quien no es · **de la 019/019b**
+### H2 — ~~La app no arranca contra emuladores~~ · **ARREGLADO** · de la 019/019b
 
 **Lo que se ve:** con `--dart-define=USAR_EMULADORES=true` la app muere en el
 arranque, reproducible, con un callejón sin salida y sin reintento:
@@ -188,7 +188,7 @@ caminaron.
 a propagar, el mensaje de error de abajo pasa a mentir». Ya pasó: el fallo es de
 Storage y la pantalla acusa a la Biblioteca.
 
-### H3 — Un fallo al leer las horas se le enseña a la familia como «no hay horas» · **de la 022**
+### H3 — ~~Un fallo al leer se enseña como «no hay horas»~~ · **ARREGLADO** · de la 022
 
 `lib/ui/hub/hub.dart` captura la lectura de horas con un **`on Exception { }`
 vacío** y deja la lista como estaba. La pantalla entonces afirma en positivo:
@@ -202,7 +202,7 @@ plazas (021) tiene el mismo `catch` vacío, con el comentario «no se inventa un
 lista si no se pudo leer» — que es cierto y aun así deja a la familia con una
 frase que afirma otra cosa.
 
-### H4 — `getLostData()` revienta en web cada vez que se monta «Mandar un vídeo» · **de la 019b**
+### H4 — ~~`getLostData()` revienta en web~~ · **ARREGLADO** · de la 019b
 
 Error sin recoger en la consola, en cada montaje:
 
@@ -218,7 +218,23 @@ Android, para cuando el sistema mata la actividad mientras se graba. La llamada
 no está protegida por plataforma. No tumba la pantalla, pero es un error sin
 recoger en cada montaje y tapa cualquier otro que salga por ahí.
 
-### H5 — El sembrador no cubre nada de las cuatro features que este recorrido camina · **del método**
+### H6 — La cita que una familia pagó no se le enseña nunca · **de la 022** · NO arreglado
+
+Apareció al cablear el H1 y es distinto: no es que llegue tarde, es que **no
+existe por dónde llegue**. `EstadoNadador.miCita` lo lee la pantalla
+(`pantalla_sesion_del_dia.dart:96`) y **nadie se lo pasa**: medido con grep,
+`miCita` no aparece ni una vez en `lib/ui/hub/hub.dart`. Se queda en nulo
+siempre, así que la rama `_laCitaQueTengo(cita)` del calendario —la cita
+confirmada, «mi cita», y el botón de trasladar— **no se alcanza en la app real**.
+
+**Y no se puede arreglar cableando**, que es por lo que no va en este commit: el
+puerto `CitasPresenciales` tiene ocho miembros y **ninguno lee la cita de una
+nadadora**. `confirmarLaCita` la devuelve al confirmarla y nadie la vuelve a
+pedir, así que al recargar la app desaparece. Hace falta un miembro nuevo en el
+puerto, su consulta en el adaptador y su prueba de reglas: es superficie nueva, y
+en este proyecto eso va por su spec.
+
+### H5 — ~~El sembrador no cubre las cuatro features~~ · **ARREGLADO** · del método
 
 `firebase/functions/tools/sembrar-emulador.js` tiene **785 líneas y cero
 menciones** de `suscripciones`, `videos`, `plazasDeEncuentro`, `horasAbiertas`,
@@ -297,14 +313,25 @@ La puerta de inscripción no se puede especificar sin tus respuestas: ¿invitas
 por correo o por un código que entregas en mano?, ¿necesita ella tener cuenta
 antes?, ¿caduca la invitación?, y ¿qué pasa si nunca la acepta?
 
-### 7. Y una advertencia, para que no te cueste una tarde
+### 7. Lo que queda abierto después de los arreglos
 
-**Mientras el H2 no se arregle, la app no abre contra los emuladores.** Este
-recorrido se pudo hacer con un apaño de dos líneas que **no está comprometido**
-y que la spec de corrección tendrá que poner bien:
+Cinco de los seis hallazgos están arreglados en esta misma rama, con sus
+controles medidos. Quedan dos cosas, y las dos piden spec, no parche:
+
+- **El H6**: la cita pagada no se le enseña nunca, y el puerto no tiene con qué
+  leerla. Superficie nueva.
+- **El bloque de diez semanas** que no se puede derivar, que ya estaba escrito
+  en el roadmap y no es de estas cuatro features.
+
+### 8. Y una advertencia que ya no aplica, pero conviene saber que pasó
+
+**Ya está arreglado en esta rama**, así que la app abre contra emuladores. Se
+deja escrito porque el síntoma no se parece en nada a la causa: durante el
+recorrido se caminó con un apaño temporal de estas dos líneas, que ahora están
+puestas de verdad y con su razón al lado:
 
 - `lib/main.dart:226` → `FirebaseStorage.instanceFor(app: appDeFirebase(usarEmuladores: usarEmuladores))`
 - `lib/datos/firestore/configuracion.dart`, en las opciones de emulador → añadir `storageBucket`
 
-Si abres la app contra emuladores sin eso, verás «No se pudo cargar la
-Biblioteca Oficial» y **no es la Biblioteca**.
+Si alguna vez vuelves a ver «No se pudo cargar la Biblioteca Oficial» al abrir
+contra emuladores, **no es la Biblioteca**: mira qué pide la app de por omisión.

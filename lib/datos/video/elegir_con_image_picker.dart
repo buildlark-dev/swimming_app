@@ -5,6 +5,7 @@
 /// que el proyecto usa con `cloud_firestore` y `firebase_storage`.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:natacion_app/dominio/video/elegir_un_video.dart';
 
@@ -26,9 +27,22 @@ class ElegirConImagePicker implements ElegirUnVideo {
   /// cuando lo que se perdió fue un fallo: un error sobre un intento que ella
   /// ya no recuerda no le dice nada útil.
   ///
-  /// En web y en iOS la llamada no aplica y el paquete devuelve una respuesta
-  /// vacía, así que no hace falta preguntar por la plataforma.
+  /// **Solo se pregunta en Android, y eso NO es una precaución: es lo medido.**
+  ///
+  /// Aquí ponía que «en web y en iOS la llamada no aplica y el paquete devuelve
+  /// una respuesta vacía, así que no hace falta preguntar por la plataforma».
+  /// Es falso en web, y el recorrido del 2026-12-24 lo vio en la consola:
+  /// `image_picker_for_web` lanza `UnimplementedError: getLostData() has not
+  /// been implemented`, sin recoger, **cada vez que se monta la pantalla de
+  /// mandar un vídeo**. No tumbaba nada, y por eso aguantó: tapaba cualquier
+  /// otro error que saliera por ahí.
+  ///
+  /// La recuperación existe porque Android destruye la actividad. Donde no hay
+  /// actividad que destruir no hay nada que recuperar, así que preguntarlo es
+  /// además lo honesto.
   Future<VideoElegido?> loQueSePerdio() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
+
     final perdido = await _selector.retrieveLostData();
     if (perdido.isEmpty) return null;
 

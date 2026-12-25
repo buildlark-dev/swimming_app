@@ -223,7 +223,19 @@ class _PantallaInicioState extends State<PantallaInicio> {
       // El bucket, para los vídeos (019b). Nulo fuera de un dispositivo, que
       // es lo que hace que la pantalla no ofrezca mandar uno en vez de
       // ofrecerlo y fallar.
-      almacenamiento: datos == null ? null : FirebaseStorage.instance,
+      //
+      // **Y por la MISMA app de Firebase que los datos**, no por la de por
+      // omisión. Contra emuladores este proyecto crea a propósito una app con
+      // nombre y NO crea la de por omisión, así que `FirebaseStorage.instance`
+      // —que es la de por omisión— reventaba aquí con `core/no-app` y se
+      // llevaba el arranque entero. El recorrido del 2026-12-24 lo encontró: la
+      // app no abría contra emuladores desde que la 019b puso el bucket aquí.
+      // Es el mismo movimiento que `usarEmuladorDeAuth` ya hacía por su lado.
+      almacenamiento: datos == null
+          ? null
+          : FirebaseStorage.instanceFor(
+              app: appDeFirebase(usarEmuladores: usarEmuladores),
+            ),
       biblioteca: biblioteca,
       versionMetodologia: version,
       indiceTerminos: indice,

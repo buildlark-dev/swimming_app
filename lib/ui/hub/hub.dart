@@ -643,6 +643,30 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     return CitasEnFirestore(bd);
   }
 
+  /// Baja al estado de ella lo que el HUB acaba de leer, **y avisa**.
+  ///
+  /// **Esto es lo que faltaba y por lo que la 021 y la 022 no le llegaban.**
+  /// `_nadador` es un `late final`: su inicializador corre una sola vez, antes
+  /// de que terminen las lecturas que arranca `initState`. Con campos finales,
+  /// lo leído se quedaba en el HUB. El recorrido del 2026-12-24 lo midió:
+  /// `horas recibidas = 2` en la consola y «Todavía no hay horas abiertas» en
+  /// la pantalla.
+  ///
+  /// Va en **un solo sitio** y lo llaman todos los cargadores, para que no se
+  /// pueda poner al día una lista y olvidar la otra: ese olvido es la forma
+  /// exacta del defecto que esto arregla.
+  void _ponerAlDiaLoDeElla({bool? noSePudoLeerLasHoras}) {
+    _nadador.loDeLasReservas(
+      plazas: _plazasLibres,
+      encuentro: _miEncuentro,
+      encuentroPuesto: true,
+      porQueNo: _porQueNoPuedeReservar,
+      porQueNoPuesto: true,
+      horas: _horasAbiertas,
+      noSePudoLeerLasHoras: noSePudoLeerLasHoras,
+    );
+  }
+
   /// Lee las horas abiertas y separa la cita suya.
   Future<void> _cargarLasHoras() async {
     final puerto = _lasCitas;
@@ -655,8 +679,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       );
       if (!mounted) return;
       setState(() => _horasAbiertas = horas);
+      _ponerAlDiaLoDeElla(noSePudoLeerLasHoras: false);
     } on Exception {
-      // Igual que con las plazas: no se inventa una lista si no se pudo leer.
+      // No se inventa una lista si no se pudo leer. **Pero tampoco se calla:**
+      // antes, un fallo de lectura se le enseñaba a la familia como la frase
+      // «Todavía no hay horas abiertas», que afirma algo distinto y falso. Son
+      // dos estados y ahora se distinguen, igual que se distinguieron los tres
+      // motivos del enlace del acudiente.
+      if (!mounted) return;
+      _ponerAlDiaLoDeElla(noSePudoLeerLasHoras: true);
     }
   }
 
@@ -740,11 +771,13 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             .firstOrNull;
         _plazasLibres = todas.where((p) => p.estaLibre).toList();
       });
+      _ponerAlDiaLoDeElla();
     } on Object {
       // Un fallo leyendo plazas no se lleva el resto del hub, que es el
       // hallazgo 4 de la 018 aplicado aqui.
       if (!mounted) return;
       setState(() => _porQueNoPuedeReservar = const NoSePudoReservar());
+      _ponerAlDiaLoDeElla();
     }
   }
 
