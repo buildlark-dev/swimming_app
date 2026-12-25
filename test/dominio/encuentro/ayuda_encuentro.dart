@@ -30,7 +30,10 @@ class PlazasDeMentira implements PlazasDeEncuentro {
     required String plazaId,
     required String nadadorId,
   }) async {
-    loQueSePidio.add('reservar');
+    // **Se anota CON QUIÉN**, no solo que se pidió: sin el identificador,
+    // una prueba no puede distinguir la cuenta de la ficha, y esa confusión
+    // dejó la reserva muerta hasta el recorrido del 2026-12-24.
+    loQueSePidio.add('reservar:$nadadorId');
     return dejaReservar;
   }
 
@@ -67,7 +70,10 @@ class GastadosDeMentira implements EncuentrosGastados {
     required String plazaId,
     required DateTime mes,
   }) async {
-    loQueSePidio.add('anotar($mes)');
+    // **De quién es el apunte, no solo cuándo.** La cuota es de la ficha y
+    // la escritura de la plaza es de la cuenta: sin el identificador aquí,
+    // una prueba no puede afirmar que cada cosa fue por su sitio.
+    loQueSePidio.add('anotar($mes):$nadadorId');
   }
 
   @override

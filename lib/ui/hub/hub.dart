@@ -664,6 +664,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       porQueNoPuesto: true,
       horas: _horasAbiertas,
       noSePudoLeerLasHoras: noSePudoLeerLasHoras,
+      miCuentaId: widget.cuenta?.id,
     );
   }
 
@@ -694,14 +695,17 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// Pide una hora: la sostiene mientras se paga.
   Future<void> _pedirLaHora(HoraAbierta hora, String? direccion) async {
     final puerto = _lasCitas;
-    final nadadorId = widget.cuenta?.nadadorId;
-    if (puerto == null || nadadorId == null) return;
+    // **El id de la CUENTA.** Lo que se escribe en `sostenidaPor` lo compara la
+    // regla con `request.auth.uid`; mandar el de la ficha hacía que la regla
+    // negara y el botón no hiciera nada, sin un mensaje.
+    final cuentaId = widget.cuenta?.id;
+    if (puerto == null || cuentaId == null) return;
     final ahora = widget.hoyParaPruebas ?? DateTime.now();
     await pedirUnaCita(
       hora: direccion == null || direccion.isEmpty
           ? hora
           : hora.copiaCon(lugar: direccion),
-      nadadorId: nadadorId,
+      cuentaId: cuentaId,
       citas: puerto,
       ahora: ahora,
     );
@@ -760,12 +764,16 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   Future<void> _cargarLasPlazas() async {
     final puerto = _lasPlazas;
     if (puerto == null) return;
-    final mias = widget.cuenta?.nadadorId;
+    final mias = widget.cuenta?.id;
     try {
       final todas = await puerto.lasQueHay((widget.hoyParaPruebas ?? DateTime.now()));
       if (!mounted) return;
       setState(() {
         _todasLasPlazas = todas;
+        // **Se compara con la CUENTA**, porque es lo que la regla deja
+        // escribir en `reservadaPor`. Comparar con la ficha no encontraba
+        // nunca la suya, así que una plaza ya reservada seguía pareciendo de
+        // nadie.
         _miEncuentro = todas
             .where((p) => mias != null && p.reservadaPor == mias)
             .firstOrNull;
@@ -795,8 +803,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     if (suscripciones == null) return;
     final ahora = widget.hoyParaPruebas ?? DateTime.now();
     final suya = await suscripciones.loSuyo(nadadorId, ahora);
+    final cuentaId = widget.cuenta?.id;
+    if (cuentaId == null) return;
     final resultado = await reservarUnEncuentro(
       nadadorId: nadadorId,
+      cuentaId: cuentaId,
       plazaId: plazaId,
       plaza: plaza,
       suscripcion: suya.suscripcion,

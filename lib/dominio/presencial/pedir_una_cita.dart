@@ -37,7 +37,15 @@ class NoSePudoSostener extends ResultadoDePedirCita {
 /// hora ya pasó**. Mentiría en una dirección.
 Future<ResultadoDePedirCita> pedirUnaCita({
   required HoraAbierta hora,
-  required String nadadorId,
+  /// **El identificador de la CUENTA, no el de la ficha.**
+  ///
+  /// Lo que se escribe en `sostenidaPor` lo compara la regla con
+  /// `request.auth.uid`, así que mandar el id de la ficha —`n-ana`— hace que
+  /// la regla niegue y la familia se quede mirando un botón que no hace nada.
+  /// Pasó: el recorrido del 2026-12-24 pulsó «Pagar y reservar esta hora» y no
+  /// se escribió nada, sin un solo mensaje. Las pruebas de reglas no lo veían
+  /// porque **usan el uid como si fuera el id de la ficha**.
+  required String cuentaId,
   required CitasPresenciales citas,
   required DateTime ahora,
 }) async {
@@ -51,7 +59,7 @@ Future<ResultadoDePedirCita> pedirUnaCita({
   // **La última puerta la decide la REGLA, no el cliente.** Se intenta sostener
   // y su «falso» es la negativa; leer primero y escribir después dejaría una
   // carrera entre la lectura y la escritura.
-  final seSostuvo = await citas.sostenerLaHora(hora.id, nadadorId, hasta);
+  final seSostuvo = await citas.sostenerLaHora(hora.id, cuentaId, hasta);
   if (!seSostuvo) return const NoSePudoSostener();
 
   return SeSostuvoLaHora(hasta);

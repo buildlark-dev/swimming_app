@@ -630,6 +630,12 @@ class EstadoNadador extends ChangeNotifier {
   List<HoraAbierta> get horasAbiertas => _horasAbiertas;
   List<HoraAbierta> _horasAbiertas;
 
+  /// El id de **su cuenta**, que es lo que las reglas comparan y lo que queda
+  /// escrito cuando aparta o reserva algo. La pantalla lo necesita para no
+  /// decirle que otra familia tomó lo que apartó ella.
+  String? get miCuentaId => _miCuentaId;
+  String? _miCuentaId;
+
   /// Su cita, si ya la pagó.
   CitaPresencial? get miCita => _miCita;
   CitaPresencial? _miCita;
@@ -657,12 +663,14 @@ class EstadoNadador extends ChangeNotifier {
     CitaPresencial? cita,
     bool citaPuesta = false,
     bool? noSePudoLeerLasHoras,
+    String? miCuentaId,
   }) {
     if (plazas != null) _plazasDeEncuentro = plazas;
     if (encuentroPuesto) _miEncuentro = encuentro;
     if (porQueNoPuesto) _porQueNoPuedeReservar = porQueNo;
     if (horas != null) _horasAbiertas = horas;
     if (citaPuesta) _miCita = cita;
+    if (miCuentaId != null) _miCuentaId = miCuentaId;
     if (noSePudoLeerLasHoras != null) {
       _noSePudoLeerLasHoras = noSePudoLeerLasHoras;
     }

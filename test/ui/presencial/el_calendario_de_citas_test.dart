@@ -21,23 +21,40 @@ import '../../dominio/presencial/ayuda_presencial.dart';
 
 /// Las cinco negativas, en un sitio: **ninguna prueba las escribe a mano**, para
 /// que no se pueda olvidar una al afirmar la exclusión.
-const _lasCincoNegativas = <String>[
+const _lasNegativas = <String>[
   'hora-pasada',
   'hora-ya-reservada',
+  // **La sexta, y nació de un recorrido**: una hora que apartó ELLA decía
+  // «la tomó otra familia». Entra aquí porque es excluyente con las demás por
+  // la misma razón que ellas: dos a la vez mienten.
+  'hora-apartada-por-ti',
   'sin-horas-abiertas',
   'ya-se-traslado-una-vez',
   'cotizacion-bajo-el-suelo',
 ];
 
+/// Casa la clave tal cual **o con la hora pegada detrás**.
+///
+/// Las negativas que son de UNA hora llevan su id —`hora-pasada-h7`— desde que
+/// dos horas en el mismo estado dieron dos hijos con la misma clave y Flutter
+/// tiró la pantalla entera con «Duplicate keys found». Las de pantalla siguen
+/// siendo literales. Buscar por prefijo cubre las dos sin que cada prueba tenga
+/// que saber cuál es cuál.
+Finder _porClave(String clave) => find.byWidgetPredicate((w) {
+  final k = w.key;
+  return k is ValueKey<String> &&
+      (k.value == clave || k.value.startsWith('$clave-'));
+}, description: 'clave «$clave» (o «$clave-<hora>»)');
+
 void _soloEsta(String clave) {
-  expect(find.byKey(Key(clave)), findsOneWidget, reason: 'falta «$clave»');
-  for (final otra in _lasCincoNegativas) {
+  expect(_porClave(clave), findsOneWidget, reason: 'falta «$clave»');
+  for (final otra in _lasNegativas) {
     if (otra == clave) continue;
     expect(
-      find.byKey(Key(otra)),
+      _porClave(otra),
       findsNothing,
-      reason: 'con «$clave» presente, «$otra» también salió: las cinco '
-          'negativas son mutuamente excluyentes y dos a la vez mienten',
+      reason: 'con «$clave» presente, «$otra» también salió: las negativas '
+          'son mutuamente excluyentes y dos a la vez mienten',
     );
   }
 }
@@ -48,6 +65,7 @@ Future<void> _montar(
   required DateTime ahora,
   CitaPresencial? miCita,
   void Function(CitaPresencial)? alTrasladar,
+  String? miCuentaId,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -59,6 +77,7 @@ Future<void> _montar(
             alPedirLaHora: (_, _) {},
             miCita: miCita,
             alTrasladarLaCita: alTrasladar,
+            miCuentaId: miCuentaId,
           ),
         ),
       ),
@@ -84,8 +103,8 @@ void main() {
     await _montar(tester, horas: [unaHora(empiezaEn: futura)], ahora: ahora);
     expect(find.byKey(const Key('calendario-de-citas')), findsOneWidget);
     expect(find.byKey(const Key('hora-libre-h-uno')), findsOneWidget);
-    for (final n in _lasCincoNegativas) {
-      expect(find.byKey(Key(n)), findsNothing, reason: 'salió «$n» sin razón');
+    for (final n in _lasNegativas) {
+      expect(_porClave(n), findsNothing, reason: 'salió «$n» sin razón');
     }
   });
 
@@ -261,6 +280,86 @@ void main() {
       expect(find.byKey(const Key('cita-confirmada-c-uno')), findsOneWidget);
       expect(find.byKey(const Key('no-pude-asistir-c-uno')), findsNothing);
       expect(find.byKey(const Key('devolver-el-dinero')), findsNothing);
+    });
+  });
+
+  group('lo que el recorrido del 2026-12-24 tiró', () {
+    testWidgets(
+      'DOS horas en el mismo estado se pintan, y no tumban la pantalla',
+      (tester) async {
+        // **Esto reventaba.** Las claves de las negativas por hora eran fijas,
+        // así que dos horas tomadas daban dos hijos con la misma clave y
+        // Flutter lanzaba «Duplicate keys found»: la pantalla entera en blanco,
+        // no una tarjeta mal. Pasó en cuanto una familia apartó una hora
+        // habiendo otra ya tomada.
+        await _montar(
+          tester,
+          horas: [
+            unaHora(id: 'h-una', empiezaEn: futura, reservadaPor: 'u-otra'),
+            unaHora(id: 'h-dos', empiezaEn: futura, reservadaPor: 'u-tercera'),
+          ],
+          ahora: ahora,
+        );
+
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'dos horas en el mismo estado no pueden tumbar la pantalla',
+        );
+        expect(
+          find.byKey(const Key('hora-ya-reservada-h-una')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('hora-ya-reservada-h-dos')),
+          findsOneWidget,
+          reason: 'la segunda tiene que pintarse, no desaparecer ni chocar',
+        );
+      },
+    );
+
+    testWidgets('la hora que apartó ELLA no se la atribuye a otra familia', (
+      tester,
+    ) async {
+      // Decirle que se la tomó otra familia, sobre la hora que ella misma
+      // acaba de apartar, la deja sin saber qué pasó con su propia reserva.
+      await _montar(
+        tester,
+        horas: [
+          unaHora(
+            id: 'h-suya',
+            empiezaEn: futura,
+            sostenidaPor: 'u-ana',
+            sostenidaHasta: ahora.add(const Duration(minutes: 20)),
+          ),
+        ],
+        ahora: ahora,
+        miCuentaId: 'u-ana',
+      );
+
+      _soloEsta('hora-apartada-por-ti');
+    });
+
+    testWidgets('pero la que apartó OTRA sí dice que la tomó otra familia', (
+      tester,
+    ) async {
+      // El otro eje: mismo estado de la hora, distinta cuenta mirando. Sin
+      // esta celda, la de arriba pasaría con un código que nunca culpa a nadie.
+      await _montar(
+        tester,
+        horas: [
+          unaHora(
+            id: 'h-suya',
+            empiezaEn: futura,
+            sostenidaPor: 'u-otra',
+            sostenidaHasta: ahora.add(const Duration(minutes: 20)),
+          ),
+        ],
+        ahora: ahora,
+        miCuentaId: 'u-ana',
+      );
+
+      _soloEsta('hora-ya-reservada');
     });
   });
 }

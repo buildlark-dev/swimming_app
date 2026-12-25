@@ -234,6 +234,92 @@ pedir, así que al recargar la app desaparece. Hace falta un miembro nuevo en el
 puerto, su consulta en el adaptador y su prueba de reglas: es superficie nueva, y
 en este proyecto eso va por su spec.
 
+### H7 — ~~La app manda el id de la ficha donde la regla espera el de la cuenta~~ · **ARREGLADO** · de la 021 **y** de la 022
+
+**Un solo defecto, dos features muertas.** Lo encontró el segundo recorrido, el
+de comprobación: con el H1 ya arreglado la hora por fin salía en pantalla, se
+pulsó «Pagar y reservar esta hora» y **no pasó nada**. Ni mensaje, ni cambio, ni
+escritura: `horasAbiertas/h-libre` seguía sin `sostenidaPor` y
+`citasPresenciales` y `solicitudesDePago` seguían en cero.
+
+La cadena, de abajo arriba:
+
+1. La regla exige `request.resource.data.sostenidaPor == request.auth.uid`.
+2. El adaptador escribía `'sostenidaPor': nadadorId`, que es el id de la
+   **ficha** —`n-ana`—, no el uid de la cuenta.
+3. La regla negaba, que es su trabajo.
+4. El adaptador traducía ese `permission-denied` a `false`, que también es
+   correcto: falso significa «alguien llegó primero».
+5. El caso de uso devolvía `NoSePudoSostener`.
+6. **Y el hub descartaba el resultado**: `await pedirUnaCita(...)` sin asignar.
+
+Cada eslabón hace lo suyo bien y el conjunto se come el fallo en silencio.
+**La 021 tenía exactamente lo mismo** en `reservadaPor`, así que «Reservar» en
+el encuentro virtual estaba igual de muerto.
+
+**Por qué ninguna prueba lo vio, que es la parte que importa:** todas las
+pruebas de las dos features escribían `nadadorId: 'u-ana'` —el **uid** metido
+en el hueco de la ficha— y las de reglas se autenticaban como `u-ana`. Los dos
+lados usaban el mismo valor para dos cosas distintas, así que confundirlos no
+costaba nada. `Cuenta` lo tenía escrito desde la 004, en el mensaje de error de
+su propio constructor: *«es contra esto que las reglas comparan
+request.auth.uid»*.
+
+El arreglo separa los dos: la cuota se sigue contando por ficha —es de la
+nadadora, no de la cuenta con la que entra— y lo que se escribe para que la
+regla lo compare es la cuenta. El cerrojo está en
+`test/dominio/la_cuenta_no_es_la_ficha_test.dart` y usa **dos valores
+distintos a propósito**; devolver la ficha al hueco de la cuenta tira sus dos
+pruebas. Verificado en vivo después: `sostenidaPor` quedó con el uid real.
+
+### H8 — ~~Dos horas en el mismo estado tumban la pantalla entera~~ · **ARREGLADO** · de la 022
+
+Con el H7 arreglado la retención se escribió, y la pantalla **se quedó en
+blanco**. En la consola:
+
+> `Duplicate keys found. … Column-[<'calendario-de-citas'>] has multiple
+> children with key [<'hora-ya-reservada'>]`
+
+Las claves `hora-ya-reservada` y `hora-pasada` eran **literales fijas**,
+mientras que la positiva ya llevaba la hora (`hora-libre-$horaId`). Con dos
+horas en el mismo estado negativo, el `Column` acaba con dos hijos de la misma
+clave y Flutter lanza. No es una tarjeta mal pintada: **es la pantalla entera**,
+y basta con que ella aparte una hora habiendo otra ya tomada.
+
+Ahora las dos llevan la hora. Las de pantalla —`sin-horas-abiertas` y las
+demás— siguen literales, porque de esas solo puede haber una. El ayudante que
+afirma la exclusión mutua busca por prefijo, así que ninguna prueba tiene que
+saber cuál es cuál.
+
+### H9 — ~~A ella le dicen que otra familia tomó la hora que apartó ella~~ · **ARREGLADO** · de la 022
+
+Visible en la misma pantalla del H8: la hora que la familia acababa de apartar,
+un segundo antes, decía **«Esa hora ya la tomó otra familia»**. La rama solo
+preguntaba `!hora.estaLibre(ahora)` y no de quién era la retención.
+
+Es mentirle sobre algo que acaba de hacer, y la deja sin saber qué pasó con su
+reserva. El calendario recibe ahora el id de su cuenta y lo mira **antes** de
+culpar a nadie, igual que la hora pasada se mira antes que la tomada: el orden
+de las puertas es la corrección, no una tarjeta más.
+
+### H10 — La mitad de pago de la 022 no tiene extremo de cliente · **de la 022** · NO arreglado
+
+Medido al seguir el camino después del H7. La D0 tiene cuatro pasos —entrar,
+organizar, **pagar**, confirmar— y los dos últimos **no tienen quién los llame**:
+
+- `pedirUnaCita` sostiene la hora y ahí termina. No crea solicitud de pago.
+- Cero llamadas a `iniciarElPago` desde `lib/`; `pedirElPago` manda
+  `nadadorId` y `canal` y **nunca una hora**.
+- `confirmarLaCita` está en el puerto y en el adaptador, y **nadie la llama**.
+
+Lo notable es que **el lado del servidor está construido y es correcto**: lee
+`horaId` de la solicitud de pago, nunca de la entrada, con su suelo y su token,
+tal como la FR-008 pide. Lo que falta es quien escriba esa hora en la solicitud
+cuando se coloca la retención. Es **exactamente la forma de la 019b**: un
+mecanismo con un solo extremo, con las pruebas de ese extremo en verde.
+
+No se arregla aquí por lo mismo que el H6: es superficie nueva, y va por su spec.
+
 ### H5 — ~~El sembrador no cubre las cuatro features~~ · **ARREGLADO** · del método
 
 `firebase/functions/tools/sembrar-emulador.js` tiene **785 líneas y cero
@@ -315,13 +401,26 @@ antes?, ¿caduca la invitación?, y ¿qué pasa si nunca la acepta?
 
 ### 7. Lo que queda abierto después de los arreglos
 
-Cinco de los seis hallazgos están arreglados en esta misma rama, con sus
-controles medidos. Quedan dos cosas, y las dos piden spec, no parche:
+**Ocho de los diez hallazgos están arreglados en esta rama**, cada uno con su
+control medido. Los diez salieron de dos pasadas: la primera encontró seis, y la
+**segunda —la de comprobar los arreglos— encontró cuatro más**, tres de ellos
+escondidos detrás del primero. Eso es el argumento entero a favor de volver a
+caminar lo arreglado: con la pantalla muerta, los tres siguientes eran
+inalcanzables.
+
+Quedan dos cosas, y las dos piden spec y no parche. **Las dos son de la 022 y
+las dos son la misma mitad**: lo que pasa después de apartar la hora.
 
 - **El H6**: la cita pagada no se le enseña nunca, y el puerto no tiene con qué
-  leerla. Superficie nueva.
-- **El bloque de diez semanas** que no se puede derivar, que ya estaba escrito
-  en el roadmap y no es de estas cuatro features.
+  leerla.
+- **El H10**: la mitad de pago no tiene extremo de cliente. El servidor está
+  construido y correcto; nadie le escribe la hora en la solicitud.
+
+Van juntas en el roadmap como **029**, porque separarlas dejaría media reserva
+en cada una: pagar sin poder ver lo pagado, o enseñar una cita que nada crea.
+
+Y sigue abierto, de antes y ajeno a estas cuatro features, **el bloque de diez
+semanas** que no se puede derivar.
 
 ### 8. Y una advertencia que ya no aplica, pero conviene saber que pasó
 
