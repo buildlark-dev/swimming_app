@@ -299,3 +299,52 @@ MEASURED with its reason**, never marked done quietly.
 - **What membership means**: 012 decided it and nothing here changes it.
 - **Whether self-signup survives**: it does, untouched, and FR-021 states it as a
   requirement so a test holds it rather than an intention.
+
+---
+
+## T001 — The baseline, re-run on this branch
+
+Run on `028-inscribir` (four documentation commits on `cf33b47`), with nothing in
+`lib/`, `test/` or `firebase/` changed yet.
+
+| | Result |
+|---|---|
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **4188 passing, 1 skipped** |
+| Firestore + Storage rules | **# tests 410 / # pass 410 / # fail 0** |
+| — of which the Storage suite | **17**, in `firebase/test/reglas_video_storage.test.js` |
+| Functions | **# tests 200 / # pass 200 / # fail 0** |
+| `onSchedule(` in server source | **1** |
+
+Read with `grep -aE "^# (pass|fail|tests)"` — the Node suites print TAP, and
+`grep passing` finds nothing. Emulators stopped first with `Get-CimInstance
+Win32_Process` / `Stop-Process -Id`, because `npm test` starts its own. The five
+regenerated plugin files discarded with `git checkout -- linux/ macos/ windows/`.
+
+---
+
+## T003/T004 — The gate failed, and for the predicted reasons
+
+`test/arquitectura/la_ficha_que_el_crea_es_suya_test.dart`, run before any
+production code was touched. **Prediction written as a comment in the file
+first.** Result: **+1 -2**, which is the prediction exactly.
+
+| Test | Predicted | Actual | Reason given |
+|---|---|---|---|
+| «la regla le deja crear una ficha que ya es suya» | fails | **fails** | the `create` on `nadadores` still carries `!('comunidadId' in request.resource.data)`, so a profile he creates cannot enter the list `mis_nadadores.dart` queries |
+| «los dos extremos de crear una ficha suya existen» | fails | **fails** | all four ends missing: `crearFicha` declared, `crearFicha(` used, `class PantallaInscribir` declared, `PantallaInscribir(` used |
+| «su lista y la regla hablan del mismo campo» | **passes** | **passes** | both ends are built and **contradict each other** — this is the one that shows the clash |
+
+**This gate reproduces a defect rather than asserting an addition**, which is a
+difference of method from the five features before it. 019, 020, 019b, 021 and
+022 were all additive: nothing was broken, so their gates asserted something
+about the system as it stood. Here the broken thing is named in the failure
+message, and the third test is green *because* the two ends exist and disagree —
+which is precisely why a whole suite could stay green on top of it.
+
+**The anti-emptiness guard did its job**: 283 `.dart` files under `lib/` plus the
+screen bank were read, and the rules file came back over 100 code lines, so the
+failures are measurements and not missing files. A test that fails because a
+file is absent measures nothing — 027 paid for that — and the second test proves
+the distinction: `pantalla_inscribir.dart` does not exist, and the test reports
+**which end is missing** instead of crashing.
