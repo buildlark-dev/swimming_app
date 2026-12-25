@@ -453,3 +453,107 @@ screens and 022 found again in its own two. No UI test of this feature would
 have seen it: they all mount the widget bare, never as it is delivered.
 
 Fixed in the screens, not in the bank. Bank green: 631 tests passing.
+
+## Phase 6 — the twelve controls, measured
+
+Each was applied, the named assertion run, and the mutation confirmed with
+`git diff --stat` before any result was accepted — 022's control 11 once
+reported "did not fire" because the script pointed at a path that does not
+exist, so the mutation never happened, and that was recorded as a **failed
+measurement, not a result**. Restores used `cp` from the scratchpad, never
+`git checkout --`.
+
+**That warning earned its place twice here.** Control 1's first anchor matched
+nothing (the predicate is wrapped across three lines in the file) and control 2
+could not be deleted at all — strict TypeScript refuses to build with three
+symbols unread, and **a build failure measures nothing**, which is what 027 paid
+for. Control 2 was made inert (`if (false && …)`) instead.
+
+| # | What was removed | Result |
+|---|---|---|
+| 1 | the old `!('comunidadId' in …)` create predicate | **FIRED** — 2 rules tests (the client-path write and his list query) + the gate |
+| 2 | the origin check in the grant | **FIRED** — exactly table 2's two refusal cells |
+| 3 | `origen` from the invitation document | **FIRED** — 6 tests: "he invited" stops being distinguishable, and the sweep stops finding them |
+| 4 | her caller gate on `aceptarInvitacion` | **did not fire → then FIRED.** A blind test, not bad code |
+| 5 | the code's uniqueness | **did not fire → then FIRED.** There was no uniqueness to remove |
+| 6 | deleting `correo` on close | **FIRED** — defeated by T041, read as admin, exactly as predicted |
+| 7 | the expiry window | **did not fire → then FIRED.** Another blind test |
+| 8 | the other-community refusal | **FIRED** — 1 test, plus a gap this feature's own refusal had |
+| 9 | one value for both identifiers | **FIRED** — 3 tests, defeated by T006 exactly as predicted |
+| 10 | collapsing the two missing things | **FIRED** — 2 tests (T036) |
+| 11 | **ADDING** a second grant | **did not fire → then FIRED.** The scan watched one spelling |
+| 12 | the six screens from the bank | **FIRED** — the count test and the A15 guardian |
+
+### The four that first did not fire, and what each exposed
+
+**Control 4 — a blind test, which is 019's lesson three times over.** The gate
+lived inside the `onCall` wrapper and no test could reach it. Not bad code: an
+unreachable assertion. `soloEllaMisma` is now exported, as the rest of the file
+already exports its helpers, and `la_puerta_de_ella.test.js` asserts an account
+with **no** `nadadorId` cannot resolve one — falling back to the uid is the exact
+defect the 2026-12-24 walkthrough found with 4175 Dart tests green over it.
+With the test, the control fires.
+
+**Control 5 — there was no uniqueness to remove, and that is a real gap.** The
+code was generated and written without checking whether a live invitation
+already held it. 28^10 makes collision vanishingly unlikely, but
+`canjearElCodigo` looks up by code and took `docs[0]`: a collision would hand
+one person another's invitation **silently**, and a rare silent failure is worse
+than a frequent loud one. FR-009b stated the property and nothing implemented
+it. Now: ten attempts against live invitations, and a refusal rather than a
+choice when more than one matches.
+
+**And it found a second defect on the same path.** The Dart side strips hyphens
+from a dictated code; the server stripped only whitespace. The screen sends what
+was typed, **so the Dart fix was not on the real path at all**: `BCDF-GHJK-MN`
+would not be found, and whoever received the code correctly would read "we
+couldn't find that invitation" — FR-010c's error in the other direction. The
+server now mirrors `comoSeTecleo`, hyphen included.
+
+**Control 7 — blind again.** The sweep tests move `caducaEn` backwards by hand,
+so the window's value never mattered to them. `la_ventana_de_la_invitacion.test.js`
+now asserts an issued invitation expires ~30 days out, **and that the two layers
+say the same number** — `diasDeUnaInvitacion` in Dart against
+`DIAS_DE_UNA_INVITACION` here, which nothing tied together. That is 021's defect
+in its numeric shape: two layers that must agree, with nothing checking. It also
+asserts `DIAS_DE_VIGENCIA` is absent, because reusing a window by reflex already
+went wrong once.
+
+**Control 11 — predicted not to fire, and the reason was the assertion.** The
+scan searched for the literal `{ comunidadId, miembroDesde }`. A second grant
+written with explicit properties sailed straight past — and did. **An assertion
+that watches one way of spelling a thing is a blind assertion.** It now counts by
+neighbourhood: every line writing `miembroDesde` whose surroundings also write
+`comunidadId`, excluding type declarations, deletions (she leaving is the
+opposite shape), computations and returns. Tightening it to require a colon gave
+**zero** sites — equally blind from the other side, since the real write uses the
+short form. One site at baseline, two with the duplicate added.
+
+### Control 12 also found a guardian this feature had not been told about
+
+`test/ui/tema/pantallas_en_el_banco_test.dart` (A15) asserts every screen under
+`lib/ui/` is in the bank. Removing the six broke it as well as the count — so a
+screen added without a bank entry would have been caught anyway. Worth knowing.
+
+## T061 — the accounting
+
+| | Baseline | Now | Reasons |
+|---|---|---|---|
+| `flutter analyze` | clean | **clean** | — |
+| Dart tests | 4188 + 1 skipped | **4323 + 1 skipped** | the screens, the use case, the gate, the bank |
+| Firestore rules | 410 | **433** | **two and only two**: the repaired `create` (10) and the origin/code/address fields (13) |
+| Storage rules | 17 | **17** | unmoved — this feature does not touch the bucket |
+| Functions | 200 | **232** | see below |
+| `onSchedule(` | 1 | **1** | the lock is green, unedited (T060) |
+
+**Functions rose for the three predicted reasons — and one the plan did not
+predict, which is a stop-and-investigate, so it was investigated.** The three:
+the origin check (6), the two new calls (5), the sweep inside the daily job (7).
+The fourth is **the code's uniqueness (6)**, which control 5 exposed: FR-009b
+*stated* the property and nothing implemented it, so this is a stated
+requirement that had no code, not scope that grew. The remaining 8 are tests for
+gates that already existed — her caller gate (5) and the window (3) — written
+because controls 4 and 7 could not reach them.
+
+Also added: 11 test doubles of `OperacionesDelServidor` gained the four new
+members. `flutter analyze` caught this, not the suites that pass without it.

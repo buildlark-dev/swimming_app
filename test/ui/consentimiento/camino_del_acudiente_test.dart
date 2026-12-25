@@ -66,7 +66,8 @@ void main() {
       expect(
         tokenDelEnlace(Uri.parse('https://x/#/consentimiento?t=abc')),
         'abc',
-        reason: 'un enlace de PWA pasa la comprobación de ruta y pierde el '
+        reason:
+            'un enlace de PWA pasa la comprobación de ruta y pierde el '
             'token: al acudiente se le dice que no sirve',
       );
     });
@@ -80,9 +81,11 @@ void main() {
 
     test('el fragmento sin token sigue sin servir', () {
       expect(tokenDelEnlace(Uri.parse('https://x/#/consentimiento')), isNull);
-      expect(tokenDelEnlace(Uri.parse('https://x/#/consentimiento?t=')), isNull);
+      expect(
+        tokenDelEnlace(Uri.parse('https://x/#/consentimiento?t=')),
+        isNull,
+      );
     });
-
 
     test('la ruta correcta sin token tampoco sirve', () {
       expect(tokenDelEnlace(Uri.parse('https://x/consentimiento')), isNull);
@@ -277,6 +280,24 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
 
   @override
   Future<void> rechazarIngreso({required String nadadorId}) async {}
+
+  // Los cuatro de la feature 028. Un doble callado basta: lo que estas pruebas
+  // miran es otra cosa, y lo que la invitacion hace lo miden sus propias
+  // suites contra el emulador.
+  @override
+  Future<String> emitirInvitacion({
+    required String nadadorId,
+    String? correo,
+  }) async => 'BCDFGHJKMN';
+
+  @override
+  Future<void> canjearInvitacion({required String codigo}) async {}
+
+  @override
+  Future<void> aceptarInvitacion() async {}
+
+  @override
+  Future<void> retirarInvitacion({required String nadadorId}) async {}
 
   @override
   Future<void> sacarDeLaComunidad({required String nadadorId}) async {}

@@ -329,7 +329,12 @@ export const aceptarIngreso = onCall(async (peticion) => {
  * that has existed since 004 and that nothing had ever written until this
  * feature.
  */
-async function soloEllaMisma(
+//
+// **Se exporta para poder MEDIRLA.** El control 4 no disparo porque esta
+// puerta vivia dentro del `onCall` y ninguna prueba la alcanzaba: no era
+// codigo malo, era una prueba ciega, que es lo que la 019 midio tres veces.
+// El resto del archivo ya exporta sus ayudas por la misma razon.
+export async function soloEllaMisma(
   db: Firestore,
   auth: CallableRequest['auth']
 ): Promise<string> {
@@ -509,7 +514,13 @@ export async function emitirInvitacionPara(
   const caduca = new Date(ahora.getTime());
   caduca.setDate(caduca.getDate() + DIAS_DE_UNA_INVITACION);
 
-  const codigo = generarElCodigo();
+  // **Unico entre las invitaciones vivas** (FR-009b), y la medicion del
+  // control 5 encontro que no lo era: se generaba y se escribia sin mirar.
+  // Con 28^10 una colision es rarisima, pero `canjearElCodigo` busca por
+  // codigo y se queda con el primero, asi que una colision le entregaria a una
+  // persona la invitacion de otra, en silencio. Un suceso rarisimo y silencioso
+  // es peor que uno frecuente y ruidoso.
+  const codigo = await unCodigoQueNadieTiene(db);
   const solicitud = db
     .collection(COL_SOLICITUDES)
     .doc(`${nadadorId}|${comunidadId}`);
@@ -569,6 +580,29 @@ export function loQueSeBorraAlCerrar(): Record<string, unknown> {
  * nothing had ever written — so she ends with exactly **one** profile and not
  * two (FR-019).
  */
+/**
+ * A code no live invitation already holds (FR-009b).
+ *
+ * Ten attempts, then it gives up loudly rather than issuing a duplicate: an
+ * alphabet of 28 over 10 places makes ten collisions in a row impossible in
+ * practice, so reaching the end means something else is wrong and silence
+ * would hide it.
+ */
+async function unCodigoQueNadieTiene(db: Firestore): Promise<string> {
+  for (let intento = 0; intento < 10; intento += 1) {
+    const candidato = generarElCodigo();
+    const chocan = await db
+      .collection(COL_SOLICITUDES)
+      .where('codigo', '==', candidato)
+      .get();
+    if (chocan.empty) return candidato;
+  }
+  throw new HttpsError(
+    'internal',
+    'No se pudo emitir un código. Inténtalo otra vez.'
+  );
+}
+
 export async function canjearElCodigo(
   db: Firestore,
   datos: { cuentaId: string; codigo: string }
@@ -577,7 +611,12 @@ export async function canjearElCodigo(
   if (!cuentaId) {
     throw new HttpsError('unauthenticated', 'Hay que entrar primero.');
   }
-  const codigo = (datos.codigo ?? '').replace(/\s/g, '').toUpperCase();
+  // **Espejo de `comoSeTecleo` del lado Dart, GUION INCLUIDO.** Sin el guion
+  // aqui, el arreglo del lado Dart no estaba en el camino real: la pantalla
+  // manda lo tecleado tal cual, asi que un codigo dictado y escrito agrupado
+  // —`BCDF-GHJK-MN`— no se encontraba, y la persona leia «no encontramos esa
+  // invitacion» por haberlo recibido bien.
+  const codigo = (datos.codigo ?? '').replace(/[\s-]/g, '').toUpperCase();
   if (!codigo) {
     throw new HttpsError('invalid-argument', 'Falta el código.');
   }
@@ -589,6 +628,15 @@ export async function canjearElCodigo(
 
   if (encontradas.empty) {
     throw new HttpsError('not-found', 'No encontramos esa invitación.');
+  }
+
+  if (encontradas.size > 1) {
+    // No se elige una. Entregar la invitacion de otra persona en silencio es
+    // peor que negarse.
+    throw new HttpsError(
+      'internal',
+      'Ese código no es único. Pídele otro a tu entrenador.'
+    );
   }
 
   const doc = encontradas.docs[0];

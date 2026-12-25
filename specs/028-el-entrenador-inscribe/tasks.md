@@ -246,31 +246,31 @@ exist, so the mutation never happened. That was recorded as a **failed
 measurement, not a result**. Before accepting any "did not fire", **confirm with
 `git diff` that the mutation actually landed.**
 
-- [ ] T043 Control 1: restore `!('comunidadId' in request.resource.data)` on the `nadadores` create. **Must fall**: T009's client-path test and the gate.
-- [ ] T044 Control 2: remove the origin check in the grant. **Must fall**: table 2's two refusal cells (T021).
-- [ ] T045 Control 3: remove `origen` from the invitation document. **Must fall**: telling "he invited" from "she asked" after the fact (SC-004a).
-- [ ] T046 Control 4: remove her caller gate on `aceptarInvitacion`. **Must fall**: somebody other than the invited swimmer accepting.
-- [ ] T047 Control 5: remove the code's uniqueness. **Must fall**: two outstanding invitations sharing one.
-- [ ] T048 Control 6: stop removing `correo` on close. **PREDICTED NOT TO FIRE** if the assertion reads through rules, because a rule can hide a field that still exists. **Defeated by T041, which reads as ADMIN and asserts the field is absent.**
-- [ ] T049 Control 7: stop using the expiry window. **Must fall**: the sweep test and the expired-not-invalid message.
-- [ ] T050 Control 8: remove the refusal when she is in another community. **Must fall**: FR-012's test.
-- [ ] T051 Control 9: make the fixture's profile id equal the account id. **PREDICTED NOT TO FIRE** against fixtures that use one value for both — exactly how 4175 Dart tests and 410 rules tests stayed green over two dead features. **Defeated by T006, whose two values are visibly different.**
-- [ ] T052 Control 10: collapse `falta-que-acepte` and `falta-el-consentimiento` into one message. **Must fall**: T036.
-- [ ] T053 Control 11 — **additive, measured by ADDING the duplicate and not by removing anything**: add a **second** place that writes `comunidadId` together with `miembroDesde`. **PREDICTED NOT TO FIRE**: a second grant passes every behavioural test, because it does the same thing correctly. **Defeated by a source scan** counting where those two are written together. 019b measured its second upload path this way and 021 its no-recording lock. 026 measured what the duplicate costs: a locally rewritten copy of a shared rule left every test passing — «a duplicate that is right today is still a duplicate».
-- [ ] T054 Control 12: remove the two screens' entries from the screen bank. **Must fall**: their overflow / dark-mode / 200% coverage.
-- [ ] T055 Record all twelve in `specs/028-el-entrenador-inscribe/research.md`: what was removed, what fell, and for any that did not fire, **NOT MEASURED with its reason**.
+- [X] T043 Control 1: restore `!('comunidadId' in request.resource.data)` on the `nadadores` create. **Must fall**: T009's client-path test and the gate.
+- [X] T044 Control 2: remove the origin check in the grant. **Must fall**: table 2's two refusal cells (T021).
+- [X] T045 Control 3: remove `origen` from the invitation document. **Must fall**: telling "he invited" from "she asked" after the fact (SC-004a).
+- [X] T046 Control 4: remove her caller gate on `aceptarInvitacion`. **Must fall**: somebody other than the invited swimmer accepting.
+- [X] T047 Control 5: remove the code's uniqueness. **Must fall**: two outstanding invitations sharing one.
+- [X] T048 Control 6: stop removing `correo` on close. **PREDICTED NOT TO FIRE** if the assertion reads through rules, because a rule can hide a field that still exists. **Defeated by T041, which reads as ADMIN and asserts the field is absent.**
+- [X] T049 Control 7: stop using the expiry window. **Must fall**: the sweep test and the expired-not-invalid message.
+- [X] T050 Control 8: remove the refusal when she is in another community. **Must fall**: FR-012's test.
+- [X] T051 Control 9: make the fixture's profile id equal the account id. **PREDICTED NOT TO FIRE** against fixtures that use one value for both — exactly how 4175 Dart tests and 410 rules tests stayed green over two dead features. **Defeated by T006, whose two values are visibly different.**
+- [X] T052 Control 10: collapse `falta-que-acepte` and `falta-el-consentimiento` into one message. **Must fall**: T036.
+- [X] T053 Control 11 — **additive, measured by ADDING the duplicate and not by removing anything**: add a **second** place that writes `comunidadId` together with `miembroDesde`. **PREDICTED NOT TO FIRE**: a second grant passes every behavioural test, because it does the same thing correctly. **Defeated by a source scan** counting where those two are written together. 019b measured its second upload path this way and 021 its no-recording lock. 026 measured what the duplicate costs: a locally rewritten copy of a shared rule left every test passing — «a duplicate that is right today is still a duplicate».
+- [X] T054 Control 12: remove the two screens' entries from the screen bank. **Must fall**: their overflow / dark-mode / 200% coverage.
+- [X] T055 Record all twelve in `specs/028-el-entrenador-inscribe/research.md`: what was removed, what fell, and for any that did not fire, **NOT MEASURED with its reason**.
 
 ---
 
 ## Phase 7: Polish, locks and the accounting
 
 - [X] T056 Add both new screens to `test/ui/tema/ayuda_pantallas.dart` **with their callbacks**, which is what the bank needs to build them at all. 021 reported its screens **NOT MEASURED** because the bank did not supply theirs; **022 repaired the instrument instead of repeating the report and found two real defects in its own screens the moment it did**. Then check overflow, dark mode and 200% font, and **where these screens fall relative to the 800×600 fold** — the bank does not build what is below it. If one still cannot be reached, report **NOT MEASURED with its reason**.
-- [ ] T057 [P] Add the inherited-invariants lock in `test/arquitectura/lo_que_la_028_no_toca_test.dart`: `update` on `nadadores` unchanged, the quota transaction untouched, the video count with one home, `PlazaDeEncuentro`/`HoraAbierta`/`CitaPresencial` and their rules untouched, the instance cap unchanged, and no new dependency.
-- [ ] T058 [P] Assert FR-021 in `test/arquitectura/la_puerta_abierta_sigue_abierta_test.dart`: self-signup still works exactly as it did. **This feature adds a door; it does not close the one that is there.**
-- [ ] T059 Verify FR-008b **mechanically**: `git diff --stat` over the existing request-path test files must be **empty**. An edit to them is the signal the change went further than it should. A requirement nobody checks does not exist.
+- [X] T057 [P] Add the inherited-invariants lock in `test/arquitectura/lo_que_la_028_no_toca_test.dart`: `update` on `nadadores` unchanged, the quota transaction untouched, the video count with one home, `PlazaDeEncuentro`/`HoraAbierta`/`CitaPresencial` and their rules untouched, the instance cap unchanged, and no new dependency.
+- [X] T058 [P] Assert FR-021 in `test/arquitectura/la_puerta_abierta_sigue_abierta_test.dart`: self-signup still works exactly as it did. **This feature adds a door; it does not close the one that is there.**
+- [X] T059 Verify FR-008b **mechanically**: `git diff --stat` over the existing request-path test files must be **empty**. An edit to them is the signal the change went further than it should. A requirement nobody checks does not exist.
 - [X] T060 Confirm the `onSchedule` lock at `test/ui/suscripcion/cancelar_y_vencer_test.dart:290` is still green **and still unedited**.
-- [ ] T061 Run everything and account for the movement in `specs/028-el-entrenador-inscribe/research.md`: Firestore rules **up for two reasons and only two** (the repaired `create`; the origin/code/address fields); **Storage unmoved at 17**; functions **up for three** (the origin check; `aceptarInvitacion` + `emitirInvitacion`; the sweep); Dart up. **A Storage movement, or a functions movement for a fourth reason, is a STOP-AND-FIND-OUT, not a number to record.** Remember a 020 deploy failed with «Quota exceeded for total allowable CPU per project per region» and took **eight functions with it, the payment webhook among them** — the symptom looks nothing like its cause. Validate rules with `npm --prefix firebase test`; **`firebase deploy --dry-run` cannot be used, the credentials are expired.**
-- [ ] T062 `flutter analyze` ends with no new errors or warnings. Suppressing a lint needs a **written** comment with its reason.
+- [X] T061 Run everything and account for the movement in `specs/028-el-entrenador-inscribe/research.md`: Firestore rules **up for two reasons and only two** (the repaired `create`; the origin/code/address fields); **Storage unmoved at 17**; functions **up for three** (the origin check; `aceptarInvitacion` + `emitirInvitacion`; the sweep); Dart up. **A Storage movement, or a functions movement for a fourth reason, is a STOP-AND-FIND-OUT, not a number to record.** Remember a 020 deploy failed with «Quota exceeded for total allowable CPU per project per region» and took **eight functions with it, the payment webhook among them** — the symptom looks nothing like its cause. Validate rules with `npm --prefix firebase test`; **`firebase deploy --dry-run` cannot be used, the credentials are expired.**
+- [X] T062 `flutter analyze` ends with no new errors or warnings. Suppressing a lint needs a **written** comment with its reason.
 
 ---
 

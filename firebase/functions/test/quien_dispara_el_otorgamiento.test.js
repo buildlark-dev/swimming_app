@@ -204,16 +204,46 @@ describe('la tabla de quien dispara el otorgamiento', () => {
       })
       .join('\n');
 
+    // **Por GRAFIA no sirve, y el control 11 lo midio.** La version anterior
+    // buscaba el literal `{ comunidadId, miembroDesde }`: un segundo
+    // otorgamiento escrito con las propiedades explicitas pasaba de largo, y
+    // paso —no disparo—. Una afirmacion que vigila una sola forma de escribir
+    // una cosa es una afirmacion ciega, que es la leccion de la 019.
+    //
+    // Ahora se cuenta por VECINDAD: cada sitio donde `miembroDesde` se escribe
+    // como clave, mirando si `comunidadId` se escribe tambien cerca. Eso es lo
+    // que tiene forma de otorgamiento, se escriba como se escriba.
+    const lineas = codigo.split('\n');
+    const sitios = [];
+    for (let i = 0; i < lineas.length; i += 1) {
+      if (!/\bmiembroDesde\b/.test(lineas[i])) continue;
+      // **No se exige los dos puntos**, porque la escritura de verdad usa la
+      // forma corta —`{ comunidadId, miembroDesde }`— y exigirlos daba CERO
+      // sitios, que es una afirmacion igual de ciega por el otro lado.
+      //
+      // Lo que se descarta es lo que NO escribe una pertenencia:
+      // - una DECLARACION de tipo (`miembroDesde: string;`);
+      // - BORRARLO, que es la forma contraria (cuando ella se va);
+      // - CALCULARLO en una variable;
+      // - DEVOLVERLO en el resultado.
+      if (/\bmiembroDesde\s*:\s*[A-Za-z<>\[\]| ]+;\s*$/.test(lineas[i])) continue;
+      if (/FieldValue\.delete\(\)/.test(lineas[i])) continue;
+      if (/^\s*(const|let|var)\s/.test(lineas[i])) continue;
+      if (/^\s*return\b/.test(lineas[i])) continue;
+      const desde = Math.max(0, i - 4);
+      const hasta = Math.min(lineas.length, i + 5);
+      const cerca = lineas.slice(desde, hasta).join('\n');
+      if (/\bcomunidadId\b/.test(cerca)) sitios.push(i + 1);
+    }
+
     const veces = codigo.split('miembroDesde').length - 1;
-    // Una vez en la interfaz, una al calcularlo y una al escribirlo. Lo que
-    // esto vigila es que no aparezca un SEGUNDO sitio que lo escriba junto a
-    // `comunidadId`, que es la forma que tiene un otorgamiento.
-    const escrituras = codigo.split('{ comunidadId, miembroDesde }').length - 1;
     assert.equal(
-      escrituras,
+      sitios.length,
       1,
-      `la pertenencia se escribe en ${escrituras} sitios; tiene que ser 1 ` +
-        `(aparece ${veces} veces en total, contando interfaz y calculo)`,
+      `la pertenencia se escribe en ${sitios.length} sitios (lineas ` +
+        `${sitios.join(', ')}); tiene que ser 1 (FR-008a). ` +
+        `\`miembroDesde\` aparece ${veces} veces en total, contando la ` +
+        `interfaz y el calculo, que no son escrituras.`,
     );
   });
 });
