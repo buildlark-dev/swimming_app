@@ -61,12 +61,32 @@ import 'package:flutter_test/flutter_test.dart';
 /// **cualquiera** de los dos tiene que hacer fallar esto, que es lo que la
 /// medición comprueba quitando cada uno por separado.
 const extremos = <Map<String, String>>[
+  // **Crear la ficha va contra Firestore, no por una llamada al servidor**, y
+  // eso está medido (research, hallazgo 10): nada en `lib/` escribía
+  // `nadadores`, y una llamada al servidor usaría el SDK de administrador, que
+  // no pasa por reglas — con lo que la reparación no protegería nada.
   {
     'que': 'crear una ficha que nace con su comunidad',
-    'declaraEn': 'operaciones.dart',
+    'declaraEn': 'invitaciones.dart',
     'declara': 'crearFicha',
     'usaEn': 'pantalla_inscribir.dart',
     'usa': 'crearFicha(',
+  },
+  // Emitir y canjear SÍ van por el servidor: el código lo genera él, nunca el
+  // cliente.
+  {
+    'que': 'emitir una invitación',
+    'declaraEn': 'operaciones.dart',
+    'declara': 'emitirInvitacion',
+    'usaEn': 'pantalla_inscribir.dart',
+    'usa': 'emitirInvitacion(',
+  },
+  {
+    'que': 'canjear una invitación',
+    'declaraEn': 'operaciones.dart',
+    'declara': 'canjearInvitacion',
+    'usaEn': 'canjear_una_invitacion.dart',
+    'usa': 'canjearInvitacion(',
   },
   {
     'que': 'la pantalla de inscribir',
@@ -74,6 +94,13 @@ const extremos = <Map<String, String>>[
     'declara': 'class PantallaInscribir',
     'usaEn': 'ayuda_pantallas.dart',
     'usa': 'PantallaInscribir(',
+  },
+  {
+    'que': 'la lista de invitaciones pendientes',
+    'declaraEn': 'invitaciones_pendientes.dart',
+    'declara': 'class InvitacionesPendientes',
+    'usaEn': 'ayuda_pantallas.dart',
+    'usa': 'InvitacionesPendientes(',
   },
 ];
 
@@ -129,21 +156,37 @@ void main() {
         .sublist(abre, siguiente == -1 ? lineas.length : siguiente)
         .join('\n');
 
+    // El `create` entero, hasta su punto y coma: el predicado se lee completo o
+    // no se lee.
+    final desdeCreate = bloque.indexOf('allow create');
     expect(
-      bloque.contains('allow create'),
-      isTrue,
+      desdeCreate,
+      isNot(-1),
       reason: 'el bloque de nadadores no tiene create; ¿se movió?',
     );
+    final hastaElPunto = bloque.indexOf(';', desdeCreate);
+    expect(hastaElPunto, isNot(-1), reason: 'el create no termina en ;');
+    final create = bloque.substring(desdeCreate, hastaElPunto);
 
-    // **Esto es el defecto.** Mientras el predicado prohíba la comunidad al
-    // crear, una ficha que él crea está garantizada por regla a ser invisible
-    // para él, porque su lista filtra justo por ese campo.
+    // **Esto es el defecto, y se afirma sobre el PERMISO y no sobre una
+    // subcadena.**
+    //
+    // La primera versión de esta prueba exigía que
+    // `!('comunidadId' in request.resource.data)` **no apareciera**, y eso
+    // estaba mal medido: el predicado reparado lo conserva como una de las dos
+    // ramas de un `or` —una ficha puede seguir naciendo sin comunidad, que es
+    // el camino de la solicitud—. Lo que estaba roto nunca fue que esa rama
+    // existiera, sino que fuera **la única**.
+    //
+    // Mientras el `create` no nombre `miComunidad()`, una ficha que él crea
+    // está garantizada por regla a ser invisible para él, porque su lista
+    // filtra justo por ese campo.
     expect(
-      bloque.contains("!('comunidadId' in request.resource.data)"),
-      isFalse,
-      reason: 'el create de nadadores sigue prohibiendo comunidadId, así que '
-          'una ficha que el entrenador crea NO entra en su lista: '
-          'mis_nadadores.dart consulta .where(\'comunidadId\'). '
+      create.contains('miComunidad()'),
+      isTrue,
+      reason: 'el create de nadadores no deja que la ficha nazca con SU '
+          'comunidad, así que una ficha que el entrenador crea NO entra en su '
+          'lista: mis_nadadores.dart consulta .where(\'comunidadId\'). '
           'Es la FR-013 de la 012, fusionada e imposible.',
     );
   });

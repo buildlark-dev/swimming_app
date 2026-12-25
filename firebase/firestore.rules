@@ -426,16 +426,39 @@ service cloud.firestore {
                   || (esEntrenador()
                       && resource.data.get('comunidadId', '') == miComunidad());
 
-      // **Crear si**: es como el entrenador da de alta a alguien de su grupo,
-      // y la ficha nace sin comunidad — se la pone el servidor al aceptarla o
-      // al crearla desde su pantalla.
+      // **Crear si**: es como el entrenador da de alta a alguien de su grupo.
+      // La ficha puede nacer **sin** comunidad —el camino de la solicitud, donde
+      // se la pone el servidor al aceptarla— o **con la suya**, que es la FR-013
+      // de la feature 012.
+      //
+      // **Esa segunda mitad faltaba y la feature 012 quedó rota por ello.** La
+      // pertenencia ES `comunidadId` y su lista la consulta
+      // `mis_nadadores.dart` filtrando por ese campo, así que mientras esto
+      // exigiera que el campo no estuviera, una ficha que él creaba estaba
+      // **garantizada por regla a ser invisible para él**. El recorrido del
+      // 2026-12-20 vio el síntoma y lo dejó anotado sin causa.
+      //
+      // **Lo único que se ensancha es su propia comunidad.** `miComunidad()`
+      // devuelve su uid, así que no hay forma de nombrar la de otro, y el
+      // `update` de abajo **no se toca**: adjuntar una comunidad a una ficha que
+      // no la tiene sigue siendo cosa del otorgamiento del servidor, que escribe
+      // la solicitud en la misma transacción.
       allow create: if esEntrenador()
-                    && !('comunidadId' in request.resource.data);
+                    && (!('comunidadId' in request.resource.data)
+                        || request.resource.data.comunidadId == miComunidad());
 
-      // **`comunidadId` no lo escribe ningun cliente** (F6). Ni el entrenador
+      // **`comunidadId` no lo CAMBIA ningun cliente** (F6). Ni el entrenador
       // sobre la ficha de otra persona, ni ella sobre la suya. Lo pone el
       // servidor, porque aceptar escribe ademas la solicitud y las dos cosas
       // tienen que pasar juntas o ninguna.
+      //
+      // **Decia «no lo escribe» y la feature 028 lo afina a «no lo cambia»**,
+      // porque el `create` de arriba ya deja que una ficha nazca con la suya.
+      // Las dos garantias que esto conserva son otras, y son las que hacen que
+      // este bloque no se toque: ningun cliente mueve una ficha de una comunidad
+      // a otra, y ninguno le pega una comunidad a una ficha que no la tiene
+      // —con el campo ausente, `get('comunidadId','')` da la cadena vacia, que
+      // nunca es igual a `miComunidad()`—.
       allow update: if esEntrenador()
                     && resource.data.get('comunidadId', '') == miComunidad()
                     && request.resource.data.get('comunidadId', '')

@@ -348,3 +348,73 @@ failures are measurements and not missing files. A test that fails because a
 file is absent measures nothing — 027 paid for that — and the second test proves
 the distinction: `pantalla_inscribir.dart` does not exist, and the test reports
 **which end is missing** instead of crashing.
+
+---
+
+## Finding 10 (T012) — where the ends really are, measured rather than assumed
+
+**Measured**: nothing in `lib/` writes the `nadadores` collection at all. The
+only mention is `mis_nadadores.dart`, which **reads** it. Profile documents are
+created by the server, in `perfil.ts`, when somebody signs up. So the coach has
+never created a profile from the app — consistent with «zero `inscribir` in all
+of `lib/`».
+
+**Decision**: profile creation is a **client path against Firestore**, not a
+callable, and the repaired rule is its gate. A callable would use the admin SDK,
+which does not pass through rules, and the repair would then protect nothing —
+which is the same hole research finding 1 describes in the test suite.
+
+**Where each member lives**, splitting by mechanism exactly as the codebase
+already does rather than inventing a pattern:
+
+| Member | Home | Why |
+|---|---|---|
+| `crearFicha`, `lasQueEsperan` | `lib/dominio/comunidad/invitaciones.dart` → `lib/datos/firestore/invitaciones_firestore.dart` | Direct Firestore; the rules are the gate |
+| `emitirInvitacion`, `aceptarInvitacion`, `canjear`, `retirarInvitacion` | `lib/datos/servidor/operaciones.dart` | Every other callable lives there. The code is generated server-side, and the grant is a transaction |
+
+**This corrects T012's wording**, which named `operaciones.dart` for `crearFicha`
+while [contracts/puertos.md](./contracts/puertos.md) put it on the invitations
+port. The contract was right and the task was loose; the gate was updated to
+assert the real ends rather than the ones first guessed, and it still pairs a
+declaration with its use at both ends of every mechanism.
+
+A port member that merely forwarded to another port would be an indirection with
+nothing in it — a lesson this project already recorded — so neither port wraps
+the other.
+
+---
+
+## Finding 11 — the gate's first assertion measured a substring, not the permission
+
+Its first form required that `!('comunidadId' in request.resource.data)` **not
+appear** in the `create` on `nadadores`. That was mis-measured: the repaired
+predicate **keeps that branch**, as one side of an `or` — a profile may still be
+born without a community, which is the request path. What was broken was never
+that the branch existed; it was that it was **the only one**.
+
+Corrected to read the whole `create` statement up to its semicolon and assert it
+names `miComunidad()`. Verified **in both directions** by swapping the rules file
+from the scratchpad copy:
+
+| Rules file | Gate's first test |
+|---|---|
+| Original predicate | **fails**, naming the FR-013 consequence |
+| Repaired predicate | **passes** |
+
+This is the same class of error as 021's `endsWith('niveles.dart')`: an assertion
+that failed for the right reason while pointing at the wrong thing. Here it
+would have gone the other way — it would have kept failing after a correct
+repair, which is how a gate teaches you to weaken it.
+
+## US1 — the repair, measured
+
+| | Before | After |
+|---|---|---|
+| Rules suite | 410 pass | **420 pass, 0 fail** |
+| The two new positives (`el entrenador crea una ficha que ya lleva su comunidad`, `y entonces la ve en su lista`) | **fail** | pass |
+| The existing 410 | pass | **pass, unedited** |
+
+The second positive runs **the query the app actually makes**
+(`.where('comunidadId', '==', …)`), not a `get` by id. A suite that only reads by
+identifier goes green over a rule the app cannot use, and that was paid for twice
+in feature 009.
