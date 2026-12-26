@@ -313,3 +313,39 @@ now is it a result.
 **The discipline is what caught this.** Had "five of six, close enough" been
 accepted, the feature would have been built on a gate that could not see the
 free door — the exact condition the feature exists to repair.
+
+---
+
+## F13 — The free door is shut, and TWO existing assertions had to be inverted, not one
+
+**T007/T008 before the change**: exactly the three predicted failures — a client
+creating her own appointment, a client creating one for any amount she liked,
+and the holder of an hour declaring it reserved. Two assertions written
+alongside them **passed already** and were kept as the positives they are: the
+coach cannot create an appointment by hand either, and someone who does not hold
+an hour cannot reserve it.
+
+**One failure was NOT predicted, and it was my fixture, not the rule.** «su
+entrenador lee la cita de su comunidad» failed because the suite seeded
+`comunidadId: 'c-uno'`, and `miComunidad()` returns `request.auth.uid` — **the
+community id IS the coach's own uid**. The read rule was correct all along. A
+fixture with the right field and the wrong value fails exactly like a defect and
+looks like one; recorded because 028 already paid for a fixture that used one
+value where two were needed.
+
+**After closing both doors, TWO existing assertions failed, where tasks.md
+predicted one.** T012 named only `reglas_presencial_firestore.test.js:386`
+(«una cita nace sin trasladar»). The second is «quien sostiene la hora la
+confirma al pagar» at line 307, which asserted branch 2 — the client-side
+confirm — as correct.
+
+Both assert **the same open door**, from its two sides: one that a client may
+create the appointment, one that a client may mark the hour paid. So T012's
+scope is two assertions, both inverted with the reason written in the file.
+**This is not a second exception**: it is the one declared exception, measured to
+be larger than the task's estimate. The count that matters is unchanged — no
+suite outside this one was touched, and the FR-020 prohibition covers the
+SUBSCRIPTION suites, which T065 checks mechanically.
+
+**T013: 446 / 446 / 0 fail**, up from 433 by **thirteen** — eleven new
+assertions plus the two inverted ones, which were already counted.

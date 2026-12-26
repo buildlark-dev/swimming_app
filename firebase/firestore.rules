@@ -1281,16 +1281,18 @@ service cloud.firestore {
             && request.resource.data.centavosCotizados
                 == resource.data.centavosCotizados
           )
-          // 2. Confirmarla cuando el pago se liquida. Tambien ausente -> valor.
-          || (
-            autenticado()
-            && !('reservadaPor' in resource.data)
-            && resource.data.sostenidaPor == request.auth.uid
-            && request.resource.data.reservadaPor == request.auth.uid
-            && request.resource.data.reservadaEn == request.time
-            && request.resource.data.centavosCotizados
-                == resource.data.centavosCotizados
-          )
+          // 2. **Confirmarla es del SERVIDOR desde la 029, y por eso aqui no
+          //    hay rama.**
+          //
+          //    Esta decia `resource.data.sostenidaPor == request.auth.uid` y
+          //    `request.resource.data.reservadaPor == request.auth.uid`, con lo
+          //    que **quien sostenia una hora se la declaraba pagada sin que
+          //    nadie comprobara pago ninguno**. Sostener no es pagar.
+          //
+          //    El unico que sabe que el pago se aprobo es el webhook, y escribe
+          //    por el SDK de administrador. Las ramas 1, 3 y 4 se quedan: lo
+          //    que no puede sostenerse es que un cliente declare pagada una
+          //    hora.
           // 3. Soltarla: solo quien la sostiene, y solo mientras no este pagada.
           || (
             autenticado()
@@ -1316,13 +1318,22 @@ service cloud.firestore {
             || esDeMiComunidad(resource.data.nadadorId)
           );
 
-      // La crea quien la paga, para si misma, y nace **sin trasladar**.
-      allow create: if autenticado()
-          && request.resource.data.nadadorId == request.auth.uid
-          && request.resource.data.yaSeTraslado == false
-          && request.resource.data.centavosPagados is int
-          && request.resource.data.pagadaEn == request.time
-          && !('devueltaEn' in request.resource.data);
+      // **Una cita la crea el PAGO, y por eso nadie la crea desde aqui** (029,
+      // FR-012).
+      //
+      // Hasta la 029 esto decia `nadadorId == request.auth.uid` y pedia que
+      // `centavosPagados` fuera un entero, **sin atarlo a ningun pago**: un
+      // cliente escribia el documento con el importe que quisiera habiendo
+      // pagado cero, y **una cita era gratis**. Las 433 reglas estaban verdes
+      // encima, y `reglas_presencial_firestore.test.js` lo afirmaba como
+      // correcto. Nadie lo vio porque **nada en `lib/` llamo jamas a
+      // `confirmarLaCita`**: el camino se escribio, se afirmo y no se camino.
+      //
+      // El servidor la crea por el SDK de administrador al aprobarse el pago, y
+      // **esa via no pasa por reglas**, asi que cerrar esto no le quita nada al
+      // camino que si paga. Es la unica forma de que lo cobrado y lo entregado
+      // no puedan separarse.
+      allow create: if false;
 
       allow update: if
           // 1. El traslado, **UNA sola vez**: de falso a verdadero y nunca de
