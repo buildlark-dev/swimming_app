@@ -130,8 +130,8 @@ once ran and added 85 lines to a test file. `t028-insertar.js`,
 
 ## Phase 1: Setup
 
-- [ ] T001 Run and record the baseline in `specs/029-la-cita-que-no-se-paga/research.md` under F11: `flutter analyze`, `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test`. **Expected: clean · 4323 passing, 1 skipped · 433/433 · 232/232.** Counts from the two JS suites are read with `grep -aE "^# (pass|fail|tests)"` — **`grep passing` finds nothing**. If a number differs, **stop and find out** before any other task.
-- [ ] T002 Record in `specs/029-la-cita-que-no-se-paga/research.md` the Storage baseline of **17**, which **must not move** at any point in this feature, and the `onSchedule(` count of **1**.
+- [X] T001 Run and record the baseline in `specs/029-la-cita-que-no-se-paga/research.md` under F11: `flutter analyze`, `flutter test`, `npm --prefix firebase test`, `npm --prefix firebase/functions test`. **Expected: clean · 4323 passing, 1 skipped · 433/433 · 232/232.** Counts from the two JS suites are read with `grep -aE "^# (pass|fail|tests)"` — **`grep passing` finds nothing**. If a number differs, **stop and find out** before any other task.
+- [X] T002 Record in `specs/029-la-cita-que-no-se-paga/research.md` the Storage baseline of **17**, which **must not move** at any point in this feature, and the `onSchedule(` count of **1**.
 
 ---
 
@@ -141,10 +141,10 @@ once ran and added 85 lines to a test file. `t028-insertar.js`,
 019b invented it for. **It must fail because an appointment cannot be paid for
 and cannot be re-read — for that reason and no other.**
 
-- [ ] T003 Write `test/arquitectura/la_cita_tiene_dos_extremos_test.dart` with **the prediction written as a comment at the top of the file before it is ever run**: which mechanism, which end is missing, and how many failures are expected. Pair a class **declaration** with its **construction** (`declara: 'class X'` / `usa: 'X('`), **never a type annotation**. Compare **whole filenames, never `endsWith`** — 021's guard said `endsWith('niveles.dart')` and `pantalla_niveles.dart` ends that way too, so it failed for the right reason and **accused the wrong file**. Strip `//`, `///` and `*` lines **before** walking source — 021's "does not use runTransaction" test failed over its own prose explaining it. Read files **inside** each test: `expect` outside one throws `OutsideTestException`.
-- [ ] T004 Add to `test/arquitectura/la_cita_tiene_dos_extremos_test.dart` an **anti-emptiness guard of more than 100 files**: if the walk finds fewer, the test fails as a broken instrument, not as a finding. **A test that fails because a file is missing measures nothing.**
-- [ ] T005 Assert in `test/arquitectura/la_cita_tiene_dos_extremos_test.dart` that the gate looks at **`lib/ui/hub/hub.dart`** for port calls, **never at a screen** — in this project **no screen calls a port**, which is the wrong-file mistake 028 made — and **never at `test/ui/tema/ayuda_pantallas.dart`**, the **test bench**, which is the 020 defect written inside the gate meant to catch it.
-- [ ] T006 Run the gate and confirm it **fails, with the predicted count and for the predicted reason**. **If it PASSES: STOP**, find where the end actually lives, and write it in `specs/029-la-cita-que-no-se-paga/research.md` before touching production.
+- [X] T003 Write `test/arquitectura/la_cita_tiene_dos_extremos_test.dart` with **the prediction written as a comment at the top of the file before it is ever run**: which mechanism, which end is missing, and how many failures are expected. Pair a class **declaration** with its **construction** (`declara: 'class X'` / `usa: 'X('`), **never a type annotation**. Compare **whole filenames, never `endsWith`** — 021's guard said `endsWith('niveles.dart')` and `pantalla_niveles.dart` ends that way too, so it failed for the right reason and **accused the wrong file**. Strip `//`, `///` and `*` lines **before** walking source — 021's "does not use runTransaction" test failed over its own prose explaining it. Read files **inside** each test: `expect` outside one throws `OutsideTestException`.
+- [X] T004 Add to `test/arquitectura/la_cita_tiene_dos_extremos_test.dart` an **anti-emptiness guard of more than 100 files**: if the walk finds fewer, the test fails as a broken instrument, not as a finding. **A test that fails because a file is missing measures nothing.**
+- [X] T005 Assert in `test/arquitectura/la_cita_tiene_dos_extremos_test.dart` that the gate looks at **`lib/ui/hub/hub.dart`** for port calls, **never at a screen** — in this project **no screen calls a port**, which is the wrong-file mistake 028 made — and **never at `test/ui/tema/ayuda_pantallas.dart`**, the **test bench**, which is the 020 defect written inside the gate meant to catch it.
+- [X] T006 Run the gate and confirm it **fails, with the predicted count and for the predicted reason**. **If it PASSES: STOP**, find where the end actually lives, and write it in `specs/029-la-cita-que-no-se-paga/research.md` before touching production.
 
 **Checkpoint**: the gate is red for the right reason. No production file has been
 touched.

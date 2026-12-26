@@ -32,4 +32,20 @@ abstract class CitasPresenciales {
 
   /// **Solo el entrenador, por su propia ausencia.** No hay vía del lado de ella.
   Future<void> devolverElDinero(String citaId);
+
+  /// **Su cita confirmada, y es el NOVENO miembro: el primero que LEE.**
+  ///
+  /// Los otros ocho escriben. Hasta esta feature nadie leía la cita de una
+  /// nadadora —`confirmarLaCita` la devolvía al confirmarla y nadie la volvía a
+  /// pedir—, así que **una cita confirmada se desvanecía al recargar**.
+  ///
+  /// Toma el **id de FICHA**, que para quien se dio de alta sola ES su uid y
+  /// para una ficha que creó el entrenador NO lo es. **Nunca devuelve una cita
+  /// sin confirmar** (FR-012): una cita que no se ha confirmado no debe existir.
+  ///
+  /// Se eligió esto y no colgarla de algo que ya se lee, porque lo segundo ata
+  /// su vida a la de otra cosa, **que es la forma de la que salió el defecto
+  /// real de la 021**. El coste va presupuestado: superficie nueva con su regla
+  /// y su prueba, positiva Y negativa.
+  Future<CitaPresencial?> laCitaDe(String nadadorId);
 }

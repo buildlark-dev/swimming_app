@@ -189,6 +189,27 @@ abstract class OperacionesDelServidor {
     required String nadadorId,
     required String canal,
   });
+  /// Abre el pago de **una hora que ella misma sostiene**.
+  ///
+  /// **Va aparte de `pedirElPago` a propósito, y la razón sostiene el diseño
+  /// entero.** Aquella está cerrada al entrenador porque una nadadora
+  /// mandándole una factura a su familia no es un camino que deba existir. **Esa
+  /// razón no alcanza a una cita**: aquí no le pide dinero a nadie, está pagando
+  /// por una hora que ya tiene apartada, y **la retención ES la autorización**.
+  ///
+  /// Las dos puertas preguntan cosas distintas —«¿eres el entrenador?» frente a
+  /// «¿sostienes esta hora y sigue viva?»—, y **una sola función cuya
+  /// comprobación de permiso depende de su carga es como nació el defecto
+  /// origen-contra-llamante de la 028**.
+  ///
+  /// **No lleva importe.** La cotización es la de la hora, que el servidor lee
+  /// de la solicitud y nunca de la entrada (FR-003). Y la hora no puede venir
+  /// del cliente a Firestore: `solicitudesDePago` es `allow create: if false`,
+  /// porque quien pudiera escribir ahí se emitiría su propio enlace de pago.
+  Future<void> pedirElPagoDeUnaCita({
+    required String nadadorId,
+    required String horaId,
+  });
 
   /// Canjea el enlace que abrió el acudiente y registra su autorización.
   ///
@@ -601,6 +622,16 @@ class OperacionesFirebase implements OperacionesDelServidor {
     await _llamar('emitirSolicitudDePago', {
       'nadadorId': nadadorId,
       'canal': canal,
+    });
+  }
+  @override
+  Future<void> pedirElPagoDeUnaCita({
+    required String nadadorId,
+    required String horaId,
+  }) async {
+    await _llamar('emitirSolicitudDePagoDeUnaCita', {
+      'nadadorId': nadadorId,
+      'horaId': horaId,
     });
   }
 

@@ -269,8 +269,47 @@ defect is in the handler, not the name.
 | Firestore rules | **433 / 433 / 0 fail** |
 | Functions | **232 / 232 / 0 fail** |
 
-Matches what was measured on `main` at `76feb41`, so the four documentation
-commits on this branch moved nothing, as expected.
+**Re-run at T001 on this branch with six documentation commits on it, and
+identical**, so none of them moved anything, as expected.
+
+| Also measured, T002 | Result |
+|---|---|
+| Storage rules (`reglas_video_storage.test.js`) | **17**, and they must not move |
+| `onSchedule(` in the server | **1** real — `renovacionDiaria` at `suscripcion.ts:1121` |
+
+**On that last count, a trap worth recording**: a raw `grep -c "onSchedule("`
+reports **three** lines — `comunidad.ts:718` and `suscripcion.ts:1184` are prose
+*about* the lock. The lock at `cancelar_y_vencer_test.dart:290` strips comment
+lines before counting, so its `hasLength(1)` is right and the raw grep is what
+lies. **Counting a symbol without stripping comments first is the same mistake
+021's gate made over its own prose.**
 
 ---
 
+
+---
+
+## F12 — The gate's first run was a FAILED MEASUREMENT, and it failed the way 021 did
+
+**Predicted: all six assertions fail. Measured: five failed and one PASSED**, so
+by the standing rule the run stopped there rather than being accepted.
+
+The one that passed was «la regla no regala una cita», and **it passed for the
+wrong reason**. It asserted `create.contains('false')`, and the current
+predicate contains `false` — inside `yaSeTraslado == false`. A substring with
+nothing to do with who may write.
+
+**That is 021's defect written inside the gate built to catch it**: measuring a
+substring instead of the permission, which is also how 028's gate accused the
+wrong file. Two features in a row have now produced a gate carrying the very
+mistake it exists to find, which is worth recording as a pattern rather than as
+an incident.
+
+**Corrected** to normalise whitespace and require the whole predicate to read
+`allow create: if false` — the permission itself, asked once, with nothing to
+match by accident. **Re-run: all six fail.** That is the prediction, and only
+now is it a result.
+
+**The discipline is what caught this.** Had "five of six, close enough" been
+accepted, the feature would have been built on a gate that could not see the
+free door — the exact condition the feature exists to repair.
