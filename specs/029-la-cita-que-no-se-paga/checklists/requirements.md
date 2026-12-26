@@ -43,18 +43,32 @@ tests reported a delivered mechanism that had one end.
 
 It is ticked by the implementation's final accounting, not here.
 
-**Four decisions are open by design** and carry no `[NEEDS CLARIFICATION]`
-marker because they are stated as decisions with their options and costs, in
-"The decisions still open" — the same form 022 and 028 used. They are for
-`/speckit-clarify`, not for a guess inside the spec:
+**All four decisions are now answered** (session 2026-12-26), and a fifth was
+raised in the process. The spec records each with the reasoning it was chosen
+on:
 
-- **D1** — what she sees between paying and confirmation
-- **D2** — what happens to the money when the hour has gone
-- **D3** — where a confirmed appointment is read back from
-- **D4** — one place showing it or two
-
-D1 names 020's existing answer to the same window as the thing to look at
-first, so answering it may be citation rather than invention.
+- **D1 — answered.** Tell her the payment is on its way; confirm the moment it
+  lands, with no action by the coach. **020 turned out not to have settled this**
+  — the spec first assumed it had, and measuring showed 020 built only the
+  warning *before* paying and gave `Suscripcion` no in-flight state at all.
+- **D2 — answered, then revised by the coach.** Block the hour the instant a
+  payment is approved; for the race that blocking cannot prevent, **no automatic
+  refund** — the app tells both sides, offers the family another time or their
+  money back, and he refunds by hand.
+- **D3 — answered.** A new member on the appointments port, not a passenger on
+  something already fetched.
+- **D4 — answered, after the question was corrected.** Measuring showed the first
+  premise was wrong: the day's session screen reads `miCita` only to hand it to
+  the calendar, the single place it renders, so 021's two-layers defect was never
+  here. Restated and answered: **also a notice where she lands**, because D1 and
+  D2 gave her things she must be told and a buried notice is not a notice. The
+  second surface is accepted with FR-011 widened to require one source and a
+  check that fails on divergence.
+- **D5 — new, and raised rather than answered.** D2's manual refund needs a
+  destination for the money, and holding a family's bank details collides with
+  this project's standing refusal to store such data. The spec names three
+  routes with their costs and answers none, because answering it wrong breaks a
+  rule the coach himself set.
 
 **022's own D0–D3 are cited and not reopened**, and the spec says so.
 

@@ -95,6 +95,29 @@ walked, and the walk would still fail.
 
 ---
 
+## Clarifications
+
+### Session 2026-12-26
+
+- Q: Between the family paying and the gateway confirming, what does she see? (D1) → A: **Say the payment is on its way**, and show the appointment only once confirmed. Plus: the coach already publishes the days and hours he has free, and **when a published hour is taken, it is confirmed the moment the payment lands** — he does nothing to confirm it.
+- Q: When the money arrives and the hour is gone, what happens to it? (D2) → A: **Block the hour the instant a payment is approved**, so nobody else can even ask for it, and tell a second payer «Este espacio ya fue tomado por otra persona, escoge otro horario». And for the case blocking cannot prevent — a slow payment landing after the payer's own hold lapsed and someone else took the hour — **no automatic refund**: the app tells both the family and the coach, and offers the family two choices, **book another time** or **ask for the money back**. The request reaches the coach, and **he makes the refund himself, outside the app**.
+- Q: Where is a confirmed appointment read back from? (D3) → A: **A new member on the appointments port** that reads a swimmer's own appointment — the honest one, not hanging it off something already fetched.
+- Q: Is a confirmed appointment shown in one place or more? (D4) → A: **Also a notice where she lands**, besides the calendar — because D1 and D2 gave her things she must be told, and a notice buried in the day's session screen is not a notice. (The question's first premise was wrong: there was only ever one place rendering it.)
+
+**What this answer also settled, and what it did not change.** The coach stated
+his side as a requirement: he must be able to say which days and hours he has
+free. **That already exists and is wired** — `HorasDelEntrenador` is built into
+the coach's home and `abrirUnaHora` is called from the hub — and the family's
+calendar already shows 60 days ahead. So this feature does **not** build it, and
+the requirement below records it as a dependency that holds rather than as work.
+
+What is new is the second half: **confirmation is immediate and automatic.** No
+step of this feature may wait for the coach to approve a booking. That rules out
+any design where an approved payment sits waiting for him, and it narrows D2
+below, because it means nobody is standing between the money and the hour.
+
+---
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A family pays for the hour it arranged (Priority: P1)
@@ -166,10 +189,20 @@ money.
 
 1. **Given** a hold that has lapsed, **When** the family opens the payment form,
    **Then** they are told the hour is gone **before** paying.
-2. **Given** a payment approved after the hold lapsed and the hour was taken by
-   someone else, **When** the system processes it, **Then** no second
-   appointment is created for that hour and the family is not left silently out
-   of pocket.
+2. **Given** an hour whose payment has just been approved for someone else,
+   **When** another family tries to pay for it, **Then** they are told «Este
+   espacio ya fue tomado por otra persona, escoge otro horario» and are **not
+   charged**.
+3. **Given** a payment approved after the payer's own hold lapsed and the hour
+   was taken by someone else, **When** the system processes it, **Then** no
+   second appointment is created for that hour, **both the family and the coach
+   are told**, and the family is offered the two ways out.
+4. **Given** that family choosing to book another time, **When** they pick a free
+   hour, **Then** the money they already paid covers it and they are **not
+   charged again**.
+5. **Given** that family asking for the money back, **When** they do, **Then**
+   the request reaches the coach and **stays in front of him until he settles
+   it**, and the family is told he makes the refund himself.
 
 ---
 
@@ -221,8 +254,11 @@ money.
 
 - **FR-010**: A family MUST be able to see its confirmed appointment after
   closing and reopening the app.
-- **FR-011**: Where the appointment is shown in more than one place, those
-  places MUST agree, and MUST take it from **one** source.
+- **FR-011**: The appointment, and anything she is waiting to be told about it,
+  MUST be shown **both** in the calendar and where she lands (D4). The two MUST
+  take it from **one** source, and something MUST fail if they diverge — not be
+  left to care, since two layers agreeing by hand is where 021's defect came
+  from.
 - **FR-012**: The system MUST NOT show an appointment it has not confirmed.
 - **FR-013**: A family MUST NOT be able to read another family's appointment.
 
@@ -230,14 +266,39 @@ money.
 
 - **FR-014**: The system MUST tell a family the hour is gone **before** taking
   money, whenever it can know this.
+- **FR-014a**: The instant a payment is approved, the hour MUST become
+  unavailable to everyone else, so no other family can even ask for it.
+- **FR-014b**: A family that tries to pay for an hour already taken MUST be told
+  so plainly and sent to pick another — «Este espacio ya fue tomado por otra
+  persona, escoge otro horario» — and MUST NOT be charged.
 - **FR-015**: When a payment is approved for an hour that is no longer
   available, the system MUST NOT create a conflicting appointment, and MUST
-  resolve the money by the rule named in D2 below rather than leaving it
-  unaddressed.
+  **tell both the family and the coach** that it happened. The money MUST NOT be
+  refunded automatically.
+- **FR-015a**: That family MUST be offered exactly two ways out: **book another
+  time** with the money already paid, or **ask for the money back**. The system
+  MUST NOT choose for them, and MUST NOT leave the choice unanswered and
+  forgotten.
+- **FR-015b**: If they book another time, the amount already paid MUST carry to
+  the new hour, and the family MUST NOT be charged twice.
+- **FR-015c**: If they ask for the money back, the request MUST reach the coach
+  with what he needs to act on it, and MUST stay visible to him until he marks
+  it settled. **The refund itself happens outside the app, by his own hand**;
+  the app never moves money back.
+- **FR-015d**: The family MUST be told plainly that the refund is made by the
+  coach and is not instant, so nobody waits for something automatic that is not
+  coming.
 - **FR-016**: Between asking to pay and the appointment being confirmed, the
-  system MUST say what is actually true. It MUST NOT show a confirmed
-  appointment that has not been confirmed, nor claim nothing happened when a
-  payment is in flight.
+  system MUST tell the family **the payment is on its way**. It MUST NOT show a
+  confirmed appointment that has not been confirmed, nor leave the family unable
+  to tell whether their money went anywhere.
+- **FR-016a**: An appointment MUST be confirmed **the moment the payment is
+  approved**, with no action by the coach. No step may hold an approved payment
+  waiting for him to accept it.
+- **FR-016b**: The coach's ability to publish the days and hours he has free is
+  a **dependency that already holds**, not work in this feature: the screen
+  exists and is wired, and the family's calendar already shows the window ahead.
+  This feature MUST NOT rebuild it, and MUST NOT change its shape.
 
 **Law 1581 and money**
 
@@ -263,7 +324,8 @@ money.
   Already exists and is not reshaped here.
 - **Appointment**: a confirmed booking of an hour by a family. Already exists as
   a shape; what is missing is that anything creates one, and that anything reads
-  one back.
+  one back. **It gains a life of its own** (D3): it is read directly, not carried
+  inside something else.
 - **Transaction**: the gateway's record of money moving. Already exists; today
   it cannot distinguish what the money was for.
 
@@ -282,72 +344,192 @@ money.
   appointment, however many times the gateway reports it.
 - **SC-004**: No approved appointment payment results in a subscription tier
   being granted or attempted. Today **every one of them** attempts exactly that.
-- **SC-005**: Of payments approved after the hold lapsed, **none** produces a
-  conflicting appointment, and **none** is left with the money unaccounted for.
+- **SC-005**: Of payments approved after the payer's own hold lapsed and the
+  hour was taken, **none** produces a conflicting appointment, and **every one**
+  reaches both the family and the coach with the two ways out offered.
+- **SC-005b**: **No such case is left unresolved**: every one ends either as a
+  new appointment or as a refund the coach has marked settled. A case sitting
+  unanswered is a failure of this feature, not a quiet edge.
+- **SC-005a**: Once a payment for an hour is approved, **no other family can
+  reach a payment form for that hour at all**.
 - **SC-006**: The existing subscription path's test files show an empty
   `git diff` at the end of the feature.
 
 ---
 
-## The decisions still open
+## The decisions
+
+**Four were answered on 2026-12-26, and the fifth was raised in the process and
+is left open on purpose.** Each answered one records the reasoning it was chosen
+on, and what it cost, so a later phase does not re-argue it from scratch. **Two
+of them changed shape while being answered** — D1's assumption about 020 turned
+out to be false, and D4's question had the wrong premise — and both say so,
+because a decision recorded without its correction teaches nothing.
 
 022's own decisions are **not reopened**. D0's order of steps, D1's booking
 screen, D2's one-reschedule-and-the-coach's-own-fault refund rule, and D3's
 fixed public pool all stand and are cited, not re-argued. What follows is what
 022 did not have to answer because it never reached these steps.
 
-### D1 — What she sees between paying and the appointment being confirmed
+### D1 — What she sees between paying and the appointment being confirmed — **ANSWERED**
 
-The charge is not instant and the gateway reports when it reports. There is a
-window in which a family has paid and has no appointment.
+**Answered: say the payment is on its way**, and show the appointment only once
+confirmed. **And confirm it the moment the payment lands, with no action by the
+coach** (FR-016, FR-016a).
 
-**Look at what 020 did for the subscription before inventing anything** — it met
-this same window and whatever it settled on should be reused unless there is a
-stated reason not to. The options and their cost:
+**020 did not settle this, which is worth recording because the spec first
+assumed it had.** Measured: the only thing 020 built for this is the warning
+*before* paying, on the coach's side — "nothing has been charged yet: it is
+charged when the family picks a tier and pays" — and `Suscripcion` has **no
+in-flight state at all**. It is active or it is not. So 020 answered this window
+with silence, without ever writing it down as a decision.
 
-- **(a) Say a payment is in flight**, and show the appointment only once
-  confirmed. Honest, and it needs a state the family can see and understand.
-- **(b) Show the appointment immediately and correct it if the payment fails.**
-  Fewer states, and it means the app sometimes shows an appointment that does
-  not exist — which FR-012 forbids and which the constitution's "never pretend
-  something was requested that was not sent" covers in its other direction.
-- **(c) Say nothing until it is confirmed.** Cheapest, and the family is left
-  wondering whether their money went anywhere.
+**That silence does not transfer here, and the reason is the hold.** A
+subscription holds nothing scarce. An appointment holds **one hour of his week
+for 30 minutes**. A family left in silence can pay twice believing the first
+attempt failed, or lose the hour without ever learning why — and all the while
+an hour nobody can book is sitting there.
 
-### D2 — What happens when the money arrives and the hour has gone
+Rejected: showing the appointment immediately and correcting it on failure
+(FR-012 forbids it, and it is the constitution's "never pretend" read from the
+other side), and staying silent (020's de-facto answer, cheapest, and it leaves
+the family unable to tell whether their money went anywhere).
 
-The hold is 30 minutes and the gateway's slower methods routinely take longer.
-`devolverElDinero` **already exists in the port** and has no caller, so this
-decision also decides whether that member stays dead.
+### D2 — What happens when the money arrives and the hour has gone — **ANSWERED**
 
-- **(a) Refund automatically.** Cleanest for the family. It uses a path that has
-  never run, and it spends money without a person deciding.
-- **(b) Hold it for the coach to resolve**, who can offer another hour or refund
-  it. Matches D2 of 022, where **the only fault ever judged is his own** — and
-  here the fault is nobody's, which is a case D2 did not cover.
-- **(c) Give the family the next equivalent hour automatically.** Avoids a
-  refund entirely, and it books a family into a time nobody agreed to.
+**Answered in two parts, and the first part is prevention.**
 
-**Whatever is chosen, FR-015 requires the money is resolved and not merely
-logged.**
+**Block the hour the instant a payment is approved**, so no other family can even
+ask for it, and a family that tries is told plainly and not charged (FR-014a,
+FR-014b). The coach answered this way deliberately: make the window so tight
+that the race is rare rather than plan around it happening.
 
-### D3 — Where a confirmed appointment is read back from
+**But blocking cannot prevent the sequence that runs the other way**, and this
+was put to him explicitly rather than assumed away: family A pays by a slow
+method, **A's own 30-minute hold lapses**, the hour is released, family B takes
+it and pays quickly and is confirmed — and then A's money lands. A has paid and
+the hour is B's. Blocking at approval stops B from asking *after* A is
+confirmed; it does nothing about A's money arriving *after* B is.
 
-- **(a) A new member on the appointments port** that reads a swimmer's
-  appointment. Honest, and it is new surface with its own rule and its own
-  rules test.
-- **(b) Hang it off something already read.** Less code, and it couples the
-  appointment's lifetime to another thing's, which is the shape that produced
-  021's defect.
+**For that case: no automatic refund.** The app tells **both** the family and
+the coach, and offers the family two ways out — **book another time** with the
+money already paid, or **ask for the money back**. The request reaches him and
+stays in front of him until he settles it, and **he makes the refund himself,
+outside the app** (FR-015 through FR-015d).
 
-### D4 — One place or two
+**He revised this decision after first choosing the automatic refund, and the
+revision is the stronger answer.** Automatic looked symmetrical with the
+immediate confirmation of D1 — the system charged on its own, so it would undo
+on its own. Three things make the manual route better here:
 
-The day's session already reads `miCita`, and the appointments calendar has its
-own `miCita`. **Two places that must agree is exactly where 021's real defect
-came from** — two layers having to agree on the name of a field.
+- **It offers the family the outcome they usually want.** Most people who
+  arranged a session still want a session. An automatic refund takes the money
+  back and the lesson with it; booking another time keeps both.
+- **It never fires an untested money path on its own.** `devolverElDinero` has
+  existed in the port since 022 with no caller. Giving it its first real run
+  unattended, in the one case nobody is watching, is the worst place to find out
+  it is wrong.
+- **It is the one place a person belongs.** The money moved because of a race no
+  one caused. A refund decided and made by him is slower, and it is accountable.
 
-- **(a) One place**, and the other stops showing it.
-- **(b) Both**, from one source, with something that fails if they diverge.
+**Its cost, recorded rather than argued**: the family waits for a human, and the
+request can sit unattended — so FR-015c keeps it in front of him until settled
+and SC-005b makes "left unresolved" a failure rather than a quiet edge. And
+`devolverElDinero` **stays dead in this feature**: nothing calls it, which is now
+a deliberate outcome and not an oversight.
+
+Rejected: the automatic refund, for the three reasons above, and auto-assigning
+the next free hour (it books a family into a time nobody agreed to — note this
+is *not* what "book another time" means: there the family picks). 022's D2 is
+**cited, not reopened**: there the only fault ever judged is his own, and here
+the fault is nobody's — a case that decision did not cover.
+
+### D3 — Where a confirmed appointment is read back from — **ANSWERED**
+
+**Answered: a new member on the appointments port** that reads a swimmer's own
+appointment. The port goes from eight members to nine, and the ninth is the
+first that reads rather than writes.
+
+**Why the honest one and not the cheap one.** Hanging the appointment off
+something the app already fetches is less code, and it ties the appointment's
+lifetime to that other thing's — **the exact shape that produced 021's real
+defect**, where two layers had to agree and nothing checked that they did. An
+appointment that only exists as a passenger disappears whenever its carrier does,
+which is a second version of the bug this feature exists to fix.
+
+**Its cost, recorded rather than argued**: this is new surface. It needs its own
+Firestore rule and its own rules test — specifically the negative one, that a
+family cannot read another family's appointment (FR-013). Against a collection
+with no rule, every such denial passes for the wrong reason, so the positive
+behind it is required too.
+
+### D4 — Where a confirmed appointment is shown — **ANSWERED, after the question was corrected**
+
+**The question as first written had a false premise, and measuring caught it.**
+The spec said the day's session screen and the calendar each read `miCita`, two
+places that would have to agree — 021's defect again. They do not. The day's
+session screen reads `estado.miCita` **only to hand it to the calendar**, which
+is the single widget that renders it. One place, one source; 021's shape is not
+here.
+
+**Answered: also show a notice where she lands**, in addition to the calendar —
+a line on her home saying she has an appointment and when.
+
+**The reason comes from D1 and D2, not from the appointment itself.** Those
+answers gave her things she has to be *told*: a payment on its way, or an hour
+lost with a choice to make between another time and her money back. **A notice
+she must open the day's session screen to find is not a notice.** The
+appointment is the easy half; what D1 and D2 added is the half that cannot stay
+buried.
+
+**Its cost, recorded rather than argued**: this is the second place, and two
+places that must agree is where 021's real defect came from. It is accepted on
+the condition the spec already sets — FR-011 requires both to take it from
+**one** source, and requires something that fails if they diverge. The cost is
+real; it is paid deliberately, not inherited by accident.
+
+Rejected: the calendar alone (cheapest, nothing new, and with D1 and D2 on top
+it leaves the messages she needs inside a screen she may not open for days), and
+adding the coach's own view of his booked appointments (it gained weight under
+D2, since refund requests must reach him and stay there — but it is a new
+coach-side screen and widens the feature well past the other two options; FR-015c
+requires the request to reach him and stay in front of him, and **where** that
+lives is the plan's to settle, not a decision this spec reopens).
+
+---
+
+### D5 — What the app may hold of a refund, and this one is not answered
+
+**The refund needs somewhere to send the money, and the obvious answer collides
+with a standing rule of this project.** The coach's instruction was that the app
+asks for the details of where to refund — and added «o qué otro camino hay»,
+which is what this decision picks up.
+
+A family's bank account or card details are exactly what this project has
+refused to hold: nothing of the sort goes in the repository or in Firestore.
+A bank account number is not better than a card number; for a minor's family it
+is arguably worse. **So the destination details are not something this feature
+can simply store**, and the choice of route is a decision, not a detail:
+
+- **(a) Refund to the payment method already used, through the gateway.** The
+  transaction is already known, so **no new data is needed from the family at
+  all** — this is the "other path" his own words left room for, and it is the
+  only option that stores nothing. The coach still decides and still acts; he
+  acts in the gateway's own console rather than in this app. Cost: it refunds
+  only where the original method can receive one, which rules out some cash
+  payments.
+- **(b) The family sends the details to him directly**, outside the app, through
+  a channel he already uses. The app says a refund is owed and carries no
+  account details anywhere. Cost: it is manual at both ends and nothing records
+  that it was settled unless he marks it.
+- **(c) The app collects the details and shows them to him once, storing
+  nothing.** Closest to what he described. Cost: "shows but never stores" is
+  very hard to be sure of — it passes through logs, caches and screens — and
+  getting it wrong means a family's bank details sitting somewhere this project
+  promised they would never be.
+
+**This is the one decision the spec will not answer on its own**, because
+answering it wrong breaks a rule the coach himself set.
 
 ---
 
@@ -368,6 +550,11 @@ therefore separates two things that are easy to confuse:
   project's first real charge is already a separate review**, in
   `docs/recorridos/2026-12-24-el-primer-cobro-real.md`, and this feature's real
   charge belongs with it rather than inside this walk.
+- **And what no suite can reach because it is now a person's job**: that the
+  coach actually settles a refund he was told to make. D2's answer puts a human
+  in that path on purpose, so the walk covers that the request reaches him and
+  stays in front of him — never that the money came back, which happens outside
+  the app entirely.
 
 And one thing no suite in this repository can reach regardless: that a family
 and the coach meet at the place and hour the app agreed on.
