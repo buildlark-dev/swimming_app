@@ -34,6 +34,8 @@ import 'package:natacion_app/ui/hub/cola_del_entrenador.dart';
 import 'package:natacion_app/ui/comunidad/elegir_comunidad.dart';
 import 'package:natacion_app/dominio/comunidad/membresia.dart';
 import 'package:natacion_app/dominio/comunidad/solicitud_de_ingreso.dart';
+import 'package:natacion_app/datos/firestore/invitaciones_firestore.dart';
+import 'package:natacion_app/dominio/comunidad/invitacion.dart';
 import 'package:natacion_app/datos/firestore/mis_nadadores.dart';
 import 'package:natacion_app/dominio/consentimiento/quien_puede_recibir.dart';
 import 'package:natacion_app/datos/firestore/molestias_firestore.dart';
@@ -282,6 +284,92 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // alguien quiere entrar. Un aviso que sobrevive a su causa es una
       // mentira con fecha.
       await _contarLosIngresos();
+    };
+  }
+
+  /// Inscribir a una nadadora: crear su ficha e invitarla (feature 028).
+  ///
+  /// **Nulo sin servidor**, por lo mismo que la cola de ingresos: un control que
+  /// no lleva a ninguna parte es peor que no tenerlo.
+  ///
+  /// Crear la ficha va **contra Firestore** y no por el servidor, porque la
+  /// regla reparada es su puerta: una llamada al servidor usaría el SDK de
+  /// administrador, que no pasa por reglas, y la reparación no protegería nada.
+  /// Emitir y canjear **sí** van por el servidor, porque el código lo genera él
+  /// y nunca el cliente.
+  Future<String> Function(String nombre)? get _crearUnaFicha {
+    final db = widget.recursos.firestore;
+    final suCuenta = widget.cuenta?.id;
+    if (db == null || suCuenta == null) return null;
+    final invitaciones = InvitacionesFirestore(
+      db: db,
+      // **Su id de CUENTA**, que es tambien el de su comunidad. Nunca un id de
+      // ficha: la ficha que se va a crear no existe todavia.
+      cuentaDelEntrenador: suCuenta,
+    );
+    return (nombre) async {
+      final fichaId = await invitaciones.crearFicha(nombre: nombre);
+      if (mounted) setState(() => _ultimaFichaCreada = fichaId);
+      // Acaba de nacer suya: lo que lea de sus nadadoras tiene que contarla.
+      // Sin esto no aparecería hasta el siguiente arranque, que es exactamente
+      // el defecto que el recorrido del 2026-12-24 encontró cuatro veces.
+      await _recargar();
+      return fichaId;
+    };
+  }
+
+  Future<void> Function(String fichaId)? get _invitarConCodigo {
+    final operaciones = widget.recursos.operaciones;
+    if (operaciones == null) return null;
+    return (fichaId) async {
+      // El código vuelve para que él lo lea en voz alta. No se guarda nada de
+      // ella por este camino.
+      final codigo = await operaciones.emitirInvitacion(nadadorId: fichaId);
+      if (mounted) setState(() => _ultimoCodigoEmitido = codigo);
+      await _leerSusInvitaciones();
+    };
+  }
+
+  Future<void> Function(String fichaId, String correo)? get _invitarPorCorreo {
+    final operaciones = widget.recursos.operaciones;
+    if (operaciones == null) return null;
+    return (fichaId, correo) async {
+      await operaciones.emitirInvitacion(nadadorId: fichaId, correo: correo);
+    };
+  }
+
+  Future<void> Function(String codigo)? get _canjearUnCodigo {
+    final operaciones = widget.recursos.operaciones;
+    if (operaciones == null) return null;
+    return (codigo) async {
+      await operaciones.canjearInvitacion(codigo: codigo);
+      // Acaba de entrar: lo suyo cambia de sitio y la pantalla tiene que
+      // contarlo.
+      if (mounted) setState(() => _vecesQueCambioLaComunidad++);
+      await _recargar();
+    };
+  }
+
+  /// Lee sus invitaciones pendientes. **Va contra Firestore**, como su lista
+  /// de nadadoras, y por la misma razon: la regla es su puerta.
+  Future<void> _leerSusInvitaciones() async {
+    final db = widget.recursos.firestore;
+    final suCuenta = widget.cuenta?.id;
+    if (db == null || suCuenta == null) return;
+    final leidas = await InvitacionesFirestore(
+      db: db,
+      cuentaDelEntrenador: suCuenta,
+    ).lasQueEsperan();
+    if (mounted) setState(() => _invitacionesPendientes = leidas);
+  }
+
+  Future<void> Function(String fichaId)? get _retirarUnaInvitacion {
+    final operaciones = widget.recursos.operaciones;
+    if (operaciones == null) return null;
+    return (fichaId) async {
+      await operaciones.retirarInvitacion(nadadorId: fichaId);
+      await _leerSusInvitaciones();
+      await _recargar();
     };
   }
 
@@ -568,6 +656,19 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// en `initState` y nada la volvía a leer: el recorrido del quickstart
   /// aceptó a alguien y esa pantalla siguió sin ella hasta recargar la app.
   int _vecesQueCambioLaComunidad = 0;
+
+  /// El ultimo codigo emitido, para que el lo lea en voz alta. **Vive solo en
+  /// la pantalla**: no se guarda en ningun sitio, porque el documento ya lo
+  /// tiene y una segunda copia seria una segunda cosa que borrar.
+  String? _ultimoCodigoEmitido;
+
+  /// La ficha con la que esta trabajando ahora mismo. **Id de FICHA**, nunca
+  /// de cuenta.
+  String? _ultimaFichaCreada;
+
+  /// Sus invitaciones pendientes, con la fecha en que las emitio (FR-010).
+  /// Caducar es silencioso, asi que esa fecha es lo unico que le avisa.
+  List<Invitacion> _invitacionesPendientes = const [];
 
   /// Él la saca de su comunidad (feature 012, FR-025).
   ///
@@ -1753,6 +1854,16 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // terminar lo que empieza (H12), y este puede.
       alBorrarElPlan: _borrarElPlan,
       cargarElPlan: _repos.planes.obtener,
+      // **Inscribir a una nadadora** (feature 028). Enchufado aqui, que es la
+      // mitad que la 020 midio que se olvida: seis pruebas de comportamiento
+      // pasan igual con un control construido y sin cablear.
+      alCrearFicha: _crearUnaFicha,
+      alInvitarConCodigo: _invitarConCodigo,
+      alInvitarPorCorreo: _invitarPorCorreo,
+      alRetirarInvitacion: _retirarUnaInvitacion,
+      invitacionesPendientes: _invitacionesPendientes,
+      codigoEmitido: _ultimoCodigoEmitido,
+      fichaRecienCreada: _ultimaFichaCreada,
       // Sin servidor no se ofrece: un macrociclo que no se puede guardar es
       // una pantalla que no puede terminar lo que empieza (H12).
       alEmpezarUnMacrociclo: widget.recursos.firestore == null
@@ -1809,6 +1920,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       nombreDeMiComunidad: _nombreDeMiComunidad,
       alRetirarSolicitud: _retirarSolicitud,
       alPedirEntrar: _pedirEntrar,
+      alCanjearUnCodigo: _canjearUnCodigo,
       vecesQueCambioLaComunidad: _vecesQueCambioLaComunidad,
       subPestanaDeGenerar: _subPestanaDeGenerar,
       ingresosEsperando: _ingresosEsperando,

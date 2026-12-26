@@ -303,6 +303,24 @@ class _ServidorQueAcepta implements OperacionesDelServidor {
   @override
   Future<void> rechazarIngreso({required String nadadorId}) async {}
 
+  // Los cuatro de la feature 028. Un doble callado basta: lo que estas pruebas
+  // miran es otra cosa, y lo que la invitacion hace lo miden sus propias
+  // suites contra el emulador.
+  @override
+  Future<String> emitirInvitacion({
+    required String nadadorId,
+    String? correo,
+  }) async => 'BCDFGHJKMN';
+
+  @override
+  Future<void> canjearInvitacion({required String codigo}) async {}
+
+  @override
+  Future<void> aceptarInvitacion() async {}
+
+  @override
+  Future<void> retirarInvitacion({required String nadadorId}) async {}
+
   @override
   Future<void> sacarDeLaComunidad({required String nadadorId}) async {}
 

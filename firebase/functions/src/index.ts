@@ -59,6 +59,15 @@ export { cerrarPeticion, alLlegarUnaPeticion } from './peticiones';
 export {
   aceptarIngreso,
   rechazarIngreso,
+  // **Feature 028: the second door.** Three callables, and the grant they
+  // end in is the one that already existed. `maxInstances` is NOT touched: a
+  // 020 deploy once failed with «Quota exceeded for total allowable CPU per
+  // project per region» and took eight functions with it, the payment webhook
+  // among them, and the symptom looked nothing like its cause.
+  emitirInvitacion,
+  aceptarInvitacion,
+  canjearInvitacion,
+  retirarInvitacion,
   sacarDeLaComunidad,
   salirDeLaComunidad,
 } from './comunidad';

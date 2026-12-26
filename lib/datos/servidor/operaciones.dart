@@ -266,6 +266,52 @@ abstract class OperacionesDelServidor {
   /// (FR-012).
   Future<void> rechazarIngreso({required String nadadorId});
 
+
+  /// Emite una invitación para una ficha suya (feature 028, US2).
+  ///
+  /// **Pasa por el servidor porque el código lo genera él, nunca el cliente.**
+  /// Un código que el cliente elige es un código que el cliente puede adivinar
+  /// para otra persona. Devuelve el código para que él lo lea en voz alta.
+  ///
+  /// `correo` es opcional **y por defecto no va**: el canal de por defecto es el
+  /// código en mano, que no guarda ningún dato de contacto de ella. Cuando va,
+  /// la dirección vive solo mientras viva esa invitación y se borra al
+  /// aceptarse, retirarse o caducar (FR-009c).
+  ///
+  /// `nadadorId` es un **id de FICHA**. La comunidad no viaja: la saca el
+  /// servidor de su token.
+  Future<String> emitirInvitacion({
+    required String nadadorId,
+    String? correo,
+  });
+
+  /// Ella canjea el código que le dieron (feature 028, D2).
+  ///
+  /// **Autenticado, y a propósito NO la forma pública de `canjear`.** Una
+  /// invitación puede preceder a su cuenta, pero canjearla no tiene por qué:
+  /// ella se da de alta primero y canjea después, así que ningún punto público
+  /// escribe jamás una pertenencia. `canjear` y `pagarSuscripcion` son públicos
+  /// porque su actor puede no tener cuenta **y no tenerla nunca** —un acudiente
+  /// consintiendo, alguien pagando—; una nadadora invitada va a tener cuenta,
+  /// que es justo lo que está aceptando.
+  ///
+  /// Canjear **ata** su cuenta a la ficha que él creó, así que acaba con
+  /// exactamente una y no con dos (FR-019).
+  Future<void> canjearInvitacion({required String codigo});
+
+  /// Ella acepta una invitación ya estando dentro de la app.
+  ///
+  /// La otra mitad del canje: quien ya tiene cuenta y ficha atada no necesita
+  /// teclear nada. **Dispara el mismo otorgamiento**, que sigue siendo el único
+  /// sitio donde se concede una pertenencia (FR-008a).
+  Future<void> aceptarInvitacion();
+
+  /// Él la retira (FR-010).
+  ///
+  /// La deja en `retirada`, que es un dato, y **borra el código y la
+  /// dirección**. Borrarla entera quitaría la constancia de que invitó a
+  /// alguien.
+  Future<void> retirarInvitacion({required String nadadorId});
   /// La saca de su comunidad (feature 012, FR-025).
   ///
   /// **Pasa por el servidor** porque `comunidadId` no lo escribe ningún
@@ -706,6 +752,32 @@ class OperacionesFirebase implements OperacionesDelServidor {
     await _llamar('rechazarIngreso', {'nadadorId': nadadorId});
   }
 
+  @override
+  Future<String> emitirInvitacion({
+    required String nadadorId,
+    String? correo,
+  }) async {
+    final salida = await _llamar('emitirInvitacion', {
+      'nadadorId': nadadorId,
+      if (correo != null && correo.isNotEmpty) 'correo': correo,
+    });
+    return (salida?['codigo'] ?? '') as String;
+  }
+
+  @override
+  Future<void> canjearInvitacion({required String codigo}) async {
+    await _llamar('canjearInvitacion', {'codigo': codigo});
+  }
+
+  @override
+  Future<void> aceptarInvitacion() async {
+    await _llamar('aceptarInvitacion', <String, Object?>{});
+  }
+
+  @override
+  Future<void> retirarInvitacion({required String nadadorId}) async {
+    await _llamar('retirarInvitacion', {'nadadorId': nadadorId});
+  }
   @override
   Future<void> sacarDeLaComunidad({required String nadadorId}) async {
     await _llamar('sacarDeLaComunidad', {'nadadorId': nadadorId});

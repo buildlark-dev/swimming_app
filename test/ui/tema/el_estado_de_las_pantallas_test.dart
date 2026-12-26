@@ -171,8 +171,9 @@ void main() {
       });
     }
 
-    test('el banco tiene las veintinueve pantallas medidas hasta hoy', () {
-      // Veintiuna de la 016, **cuatro de la 020** y **cuatro de la 022**,
+    test('el banco tiene las treinta y cinco pantallas medidas hasta hoy', () {
+      // Veintiuna de la 016, **cuatro de la 020**, **cuatro de la 022** y
+      // **seis de la 028**,
       // medidas antes de cambiar
       // este número y no después: la tabla del encabezado lleva sus cifras.
       //
@@ -196,9 +197,19 @@ void main() {
       // que esta feature escribió, porque todas montan dentro de un
       // `SingleChildScrollView` que les presta el desplazamiento que les falta.
 
+      //
+      // **Y las seis de la 028 entraron encontrando TRES defectos de verdad**,
+      // que es la tercera vez seguida que alimentar este banco paga: la pantalla
+      // de inscribir, el vacío de las invitaciones pendientes y la de canjear
+      // ponían su contenido **sobre el suelo de la pantalla, sin una sola
+      // tarjeta** —exactamente lo que la 016 arregló en cuatro pantallas y lo
+      // que la 022 volvió a encontrar en las suyas—. Ninguna prueba de UI de
+      // esta feature lo habría visto, por lo mismo de siempre: montan el widget
+      // suelto y nunca como se entrega.
+
       expect(
         pantallasDeLaApp().length,
-        29,
+        35,
         reason:
             'si el banco crece, la tabla del encabezado de este archivo se '
             'queda vieja y hay que volver a medir antes de comparar',

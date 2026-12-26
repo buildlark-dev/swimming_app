@@ -21,6 +21,9 @@ import 'package:natacion_app/ui/componentes/campo.dart';
 import 'package:natacion_app/ui/componentes/estado_vacio.dart';
 import 'package:natacion_app/ui/componentes/etiqueta_de_estado.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
+import 'package:natacion_app/dominio/comunidad/invitacion.dart';
+import 'package:natacion_app/ui/comunidad/invitaciones_pendientes.dart';
+import 'package:natacion_app/ui/comunidad/pantalla_inscribir.dart';
 import 'package:natacion_app/ui/nadadores/pantalla_perfiles.dart';
 import 'package:natacion_app/ui/planes/pantalla_plan.dart';
 import 'package:natacion_app/ui/tema/espaciado.dart';
@@ -48,6 +51,13 @@ class PlanesDelEntrenador extends StatefulWidget {
     this.quienPuedeRecibir,
     this.alBorrarElPlan,
     this.cargarElPlan,
+    this.alCrearFicha,
+    this.alInvitarConCodigo,
+    this.alInvitarPorCorreo,
+    this.alRetirarInvitacion,
+    this.invitacionesPendientes = const [],
+    this.codigoEmitido,
+    this.fichaRecienCreada,
   });
 
   final List<Plan> planes;
@@ -120,6 +130,27 @@ class PlanesDelEntrenador extends StatefulWidget {
 
   /// Lee un plan entero, con sus sesiones. Ver `_abrir`.
   final Future<Plan?> Function(String id)? cargarElPlan;
+
+  /// **Inscribir a una nadadora** (feature 028). Va aqui, donde el ya trabaja
+  /// con ellas, por lo mismo que el alcance de video vive en la ficha: crear a
+  /// alguien e invitarla son dos mitades de la misma conversacion.
+  ///
+  /// Nulo sin servidor, y entonces la seccion no se pinta: un control que no
+  /// lleva a ninguna parte es peor que no tenerlo.
+  final Future<String> Function(String nombre)? alCrearFicha;
+
+  final Future<void> Function(String fichaId)? alInvitarConCodigo;
+
+  final Future<void> Function(String fichaId, String correo)?
+  alInvitarPorCorreo;
+
+  final Future<void> Function(String fichaId)? alRetirarInvitacion;
+
+  final List<Invitacion> invitacionesPendientes;
+
+  final String? codigoEmitido;
+
+  final String? fichaRecienCreada;
 
   @override
   State<PlanesDelEntrenador> createState() => _PlanesDelEntrenadorState();
@@ -233,6 +264,24 @@ class _PlanesDelEntrenadorState extends State<PlanesDelEntrenador> {
                 cargarElPlan: widget.cargarElPlan,
                 conConsentimiento: _conConsentimiento,
               ),
+              if (widget.alCrearFicha != null &&
+                  widget.alInvitarConCodigo != null &&
+                  widget.alInvitarPorCorreo != null) ...[
+                PantallaInscribir(
+                  alCrearFicha: widget.alCrearFicha!,
+                  alInvitarConCodigo: widget.alInvitarConCodigo!,
+                  alInvitarPorCorreo: widget.alInvitarPorCorreo!,
+                  fichaRecienCreada: widget.fichaRecienCreada,
+                  codigoEmitido: widget.codigoEmitido,
+                ),
+                if (widget.alRetirarInvitacion != null)
+                  InvitacionesPendientes(
+                    invitaciones: widget.invitacionesPendientes,
+                    nombrePorFicha: (fichaId) => fichaId,
+                    alRetirar: (fichaId) =>
+                        widget.alRetirarInvitacion!(fichaId),
+                  ),
+              ],
               PantallaPerfiles(
                 repositorio: widget.nadadores,
                 alEmpezarUnMacrociclo: widget.alEmpezarUnMacrociclo,

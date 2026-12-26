@@ -7,6 +7,22 @@
 /// **Resolverlas no está aquí.** Aceptar escribe además la pertenencia, y las
 /// dos cosas tienen que pasar juntas o ninguna, así que eso es un acto del
 /// servidor (research D4). Lo que vive aquí es pedir, retirar y leer.
+///
+/// ## Por qué la forma pública de `canjear` NO se reutiliza (feature 028)
+///
+/// Una invitación es **este mismo registro con su origen**, y canjearla podría
+/// haber copiado la forma de `canjear`: pública a propósito, probada desde la
+/// 004, y preparada justo para que actúe alguien sin cuenta.
+///
+/// No se usa, y la razón va escrita para que nadie la vuelva a proponer. Una
+/// invitación **puede preceder a su cuenta** —de hecho es lo normal—, pero
+/// *canjearla* no tiene por qué: ella se da de alta primero y canjea después.
+/// Así ningún punto público escribe jamás una pertenencia.
+///
+/// `canjear` y `pagarSuscripcion` son públicos porque su actor puede no tener
+/// cuenta **y no tenerla nunca**: un acudiente que consiente, alguien que paga.
+/// Una nadadora invitada va a tener cuenta —es exactamente lo que está
+/// aceptando—, así que la excepción no le aplica.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';

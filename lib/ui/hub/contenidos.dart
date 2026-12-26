@@ -42,6 +42,7 @@ import 'package:natacion_app/ui/generacion/pantalla_peticion.dart';
 import 'package:natacion_app/ui/hub/cola_del_entrenador.dart';
 import 'package:natacion_app/ui/hub/home_del_entrenador.dart';
 import 'package:natacion_app/ui/hub/home_del_nadador.dart';
+import 'package:natacion_app/dominio/comunidad/invitacion.dart';
 import 'package:natacion_app/ui/hub/planes_del_entrenador.dart';
 import 'package:natacion_app/ui/hub/todavia_no.dart';
 import 'package:natacion_app/ui/nadador/estado_nadador.dart';
@@ -91,6 +92,7 @@ class ContextoDelHub {
     this.nombreDeMiComunidad,
     this.alRetirarSolicitud,
     this.alPedirEntrar,
+    this.alCanjearUnCodigo,
     this.vecesQueCambioLaComunidad = 0,
     required this.editor,
     required this.nadador,
@@ -129,6 +131,13 @@ class ContextoDelHub {
     this.quienPuedeRecibir,
     this.alBorrarElPlan,
     this.cargarElPlan,
+    this.alCrearFicha,
+    this.alInvitarConCodigo,
+    this.alInvitarPorCorreo,
+    this.alRetirarInvitacion,
+    this.invitacionesPendientes = const [],
+    this.codigoEmitido,
+    this.fichaRecienCreada,
     required this.uid,
     required this.repositorioPerfil,
     this.nadadorId,
@@ -216,6 +225,9 @@ class ContextoDelHub {
   /// Abrir donde elige comunidad y pide entrar (FR-005). Nulo sin servidor.
   final VoidCallback? alPedirEntrar;
 
+  /// Ella canjea el codigo que le dieron (feature 028).
+  final Future<void> Function(String codigo)? alCanjearUnCodigo;
+
   /// Cuántas veces ha cambiado quién pertenece a su comunidad en esta sesión.
   /// Solo sirve para que las pantallas que cachean su lista la relean.
   final int vecesQueCambioLaComunidad;
@@ -298,6 +310,22 @@ class ContextoDelHub {
 
   /// Lee un plan entero, con sus sesiones (su hallazgo 8).
   final Future<Plan?> Function(String id)? cargarElPlan;
+
+  /// Inscribir a una nadadora (feature 028).
+  final Future<String> Function(String nombre)? alCrearFicha;
+
+  final Future<void> Function(String fichaId)? alInvitarConCodigo;
+
+  final Future<void> Function(String fichaId, String correo)?
+  alInvitarPorCorreo;
+
+  final Future<void> Function(String fichaId)? alRetirarInvitacion;
+
+  final List<Invitacion> invitacionesPendientes;
+
+  final String? codigoEmitido;
+
+  final String? fichaRecienCreada;
 
   /// Empezar un macrociclo para un nadador (feature 009).
   ///
@@ -451,6 +479,13 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       alMarcarElVideoVisto: ctx.alMarcarElVideoVisto,
       alBorrarElPlan: ctx.alBorrarElPlan,
       cargarElPlan: ctx.cargarElPlan,
+      alCrearFicha: ctx.alCrearFicha,
+      alInvitarConCodigo: ctx.alInvitarConCodigo,
+      alInvitarPorCorreo: ctx.alInvitarPorCorreo,
+      alRetirarInvitacion: ctx.alRetirarInvitacion,
+      invitacionesPendientes: ctx.invitacionesPendientes,
+      codigoEmitido: ctx.codigoEmitido,
+      fichaRecienCreada: ctx.fichaRecienCreada,
     ),
     // El `Análisis` del entrenador (feature 010). El destino llevaba desde la
     // 007 con un «todavía no» que nombraba a esta feature por su número.
@@ -566,6 +601,7 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       nombreDeMiComunidad: ctx.nombreDeMiComunidad,
       alRetirarSolicitud: ctx.alRetirarSolicitud,
       alPedirEntrar: ctx.alPedirEntrar,
+      alCanjearUnCodigo: ctx.alCanjearUnCodigo,
       suscripciones: ctx.suscripciones,
       // Lo que entrena, venga de su entrenador o de su mes de prueba. Sin
       // esto, Ajustes le decía que necesitaba un entrenador «para recibir un
