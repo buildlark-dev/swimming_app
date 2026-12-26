@@ -44,6 +44,32 @@ export const COL_SOLICITUDES_DE_PAGO = 'solicitudesDePago';
 /** Open hours for an in-person session (022). */
 export const COL_HORAS_ABIERTAS = 'horasAbiertas';
 
+/** Appointments, created **by the payment** and by nothing else (029). */
+export const COL_CITAS_PRESENCIALES = 'citasPresenciales';
+
+/**
+ * Refund requests (029, FR-015c).
+ *
+ * **Its own record, never a field on an appointment**: in the race that creates
+ * one, no appointment was ever created, and writing a phantom one would assert
+ * that a session nobody bought had been bought.
+ */
+export const COL_PETICIONES_DE_DEVOLUCION = 'peticionesDeDevolucion';
+
+/**
+ * Purchases the server could not recognise (029, FR-019).
+ *
+ * **Recorded and surfaced, never thrown.** `APPROVED` is stamped *before* the
+ * reference is decoded, so after that point a throw escapes the unguarded
+ * `await` in the webhook and **every retry is dismissed as `repetida`** — the
+ * money has moved and nothing can ever act on it again. A row here is
+ * recoverable; a throw is not.
+ */
+export const COL_COMPRAS_SIN_RECONOCER = 'comprasSinReconocer';
+
+/** The word that marks an appointment payment in the reference's second slot. */
+export const COMPRA_DE_CITA = 'cita';
+
 /**
  * The floor for an in-person session, **in pesos, matching the single source of
  * truth on the client** (`precioAlMes` is 39900 there, not 3990000).
@@ -899,9 +925,30 @@ export async function anotarLaTransaccion(
     logger.error('transacción aprobada con una referencia ilegible', { id });
     return 'ignorada';
   }
-  const nadadorId = partes[0]!;
-  const nivel = partes[1]!;
-  const ciclo = partes[2]!;
+  // **029: qué se compró se decide AQUÍ, antes de que nada actúe.**
+  const compra = queSeCompro(partes);
+
+  if (compra.tipo === 'sinReconocer') {
+    await anotarCompraSinReconocer(db, {
+      id: referencia ?? id,
+      razon: compra.razon,
+      ahora,
+    });
+    return 'ignorada';
+  }
+
+  if (compra.tipo === 'cita') {
+    return await crearLaCitaPagada(db, {
+      nadadorId: compra.nadadorId,
+      horaId: compra.horaId,
+      referencia: referencia ?? '',
+      ahora,
+    });
+  }
+
+  const nadadorId = compra.nadadorId;
+  const nivel = compra.nivel;
+  const ciclo = compra.ciclo;
   // **De dónde sale la fuente de pago, en dos sitios y en este orden.**
   //
   // Wompi NO documenta que una transacción del Web Checkout traiga
@@ -941,6 +988,171 @@ export async function anotarLaTransaccion(
   }
 
   return 'otorgada';
+}
+
+/**
+ * What a reference says was bought (029, T022).
+ *
+ * **This is the defect this feature exists to repair, and it is decided here,
+ * before anything acts.** The reference of an appointment payment is
+ * `${nadadorId}|cita|${horaId}|${timestamp}`. The handler split it by `|` and
+ * read **`partes[1]` as the tier and `partes[2]` as the cycle**, so it called
+ * the grant with tier `cita`, and that **throws** `No existe el nivel cita.`
+ *
+ * Nobody caught it, and the transaction is stamped `APPROVED` *before* the
+ * decode, so **every retry was dismissed as `repetida`**. The money moved and
+ * the appointment was never created, by any path.
+ *
+ * Deciding first is what keeps the subscription branch intact: an hour's state
+ * has nothing to do with a subscription, and a branch that read the reference
+ * loosely would get that wrong.
+ */
+export function queSeCompro(
+  partes: readonly string[],
+):
+  | { readonly tipo: 'cita'; readonly nadadorId: string; readonly horaId: string }
+  | {
+      readonly tipo: 'suscripcion';
+      readonly nadadorId: string;
+      readonly nivel: string;
+      readonly ciclo: 'mensual' | 'anual';
+    }
+  | { readonly tipo: 'sinReconocer'; readonly razon: string } {
+  const nadadorId = partes[0] ?? '';
+  const segundo = partes[1] ?? '';
+  const tercero = partes[2] ?? '';
+
+  if (nadadorId === '') {
+    return { tipo: 'sinReconocer', razon: 'referencia sin nadador' };
+  }
+
+  if (segundo === COMPRA_DE_CITA) {
+    if (tercero === '') {
+      return { tipo: 'sinReconocer', razon: 'cita sin hora en la referencia' };
+    }
+    return { tipo: 'cita', nadadorId, horaId: tercero };
+  }
+
+  // **A tier that does not exist is NOT a throw.** The grant throws on one, and
+  // past `APPROVED` a throw is unrecoverable forever.
+  if (!niveles[segundo]) {
+    return { tipo: 'sinReconocer', razon: 'nivel que no existe' };
+  }
+
+  return {
+    tipo: 'suscripcion',
+    nadadorId,
+    nivel: segundo,
+    ciclo: tercero === 'anual' ? 'anual' : 'mensual',
+  };
+}
+
+/**
+ * Records a purchase nobody could place, and surfaces it (029, T024).
+ *
+ * **Never throws.** Nothing about the swimmer, the tier, the amount or any
+ * place goes in the log (FR-032): the row carries what is needed to find the
+ * transaction, and the log carries only that there is one.
+ */
+export async function anotarCompraSinReconocer(
+  db: FirebaseFirestore.Firestore,
+  datos: { id: string; razon: string; ahora: Date },
+): Promise<void> {
+  await db.collection(COL_COMPRAS_SIN_RECONOCER).doc(datos.id).set({
+    razon: datos.razon,
+    vistaEn: datos.ahora,
+    resueltaEn: null,
+  });
+  logger.error('compra aprobada que no se pudo reconocer', {
+    razon: datos.razon,
+  });
+}
+
+/**
+ * Creates the appointment an approved payment bought, and marks the hour
+ * reserved (029, T023).
+ *
+ * **Both writes go through the admin SDK, which does not pass through rules**,
+ * and that is why the client-side `create` could be closed without taking
+ * anything from the path that pays.
+ *
+ * `centavosPagados` comes from **the hour's own quote** and never from any
+ * input — the same value the removed client path used, so the unit does not
+ * move.
+ *
+ * When the hour is already reserved, **no appointment is written at all**: that
+ * is the race, and a family that paid for an hour she did not get must not be
+ * shown a session she never bought (FR-012). What is written instead is the
+ * payment left without an hour, which is what gives her the two exits.
+ */
+export async function crearLaCitaPagada(
+  db: FirebaseFirestore.Firestore,
+  datos: {
+    nadadorId: string;
+    horaId: string;
+    referencia: string;
+    ahora: Date;
+  },
+): Promise<'otorgada' | 'ignorada'> {
+  const hora = db.collection(COL_HORAS_ABIERTAS).doc(datos.horaId);
+  const cita = db
+    .collection(COL_CITAS_PRESENCIALES)
+    .doc(`${datos.nadadorId}-${datos.horaId}`);
+
+  return await db.runTransaction(async (t) => {
+    const leida = await t.get(hora);
+    if (!leida.exists) {
+      await anotarCompraSinReconocer(db, {
+        id: datos.referencia,
+        razon: 'la hora pagada ya no existe',
+        ahora: datos.ahora,
+      });
+      return 'ignorada' as const;
+    }
+
+    const datosHora = leida.data()!;
+
+    // **La carrera.** Su propia retención venció, otra familia tomó la hora, y
+    // entonces aterrizó este dinero. No es culpa de nadie, y la D2 metió a una
+    // persona en este camino a propósito: la app avisa a los dos y le ofrece a
+    // ella dos salidas, y él devuelve a mano por la pasarela.
+    if ('reservadaPor' in datosHora) {
+      t.set(db.collection(COL_PETICIONES_DE_DEVOLUCION).doc(datos.referencia), {
+        nadadorId: datos.nadadorId,
+        // **QUÉ PAGO** se devuelve, que es lo único que él necesita para
+        // encontrarlo (FR-015c). **Ningún destino de ninguna clase** (FR-015e,
+        // FR-017a): la devolución va al mismo método que pagó, por la pasarela.
+        referencia: datos.referencia,
+        horaQueSePerdio: datos.horaId,
+        pedidaEn: datos.ahora,
+        // Ausente es lo que la mantiene delante de él (SC-005b).
+        resueltaEn: null,
+        // Todavía no ha elegido salida.
+        eligioSalida: null,
+      });
+      return 'ignorada' as const;
+    }
+
+    // `reservadaPor` presente ya significaba «pagada, no se toca» para el
+    // borrado, para la edición del entrenador y para soltarla. Esto es **ese
+    // concepto alcanzado en el momento del pago en vez de nunca**.
+    t.update(hora, {
+      reservadaPor: datos.nadadorId,
+      reservadaEn: datos.ahora,
+    });
+
+    t.set(cita, {
+      horaId: datos.horaId,
+      nadadorId: datos.nadadorId,
+      centavosPagados: datosHora['centavosCotizados'] as number,
+      lugar: datosHora['lugar'] as string,
+      yaSeTraslado: false,
+      pagadaEn: datos.ahora,
+      referencia: datos.referencia,
+    });
+
+    return 'otorgada' as const;
+  });
 }
 
 /**
@@ -1218,6 +1430,142 @@ export const renovacionDiaria = onSchedule(
  * account, the token in the link is the credential, and only its digest is
  * stored, so whoever can read the collection still cannot forge a link.
  */
+/**
+ * Opens the payment of **an hour the caller already holds** (029, T017).
+ *
+ * ## Why this is its own call and not a second mode of `emitirSolicitudDePago`
+ *
+ * That one is **closed to the coach**, with its reason written: a swimmer
+ * sending her family a bill is not a path that needs to exist. **That reason
+ * does not reach an appointment.** Here she asks nobody for money — she is
+ * paying for an hour she already has set aside, and **the hold IS the
+ * authorisation**.
+ *
+ * The two gates ask different questions — «are you the coach?» against «do you
+ * hold this hour, and is the hold still alive?» — and **one function whose
+ * permission check depends on its payload is how 028's origin-versus-caller
+ * defect was born**. So `soloElEntrenador` is the **mould** of a caller gate
+ * here, never the gate itself.
+ *
+ * ## What it refuses, and why before rather than after
+ *
+ * An hour already reserved is refused **before any payment form opens**, which
+ * is what keeps FR-014b's promise that the second payer **is not charged** by
+ * construction instead of by apology.
+ *
+ * **It accepts no amount in any form** (FR-003): the quote is the hour's own,
+ * read by `iniciarElPago` from the request and never from input. And the hour
+ * cannot come from the client either — `solicitudesDePago` is
+ * `allow create: if false`, because whoever could write there would issue
+ * themselves a payment link.
+ */
+/**
+ * Whether this caller may open a payment for this hour (029, T016-T019).
+ *
+ * **Deliberately NOT inside the `onCall`.** 028 measured a gate that lived
+ * inside one and that **no test could reach**, so it passed green while doing
+ * nothing. A gate worth having is a gate a test can ask directly.
+ *
+ * It is **Table 2 of `data-model.md`**: does the caller hold this hour x is the
+ * hold still alive. Only the top-left cell opens a form, and the two
+ * «doesn't-hold-it» cells are what stop a family paying for an hour she never
+ * held.
+ */
+export function puedePagarEstaHora(
+  datosHora: Record<string, unknown>,
+  quien: string,
+  ahora: Date,
+):
+  | { readonly puede: true }
+  | { readonly puede: false; readonly codigo: string; readonly porque: string } {
+  // **Refused before the form, not after the charge** (FR-014b).
+  if ('reservadaPor' in datosHora) {
+    return {
+      puede: false,
+      codigo: 'failed-precondition',
+      porque: 'Este espacio ya fue tomado por otra persona, escoge otro horario',
+    };
+  }
+
+  // **The hold is the authorisation, so it is the gate.**
+  if (datosHora['sostenidaPor'] !== quien) {
+    return {
+      puede: false,
+      codigo: 'permission-denied',
+      porque: 'Esa hora no la tienes apartada.',
+    };
+  }
+
+  // **Nothing trusts `sostenidaHasta` to be present** (I21). The hold is not
+  // swept: it expires on being read, so an absent field is a hold that is over,
+  // not one that lasts forever.
+  const hasta = datosHora['sostenidaHasta'] as
+    | { toDate?: () => Date }
+    | undefined;
+  const vence = hasta?.toDate ? hasta.toDate() : null;
+  if (vence === null || vence.getTime() <= ahora.getTime()) {
+    return {
+      puede: false,
+      codigo: 'deadline-exceeded',
+      porque: 'Se te venció el tiempo para pagar esa hora.',
+    };
+  }
+
+  return { puede: true };
+}
+
+
+export const emitirSolicitudDePagoDeUnaCita = onCall(async (peticion) => {
+  const quien = peticion.auth?.uid;
+  if (!quien) {
+    throw new HttpsError('unauthenticated', 'Hay que entrar.');
+  }
+
+  const { nadadorId, horaId } = (peticion.data ?? {}) as {
+    nadadorId?: string;
+    horaId?: string;
+  };
+  if (!nadadorId || !horaId) {
+    throw new HttpsError('invalid-argument', 'Faltan el nadador o la hora.');
+  }
+
+  const db = getFirestore();
+  const hora = await db.collection(COL_HORAS_ABIERTAS).doc(horaId).get();
+  if (!hora.exists) {
+    throw new HttpsError('not-found', 'Esa hora ya no está.');
+  }
+  const datosHora = hora.data()!;
+
+  const puerta = puedePagarEstaHora(datosHora, quien, new Date());
+  if (!puerta.puede) {
+    throw new HttpsError(
+      puerta.codigo as 'failed-precondition' | 'permission-denied' | 'deadline-exceeded',
+      puerta.porque,
+    );
+  }
+
+  const token = randomBytes(32).toString('base64url');
+  const venceLaSolicitud = new Date();
+  venceLaSolicitud.setDate(venceLaSolicitud.getDate() + DIAS_DE_VIGENCIA);
+
+  await db.collection(COL_SOLICITUDES_DE_PAGO).add({
+    nadadorId,
+    // **Quien la pide es quien la paga**, y aquí no hay enlace a nadie: ella
+    // está dentro de la app. El canal se queda vacío a propósito.
+    canal: '',
+    // La hora va escrita por el SERVIDOR, que es el punto entero de esta
+    // llamada: `iniciarElPago` la lee de aquí y nunca de la entrada.
+    horaPedida: horaId,
+    // Never the plaintext token (guarantee C4, feature 004).
+    resumenDelToken: resumirToken(token),
+    emitidaEn: FieldValue.serverTimestamp(),
+    venceEn: venceLaSolicitud,
+    usadaEn: null,
+  });
+
+  return { token };
+});
+
 export const emitirSolicitudDePago = onCall(
   { secrets: [CLAVE_DE_RESEND] },
   async (peticion) => {

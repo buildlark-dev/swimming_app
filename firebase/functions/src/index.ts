@@ -128,6 +128,12 @@ export {
   cancelarSuscripcion,
   contratosDeTarjeta,
   emitirSolicitudDePago,
+  // **029: aparte de la de arriba a propósito.** Aquella está cerrada al
+  // entrenador porque una nadadora facturándole a su familia no es un camino
+  // que deba existir; esta pregunta otra cosa —«¿sostienes esta hora y sigue
+  // viva?»—, y una sola función cuya puerta dependa de su carga es como nació
+  // el defecto origen-contra-llamante de la 028.
+  emitirSolicitudDePagoDeUnaCita,
   guardarLaTarjeta,
   pagarSuscripcion,
   webhookDeWompi,
