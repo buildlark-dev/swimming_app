@@ -139,13 +139,17 @@ void main() {
           await montar(tester, pantalla, escala: 1, tema: tema.value());
 
           final porDebajo = <String>[];
-          for (final texto in tester.widgetList<Text>(find.byType(Text))) {
+          // **Elementos y no widgets** (029, la misma corrección que
+          // `el_estado_de_las_pantallas_test.dart`): `byWidget` casa por
+          // identidad, y dos `Text` constantes idénticos son el MISMO widget,
+          // así que una lista con dos botones que dicen lo mismo rompía esto
+          // con «Bad state: Too many elements». No era la pantalla: era el
+          // instrumento sin poder medirla.
+          for (final elemento in find.byType(Text).evaluate()) {
+            final texto = elemento.widget as Text;
             final propio = texto.style?.fontSize;
             final tamano =
-                propio ??
-                DefaultTextStyle.of(
-                  tester.element(find.byWidget(texto)),
-                ).style.fontSize;
+                propio ?? DefaultTextStyle.of(elemento).style.fontSize;
 
             if (tamano != null && tamano < Tipografia.menor) {
               porDebajo.add('${texto.data ?? "(sin data)"} → $tamano px');

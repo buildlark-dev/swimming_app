@@ -101,38 +101,50 @@ class CitasEnFirestore implements CitasPresenciales {
     String horaId,
     String nadadorId,
   ) async {
-    final doc = _bd.collection(coleccionDeHoras).doc(horaId);
-    try {
-      await doc.update({
-        'reservadaPor': nadadorId,
-        'reservadaEn': FieldValue.serverTimestamp(),
-      });
-    } on FirebaseException catch (e) {
-      if (e.code == 'permission-denied') return null;
-      rethrow;
-    }
-
-    final hora = await doc.get();
-    final datos = hora.data()!;
-    final cita = CitaPresencial(
-      id: '$nadadorId-$horaId',
-      horaId: horaId,
-      nadadorId: nadadorId,
-      centavosPagados: datos['centavosCotizados'] as int,
-      lugar: datos['lugar'] as String,
-      yaSeTraslado: false,
+    // **El camino de cliente se RETIRÓ en la 029, no se dejó muerto
+    // pareciendo vivo.**
+    //
+    // Esto escribía `reservadaPor` en la hora y creaba el documento de la cita
+    // desde el cliente, apoyado en una regla que no comprobaba pago ninguno.
+    // **No lo llamó nadie jamás**: existió declarado, implementado y afirmado
+    // desde la 022, y esa condición —un camino escrito y nunca caminado— es la
+    // que produjo esta feature entera. Dejarlo aquí devolviendo `null` lo
+    // volvería a esconder.
+    //
+    // Confirmar es del servidor: es el único que sabe que el pago se aprobó, y
+    // escribe por el SDK de administrador, que no pasa por reglas. La
+    // declaración del puerto se queda porque el tipo sigue siendo parte del
+    // contrato; lo que se fue es la escritura.
+    throw UnsupportedError(
+      'confirmarLaCita la hace el servidor al aprobarse el pago: un cliente no '
+      'puede declarar pagada una hora.',
     );
+  }
 
-    await _bd.collection(coleccionDeCitas).doc(cita.id).set({
-      'horaId': cita.horaId,
-      'nadadorId': cita.nadadorId,
-      'centavosPagados': cita.centavosPagados,
-      'lugar': cita.lugar,
-      'yaSeTraslado': false,
-      'pagadaEn': FieldValue.serverTimestamp(),
-    });
+  @override
+  Future<CitaPresencial?> laCitaDe(String nadadorId) async {
+    // **Nunca devuelve una cita sin confirmar** (FR-012): aquí no hay ninguna
+    // que lo esté, porque una cita la crea el pago y no existe antes.
+    //
+    // Toma el **id de FICHA**, que la regla compara contra `request.auth.uid`.
+    final cuales = await _bd
+        .collection(coleccionDeCitas)
+        .where('nadadorId', isEqualTo: nadadorId)
+        .limit(1)
+        .get();
+    if (cuales.docs.isEmpty) return null;
 
-    return cita;
+    final doc = cuales.docs.first;
+    final datos = doc.data();
+    // **Ningún tipo de Firestore cruza a `lib/dominio/`** (principio II).
+    return CitaPresencial(
+      id: doc.id,
+      horaId: datos['horaId'] as String,
+      nadadorId: datos['nadadorId'] as String,
+      centavosPagados: datos['centavosPagados'] as int,
+      lugar: datos['lugar'] as String,
+      yaSeTraslado: (datos['yaSeTraslado'] as bool?) ?? false,
+    );
   }
 
   @override

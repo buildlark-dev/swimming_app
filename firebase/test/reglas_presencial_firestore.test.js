@@ -304,8 +304,21 @@ test('ocho retenciones simultaneas de una hora resuelven a EXACTAMENTE una', asy
 
 // --- Confirmar y soltar ----------------------------------------------------
 
-test('quien sostiene la hora la confirma al pagar', async () => {
-  await assertSucceeds(
+// **INVERTIDA POR LA 029, y el producto era lo que estaba mal.**
+//
+// Esto afirmaba que quien sostiene una hora **la declara pagada**, y la rama 2
+// del `update` lo permitia: sin comprobar pago ninguno. **Sostener no es
+// pagar.** La afirmacion era fiel a la regla, y la regla regalaba el producto.
+//
+// Confirmar es del servidor desde la 029 —el unico que sabe que el pago se
+// aprobo— y escribe por el SDK de administrador, que no pasa por reglas.
+//
+// **Esta es una de las DOS unicas afirmaciones existentes que la 029 invierte**
+// (con «una cita nace sin trasladar»), y las dos afirman la misma puerta
+// abierta. La prohibicion de la FR-020 cubre las suites de SUSCRIPCION, no
+// esta, y la T065 lo comprueba con `git diff --stat`.
+test('quien sostiene la hora NO la confirma: eso lo hace el pago', async () => {
+  await assertFails(
     comoAna().doc('horasAbiertas/h-sostenida').update({
       reservadaPor: 'u-ana',
       reservadaEn: serverTimestamp(),
@@ -384,8 +397,19 @@ test('su entrenador lee su cita', async () => {
   );
 });
 
-test('una cita nace sin trasladar', async () => {
-  await assertSucceeds(
+// **INVERTIDA POR LA 029, y el producto era lo que estaba mal.**
+//
+// Esto hacia que Ana creara su propia cita **como cliente raso**, con el
+// importe en la mano, y afirmaba que lo CONSEGUIA. El `create` no la ataba a
+// ningun pago, asi que **una cita era gratis** y esta prueba lo llamaba
+// correcto. Nadie lo vio porque nada en `lib/` llamo jamas a
+// `confirmarLaCita`: el camino se escribio, se afirmo y no se camino nunca.
+//
+// Lo que se queria probar —que una cita nace sin trasladar— **sigue probado**,
+// ahora donde de verdad se crea: el servidor. Lo que se retira es la afirmacion
+// de que un cliente puede crearla.
+test('un cliente NO crea su propia cita: una cita la crea el pago', async () => {
+  await assertFails(
     comoAna().doc('citasPresenciales/u-ana-nueva').set({
       horaId: 'h-libre',
       nadadorId: 'u-ana',

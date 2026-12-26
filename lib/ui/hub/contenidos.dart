@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/dominio/presencial/peticion_de_devolucion.dart';
 import 'package:natacion_app/datos/local/almacen_local.dart';
 import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
 import 'package:natacion_app/datos/preferencias/apariencia.dart';
@@ -104,6 +105,8 @@ class ContextoDelHub {
     this.alOfrecerUnaPlaza,
     this.alRetirarUnaPlaza,
     this.horasAbiertas = const [],
+    this.devolucionesPendientes = const [],
+    this.alMarcarDevolucionResuelta,
     this.alAbrirUnaHora,
     this.alRetirarUnaHora,
     this.alNoPoderAsistir,
@@ -263,6 +266,16 @@ class ContextoDelHub {
 
   /// Las horas abiertas para una sesion presencial (022).
   final List<HoraAbierta> horasAbiertas;
+
+  /// **Las devoluciones que él debe** (029, FR-015c).
+  ///
+  /// Su marca de resuelta ausente es lo que las mantiene delante de él, y la
+  /// SC-005b convierte quedarse sin resolver en fallo, no en un borde callado.
+  final List<PeticionDeDevolucion> devolucionesPendientes;
+
+  /// Cerrar una que ya resolvió a mano en la pasarela. **Nulo sin servidor**:
+  /// un botón que no puede terminar lo que empieza no se enseña (H12).
+  final void Function(String peticionId)? alMarcarDevolucionResuelta;
 
   /// Abrir una hora, con su lugar y su cotizacion.
   final void Function(DateTime, String, int)? alAbrirUnaHora;
@@ -533,6 +546,8 @@ Widget _pantallaDe(Contenido contenido, ContextoDelHub ctx) {
       alRetirarUnaPlaza: ctx.alRetirarUnaPlaza,
       // La sesion presencial (022): sus horas tambien.
       horasAbiertas: ctx.horasAbiertas,
+      devolucionesPendientes: ctx.devolucionesPendientes,
+      alMarcarDevolucionResuelta: ctx.alMarcarDevolucionResuelta,
       alAbrirUnaHora: ctx.alAbrirUnaHora,
       alRetirarUnaHora: ctx.alRetirarUnaHora,
       alNoPoderAsistir: ctx.alNoPoderAsistir,

@@ -14,6 +14,8 @@
 library;
 
 import 'dart:async';
+import 'package:natacion_app/datos/presencial/devoluciones_en_firestore.dart';
+import 'package:natacion_app/dominio/presencial/peticion_de_devolucion.dart';
 import 'package:natacion_app/datos/encuentro/encuentros_en_firestore.dart';
 import 'package:natacion_app/datos/encuentro/encuentros_gastados_en_firestore.dart';
 import 'package:natacion_app/datos/suscripcion/las_plazas_en_firestore.dart';
@@ -167,6 +169,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     // exactamente el defecto que esta feature existe para cerrar.
     unawaited(_cargarLasPlazas());
     unawaited(_cargarLasHoras());
+    // **Y sus devoluciones pendientes** (029). Se leen al entrar, porque una
+    // petición que solo aparece si él pulsa algo no se le queda delante.
+    unawaited(_cargarLasDevoluciones());
     unawaited(_cargarElCupo());
 
     // **El HUB se entera de dónde está ella** (feature 012).
@@ -487,6 +492,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     horasAbiertas: _horasAbiertas,
     alPedirLaHora: _lasCitas == null ? null : _pedirLaHora,
     alTrasladarLaCita: _lasCitas == null ? null : _trasladarLaCita,
+    alEscogerOtroHorario:
+        widget.recursos.operaciones == null ? null : _escogerOtroHorario,
+    alPedirLaDevolucion:
+        widget.recursos.operaciones == null ? null : _pedirLaDevolucion,
 
     alSoltarLaPlaza: _lasPlazas == null ? null : _soltarLaPlaza,
     recuperarElVideoPerdido: _sePuedeMandarVideo
@@ -781,6 +790,22 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       );
       if (!mounted) return;
       setState(() => _horasAbiertas = horas);
+
+      // **Y se relee su cita, que es la mitad que faltaba** (029, T039).
+      //
+      // `citaPuesta` existía y **nadie se la pasaba**: dos apariciones en todo
+      // `lib/`, su declaración y su uso, así que `_miCita` no se escribía nunca
+      // y una cita confirmada **se desvanecía al recargar**. Este es su primer
+      // llamante.
+      //
+      // Va por el id de la FICHA, que la regla compara con `request.auth.uid`.
+      final fichaId = widget.cuenta?.nadadorId;
+      if (fichaId != null) {
+        final suCita = await puerto.laCitaDe(fichaId);
+        if (!mounted) return;
+        _nadador.loDeLasReservas(cita: suCita, citaPuesta: true);
+      }
+
       _ponerAlDiaLoDeElla(noSePudoLeerLasHoras: false);
     } on Exception {
       // No se inventa una lista si no se pudo leer. **Pero tampoco se calla:**
@@ -793,16 +818,28 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     }
   }
 
-  /// Pide una hora: la sostiene mientras se paga.
+  /// Pide una hora **y abre su pago**, que es lo que el botón dice (029, T027).
+  ///
+  /// **Hasta esta feature solo sostenía la hora.** El control se llama
+  /// `pagar-la-cita` y está etiquetado «Pagar y reservar esta hora», y su
+  /// manejador llamaba a `sostenerLaHora` y nada más: la app le enseñaba a una
+  /// familia una frase que no era verdad de lo que el botón hacía. La clave se
+  /// queda y no se renombra —el defecto estaba en el manejador, no en el
+  /// nombre—.
+  ///
+  /// **Las dos identidades, y las dos hacen falta.** `sostenidaPor` lo compara
+  /// la regla con `request.auth.uid`, así que la retención va con el id de la
+  /// CUENTA; la cita y el pago van con el id de la FICHA, que para una ficha
+  /// que él inscribió **no es el mismo valor**. Mandar uno donde va el otro ya
+  /// pasó: el recorrido del 2026-12-24 pulsó este botón y no se escribió nada,
+  /// sin un solo mensaje.
   Future<void> _pedirLaHora(HoraAbierta hora, String? direccion) async {
     final puerto = _lasCitas;
-    // **El id de la CUENTA.** Lo que se escribe en `sostenidaPor` lo compara la
-    // regla con `request.auth.uid`; mandar el de la ficha hacía que la regla
-    // negara y el botón no hiciera nada, sin un mensaje.
     final cuentaId = widget.cuenta?.id;
     if (puerto == null || cuentaId == null) return;
     final ahora = widget.hoyParaPruebas ?? DateTime.now();
-    await pedirUnaCita(
+
+    final resultado = await pedirUnaCita(
       hora: direccion == null || direccion.isEmpty
           ? hora
           : hora.copiaCon(lugar: direccion),
@@ -810,7 +847,135 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       citas: puerto,
       ahora: ahora,
     );
+
+    // **La hora ya tomada se distingue de todo lo demás y se dice con la
+    // redacción del entrenador.** Y se le dice ANTES de que se abra ningún
+    // pago, que es lo único que permite prometerle que no se le cobra
+    // (FR-014b).
+    if (resultado is LaHoraYaEstaReservada || resultado is NoSePudoSostener) {
+      if (!mounted) return;
+      _nadador.loDeLasReservas(
+        horaQueOtraPersonaTomo: hora.id,
+        espacioTomadoPuesto: true,
+      );
+      await _cargarLasHoras();
+      return;
+    }
+
+    if (resultado is! SeSostuvoLaHora) {
+      await _cargarLasHoras();
+      return;
+    }
+
+    // **El paso que faltaba.** La retención ES la autorización, y por eso esto
+    // va por su propia llamada y no por `pedirElPago`, que está cerrada al
+    // entrenador con su razón escrita.
+    final servidor = widget.recursos.operaciones;
+    final fichaId = widget.cuenta?.nadadorId;
+    if (servidor == null || fichaId == null) {
+      await _cargarLasHoras();
+      return;
+    }
+
+    try {
+      await servidor.pedirElPagoDeUnaCita(nadadorId: fichaId, horaId: hora.id);
+      if (!mounted) return;
+      // El estado «en camino» sale de la solicitud de pago, nunca de la cita:
+      // una cita sin confirmar no debe existir (FR-012).
+      _nadador.loDeLasReservas(
+        horaConPagoEnCamino: hora.id,
+        pagoEnCaminoPuesto: true,
+      );
+    } on Object {
+      // **Un fallo no se disfraza de pago en camino.** Decirle que su dinero va
+      // de camino cuando no salió nada sería fingir que se pidió algo que no se
+      // mandó.
+      if (!mounted) return;
+      _nadador.loDeLasReservas(
+        horaConPagoEnCamino: null,
+        pagoEnCaminoPuesto: true,
+      );
+    }
+
     await _cargarLasHoras();
+  }
+
+  /// Usa el pago ya aprobado en otra hora. **No cobra nada más** (FR-015b).
+  ///
+  /// La transacción ya aprobada es lo que paga la hora nueva; exigirle pagar de
+  /// nuevo mientras su dinero está en el aire sería cobrarle dos veces por una
+  /// sesión.
+  Future<void> _escogerOtroHorario(String horaQueSePerdio) async {
+    final servidor = widget.recursos.operaciones;
+    final fichaId = widget.cuenta?.nadadorId;
+    final referencia = _nadador.referenciaSinHora;
+    if (servidor == null || fichaId == null || referencia == null) return;
+
+    final libre = _horasAbiertas.where(
+      (h) => h.estaLibre(widget.hoyParaPruebas ?? DateTime.now()),
+    );
+    if (libre.isEmpty) return;
+
+    final seUso = await servidor.usarElPagoEnOtraHora(
+      nadadorId: fichaId,
+      referencia: referencia,
+      horaId: libre.first.id,
+    );
+    if (!mounted) return;
+    if (seUso) {
+      // El aviso de hora perdida se retira **solo si de verdad se usó**: dejar
+      // de avisarle sin haber movido nada la dejaría creyendo que se resolvió.
+      _nadador.loDeLasReservas(horaQueSePerdio: null, horaPerdidaPuesta: true);
+    }
+    await _cargarLasHoras();
+  }
+
+  /// Pide la devolución. **La app no pregunta a dónde mandar el dinero** (D5).
+  ///
+  /// Va por la pasarela al mismo método que pagó, que la transacción ya nombra,
+  /// y él la hace a mano en la consola. Lo único que viaja es **qué pago**
+  /// (FR-015c): **ningún destino de ninguna clase** (FR-015e, FR-017a).
+  Future<void> _pedirLaDevolucion() async {
+    final servidor = widget.recursos.operaciones;
+    final fichaId = widget.cuenta?.nadadorId;
+    final referencia = _nadador.referenciaSinHora;
+    if (servidor == null || fichaId == null || referencia == null) return;
+
+    await servidor.pedirLaDevolucion(
+      nadadorId: fichaId,
+      referencia: referencia,
+    );
+    if (!mounted) return;
+    _nadador.loDeLasReservas(
+      horaQueSePerdio: null,
+      horaPerdidaPuesta: true,
+      devolucionPedida: true,
+    );
+  }
+
+  /// Las peticiones de devolución que él todavía no ha cerrado (029).
+  List<PeticionDeDevolucion> _devolucionesPendientes = const [];
+
+  /// Las relee. **Sin servidor no hay ninguna**, y entonces la lista dice que
+  /// no hay en vez de quedarse en blanco.
+  Future<void> _cargarLasDevoluciones() async {
+    final bd = widget.recursos.firestore;
+    if (bd == null || !_esEntrenador) return;
+    try {
+      final cuales = await DevolucionesEnFirestore(bd).lasQueFaltanPorResolver();
+      if (!mounted) return;
+      setState(() => _devolucionesPendientes = cuales);
+    } on Exception {
+      // No se inventa una lista vacía: quedarse sin leer no es «no hay».
+    }
+  }
+
+  /// Cierra una que ya resolvió a mano en la pasarela.
+  Future<void> _marcarDevolucionResuelta(String peticionId) async {
+    final servidor = widget.recursos.operaciones;
+    if (servidor == null) return;
+    await servidor.marcarDevolucionResuelta(peticionId);
+    await _cargarLasDevoluciones();
   }
 
   /// Traslada la cita, una sola vez.
@@ -1830,6 +1995,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       plazasDeEncuentro: _todasLasPlazas,
       alOfrecerUnaPlaza: _lasPlazas == null ? null : _ofrecerUnaPlaza,
       horasAbiertas: _horasAbiertas,
+      devolucionesPendientes: _devolucionesPendientes,
+      alMarcarDevolucionResuelta: widget.recursos.operaciones == null
+          ? null
+          : _marcarDevolucionResuelta,
       alAbrirUnaHora: _lasCitas == null ? null : _abrirUnaHora,
       alRetirarUnaHora: _lasCitas == null ? null : _retirarUnaHora,
       alNoPoderAsistir: _lasCitas == null ? null : _noPudeAsistir,

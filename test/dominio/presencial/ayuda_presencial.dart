@@ -17,6 +17,14 @@ class CitasDeMentira implements CitasPresenciales {
   final List<String> loQueSePidio = <String>[];
   List<HoraAbierta> horas = <HoraAbierta>[];
 
+  /// La cita que el puerto devuelve al releerla, **por id de FICHA**.
+  ///
+  /// La clave es el `nadadorId`, no el uid de la cuenta, y eso importa: para
+  /// quien se dio de alta sola los dos valen igual, y para una ficha que creó
+  /// el entrenador NO. Un doble con una sola cita indexada por cualquier cosa
+  /// dejaría pasar una prueba que confunde los dos.
+  Map<String, CitaPresencial> citasPorFicha = <String, CitaPresencial>{};
+
   @override
   Future<List<HoraAbierta>> horasAbiertas(DateTime desde, DateTime hasta) async {
     loQueSePidio.add('horasAbiertas');
@@ -67,6 +75,11 @@ class CitasDeMentira implements CitasPresenciales {
   @override
   Future<void> devolverElDinero(String citaId) async {
     loQueSePidio.add('devolverElDinero:$citaId');
+  }
+  @override
+  Future<CitaPresencial?> laCitaDe(String nadadorId) async {
+    loQueSePidio.add('laCitaDe:$nadadorId');
+    return citasPorFicha[nadadorId];
   }
 }
 

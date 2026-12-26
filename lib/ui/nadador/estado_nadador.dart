@@ -55,6 +55,8 @@ class EstadoNadador extends ChangeNotifier {
     CitaPresencial? miCita,
     this.alPedirLaHora,
     this.alTrasladarLaCita,
+    this.alEscogerOtroHorario,
+    this.alPedirLaDevolucion,
 
     this.alSoltarLaPlaza,
     this.recuperarElVideoPerdido,
@@ -639,6 +641,52 @@ class EstadoNadador extends ChangeNotifier {
   /// Su cita, si ya la pagó.
   CitaPresencial? get miCita => _miCita;
   CitaPresencial? _miCita;
+  /// **La hora cuyo pago va en camino** (029, FR-016).
+  ///
+  /// El estado «en camino» vive en la SOLICITUD DE PAGO y nunca en la cita: una
+  /// cita que no se ha confirmado **no debe existir** (FR-012), así que no hay
+  /// ningún campo de estado que ponerle. Esto es lo que el hub leyó de la
+  /// solicitud, traído a la pantalla.
+  ///
+  /// **Y es la MISMA fuente que leen las dos superficies** (FR-011): el
+  /// calendario y el aviso donde ella entra. Un recorrido de fuente cuenta los
+  /// lectores y falla si aparece un segundo, porque dos capas poniéndose de
+  /// acuerdo a mano es de donde salió el defecto real de la 021.
+  String? get horaConPagoEnCamino => _horaConPagoEnCamino;
+  String? _horaConPagoEnCamino;
+
+  /// **La hora que se perdió mientras su dinero estaba en el aire** (FR-015).
+  ///
+  /// **Nunca se colapsa con [horaQueOtraPersonaTomo]**, y la diferencia importa
+  /// a una familia: esta dice que **pagó y perdió la hora**, y la otra que **no
+  /// ha pagado nada** y escoja otra. Confundirlas le dice que perdió dinero
+  /// cuando no, o que no cuando sí — la misma clase de error que el par
+  /// hora-ya-reservada / hora-pasada de la 022, que mentía en las dos
+  /// direcciones.
+  String? get horaQueSePerdio => _horaQueSePerdio;
+  String? _horaQueSePerdio;
+
+  /// **La hora que otra persona tomó antes de que ella pagara** (FR-014b).
+  ///
+  /// Se le niega **antes** del formulario, que es lo único que permite
+  /// prometerle que no se le cobra.
+  String? get horaQueOtraPersonaTomo => _horaQueOtraPersonaTomo;
+  String? _horaQueOtraPersonaTomo;
+
+  /// La referencia del pago que se quedó sin hora, para pedir su devolución.
+  ///
+  /// **Qué pago, y ningún destino** (FR-015c, FR-015e): la devolución va al
+  /// mismo método que pagó, por la pasarela, y la app no sostiene ninguna
+  /// cuenta.
+  String? get referenciaSinHora => _referenciaSinHora;
+  String? _referenciaSinHora;
+  /// **Ya pidió la devolución, y se le dice qué pasa ahora** (FR-015d).
+  ///
+  /// La D2 metió a una persona en este camino a propósito: **no hay devolución
+  /// automática**. Así que la app lo dice en voz alta, porque callarlo dejaría a
+  /// una familia esperando algo que no va a llegar solo.
+  bool get devolucionPedida => _devolucionPedida;
+  bool _devolucionPedida = false;
 
   /// **No se pudo leer**, que no es lo mismo que «no hay» (022).
   ///
@@ -662,6 +710,14 @@ class EstadoNadador extends ChangeNotifier {
     List<HoraAbierta>? horas,
     CitaPresencial? cita,
     bool citaPuesta = false,
+    String? horaConPagoEnCamino,
+    bool pagoEnCaminoPuesto = false,
+    String? horaQueSePerdio,
+    bool horaPerdidaPuesta = false,
+    String? horaQueOtraPersonaTomo,
+    bool espacioTomadoPuesto = false,
+    String? referenciaSinHora,
+    bool? devolucionPedida,
     bool? noSePudoLeerLasHoras,
     String? miCuentaId,
   }) {
@@ -670,6 +726,11 @@ class EstadoNadador extends ChangeNotifier {
     if (porQueNoPuesto) _porQueNoPuedeReservar = porQueNo;
     if (horas != null) _horasAbiertas = horas;
     if (citaPuesta) _miCita = cita;
+    if (pagoEnCaminoPuesto) _horaConPagoEnCamino = horaConPagoEnCamino;
+    if (horaPerdidaPuesta) _horaQueSePerdio = horaQueSePerdio;
+    if (espacioTomadoPuesto) _horaQueOtraPersonaTomo = horaQueOtraPersonaTomo;
+    if (referenciaSinHora != null) _referenciaSinHora = referenciaSinHora;
+    if (devolucionPedida != null) _devolucionPedida = devolucionPedida;
     if (miCuentaId != null) _miCuentaId = miCuentaId;
     if (noSePudoLeerLasHoras != null) {
       _noSePudoLeerLasHoras = noSePudoLeerLasHoras;
@@ -683,6 +744,17 @@ class EstadoNadador extends ChangeNotifier {
 
   /// Trasladar la cita. **Una sola vez** (I23).
   final void Function(CitaPresencial cita)? alTrasladarLaCita;
+  /// Las dos salidas de la carrera (029, FR-015a, FR-015b).
+  ///
+  /// **Se ofrecen juntas y ninguna viene preseleccionada**: elegir por ella qué
+  /// hacer con su dinero no es una comodidad, es decidir en su lugar.
+  final void Function(String horaId)? alEscogerOtroHorario;
+
+  /// **Pedir la devolución, sin que la app pregunte a dónde** (D5, FR-015e).
+  ///
+  /// La devolución va por la pasarela al mismo método que pagó, que la
+  /// transacción ya nombra. La app **nunca** pide ni guarda un destino de pago.
+  final void Function()? alPedirLaDevolucion;
 
 
   /// Como suelta la plaza que sostiene.
