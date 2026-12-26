@@ -8,6 +8,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/ui/presencial/devoluciones_pendientes.dart';
+import 'package:natacion_app/dominio/presencial/peticion_de_devolucion.dart';
 import 'package:natacion_app/dominio/encuentro/encuentro.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_entrenador.dart';
 import 'package:natacion_app/ui/componentes/aviso.dart';
@@ -34,6 +36,8 @@ class HomeDelEntrenador extends StatelessWidget {
     this.alOfrecerUnaPlaza,
     this.alRetirarUnaPlaza,
     this.horasAbiertas = const [],
+    this.devolucionesPendientes = const [],
+    this.alMarcarDevolucionResuelta,
     this.alAbrirUnaHora,
     this.alRetirarUnaHora,
     this.alNoPoderAsistir,
@@ -62,6 +66,16 @@ class HomeDelEntrenador extends StatelessWidget {
 
   /// Las horas abiertas para una sesión presencial (022).
   final List<HoraAbierta> horasAbiertas;
+
+  /// **Las devoluciones que él debe** (029, FR-015c).
+  ///
+  /// Su marca de resuelta ausente es lo que las mantiene delante de él, y la
+  /// SC-005b convierte quedarse sin resolver en fallo, no en un borde callado.
+  final List<PeticionDeDevolucion> devolucionesPendientes;
+
+  /// Cerrar una que ya resolvió a mano en la pasarela. **Nulo sin servidor**:
+  /// un botón que no puede terminar lo que empieza no se enseña (H12).
+  final void Function(String peticionId)? alMarcarDevolucionResuelta;
 
   final void Function(DateTime, String, int)? alAbrirUnaHora;
   final void Function(String horaId)? alRetirarUnaHora;
@@ -200,6 +214,17 @@ class HomeDelEntrenador extends StatelessWidget {
             alAbrirUnaHora: alAbrirUnaHora!,
             alRetirarUnaHora: alRetirarUnaHora ?? (_) {},
             alNoPoderAsistir: alNoPoderAsistir,
+          ),
+          const SizedBox(height: Espaciado.amplio),
+        ],
+        // **Las devoluciones que él debe** (029). Va aquí, junto a sus horas,
+        // porque es donde él mira lo de la sesión presencial. La devolución la
+        // hace a mano en la pasarela: esto es que la petición le llegue y
+        // **se le quede delante** hasta que la cierre (FR-015c).
+        if (alAbrirUnaHora != null) ...[
+          DevolucionesPendientes(
+            peticiones: devolucionesPendientes,
+            alMarcarResuelta: alMarcarDevolucionResuelta,
           ),
           const SizedBox(height: Espaciado.amplio),
         ],

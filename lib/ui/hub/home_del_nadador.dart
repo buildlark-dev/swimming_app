@@ -13,6 +13,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:natacion_app/dominio/calculo/sesion_del_dia.dart';
 import 'package:natacion_app/dominio/hub/resumen_del_nadador.dart';
+import 'package:natacion_app/ui/presencial/aviso_de_mi_cita.dart';
 import 'package:natacion_app/ui/componentes/cabecera_seccion.dart';
 import 'package:natacion_app/ui/componentes/tarjeta.dart';
 import 'package:natacion_app/ui/nadador/aviso_del_mes.dart';
@@ -47,6 +48,14 @@ class HomeDelNadador extends StatelessWidget {
             // La primera pantalla que ve al abrir, así que aquí también
             // (FR-032). Es la cuarta pantalla de la feature 012: la que las
             // pruebas no montaban.
+            // **El aviso donde ella entra** (029, D4). Lee el MISMO
+            // `EstadoNadador` que lee el calendario, y un recorrido de fuente
+            // cuenta los lectores para que algo falle si aparece un segundo.
+            AvisoDeMiCita(
+              tieneCita: estado.miCita != null,
+              horaConPagoEnCamino: estado.horaConPagoEnCamino,
+              horaQueSePerdio: estado.horaQueSePerdio,
+            ),
             const AvisoDelMesDePrueba(),
             // Y aquí también, porque es la primera pantalla que ve al abrir
             // (FR-003, el mismo motivo que FR-032 tuvo para el aviso).

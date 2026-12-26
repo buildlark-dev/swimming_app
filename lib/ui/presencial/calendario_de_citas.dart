@@ -23,6 +23,11 @@ class CalendarioDeCitas extends StatefulWidget {
     this.alTrasladarLaCita,
     this.noSePudoLeer = false,
     this.miCuentaId,
+    this.horaConPagoEnCamino,
+    this.horaQueSePerdio,
+    this.horaQueOtraPersonaTomo,
+    this.alEscogerOtroHorario,
+    this.alPedirLaDevolucion,
     super.key,
   });
 
@@ -47,6 +52,28 @@ class CalendarioDeCitas extends StatefulWidget {
   /// tomó otra familia» sobre la hora que ella misma acababa de apartar, un
   /// segundo antes. Lo vio el recorrido del 2026-12-24.
   final String? miCuentaId;
+  /// **La hora cuyo pago va en camino** (029, FR-016).
+  ///
+  /// Sale de la solicitud de pago y **nunca de un campo de la cita**: una cita
+  /// que no se ha confirmado no debe existir (FR-012). Llega desde el mismo
+  /// `EstadoNadador` que lee el aviso donde ella entra (FR-011).
+  final String? horaConPagoEnCamino;
+
+  /// **La hora que se perdió con su dinero ya pagado** (FR-015).
+  ///
+  /// **Nunca es lo mismo que [horaQueOtraPersonaTomo]**: esta dice que pagó y
+  /// perdió la hora, y aquella que no ha pagado nada. Confundirlas le dice a
+  /// una familia que perdió dinero cuando no, o que no cuando sí.
+  final String? horaQueSePerdio;
+
+  /// **La hora que otra persona tomó, negada antes del formulario** (FR-014b).
+  final String? horaQueOtraPersonaTomo;
+
+  /// Qué hacer con un pago que se quedó sin hora: las dos salidas.
+  ///
+  /// **Se ofrecen juntas y ninguna viene preseleccionada.**
+  final void Function(String horaId)? alEscogerOtroHorario;
+  final void Function()? alPedirLaDevolucion;
 
   @override
   State<CalendarioDeCitas> createState() => _CalendarioDeCitasState();
@@ -67,6 +94,69 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
   Widget build(BuildContext context) {
     final cita = widget.miCita;
     if (cita != null) return _laCitaQueTengo(cita);
+
+    // **Las tres situaciones de un pago, y NUNCA se colapsan entre sí.**
+    //
+    // Van antes que el calendario porque cada una le dice a la familia algo que
+    // tiene que leer ahora: su dinero va en camino, su dinero se quedó sin
+    // hora, o la hora se la llevó otra persona y **no se le ha cobrado nada**.
+    final enCamino = widget.horaConPagoEnCamino;
+    if (enCamino != null) {
+      return Tarjeta(
+        key: Key('pago-en-camino-$enCamino'),
+        child: const Text(
+          'Tu pago va en camino. En cuanto se confirme verás aquí tu cita. '
+          'La hora queda apartada mientras tanto.',
+        ),
+      );
+    }
+
+    final perdida = widget.horaQueSePerdio;
+    if (perdida != null) {
+      return Tarjeta(
+        key: Key('la-hora-se-perdio-$perdida'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Tu pago llegó cuando esa hora ya la había tomado otra persona. '
+              'Tu dinero no se perdió: escoge otro horario con lo que ya '
+              'pagaste, o pide que te lo devolvamos.',
+            ),
+            const SizedBox(height: 12),
+            // **Las dos juntas, y ninguna preseleccionada.** Premarcar una
+            // sería elegir por ella qué hacer con su dinero.
+            FilledButton(
+              key: const Key('escoger-otro-horario'),
+              onPressed: widget.alEscogerOtroHorario == null
+                  ? null
+                  : () => widget.alEscogerOtroHorario!(perdida),
+              child: const Text('Escoger otro horario'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('pedir-la-devolucion'),
+              onPressed: widget.alPedirLaDevolucion,
+              child: const Text('Pedir la devolución'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final tomada = widget.horaQueOtraPersonaTomo;
+    if (tomada != null) {
+      return Tarjeta(
+        key: Key('espacio-ya-tomado-$tomada'),
+        // **Carácter a carácter, y es la redacción del entrenador.** Flutter
+        // recorta en silencio, así que esta frase se afirma entera en la
+        // prueba. Dice que NO se le ha cobrado nada, que es lo que la FR-014b
+        // permite prometer porque se le niega antes del formulario.
+        child: const Text(
+          'Este espacio ya fue tomado por otra persona, escoge otro horario',
+        ),
+      );
+    }
 
     // **Primero el fallo, y antes que el vacío.** Si no se pudo leer, no se
     // sabe si hay horas o no, así que afirmar que no hay sería inventarse una

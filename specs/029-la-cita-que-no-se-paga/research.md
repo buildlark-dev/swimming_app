@@ -381,3 +381,44 @@ The four: `pedirElPagoDeUnaCita` (its own gate — the hold is the authorisation
 `pedirLaDevolucion` (carrying **which payment** and **no destination of any
 kind**), and `marcarDevolucionResuelta` (coach only; he refunds in the gateway's
 console, outside the app).
+
+---
+
+## F15 — The gate pointed at the wrong file TWICE, in the same way 028's did
+
+Running the gate after the payment path was built left two entries red, and
+neither was the product:
+
+1. **The two widget entries asked for their construction in `hub.dart`.** They
+   are composed by the screens that contain them — her notice by
+   `home_del_nadador.dart`, which is literally where she lands, and his refunds
+   list by `home_del_entrenador.dart`, beside his hours.
+2. **«la cita confirmada se vuelve a leer» counted `citaPuesta:` inside
+   `estado_nadador.dart`**, where only its declaration and its use live. The
+   caller was never going to appear there — it is in `hub.dart`.
+
+Both are **028's defect repeating inside the gate written to catch it**:
+accusing the wrong file for not knowing where the end actually lives.
+
+**The rule this project has is TWO rules, not one**, and the gate was written
+knowing only half of it:
+
+- **Port calls live in `hub.dart`** — no screen calls a port here; they receive
+  callbacks. That half the gate had, and it is right.
+- **A widget is composed by the screen that contains it.** That half it did
+  not, even though 028 itself used exactly that pair for `PantallaInscribir` in
+  `planes_del_entrenador.dart`.
+
+Corrected with the reason written in the file: the widget entries name the real
+composers, and the `citaPuesta` count now runs over **all of `lib/`**, so it does
+not depend on which file the caller ends up in. An assertion that the field
+still exists was added beside it, or deleting it would make the count pass
+empty.
+
+**With that, the gate passes 6 of 6**: all five mechanisms have both ends.
+Counting F12, this gate carried **two** separate instances of the mistake it
+exists to find. Two features running, so the pattern is not an incident: a gate
+is written from a belief about where code lives, and that belief is the thing
+most worth measuring.
+
+**Dart: 4334 passing, 1 skipped**, up from 4323.

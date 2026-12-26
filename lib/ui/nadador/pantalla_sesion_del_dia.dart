@@ -97,6 +97,14 @@ class PantallaSesionDelDia extends StatelessWidget {
                 alTrasladarLaCita: estado.alTrasladarLaCita,
                 noSePudoLeer: estado.noSePudoLeerLasHoras,
                 miCuentaId: estado.miCuentaId,
+                // **La MISMA fuente que lee el aviso donde ella entra**
+                // (FR-011). Un recorrido de fuente cuenta los lectores y falla
+                // si aparece un segundo.
+                horaConPagoEnCamino: estado.horaConPagoEnCamino,
+                horaQueSePerdio: estado.horaQueSePerdio,
+                horaQueOtraPersonaTomo: estado.horaQueOtraPersonaTomo,
+                alEscogerOtroHorario: estado.alEscogerOtroHorario,
+                alPedirLaDevolucion: estado.alPedirLaDevolucion,
               ),
             ],
             if (estado.mandarUnVideo != null) ...[

@@ -114,18 +114,31 @@ const extremos = <Map<String, String>>[
     'usa': 'PeticionDeDevolucion(',
   },
   // El aviso donde ella entra. **Se construye en la APP, no en el banco.**
+  // **CORREGIDO AL CORRERLA: un widget NO se compone en `hub.dart`.**
+  //
+  // Estas dos entradas pedian su construccion en `hub.dart`, y eso es el error
+  // de la 028 —acusar al archivo equivocado por no saber donde vive el
+  // extremo— repetido dentro de la compuerta escrita para cazarlo. La regla de
+  // este proyecto son DOS y no una: **las llamadas a un puerto viven en
+  // `hub.dart`** —ninguna pantalla llama a un puerto, reciben callbacks— pero
+  // **un widget lo compone la pantalla que lo contiene**, que es el par que la
+  // 028 misma uso para `PantallaInscribir` en `planes_del_entrenador.dart`.
+  //
+  // El aviso donde ella entra lo compone su home, que es literalmente «donde
+  // ella entra»; la lista de devoluciones la compone el home de el, junto a sus
+  // horas. Queda registrado en research.md como F15.
   {
     'que': 'el aviso donde ella entra',
     'declaraEn': 'aviso_de_mi_cita.dart',
     'declara': 'class AvisoDeMiCita',
-    'usaEn': 'hub.dart',
+    'usaEn': 'home_del_nadador.dart',
     'usa': 'AvisoDeMiCita(',
   },
   {
     'que': 'las devoluciones que él debe',
     'declaraEn': 'devoluciones_pendientes.dart',
     'declara': 'class DevolucionesPendientes',
-    'usaEn': 'hub.dart',
+    'usaEn': 'home_del_entrenador.dart',
     'usa': 'DevolucionesPendientes(',
   },
 ];
@@ -384,6 +397,13 @@ void main() {
   });
 
   test('la cita confirmada se vuelve a leer', () {
+    // **CORREGIDO AL CORRERLA: quien PASA `citaPuesta` es el hub.**
+    //
+    // Esta prueba contaba `citaPuesta:` dentro de `estado_nadador.dart`, donde
+    // solo estan su declaracion y su uso: el llamante nunca iba a aparecer ahi.
+    // Es el mismo error de archivo que las dos entradas de arriba, y por eso se
+    // cuenta sobre TODO `lib/` —asi el recuento no depende de en que archivo
+    // acabe viviendo el llamante—.
     final estado = File('lib/ui/nadador/estado_nadador.dart');
     expect(
       estado.existsSync(),
@@ -399,6 +419,14 @@ void main() {
     );
     final codigo = lineas.join('\n');
 
+    // El campo tiene que seguir existiendo donde se afirma que existe: sin
+    // esto, borrarlo haria pasar el recuento de abajo por vacio.
+    expect(
+      codigo.contains('citaPuesta'),
+      isTrue,
+      reason: 'estado_nadador.dart ya no declara citaPuesta',
+    );
+
     // `citaPuesta` existe y **nadie se la pasa**: dos apariciones en todo
     // `lib/`, su declaración y su uso. Así que `_miCita` nunca se escribe y una
     // cita confirmada se desvanece al recargar.
@@ -407,7 +435,9 @@ void main() {
     // afirmación que vigila una sola grafía es ciega —el recuento de
     // otorgamientos de la 028 buscaba un literal y un duplicado escrito de otra
     // forma pasó de largo—.
-    final vecesQueSePasa = 'citaPuesta:'.allMatches(codigo).length;
+    final vecesQueSePasa = fuentesDeLib()
+        .values
+        .fold<int>(0, (suma, f) => suma + 'citaPuesta:'.allMatches(f).length);
     expect(
       vecesQueSePasa,
       greaterThan(0),
