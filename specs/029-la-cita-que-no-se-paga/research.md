@@ -1,0 +1,276 @@
+# Research: The appointment that cannot be paid for
+
+**Feature**: 029 · **Branch**: `029-la-cita` · **Date**: 2026-12-26
+
+Everything here was measured on this branch, cut from `main` at `76feb41`, by
+reading or running it. Nothing is recalled.
+
+---
+
+## F1 — The reference is decoded as a subscription, and the throw escapes
+
+**Measured.** An appointment payment's reference is
+`${nadadorId}|cita|${horaId}|${ahora.getTime()}` (`suscripcion.ts:640`). On
+approval the webhook splits it and reads **`partes[1]` as the tier and
+`partes[2]` as the cycle** (`suscripcion.ts:897-903`), then calls
+`otorgarLaSuscripcion`, which looks the tier up and **throws** `No existe el
+nivel cita.` (`suscripcion.ts:184`).
+
+Nothing catches it: there is no `try` around `await anotarLaTransaccion(...)` in
+the handler (`suscripcion.ts:972`). And the transaction is recorded `APPROVED`
+**before** the decode, so the idempotency guard (`vistos.includes(estado)`)
+dismisses every retry as `repetida`.
+
+**Decision**: the webhook must decide **what was bought** before acting, from the
+reference's own shape, and an unreadable or unknown purchase must be recorded and
+surfaced rather than thrown into the gateway's retry loop.
+
+**Rationale**: this is the only point where approval is known, and today it
+guesses. The reference already carries the answer in `partes[1]`.
+
+**Alternatives considered**: a separate webhook for appointments (rejected: two
+endpoints to sign and verify, and the gateway reports to one URL); reading the
+payment request instead of the reference (rejected: the request is found *by*
+reference, so the reference must be legible first).
+
+---
+
+## F2 — An appointment can be had **for free**, through rules that are green
+
+**This is the finding that resizes the feature, and it was not in the brief.**
+
+`citasPresenciales` create (`firestore.rules:1318`) requires only
+`nadadorId == request.auth.uid`, `yaSeTraslado == false`, `centavosPagados is
+int`, `pagadaEn == request.time`. **Nothing ties it to a payment.** A client can
+write `centavosPagados: 1`, or any figure, having paid nothing.
+
+And `horasAbiertas` update branch 2 (`firestore.rules:1286`) lets whoever holds
+an hour set `reservadaPor` to themselves — **no payment check either**.
+
+**It is asserted as correct.** `reglas_presencial_firestore.test.js:386`, "una
+cita nace sin trasladar", has Ana create her own appointment as a plain client
+and **asserts it succeeds**. The 433 rules tests are green over a door that gives
+away the product.
+
+**Why nobody saw it**: nothing in `lib/` ever called `confirmarLaCita` (F4), so
+the client path was written, asserted, and never walked. The test checks the
+document's *shape*, never that money moved.
+
+**Decision**: confirmation moves to the server. The client-side create of
+`citasPresenciales`, and the client-side confirm of an hour, **both close**. The
+admin SDK does not pass through rules, so the webhook keeps writing both.
+
+**Rationale**: the spec's own FR-006 says an approved payment must produce the
+appointment. If a client can also produce one, the app has two doors and one of
+them is free. Leaving it open while adding the paid path would be the worse
+outcome of the two: today the appointment at least cannot be *reached*; after
+this feature it would be reachable and free.
+
+**Alternatives considered**: keeping the client create and having it verify a
+payment (rejected: a rule cannot read another document's payment state in any
+way that is cheap or honest — `get()` per write, and the client still picks the
+figure); leaving it and documenting it (rejected: the spec forbids pretending
+something was paid that was not).
+
+**This closes `confirmarLaCita`'s client-side implementation too.** It is
+`citas_en_firestore.dart:100`, and after this it has no caller and no rule — the
+plan removes its path rather than leaving a dead one that looks alive.
+
+---
+
+## F3 — Only the coach can ask for money, and the reason does not cover appointments
+
+**Measured.** `emitirSolicitudDePago` (`suscripcion.ts:1221`) is gated
+**coach-only**: `if (!esEntrenador(peticion)) throw permission-denied`. The
+comment above it states the reason — a swimmer sending her own family a bill is
+not a path that needs to exist, and opening it would let anyone with an account
+send a stranger's family a request to pay.
+
+**That reason is sound and it does not reach an appointment.** She is not
+billing anyone: she is paying for **an hour she herself holds**. Her hold is the
+authorization, and it is a fact the server can check.
+
+And `solicitudesDePago` is **server-only** in rules (`firestore.rules:1127`,
+`allow create: if false`), with the reason written: whoever could write there
+would mint their own token summary and issue themselves a payment link. So the
+hour cannot be written into the request from the client under any design.
+
+**Decision**: a **new** server callable for an appointment payment, not a second
+mode of `emitirSolicitudDePago`. It is gated on the caller **holding that hour,
+with the hold still alive**, and it writes `horaId` into the request the server
+already reads.
+
+**Rationale**: the two gates are different in kind — one asks "are you the
+coach", the other "do you hold this hour" — and folding both into one callable
+means a single function whose permission check depends on its payload, which is
+how the 028 origin-vs-caller defect was born. Keeping them apart also leaves
+`emitirSolicitudDePago`'s suite untouched, which FR-020 requires.
+
+**Alternatives considered**: a `canal`-style discriminator on the existing
+callable (rejected for the reason above); letting the client write the hour
+(impossible — rules forbid it, correctly).
+
+---
+
+## F4 — The four ends that were already known, re-measured
+
+| End | Measured |
+|---|---|
+| Calls to `iniciarElPago` in `lib/` | **zero** — both occurrences are comments (`main.dart:292`, `enlace_de_pago.dart:7`) about a defect 006 fixed |
+| `confirmarLaCita` | declared `citas_presenciales.dart:25`, implemented `citas_en_firestore.dart:100`, **no caller** |
+| `pedirElPago` | `{nadadorId, canal}` (`operaciones.dart:188`), calls `emitirSolicitudDePago`; **no hour fits** |
+| `EstadoNadador.miCita` | written by nobody; `citaPuesta` appears **twice in all of `lib/`** (its declaration, its use) |
+
+And the server half that **is** correct and is not touched: `iniciarElPago`
+(`suscripcion.ts:622-652`) reads `horaId` **from the request and never from the
+input**, checks the hour exists, applies `SUELO_PRESENCIAL`, and writes
+`{horaPedida, referencia, pedidoEn}`. **`horaPedida` is written and never read
+again** — one line in the whole file, 640. This feature gives it its reader.
+
+---
+
+## F5 — `devolverElDinero` does not move money
+
+**Measured** at `citas_en_firestore.dart:164`: it only stamps
+`{'devueltaEn': FieldValue.serverTimestamp()}` on the appointment document.
+Bookkeeping, not a payment operation.
+
+**Decision**: it is the settled-mark FR-015c asks for, and it **gains its first
+caller** — but **not for the race**, because in that race no appointment was
+ever created, so there is nothing to stamp. The refund request is its own
+record, and `devolverElDinero` keeps marking refunds on appointments that exist
+(022's D2 case: the coach's own absence).
+
+**Rationale**: forcing the race's refund through a member keyed on `citaId`
+would mean creating a phantom appointment just to stamp it — a document that
+says a session was bought, for a session that never existed.
+
+**Alternatives considered**: widening `devolverElDinero` to take a payment id
+instead (rejected: it would change a member 022 built and tested for a different
+case, and FR-020's spirit is not to disturb what works).
+
+---
+
+## F6 — There is no in-flight state anywhere, and 020 did not invent one
+
+**Measured.** `Suscripcion` has `estaActiva(ahora)` against `termina` and
+`estaCancelada` against `canceladaEn` — **nothing between**. 020's only answer to
+the pay-then-confirm window is the warning *before* paying, on the coach's side
+(`pedir_el_pago.dart:116`).
+
+**Decision**: the in-flight state is **not a new field on the appointment** — an
+appointment that is not confirmed must not exist (FR-012). It is the **payment
+request's own state**, which already exists server-side and already carries
+`horaPedida`. She is shown "payment on its way" when a request of hers names an
+hour and has no settled transaction yet.
+
+**Rationale**: putting it on the appointment would mean writing an appointment
+before it is confirmed, which FR-012 forbids and which is the "never pretend"
+rule read from the other side. The request is the thing that is genuinely in
+flight.
+
+**Alternatives considered**: a status field on the hour (rejected: the hour is
+the coach's, and a family's payment state is not his data); a fourth
+`EstadoNadador` field fed from nowhere (rejected: that is exactly `citaPuesta`'s
+shape, which is why `miCita` never worked).
+
+---
+
+## F7 — Where the second surface reads from, and what fails if they diverge
+
+**Measured.** `pantalla_sesion_del_dia.dart:96` passes `estado.miCita` into
+`CalendarioDeCitas`, the only widget that renders it, in `_laCitaQueTengo(cita)`
+(`calendario_de_citas.dart:69/217`) — **unreachable in the real app today**.
+
+**Decision**: both surfaces read the **same field of `EstadoNadador`**, and a
+source-walking test asserts that the notice widget does not own a second reader
+— it takes what it shows from the same place, and **the test fails if a second
+source appears**.
+
+**Rationale**: FR-011 requires one source *and* something that fails on
+divergence. Care is not a mechanism; 021's defect was two layers agreeing by
+hand.
+
+**Alternatives considered**: each surface fetching independently (rejected
+outright — it is the 021 shape verbatim).
+
+---
+
+## F8 — The counts, predicted with their reasons
+
+Baseline on this branch, confirmed by running it: see `plan.md`.
+
+- **Firestore rules rise, for three reasons and only three**: the swimmer's own
+  appointment becoming readable through a port (with its negative — another
+  family cannot read it), the client-side create of `citasPresenciales`
+  **closing**, and the client-side confirm of an hour **closing**.
+- **Functions rise, for four reasons and only four**: deciding what was bought,
+  creating the appointment on approval, the new appointment-payment callable
+  with its hold gate, and idempotency — one approval, one appointment.
+- **Storage stays at 17.** This feature does not touch the bucket.
+- **Dart rises**, across the gate, the port's ninth member, the two surfaces and
+  the two ways out.
+
+**A move for a reason not predicted here is a stop-and-find-out, not a number to
+write down.**
+
+---
+
+---
+
+## F9 — The measurement traps this feature inherits
+
+- **Confirm the mutation entered.** 028 reported a control as "did not fire"
+  when the anchor had not matched because of **line wrapping**, so the mutation
+  never happened and `433/433` was not a result. Every "did not fire" is checked
+  with `git diff --stat` first.
+- **`noUnusedLocals` is on** in `firebase/functions`: deleting a control leaves
+  unread symbols and the build fails, and **a build failure measures nothing**.
+  Controls there are made inert with `if (false && …)`, as 028 had to do.
+- **Copies with `cp`, restores with `cp`.** `git checkout --` takes everything
+  uncommitted.
+- Gate lessons that cost real time: whole-filename comparison, never
+  `endsWith`; strip `//`, `///`, `*` lines **before** walking source; pair a
+  class **declaration** with its **construction**, never a type annotation; read
+  files **inside** each test (`expect` outside one throws
+  `OutsideTestException`); an assertion watching **one spelling** is blind; and a
+  gate can point at the wrong file — **in this project no screen calls a port,
+  the calls live in `hub.dart`** — or assert against the **test bench** instead
+  of the app.
+
+---
+
+## F10 — The button says «Pagar y reservar» and does neither
+
+**Measured** at `calendario_de_citas.dart:206-212`: the control keyed
+`pagar-la-cita` is labelled **«Pagar y reservar esta hora»** and its handler is
+`widget.alPedirLaHora(...)`, wired through `pedirUnaCita` to `sostenerLaHora`.
+**It holds the hour. It does not pay and it does not reserve.**
+
+This is the gap stated as plainly as it can be: **the app shows a family a
+sentence that is not true of what the button does.** It is also why a UI test
+asserting the button exists would pass over the whole defect — the 020 lesson,
+that behaviour tests pass just as well over a control built and unwired.
+
+**Decision**: the key stays and its handler gains the payment step. Nothing is
+renamed.
+
+**Rationale**: the key is contract, the label is the coach's own wording, and the
+defect is in the handler, not the name.
+
+---
+
+## F11 — The baseline, run on this branch rather than recalled
+
+| Suite | Result |
+|---|---|
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **4323 passing, 1 skipped** |
+| Firestore rules | **433 / 433 / 0 fail** |
+| Functions | **232 / 232 / 0 fail** |
+
+Matches what was measured on `main` at `76feb41`, so the four documentation
+commits on this branch moved nothing, as expected.
+
+---
+
