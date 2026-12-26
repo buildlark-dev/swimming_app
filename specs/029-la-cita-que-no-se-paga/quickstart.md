@@ -174,3 +174,51 @@ joins `docs/recorridos/2026-12-24-el-primer-cobro-real.md`.
 actually settles a refund he was asked for. D2 put a human in that path on
 purpose, so the walk covers that the request reaches him and **stays in front of
 him** — never that the money came back.
+
+---
+
+## What the walkthrough cannot reach (T072)
+
+The three walkthroughs under `docs/recorridos/` cover what can be walked
+**without charging anybody**, on the gateway's sandbox. Three things stay
+outside them, and none of the three is an oversight.
+
+### 1. That real money moves, once, for the right amount
+
+The sandbox proves the branch runs; it proves nothing about pesos leaving an
+account. This joins
+[`docs/recorridos/2026-12-24-el-primer-cobro-real.md`](../../docs/recorridos/2026-12-24-el-primer-cobro-real.md),
+which is reviewed separately and deliberately once.
+
+Worth stating plainly: until that review happens, **every count in this feature
+is a count of code behaving, not of money behaving.** Nothing here should be read
+as evidence that the first real charge will be correct.
+
+### 2. That he actually settles a refund he was asked for
+
+**This is the one the D2 made a person responsible for on purpose.** The app can
+make the request reach him and keep it in front of him until he closes it —
+`devoluciones-pendientes`, with `resueltaEn` absent as the mechanism (SC-005b) —
+and that is the whole of what software can guarantee here. The money moves in
+the gateway's console, outside the app, and **the «mark settled» button records
+that he says he did it, not that the gateway did anything.**
+
+No suite reaches this and no walkthrough step claims to. Reading step 7 of
+[the race walkthrough](../../docs/recorridos/2026-12-26-la-carrera-y-la-devolucion.md)
+as «the refund was made» would be the single easiest way to mistake this
+feature's guarantees for more than they are.
+
+### 3. That the refund landed on the same method that paid
+
+D5 chose the gateway-to-same-method route precisely because the transaction
+already names its own method and the app therefore stores **no destination of
+any kind** (FR-015e, FR-017a). The consequence is that the app has nothing to
+show and nothing to check: confirming it means looking at the gateway's console.
+
+### And one instrument limit, not a scope one
+
+The screen bench renders at **800×600 and does not build what falls below the
+fold**. The five screens this feature added are at the **end** of
+`pantallasDeLaApp()` for a reason recorded in F16 — `area_pulsable_test.dart`
+measures `.first` — so anything of theirs below the fold is looked at by hand in
+the walkthroughs rather than assumed covered.

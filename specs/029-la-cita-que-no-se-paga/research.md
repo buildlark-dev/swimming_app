@@ -579,3 +579,102 @@ Three files, all strengthenings and no reversals: the extracted helper, the test
 that now calls production, and the accessor assertion. **None of the twelve
 found a product defect** — the three failures were all in what was doing the
 measuring, which is the same thing 019 found and the reason the phase exists.
+
+---
+
+## F19 — The final accounting, and the two counts the prediction got wrong
+
+| Suite | Baseline (T001, run) | Final (run) | Move |
+|---|---|---|---|
+| `flutter analyze` | **clean** | **clean** | — |
+| `flutter test` | **4323 passing, 1 skipped** | **4440 passing, 1 skipped** | **+117** |
+| Firestore rules | **433 / 433 / 0** | **454 / 454 / 0** | **+21** |
+| Functions | **232 / 232 / 0** | **259 / 259 / 0** | **+27** |
+| Storage | **17** | **17** | **unmoved** |
+| Screen bench | **35** | **40** | **+5** |
+| Real `onSchedule(` | **1** | **1** | **unmoved** |
+
+**Storage did not move and no second scheduled job exists**, which were the two
+hard stops. The lock at `cancelar_y_vencer_test.dart:290` is **still green and
+was never edited**.
+
+### The rules rose for FOUR reasons, not the three the plan predicted
+
+Predicted: her own appointment readable with its negative, the client `create`
+closing, the client confirm closing. The fourth is **the refund request's own
+rules** — read for her and for her coach, every write closed.
+
+**Investigated, as the rule requires, rather than written down as a number.**
+The plan itself put that record in this feature (D2, FR-015c) and left «where it
+lives» to the plan; what it did not do is carry it into the counting
+prediction. So the prediction **undercounted its own design** — it is not an
+unexplained movement, and nothing about the fourth reason is outside what the
+feature was asked to build. Saying «three» here would have meant quietly
+redefining the check to fit the result.
+
+### The functions rose for SIX reasons, not four
+
+Predicted four: deciding what was bought, creating the appointment on approval,
+the new callable with its hold gate, and idempotency. The other two:
+
+5. **The race's two ways out** — no appointment in conflict, the orphaned
+   payment recorded, and **no second charge** when she books another time
+   (FR-015b).
+6. **The single-creator source walk**, which is control 12's assertion and had
+   to exist before control 12 could be run at all.
+
+Both were in the plan's design and neither was in its count. Same shape as the
+rules: **the prediction was narrower than the feature it predicted.** The useful
+lesson is not that the numbers moved but that *«N reasons and only N»* has to be
+derived from the task list, not written once at plan time — a prediction that
+cannot be met by the work it describes stops being a check and becomes noise the
+next feature learns to wave through.
+
+### What held exactly as predicted
+
+- **Storage unmoved** — this feature never touched the bucket.
+- **One scheduled job**, its lock green and unedited.
+- **FR-020 in substance**: no subscription assertion, fixture or expectation
+  changed. See F20 for the one mechanical exception and why it is not a
+  loophole.
+
+---
+
+## F20 — FR-020 does not come out mechanically clean, and that is reported rather than redefined
+
+T065 asked for `git diff --stat` over the **subscription** suites to come out
+**empty**. It does not. One file moved:
+
+```
+test/ui/suscripcion/el_camino_de_quien_paga_test.dart | 29 ++++++++++++++++++++++
+```
+
+**29 insertions, 0 deletions** — verified with `git diff --numstat`, not read off
+the `--stat` summary.
+
+### What the 29 lines are
+
+The four port members this feature added, as **throwing stubs**, because that
+file holds one of the fourteen `implements OperacionesDelServidor` doubles and
+**Dart will not compile a class that does not implement its interface**. No
+assertion, fixture, expectation or helper in that file changed. The stubs throw
+rather than returning a plausible payment, for the reason written beside them:
+a double that faked one would let a test believe it was paying while nothing
+paid — *the exact shape this feature exists to repair.*
+
+### Why this is reported and not waved through
+
+FR-020's intent — **the existing subscription path passes without its suites
+being edited** — holds: nothing that decides whether a subscription test passes
+was touched. But the check as written is mechanical on purpose, and **the honest
+report is that the mechanical check fails**, with the diff shown, rather than
+narrowing «empty» to mean «empty of assertions» after seeing the result.
+
+The underlying tension is real and worth naming for the next feature: **a port
+with fourteen hand-written doubles cannot gain a member without touching
+fourteen test files.** So «the subscription suites are never edited» is not
+actually achievable while any of them doubles the server port, and a requirement
+that the work cannot satisfy will be waved through sooner or later. Either the
+requirement should exempt interface-conformance stubs explicitly, or the doubles
+should come from one shared base — and that is a decision for a feature, not a
+thing to settle quietly here.

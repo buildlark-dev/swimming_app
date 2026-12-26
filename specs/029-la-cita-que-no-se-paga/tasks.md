@@ -279,15 +279,15 @@ Make it inert with `if (false && …)` instead, as 028 had to with its control 2
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T065 Verify FR-020 **mechanically**: `git diff --stat` over the existing **subscription** suites must come out **EMPTY**. An exigency nobody checks does not exist. **The appointment-suite flip (T012) is the stated exception and is not part of this check.**
-- [ ] T066 Verify the scheduled-job lock at `test/ui/suscripcion/cancelar_y_vencer_test.dart:290` is **still green without being edited**, and that `onSchedule(` in the server still counts **1**.
-- [ ] T067 Run all four suites and write the final accounting in `research.md` against the predictions: rules rise **for three reasons only**; functions rise **for four reasons only**; **Storage does not move from 17**; Dart rises. **A Storage move, or a fifth reason in functions, is a STOP-AND-FIND-OUT, not a number to write down.** Then tick the last item of `checklists/requirements.md`.
-- [ ] T068 Run `flutter analyze` and confirm **no new errors or warnings**. Suppressing a lint needs a **written** reason. 028 learned that `analyze` caught ten issues its suites did not.
-- [ ] T069 [P] Write `docs/recorridos/2026-12-26-pagar-la-hora.md` **in Spanish**: arranging, paying on the sandbox, the hold lapsing, the refusal before paying, the second payer refused and **not charged**, and a duplicate report producing **one** appointment.
-- [ ] T070 [P] Write `docs/recorridos/2026-12-26-la-cita-que-sobrevive.md` **in Spanish**: the appointment after a reload, both surfaces agreeing, and what she sees while a payment is in flight.
-- [ ] T071 [P] Write `docs/recorridos/2026-12-26-la-carrera-y-la-devolucion.md` **in Spanish**: the race, both ways out, that booking another time **charges nothing further**, and that the refund request **reaches him and stays in front of him**. **It does not cover that the money came back** — D2 put a human in that path on purpose, and that is his to do, outside the app.
-- [ ] T072 Record in `specs/029-la-cita-que-no-se-paga/quickstart.md` what the walk **cannot** reach: that real money moves, once, for the right amount, which joins `docs/recorridos/2026-12-24-el-primer-cobro-real.md`; and that **he actually settles a refund he was asked for**.
-- [ ] T073 Update the 029 row of `docs/ROADMAP.md`, **in English**, including the sixth end this feature found that the row never recorded: **an appointment was free**.
+- [X] T065 Verify FR-020 **mechanically**: `git diff --stat` over the existing **subscription** suites must come out **EMPTY**. An exigency nobody checks does not exist. **The appointment-suite flip (T012) is the stated exception and is not part of this check.**
+- [X] T066 Verify the scheduled-job lock at `test/ui/suscripcion/cancelar_y_vencer_test.dart:290` is **still green without being edited**, and that `onSchedule(` in the server still counts **1**.
+- [X] T067 Run all four suites and write the final accounting in `research.md` against the predictions: rules rise **for three reasons only**; functions rise **for four reasons only**; **Storage does not move from 17**; Dart rises. **A Storage move, or a fifth reason in functions, is a STOP-AND-FIND-OUT, not a number to write down.** Then tick the last item of `checklists/requirements.md`.
+- [X] T068 Run `flutter analyze` and confirm **no new errors or warnings**. Suppressing a lint needs a **written** reason. 028 learned that `analyze` caught ten issues its suites did not.
+- [X] T069 [P] Write `docs/recorridos/2026-12-26-pagar-la-hora.md` **in Spanish**: arranging, paying on the sandbox, the hold lapsing, the refusal before paying, the second payer refused and **not charged**, and a duplicate report producing **one** appointment.
+- [X] T070 [P] Write `docs/recorridos/2026-12-26-la-cita-que-sobrevive.md` **in Spanish**: the appointment after a reload, both surfaces agreeing, and what she sees while a payment is in flight.
+- [X] T071 [P] Write `docs/recorridos/2026-12-26-la-carrera-y-la-devolucion.md` **in Spanish**: the race, both ways out, that booking another time **charges nothing further**, and that the refund request **reaches him and stays in front of him**. **It does not cover that the money came back** — D2 put a human in that path on purpose, and that is his to do, outside the app.
+- [X] T072 Record in `specs/029-la-cita-que-no-se-paga/quickstart.md` what the walk **cannot** reach: that real money moves, once, for the right amount, which joins `docs/recorridos/2026-12-24-el-primer-cobro-real.md`; and that **he actually settles a refund he was asked for**.
+- [X] T073 Update the 029 row of `docs/ROADMAP.md`, **in English**, including the sixth end this feature found that the row never recorded: **an appointment was free**.
 
 ---
 
