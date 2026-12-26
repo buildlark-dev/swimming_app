@@ -378,6 +378,35 @@ class _ConstanciasQueRevientan implements LectorDeConstancias {
 }
 
 class _Operaciones implements OperacionesDelServidor {
+  // **Los cuatro miembros que la 029 añadió, y este doble LANZA en vez de
+  // fingir.** Un doble que devolviera un pago creíble dejaría pasar una prueba
+  // que cree estar pagando sin que nada pague, que es la forma exacta en que
+  // esta feature nació: un camino escrito, afirmado y jamás caminado.
+  @override
+  Future<void> pedirElPagoDeUnaCita({
+    required String nadadorId,
+    required String horaId,
+  }) =>
+      throw UnimplementedError('este doble no paga citas');
+
+  @override
+  Future<bool> usarElPagoEnOtraHora({
+    required String nadadorId,
+    required String referencia,
+    required String horaId,
+  }) =>
+      throw UnimplementedError('este doble no mueve pagos de hora');
+
+  @override
+  Future<void> pedirLaDevolucion({
+    required String nadadorId,
+    required String referencia,
+  }) =>
+      throw UnimplementedError('este doble no pide devoluciones');
+
+  @override
+  Future<void> marcarDevolucionResuelta(String peticionId) =>
+      throw UnimplementedError('este doble no cierra devoluciones');
   // **La feature 020 añadió estas dos, y este doble LANZA en vez de fingir.**
   //
   // Un doble que devolviera datos de checkout creíbles dejaría pasar una prueba

@@ -349,3 +349,35 @@ SUBSCRIPTION suites, which T065 checks mechanically.
 
 **T013: 446 / 446 / 0 fail**, up from 433 by **thirteen** — eleven new
 assertions plus the two inverted ones, which were already counted.
+
+---
+
+## F14 — T037 asked for a rule that already existed, and T015's "four doubles" was fourteen
+
+**T037** said to add the rule for reading her own appointment, using
+`esDeMiComunidad`. **It is already there and already correct**:
+
+```
+allow read: if autenticado()
+    && (resource.data.nadadorId == request.auth.uid
+        || esDeMiComunidad(resource.data.nadadorId));
+```
+
+Both halves of FR-013 were already enforced — hers readable, another family's
+not. So no eighth way to ask was invented and no rule was added; T036's
+assertions measure the rule that exists. **What was missing was never the rule:
+it was a caller.** The read was reachable and nobody read.
+
+**T015 said "the four new port members"; the members are four, the doubles are
+fourteen.** Every one is its own `implements OperacionesDelServidor`, so each
+needed all four. Each throws rather than faking, following the double at
+`nada_bloquea_test.dart:110` — a double returning a credible payment would let a
+test believe it is paying while nothing pays, which is the exact shape this
+feature exists to repair. `flutter analyze` is what names them all; the suites
+would not have.
+
+The four: `pedirElPagoDeUnaCita` (its own gate — the hold is the authorisation),
+`usarElPagoEnOtraHora` (FR-015b, so choosing another slot costs nothing more),
+`pedirLaDevolucion` (carrying **which payment** and **no destination of any
+kind**), and `marcarDevolucionResuelta` (coach only; he refunds in the gateway's
+console, outside the app).
