@@ -497,3 +497,85 @@ first step could never happen.
 **This feature does not give it a caller; it gives it a world where its caller
 can fire.** That is the same shape as the feature itself, and worth saying
 precisely rather than restating the task's wording.
+
+---
+
+## F18 — The twelve controls: all twelve fire, and three of them only after being fixed
+
+Every control was seeded, **its mutation confirmed with `git diff --stat`
+before any «did not fire» was accepted**, and the file restored with `cp` from
+the scratchpad, never `git checkout --`.
+
+| # | Mutation | Fired? | What fell |
+|---|---|---|---|
+| 1 | read `partes[1]` as the tier again | **yes** | «una cita se reconoce por partes[1]» **and «produce UNA cita»** |
+| 2 | remove the hour-free check | **yes** | both race cells, and «NINGUNA cita en conflicto» |
+| 3 | remove the hold gate | **yes** | Table 2's whole bottom row |
+| 4 | remove the liveness check | **yes** | the lapsed cell and both I21 assertions |
+| 5 | **restore** the client create | **yes** | including **T012's inverted assertion** |
+| 6 | **restore** the client confirm | **yes** | including **the second inverted assertion** |
+| 7 | remove the already-reserved refusal | **yes** | FR-014b and the character-by-character wording |
+| 8 | remove the read rule | **yes** | **both positives** of FR-013 |
+| 9 | delete the writer of `miCita` | **yes, after a failed mutation** | the gate's reader count |
+| 10 | make the notice read another source | **yes, after the test was strengthened** | the accessor assertion |
+| 11 | drop the carried transaction | **yes, after the test was fixed** | «la cita nueva CITA la transacción» |
+| 12 | **add** a second appointment creator | **yes** | the creator count |
+
+### Control 1 fired for the RIGHT reason, which was not guaranteed
+
+The prediction warned it would fire for the wrong one: re-reading `partes[1]`
+as the tier makes the grant **throw**, which can look like the appointment
+branch failing when it is the old defect returning. **The assertion that fell
+names the appointment that was not created** («la cita pagada no se creo»),
+which is what makes it a measurement rather than a coincidence. The race suite
+stayed green, correctly: it calls `crearLaCitaPagada` directly and never
+decodes a reference.
+
+### Control 8 shows why the positive has to sit beside the negative
+
+What fell was **both positives** — she reads hers, the coach reads his
+community's. The negative stayed green, because against a collection with no
+rule **everything** is denied. A suite with only the negative would have reported
+this control as firing nothing while FR-013 was gone.
+
+### Control 9: the first mutation was a FAILED MEASUREMENT
+
+Disabling the writer with `if (… && false)` left the text `citaPuesta:` in the
+file, so the gate's reader count still found it — **the mutation went in and did
+not remove what was being measured**. Exactly 028's lesson, in a new shape:
+there the anchor never landed; here it landed and changed nothing that mattered.
+Re-run by **deleting** the call: the gate fires.
+
+**And the reload test stayed green either way**, which is worth stating plainly:
+it drives a test-local helper, not `hub.dart`'s own load path, so it is blind to
+the real writer. The gate is the only thing holding that property. Defeating it
+properly would need a UI test that drives the hub's own load, which is out of
+this feature's scope and is recorded here rather than quietly assumed.
+
+### Control 10 was predicted not to fire, did not fire, and said WHY
+
+The walk counts readers by **name**, so a surface receiving
+`horaQueSePerdio: null` still satisfies it: the parameter is named correctly and
+the value comes from nowhere. That is more than the prediction knew, and it
+named its own fix — assert the **accessor**, that each surface passes
+`estado.<campo>`. Added, and the control then fires. The prediction said two
+surfaces agree by luck as easily as by design; the measurement showed the
+counter could not tell the difference.
+
+### Control 11 exposed a test that did not test the product
+
+It did not fire because `no_se_cobra_dos_veces.test.js` **reimplemented the
+transaction** and asserted against its own copy — it would have stayed green with
+the production code broken. That is 020's «built and not wired» and 028's gate
+inside an `onCall` that no test could reach, both at once, **in a test I wrote in
+this feature after already applying that lesson once** to the hold gate.
+
+Fixed by extracting `usarElPagoAprobadoEnOtraHora` out of the `onCall` and
+calling it. The control then fires.
+
+### What the measurement changed about the code
+
+Three files, all strengthenings and no reversals: the extracted helper, the test
+that now calls production, and the accessor assertion. **None of the twelve
+found a product defect** — the three failures were all in what was doing the
+measuring, which is the same thing 019 found and the reason the phase exists.

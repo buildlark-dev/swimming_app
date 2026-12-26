@@ -191,7 +191,7 @@ a single charge bound to that hour with an appointment at the end of it.
 - [X] T029 [US1] Add the `pago-en-camino-$horaId` and `espacio-ya-tomado-$horaId` states to `lib/ui/presencial/calendario_de_citas.dart`, reading in-flight **from the payment request** and never from a field on the appointment (FR-012, research F6).
 - [X] T030 [US1] Write `test/ui/presencial/ayuda_estados_de_la_hora.dart` — **one helper** asserting **set A** together: presence of one of `pago-en-camino-$horaId`, `la-hora-se-perdio-$horaId`, `espacio-ya-tomado-$horaId`, `cita-confirmada-$citaId` **with the absence of the other three**. This is 022's shape, the one that caught the duplicate-key defect in the walk.
 - [X] T031 [US1] Assert `espacio-ya-tomado-$horaId`'s wording **character by character** in `test/ui/presencial/el_boton_que_paga_test.dart`: «Este espacio ya fue tomado por otra persona, escoge otro horario». It is the coach's own wording and **Flutter clips silently**.
-- [ ] T032 [US1] Run `flutter analyze`, `flutter test` and `npm --prefix firebase/functions test`; record the counts in `research.md`. Then `git checkout -- linux/ macos/ windows/` — **those five plugin files block a rebase and go in no commit**.
+- [X] T032 [US1] Run `flutter analyze`, `flutter test` and `npm --prefix firebase/functions test`; record the counts in `research.md`. Then `git checkout -- linux/ macos/ windows/` — **those five plugin files block a rebase and go in no commit**.
 
 **Checkpoint**: an hour can be paid for, once, and the free door is shut. **The
 gate's payment half now passes.**
@@ -271,9 +271,9 @@ and `433/433` was not a result.
 unread symbols and the build fails, and **a build failure measures nothing**.
 Make it inert with `if (false && …)` instead, as 028 had to with its control 2.
 
-- [ ] T062 Run controls 1–4 of `quickstart.md` and record what fell in `research.md`. **Control 1 is predicted to fire for the WRONG reason** — reading `partes[1]` as the tier again makes the grant throw, which can look like the appointment branch failing when it is the old defect returning. **Its assertion must name the appointment that was not created.**
-- [ ] T063 Run controls 5 and 6 of `quickstart.md` and record what fell in `specs/029-la-cita-que-no-se-paga/research.md`. **These two are INVERSIONS, not removals**: they restore the door this feature closes, and **today an assertion says the open door is correct** (T012 flipped it). Confirm the flipped assertion is what fails.
-- [ ] T064 Run controls 7–12 of `quickstart.md` and record what fell in `specs/029-la-cita-que-no-se-paga/research.md`. **Control 9 risks measuring nothing** if the assertion does not reload. **Control 10 is predicted not to fire** against two surfaces that happen to agree — only a source walk that **counts readers** catches it. **Control 12 is an ADDITION, not a removal**: a second creation site does the same thing correctly and passes every behaviour test, the same shape as 019b's second upload route, 021's no-recording lock and 028's duplicate grant.
+- [X] T062 Run controls 1–4 of `quickstart.md` and record what fell in `research.md`. **Control 1 is predicted to fire for the WRONG reason** — reading `partes[1]` as the tier again makes the grant throw, which can look like the appointment branch failing when it is the old defect returning. **Its assertion must name the appointment that was not created.**
+- [X] T063 Run controls 5 and 6 of `quickstart.md` and record what fell in `specs/029-la-cita-que-no-se-paga/research.md`. **These two are INVERSIONS, not removals**: they restore the door this feature closes, and **today an assertion says the open door is correct** (T012 flipped it). Confirm the flipped assertion is what fails.
+- [X] T064 Run controls 7–12 of `quickstart.md` and record what fell in `specs/029-la-cita-que-no-se-paga/research.md`. **Control 9 risks measuring nothing** if the assertion does not reload. **Control 10 is predicted not to fire** against two surfaces that happen to agree — only a source walk that **counts readers** catches it. **Control 12 is an ADDITION, not a removal**: a second creation site does the same thing correctly and passes every behaviour test, the same shape as 019b's second upload route, 021's no-recording lock and 028's duplicate grant.
 
 ---
 

@@ -8,9 +8,10 @@ const assert = require('node:assert/strict');
 const { after, before, beforeEach, describe, it } = require('node:test');
 
 const { initializeApp, deleteApp } = require('firebase-admin/app');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore } = require('firebase-admin/firestore');
 
 const {
+  usarElPagoAprobadoEnOtraHora,
   COL_HORAS_ABIERTAS,
   COL_CITAS_PRESENCIALES,
   COL_PETICIONES_DE_DEVOLUCION,
@@ -59,33 +60,17 @@ beforeEach(async () => {
   });
 });
 
-/** Lo que `usarElPagoEnOtraHora` hace, sin el envoltorio del `onCall`. */
-async function usarloEn(horaId) {
-  const peticionRef = db().collection(COL_PETICIONES_DE_DEVOLUCION).doc(REFERENCIA);
-  return await db().runTransaction(async (t) => {
-    const laPeticion = await t.get(peticionRef);
-    const hora = await t.get(db().collection(COL_HORAS_ABIERTAS).doc(horaId));
-    const datosHora = hora.data();
-    t.set(db().collection(COL_CITAS_PRESENCIALES).doc(`${A}-${horaId}`), {
-      horaId,
-      nadadorId: A,
-      centavosPagados: datosHora.centavosCotizados,
-      lugar: datosHora.lugar,
-      yaSeTraslado: false,
-      pagadaEn: FieldValue.serverTimestamp(),
-      referencia: laPeticion.data().referencia,
-    });
-    t.update(hora.ref, {
-      reservadaPor: A,
-      reservadaEn: FieldValue.serverTimestamp(),
-    });
-    t.update(peticionRef, {
-      eligioSalida: 'otroHorario',
-      resueltaEn: FieldValue.serverTimestamp(),
-    });
-    return true;
+// **Se llama a la funcion de PRODUCCION, y eso lo arreglo el control 11.**
+//
+// La primera version de esta suite reimplementaba la transaccion aqui mismo:
+// afirmaba contra su propia copia y se habria quedado verde con el codigo de
+// produccion roto. Lo midio el control 11, que **no disparo** por esto.
+const usarloEn = (horaId) =>
+  usarElPagoAprobadoEnOtraHora(db(), {
+    nadadorId: A,
+    referencia: REFERENCIA,
+    horaId,
   });
-}
 
 describe('el pago ya aprobado cubre la hora nueva', () => {
   it('la cita nueva CITA la transaccion que ya se pago', async () => {

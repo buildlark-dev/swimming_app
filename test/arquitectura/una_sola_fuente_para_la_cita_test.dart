@@ -150,4 +150,43 @@ void main() {
       );
     }
   });
+  test('y el valor VIENE de esa fuente: no basta un parámetro con su nombre',
+      () {
+    // **Esto lo añadió la medición, y el control 10 es el que lo pidió.**
+    //
+    // La cuenta de arriba casa el NOMBRE del campo, así que una superficie que
+    // reciba `horaQueSePerdio: null` la sigue satisfaciendo: el parámetro se
+    // llama igual y el valor viene de la nada. El control 10 estaba predicho a
+    // no disparar y **no disparó por exactamente eso**.
+    //
+    // Así que aquí se afirma el ACCESOR: que cada superficie pasa
+    // `estado.<campo>` y no otra cosa. Dos capas que tienen que coincidir a
+    // mano es de donde salió el defecto real de la 021, y «tener cuidado» no
+    // es un mecanismo.
+    final composicion = <String, String>{
+      'home_del_nadador.dart': File('lib/ui/hub/home_del_nadador.dart')
+          .readAsStringSync(),
+      'pantalla_sesion_del_dia.dart':
+          File('lib/ui/nadador/pantalla_sesion_del_dia.dart')
+              .readAsStringSync(),
+    };
+
+    final sinFuente = <String>[];
+    for (final campo in lectoresPermitidos.keys) {
+      for (final entrada in composicion.entries) {
+        if (!entrada.value.contains('estado.$campo')) {
+          sinFuente.add('${entrada.key} no pasa estado.$campo');
+        }
+      }
+    }
+
+    expect(
+      sinFuente,
+      isEmpty,
+      reason: 'una superficie dejó de tomar el valor de la fuente compartida:\n'
+          '  ${sinFuente.join('\n  ')}\n\n'
+          'Recibir un parámetro que se llama igual no es leer la misma fuente: '
+          'es tener el hueco con el nombre correcto y el valor equivocado.',
+    );
+  });
 }

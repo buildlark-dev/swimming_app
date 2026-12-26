@@ -1470,20 +1470,21 @@ export const renovacionDiaria = onSchedule(
  * not trust a reference that came from a client, because one that did could
  * name another family's payment.
  */
-export const usarElPagoEnOtraHora = onCall(async (peticion) => {
-  const quien = peticion.auth?.uid;
-  if (!quien) throw new HttpsError('unauthenticated', 'Hay que entrar.');
-
-  const { nadadorId, referencia, horaId } = (peticion.data ?? {}) as {
-    nadadorId?: string;
-    referencia?: string;
-    horaId?: string;
-  };
-  if (!nadadorId || !referencia || !horaId) {
-    throw new HttpsError('invalid-argument', 'Faltan datos.');
-  }
-
-  const db = getFirestore();
+/**
+ * The body of `usarElPagoEnOtraHora`, **outside the `onCall` so a test can
+ * call it** (029, control 11).
+ *
+ * Control 11 did not fire the first time because the FR-015b test
+ * **reimplemented this transaction** instead of calling it: it asserted
+ * against its own copy and would have stayed green with the production code
+ * broken. That is 020's lesson — a control built and not wired — and 028's
+ * gate inside an `onCall` that no test reached, both at once.
+ */
+export async function usarElPagoAprobadoEnOtraHora(
+  db: FirebaseFirestore.Firestore,
+  datos: { nadadorId: string; referencia: string; horaId: string },
+): Promise<{ seUso: boolean }> {
+  const { nadadorId, referencia, horaId } = datos;
   const peticionRef = db
     .collection(COL_PETICIONES_DE_DEVOLUCION)
     .doc(referencia);
@@ -1541,6 +1542,26 @@ export const usarElPagoEnOtraHora = onCall(async (peticion) => {
     });
 
     return { seUso: true };
+  });
+}
+
+export const usarElPagoEnOtraHora = onCall(async (peticion) => {
+  const quien = peticion.auth?.uid;
+  if (!quien) throw new HttpsError('unauthenticated', 'Hay que entrar.');
+
+  const { nadadorId, referencia, horaId } = (peticion.data ?? {}) as {
+    nadadorId?: string;
+    referencia?: string;
+    horaId?: string;
+  };
+  if (!nadadorId || !referencia || !horaId) {
+    throw new HttpsError('invalid-argument', 'Faltan datos.');
+  }
+
+  return await usarElPagoAprobadoEnOtraHora(getFirestore(), {
+    nadadorId,
+    referencia,
+    horaId,
   });
 });
 
