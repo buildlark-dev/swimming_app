@@ -103,6 +103,7 @@ walked, and the walk would still fail.
 - Q: When the money arrives and the hour is gone, what happens to it? (D2) → A: **Block the hour the instant a payment is approved**, so nobody else can even ask for it, and tell a second payer «Este espacio ya fue tomado por otra persona, escoge otro horario». And for the case blocking cannot prevent — a slow payment landing after the payer's own hold lapsed and someone else took the hour — **no automatic refund**: the app tells both the family and the coach, and offers the family two choices, **book another time** or **ask for the money back**. The request reaches the coach, and **he makes the refund himself, outside the app**.
 - Q: Where is a confirmed appointment read back from? (D3) → A: **A new member on the appointments port** that reads a swimmer's own appointment — the honest one, not hanging it off something already fetched.
 - Q: Is a confirmed appointment shown in one place or more? (D4) → A: **Also a notice where she lands**, besides the calendar — because D1 and D2 gave her things she must be told, and a notice buried in the day's session screen is not a notice. (The question's first premise was wrong: there was only ever one place rendering it.)
+- Q: Where may the refund send the money, and what may the app hold of it? (D5) → A: **Back to the method already used, through the gateway.** The transaction is already known, so **the app never asks for a destination and never holds one**. He refunds in the gateway's own console.
 
 **What this answer also settled, and what it did not change.** The coach stated
 his side as a requirement: he must be able to say which days and hours he has
@@ -282,9 +283,12 @@ money.
 - **FR-015b**: If they book another time, the amount already paid MUST carry to
   the new hour, and the family MUST NOT be charged twice.
 - **FR-015c**: If they ask for the money back, the request MUST reach the coach
-  with what he needs to act on it, and MUST stay visible to him until he marks
-  it settled. **The refund itself happens outside the app, by his own hand**;
-  the app never moves money back.
+  identifying **which payment** is to be refunded, and MUST stay visible to him
+  until he marks it settled. **The refund itself happens outside the app, by his
+  own hand, back to the method already used**; the app never moves money.
+- **FR-015e**: The system MUST NOT ask the family where to send the money, and
+  MUST NOT hold a destination for it. The payment already names its own method,
+  which is the only destination this feature recognises.
 - **FR-015d**: The family MUST be told plainly that the refund is made by the
   coach and is not instant, so nobody waits for something automatic that is not
   coming.
@@ -304,6 +308,9 @@ money.
 
 - **FR-017**: The system MUST NOT store card data anywhere — not in the
   repository, not in the database.
+- **FR-017a**: The same holds for **bank account or any other payout details**,
+  which this feature never collects at all (D5). A bank account number is no
+  better than a card number, and for a minor's family arguably worse.
 - **FR-018**: Logs and analytics MUST NOT carry a name, an address, a place, or
   an identifier (principle V).
 - **FR-019**: A guardian without an account MUST be able to complete the
@@ -359,8 +366,8 @@ money.
 
 ## The decisions
 
-**Four were answered on 2026-12-26, and the fifth was raised in the process and
-is left open on purpose.** Each answered one records the reasoning it was chosen
+**All five were answered on 2026-12-26** — four asked, and a fifth raised while
+answering them. Each answered one records the reasoning it was chosen
 on, and what it cost, so a later phase does not re-argue it from scratch. **Two
 of them changed shape while being answered** — D1's assumption about 020 turned
 out to be false, and D4's question had the wrong premise — and both say so,
@@ -425,18 +432,26 @@ on its own. Three things make the manual route better here:
 - **It offers the family the outcome they usually want.** Most people who
   arranged a session still want a session. An automatic refund takes the money
   back and the lesson with it; booking another time keeps both.
-- **It never fires an untested money path on its own.** `devolverElDinero` has
-  existed in the port since 022 with no caller. Giving it its first real run
-  unattended, in the one case nobody is watching, is the worst place to find out
-  it is wrong.
+- **It never moves money on its own.** With D5 answered, the money goes back
+  through the gateway's own console, by his hand. Nothing in this app refunds
+  anything, so the one case nobody is watching is not the case where an automated
+  payment path runs for the first time.
+
+  **A correction belongs here, because it changes what gets built.** This reason
+  first read "it never fires an untested money path" on the belief that
+  `devolverElDinero` moves money. **It does not**: measured, it only stamps
+  `devueltaEn` on the appointment document. It is bookkeeping, not a payment
+  operation — which makes it the natural home for FR-015c's "mark it settled",
+  not a hazard to avoid. **So it does not stay dead; this feature gives it its
+  first caller.** One snag the plan must close: it keys off an appointment id,
+  and in this race **no appointment was ever created**, so there is nothing yet
+  for it to stamp. Where the settled mark lives is the plan's to settle.
 - **It is the one place a person belongs.** The money moved because of a race no
   one caused. A refund decided and made by him is slower, and it is accountable.
 
 **Its cost, recorded rather than argued**: the family waits for a human, and the
 request can sit unattended — so FR-015c keeps it in front of him until settled
-and SC-005b makes "left unresolved" a failure rather than a quiet edge. And
-`devolverElDinero` **stays dead in this feature**: nothing calls it, which is now
-a deliberate outcome and not an oversight.
+and SC-005b makes "left unresolved" a failure rather than a quiet edge.
 
 Rejected: the automatic refund, for the three reasons above, and auto-assigning
 the next free hour (it books a family into a time nobody agreed to — note this
@@ -498,7 +513,7 @@ lives is the plan's to settle, not a decision this spec reopens).
 
 ---
 
-### D5 — What the app may hold of a refund, and this one is not answered
+### D5 — What the app may hold of a refund — **ANSWERED**
 
 **The refund needs somewhere to send the money, and the obvious answer collides
 with a standing rule of this project.** The coach's instruction was that the app
@@ -528,8 +543,28 @@ can simply store**, and the choice of route is a decision, not a detail:
   getting it wrong means a family's bank details sitting somewhere this project
   promised they would never be.
 
-**This is the one decision the spec will not answer on its own**, because
-answering it wrong breaks a rule the coach himself set.
+**Answered: (a) — refund to the payment method already used, through the
+gateway.** It is the only option that stores nothing, because the transaction is
+already known: **the app never asks the family for a destination and never holds
+one** (FR-017a). The coach still decides and still acts; he acts in the gateway's
+own console rather than in this app, which is what keeps the standing rule
+intact instead of carving an exception into it.
+
+**What this answer does not cover, named rather than glossed.** A refund to
+source only works where the original method can receive one. Colombia's cash
+methods generally cannot, so for those the money cannot go back the way it came.
+This feature does **not** solve that by collecting details for cash payers — that
+would reintroduce exactly what (a) avoids. It surfaces the case to the coach and
+the arrangement happens **entirely outside the app**, with no account details
+anywhere in it. **If that is wrong, it is wrong in a direction the coach should
+correct explicitly**, because the alternative is holding a family's bank details.
+
+Rejected: the family sending details to him directly for every refund (stores
+nothing, and is manual at both ends with nothing recording that it settled), and
+the app collecting the details and showing them to him once (closest to the
+first instruction, and "shows but never stores" is very hard to be sure of —
+logs, caches, screens — with a family's bank details as the price of getting it
+wrong).
 
 ---
 
