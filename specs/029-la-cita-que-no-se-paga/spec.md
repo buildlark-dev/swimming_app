@@ -178,9 +178,10 @@ The hold lasts **30 minutes**. Paying can take longer. A family must not be
 charged for an hour that has gone, and if it is, the money must not simply stay.
 
 **Why this priority**: P2 because it is the uncommon path, and P2 rather than P3
-because in Colombia it is **not rare** — the gateway's cash and bank-transfer
-methods routinely settle well outside thirty minutes, so the race is ordinary,
-not exotic.
+because bank transfer can settle past thirty minutes — a family redirected to
+their bank may finish slowly or come back later. **This was argued on cash too
+until FR-003a removed it**, so the race is less frequent than first written and
+still real: when it happens, a family has paid and has no hour.
 
 **Independent Test**: let a hold lapse between asking to pay and the payment
 being approved, then confirm what the family is told and what happens to the
@@ -233,6 +234,9 @@ money.
 - **FR-002**: The payment request MUST record **which hour** is being paid for.
 - **FR-003**: The amount MUST come from the hour's own quote. The system MUST
   NOT accept an amount from the caller, in any form.
+- **FR-003a**: The system MUST NOT take or make cash payments. Only methods that
+  can receive a refund to source may be offered, which is what makes D5's answer
+  cover every payment this feature can produce.
 - **FR-004**: The system MUST refuse to open a payment for an hour the family
   is not currently holding.
 
@@ -418,6 +422,14 @@ it and pays quickly and is confirmed — and then A's money lands. A has paid an
 the hour is B's. Blocking at approval stops B from asking *after* A is
 confirmed; it does nothing about A's money arriving *after* B is.
 
+**How often this happens narrowed after FR-003a, and the spec says so rather
+than keeping the stronger claim.** The case was first argued on cash *and* bank
+transfer routinely settling past thirty minutes. With cash no longer accepted,
+it rests on bank transfer alone — a family redirected to their bank, who may
+finish slowly or come back later. **That is still real and no longer routine**,
+which lowers the frequency without changing what must happen when it does: a
+family has paid and has no hour.
+
 **For that case: no automatic refund.** The app tells **both** the family and
 the coach, and offers the family two ways out — **book another time** with the
 money already paid, or **ask for the money back**. The request reaches him and
@@ -530,9 +542,9 @@ can simply store**, and the choice of route is a decision, not a detail:
   transaction is already known, so **no new data is needed from the family at
   all** — this is the "other path" his own words left room for, and it is the
   only option that stores nothing. The coach still decides and still acts; he
-  acts in the gateway's own console rather than in this app. Cost: it refunds
-  only where the original method can receive one, which rules out some cash
-  payments.
+  acts in the gateway's own console rather than in this app. Its one cost — that
+  it refunds only where the original method can receive one — **stopped being a
+  cost when FR-003a removed cash**, since every remaining method can.
 - **(b) The family sends the details to him directly**, outside the app, through
   a channel he already uses. The app says a refund is owed and carries no
   account details anywhere. Cost: it is manual at both ends and nothing records
@@ -550,14 +562,13 @@ one** (FR-017a). The coach still decides and still acts; he acts in the gateway'
 own console rather than in this app, which is what keeps the standing rule
 intact instead of carving an exception into it.
 
-**What this answer does not cover, named rather than glossed.** A refund to
-source only works where the original method can receive one. Colombia's cash
-methods generally cannot, so for those the money cannot go back the way it came.
-This feature does **not** solve that by collecting details for cash payers — that
-would reintroduce exactly what (a) avoids. It surfaces the case to the coach and
-the arrangement happens **entirely outside the app**, with no account details
-anywhere in it. **If that is wrong, it is wrong in a direction the coach should
-correct explicitly**, because the alternative is holding a family's bank details.
+**The case this answer would have left uncovered is closed, by a decision of the
+coach's own.** A refund to source only works where the original method can
+receive one, and Colombia's cash methods generally cannot — so cash payers would
+have been the one group this route could not serve. He closed it rather than
+patch it: **the app neither takes nor makes cash payments** (FR-003a). Every
+method it accepts can receive a refund to source, so (a) covers **all** of them
+and no family ever has to hand over account details.
 
 Rejected: the family sending details to him directly for every refund (stores
 nothing, and is manual at both ends with nothing recording that it settled), and
