@@ -26,7 +26,7 @@
 
 - [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
-- [ ] Feature meets measurable outcomes defined in Success Criteria
+- [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
 
 ## Notes
@@ -42,6 +42,20 @@ produce it, which is the same failure this feature was created to repair: 022's
 tests reported a delivered mechanism that had one end.
 
 It is ticked by the implementation's final accounting, not here.
+
+**Ticked on 2026-12-26 by that accounting** (F19 in `research.md`), with the
+scope stated rather than claimed: SC-001 to SC-006 compare against what was true
+before, and every one of those comparisons now has a suite behind it — an
+appointment can be paid for, it survives a reload, the race ends resolved, a
+duplicate report produces one appointment, booking another time charges nothing
+further, and a refund request stays in front of him until he closes it.
+
+**What this tick does NOT assert**, and the accounting says so in the same
+breath: that real money has moved once for the right amount, and that he has
+ever actually settled a refund. Both are outside every suite on purpose —
+`quickstart.md` lists them. The outcomes are met **as far as code can meet
+them**, and reading this box as more than that would repeat the mistake it was
+left unticked to avoid.
 
 **All five decisions are now answered** (session 2026-12-26) — four asked, and a
 fifth raised while answering them. The spec records each with the reasoning it
