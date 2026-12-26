@@ -459,3 +459,41 @@ surfaced, in order:
 its six.
 
 **Dart: 4424 passing, 1 skipped.**
+
+---
+
+## F17 — Two tasks rested on premises that measuring contradicted
+
+### T050: the refund request is created by the SERVER, not by her
+
+T050 asked for rules where **she creates her own request** and cannot create
+another family's. Building it showed that cannot be right: **FR-015c requires
+the request to identify WHICH PAYMENT**, and a client able to write there could
+name any reference, another family's included. The only party that knows a
+payment was orphaned is the webhook.
+
+So the record is created through the admin SDK when the race is detected, and
+the rules read: she reads hers, another family does not, the coach reads his
+community's, and **create, update and delete are all closed**. The suite
+asserts the stronger version of what T050 wanted — not «she may create only
+hers» but **«no client creates one at all»** — and both axes still vary, in both
+directions. Deleting is closed too: a deleted request is the fastest way for a
+refund to stop being owed without having been made.
+
+### T060: `devolverElDinero` already had a caller
+
+T060 said to give it its **first** caller. It has one, and it is wired:
+`_noPudeAsistir` in `hub.dart` → `alNoPoderAsistir` → the button
+`no-pude-asistir-${cita.id}` in `horas_del_entrenador.dart:163`. The claim that
+it was dead is **wrong**, and nothing was added.
+
+What is true is narrower and more interesting: **the caller was live and
+unreachable**. The button only renders for an appointment that exists, and
+until this feature **no appointment could ever exist** — the create was
+reachable by rule and nothing in `lib/` ever called `confirmarLaCita`. So 022's
+own D2 case, the coach refunding for his own absence, was a complete path whose
+first step could never happen.
+
+**This feature does not give it a caller; it gives it a world where its caller
+can fire.** That is the same shape as the feature itself, and worth saying
+precisely rather than restating the task's wording.

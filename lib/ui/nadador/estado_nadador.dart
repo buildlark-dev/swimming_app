@@ -680,6 +680,13 @@ class EstadoNadador extends ChangeNotifier {
   /// cuenta.
   String? get referenciaSinHora => _referenciaSinHora;
   String? _referenciaSinHora;
+  /// **Ya pidió la devolución, y se le dice qué pasa ahora** (FR-015d).
+  ///
+  /// La D2 metió a una persona en este camino a propósito: **no hay devolución
+  /// automática**. Así que la app lo dice en voz alta, porque callarlo dejaría a
+  /// una familia esperando algo que no va a llegar solo.
+  bool get devolucionPedida => _devolucionPedida;
+  bool _devolucionPedida = false;
 
   /// **No se pudo leer**, que no es lo mismo que «no hay» (022).
   ///
@@ -710,6 +717,7 @@ class EstadoNadador extends ChangeNotifier {
     String? horaQueOtraPersonaTomo,
     bool espacioTomadoPuesto = false,
     String? referenciaSinHora,
+    bool? devolucionPedida,
     bool? noSePudoLeerLasHoras,
     String? miCuentaId,
   }) {
@@ -722,6 +730,7 @@ class EstadoNadador extends ChangeNotifier {
     if (horaPerdidaPuesta) _horaQueSePerdio = horaQueSePerdio;
     if (espacioTomadoPuesto) _horaQueOtraPersonaTomo = horaQueOtraPersonaTomo;
     if (referenciaSinHora != null) _referenciaSinHora = referenciaSinHora;
+    if (devolucionPedida != null) _devolucionPedida = devolucionPedida;
     if (miCuentaId != null) _miCuentaId = miCuentaId;
     if (noSePudoLeerLasHoras != null) {
       _noSePudoLeerLasHoras = noSePudoLeerLasHoras;

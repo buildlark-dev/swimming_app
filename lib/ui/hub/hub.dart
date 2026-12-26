@@ -946,7 +946,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       referencia: referencia,
     );
     if (!mounted) return;
-    _nadador.loDeLasReservas(horaQueSePerdio: null, horaPerdidaPuesta: true);
+    _nadador.loDeLasReservas(
+      horaQueSePerdio: null,
+      horaPerdidaPuesta: true,
+      devolucionPedida: true,
+    );
   }
 
   /// Las peticiones de devolución que él todavía no ha cerrado (029).

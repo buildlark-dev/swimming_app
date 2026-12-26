@@ -28,6 +28,7 @@ class CalendarioDeCitas extends StatefulWidget {
     this.horaQueOtraPersonaTomo,
     this.alEscogerOtroHorario,
     this.alPedirLaDevolucion,
+    this.devolucionPedida = false,
     super.key,
   });
 
@@ -69,6 +70,10 @@ class CalendarioDeCitas extends StatefulWidget {
   /// **La hora que otra persona tomó, negada antes del formulario** (FR-014b).
   final String? horaQueOtraPersonaTomo;
 
+  /// **Ya pidió la devolución** (FR-015d). Se le dice que la hace él y que
+  /// no es inmediata, para que nadie espere algo automático que no viene.
+  final bool devolucionPedida;
+
   /// Qué hacer con un pago que se quedó sin hora: las dos salidas.
   ///
   /// **Se ofrecen juntas y ninguna viene preseleccionada.**
@@ -107,6 +112,22 @@ class _CalendarioDeCitasState extends State<CalendarioDeCitas> {
         child: const Text(
           'Tu pago va en camino. En cuanto se confirme verás aquí tu cita. '
           'La hora queda apartada mientras tanto.',
+        ),
+      );
+    }
+
+    // **Ya la pidió, y se le dice qué pasa ahora** (FR-015d).
+    //
+    // La D2 metió a una persona en este camino a propósito, así que la app no
+    // puede dejarle creer que el dinero vuelve solo. Decirlo en voz alta es lo
+    // único honesto: **nadie debe esperar algo automático que no viene**.
+    if (widget.devolucionPedida) {
+      return const Tarjeta(
+        key: Key('devolucion-pedida'),
+        child: Text(
+          'Pedimos tu devolución. La hace tu entrenador a mano, por el mismo '
+          'medio con el que pagaste, así que no es inmediata: puede tardar '
+          'unos días. No tienes que hacer nada más.',
         ),
       );
     }

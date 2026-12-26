@@ -134,6 +134,12 @@ export {
   // viva?»—, y una sola función cuya puerta dependa de su carga es como nació
   // el defecto origen-contra-llamante de la 028.
   emitirSolicitudDePagoDeUnaCita,
+  // Las dos salidas de la carrera (029, D2). **Ninguna mueve dinero sola**: la
+  // primera usa un pago ya aprobado en otra hora, y la segunda solo registra
+  // que ella pidió la devolución — él la hace a mano en la pasarela.
+  usarElPagoEnOtraHora,
+  pedirLaDevolucion,
+  marcarDevolucionResuelta,
   guardarLaTarjeta,
   pagarSuscripcion,
   webhookDeWompi,

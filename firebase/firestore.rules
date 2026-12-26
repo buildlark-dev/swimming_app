@@ -1129,6 +1129,40 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /peticionesDeDevolucion/{peticionId} {
+      // **La lee la familia cuyo pago se quedo sin hora, y su entrenador.**
+      //
+      // La familia tiene que verla para saber que su peticion llego; el
+      // entrenador tiene que verla porque **es el quien devuelve**, a mano y en
+      // la consola de la pasarela (D2).
+      allow read: if autenticado()
+          && (
+            resource.data.nadadorId == request.auth.uid
+            || esDeMiComunidad(resource.data.nadadorId)
+          );
+
+      // **Solo el servidor la crea, y la razon es la FR-015c.**
+      //
+      // La tarea pedia que la creara ella desde el cliente. Al construirlo se
+      // midio que no puede ser: la peticion tiene que identificar **QUE PAGO**
+      // se devuelve, que es lo unico que el necesita para encontrarlo, y un
+      // cliente que pudiera escribir aqui nombraria cualquier referencia —la de
+      // otra familia incluida—. El unico que sabe que un pago se quedo sin hora
+      // es el webhook, que la crea por el SDK de administrador al detectar la
+      // carrera.
+      //
+      // Lo que ella elige —otro horario o la devolucion— va por su llamada al
+      // servidor, que comprueba que esa transaccion es suya y esta sin
+      // resolver.
+      allow create: if false;
+      allow update: if false;
+
+      // **Y no se borra.** Su marca de resuelta ausente es lo que la mantiene
+      // delante de el (SC-005b); borrarla seria la forma mas rapida de que una
+      // devolucion dejara de deberse sin haberse hecho.
+      allow delete: if false;
+    }
+
     match /cupos/{nivel} {
       allow read: if esEntrenador() || esNadador();
 

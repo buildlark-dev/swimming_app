@@ -1460,6 +1460,154 @@ export const renovacionDiaria = onSchedule(
  * themselves a payment link.
  */
 /**
+ * Uses an **already approved** payment on another hour (029, T056, FR-015b).
+ *
+ * **Charges nothing further, and that is the whole point.** The approved
+ * transaction is what pays for the new hour; demanding a second payment while
+ * her money is still in the air would be charging her twice for one session.
+ *
+ * The server checks the refund request **is hers and unsettled** — the app does
+ * not trust a reference that came from a client, because one that did could
+ * name another family's payment.
+ */
+export const usarElPagoEnOtraHora = onCall(async (peticion) => {
+  const quien = peticion.auth?.uid;
+  if (!quien) throw new HttpsError('unauthenticated', 'Hay que entrar.');
+
+  const { nadadorId, referencia, horaId } = (peticion.data ?? {}) as {
+    nadadorId?: string;
+    referencia?: string;
+    horaId?: string;
+  };
+  if (!nadadorId || !referencia || !horaId) {
+    throw new HttpsError('invalid-argument', 'Faltan datos.');
+  }
+
+  const db = getFirestore();
+  const peticionRef = db
+    .collection(COL_PETICIONES_DE_DEVOLUCION)
+    .doc(referencia);
+
+  return await db.runTransaction(async (t) => {
+    const laPeticion = await t.get(peticionRef);
+    if (!laPeticion.exists) {
+      throw new HttpsError('not-found', 'Ese pago no está esperando hora.');
+    }
+    const datos = laPeticion.data()!;
+
+    // **Suya y sin resolver**, las dos cosas.
+    if (datos['nadadorId'] !== nadadorId) {
+      throw new HttpsError('permission-denied', 'Ese pago no es tuyo.');
+    }
+    if (datos['resueltaEn'] !== null || datos['eligioSalida'] !== null) {
+      throw new HttpsError('failed-precondition', 'Ese pago ya se resolvió.');
+    }
+
+    const hora = await t.get(db.collection(COL_HORAS_ABIERTAS).doc(horaId));
+    if (!hora.exists) {
+      throw new HttpsError('not-found', 'Esa hora ya no está.');
+    }
+    const datosHora = hora.data()!;
+    if ('reservadaPor' in datosHora) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Este espacio ya fue tomado por otra persona, escoge otro horario',
+      );
+    }
+
+    // **La cita nueva CITA la transacción que ya se aprobó**, en vez de pedir
+    // un segundo pago. Es lo que hace cierta la promesa de la FR-015b.
+    t.set(
+      db.collection(COL_CITAS_PRESENCIALES).doc(`${nadadorId}-${horaId}`),
+      {
+        horaId,
+        nadadorId,
+        centavosPagados: datosHora['centavosCotizados'] as number,
+        lugar: datosHora['lugar'] as string,
+        yaSeTraslado: false,
+        pagadaEn: FieldValue.serverTimestamp(),
+        referencia,
+      },
+    );
+    t.update(hora.ref, {
+      reservadaPor: nadadorId,
+      reservadaEn: FieldValue.serverTimestamp(),
+    });
+    // La salida queda anotada, y con ella la petición deja de deberse: no hay
+    // nada que devolver si el dinero acabó comprando una sesión.
+    t.update(peticionRef, {
+      eligioSalida: 'otroHorario',
+      resueltaEn: FieldValue.serverTimestamp(),
+    });
+
+    return { seUso: true };
+  });
+});
+
+/**
+ * Records that she asked for her money back (029, FR-015c).
+ *
+ * **It moves no money and it asks for no destination.** The refund goes through
+ * the gateway to the same method that paid, which the transaction already
+ * names, and **he makes it by hand in the console** (D2, D5). The app never
+ * asks a family where to send money and never holds a destination (FR-015e,
+ * FR-017a).
+ */
+export const pedirLaDevolucion = onCall(async (peticion) => {
+  const quien = peticion.auth?.uid;
+  if (!quien) throw new HttpsError('unauthenticated', 'Hay que entrar.');
+
+  const { nadadorId, referencia } = (peticion.data ?? {}) as {
+    nadadorId?: string;
+    referencia?: string;
+  };
+  if (!nadadorId || !referencia) {
+    throw new HttpsError('invalid-argument', 'Faltan datos.');
+  }
+
+  const db = getFirestore();
+  const ref = db.collection(COL_PETICIONES_DE_DEVOLUCION).doc(referencia);
+  const laPeticion = await ref.get();
+  if (!laPeticion.exists) {
+    throw new HttpsError('not-found', 'Ese pago no está esperando hora.');
+  }
+  if (laPeticion.data()!['nadadorId'] !== nadadorId) {
+    throw new HttpsError('permission-denied', 'Ese pago no es tuyo.');
+  }
+
+  // **`resueltaEn` NO se toca.** Ausente es lo que la mantiene delante de él
+  // hasta que la cierre; ponerla aquí sería dar por devuelto un dinero que
+  // nadie ha devuelto todavía.
+  await ref.update({ eligioSalida: 'devolucion' });
+});
+
+/**
+ * Closes a refund he has already made by hand (029, FR-015c).
+ *
+ * **Only the coach**, and this is accounting rather than a payment operation:
+ * the money moved in the gateway's console, outside the app. Until he calls
+ * this, the request **stays in front of him** (SC-005b).
+ */
+export const marcarDevolucionResuelta = onCall(async (peticion) => {
+  if (!esEntrenador(peticion)) {
+    throw new HttpsError(
+      'permission-denied',
+      'Solo el entrenador cierra una devolución.',
+    );
+  }
+
+  const { peticionId } = (peticion.data ?? {}) as { peticionId?: string };
+  if (!peticionId) {
+    throw new HttpsError('invalid-argument', 'Falta la petición.');
+  }
+
+  await getFirestore()
+    .collection(COL_PETICIONES_DE_DEVOLUCION)
+    .doc(peticionId)
+    .update({ resueltaEn: FieldValue.serverTimestamp() });
+});
+
+/**
  * Whether this caller may open a payment for this hour (029, T016-T019).
  *
  * **Deliberately NOT inside the `onCall`.** 028 measured a gate that lived
