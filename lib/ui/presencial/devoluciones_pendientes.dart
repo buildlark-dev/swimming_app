@@ -45,6 +45,18 @@ class DevolucionesPendientes extends StatelessWidget {
       key: const Key('devoluciones-pendientes'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // **La explicación va UNA sola vez, y el banco de pantallas es quien lo
+        // encontró.** Estaba dentro del bucle, repetida en cada tarjeta: además
+        // de ser ruido —la misma frase tantas veces como devoluciones deba—,
+        // dos `Text` constantes idénticos son el MISMO widget, así que la
+        // medición del banco se rompía con «Too many elements» al buscar su
+        // elemento. Dos defectos de un solo síntoma, que es para lo que el
+        // banco existe.
+        const Text(
+          'Estas devoluciones se hacen en la pasarela, al mismo método con el '
+          'que se pagó. Marca cada una cuando ya la hayas devuelto.',
+        ),
+        const SizedBox(height: 12),
         for (final peticion in peticiones)
           Tarjeta(
             key: Key('devolucion-de-${peticion.id}'),
@@ -54,11 +66,6 @@ class DevolucionesPendientes extends StatelessWidget {
                 // **Qué pago, y nada más de la familia.** Ni nombre, ni lugar,
                 // ni identificador: ni aquí ni en ningún registro (FR-032).
                 Text('Pago ${peticion.referencia}'),
-                const SizedBox(height: 4),
-                const Text(
-                  'Se quedó sin hora. La devolución se hace en la pasarela, al '
-                  'mismo método con el que se pagó.',
-                ),
                 const SizedBox(height: 8),
                 OutlinedButton(
                   key: Key('marcar-devolucion-resuelta-${peticion.id}'),

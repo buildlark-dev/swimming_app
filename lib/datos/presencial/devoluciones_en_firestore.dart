@@ -30,7 +30,7 @@ class DevolucionesEnFirestore {
         id: doc.id,
         nadadorId: datos['nadadorId'] as String,
         referencia: datos['referencia'] as String,
-        horaQueSePerdio: datos['horaQueSePerdio'] as String,
+        horaQueNoAlcanzo: datos['horaQueNoAlcanzo'] as String,
         pedidaEn: (datos['pedidaEn'] as Timestamp).toDate(),
         resueltaEn: (datos['resueltaEn'] as Timestamp?)?.toDate(),
       );

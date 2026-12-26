@@ -92,16 +92,25 @@ class MedidaDePantalla {
 /// Mide una pantalla ya montada. Es `WidgetTester` quien la monta.
 MedidaDePantalla medir(WidgetTester tester, String nombre) {
   final tamanos = <double>{};
-  for (final texto in tester.widgetList<Text>(find.byType(Text))) {
+  // **Se recorren ELEMENTOS, no widgets, y eso lo arregló la 029.**
+  //
+  // Esto hacía `tester.element(find.byWidget(texto))`, y `byWidget` casa por
+  // identidad: **dos `Text` constantes idénticos son el MISMO widget**, así que
+  // una pantalla con dos botones que dicen lo mismo —una lista, sin ir más
+  // lejos— rompía la medición con «Bad state: Too many elements». No era un
+  // defecto de la pantalla: era el instrumento sin poder medirla.
+  //
+  // Cada elemento lleva su propio contexto, que es justo lo que hace falta para
+  // leer el estilo heredado, así que esto además es más directo.
+  for (final elemento in find.byType(Text).evaluate()) {
+    final texto = elemento.widget as Text;
     final propio = texto.style?.fontSize;
     if (propio != null) {
       tamanos.add(propio);
       continue;
     }
     // Sin estilo propio hereda el del contexto, que es el que de verdad se ve.
-    final heredado = DefaultTextStyle.of(
-      tester.element(find.byWidget(texto)),
-    ).style.fontSize;
+    final heredado = DefaultTextStyle.of(elemento).style.fontSize;
     if (heredado != null) tamanos.add(heredado);
   }
 
@@ -171,7 +180,7 @@ void main() {
       });
     }
 
-    test('el banco tiene las treinta y cinco pantallas medidas hasta hoy', () {
+    test('el banco tiene las cuarenta pantallas medidas hasta hoy', () {
       // Veintiuna de la 016, **cuatro de la 020**, **cuatro de la 022** y
       // **seis de la 028**,
       // medidas antes de cambiar
@@ -209,7 +218,10 @@ void main() {
 
       expect(
         pantallasDeLaApp().length,
-        35,
+        // **40 desde la 029**, que le dio CINCO: los cuatro avisos de la cita y
+        // las dos formas de la lista de devoluciones. Y encontró lo de siempre:
+        // la explicación repetida en cada tarjeta.
+        40,
         reason:
             'si el banco crece, la tabla del encabezado de este archivo se '
             'queda vieja y hay que volver a medir antes de comparar',

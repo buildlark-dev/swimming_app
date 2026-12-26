@@ -14,6 +14,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:natacion_app/dominio/presencial/peticion_de_devolucion.dart';
+import 'package:natacion_app/ui/presencial/aviso_de_mi_cita.dart';
+import 'package:natacion_app/ui/presencial/devoluciones_pendientes.dart';
 import 'package:natacion_app/datos/memoria/repositorios_memoria.dart';
 import 'package:natacion_app/datos/perfil/repositorio_perfil.dart';
 import 'package:natacion_app/datos/recursos/recursos_iniciales.dart';
@@ -306,7 +309,8 @@ Suscripcion _laSuya() => Suscripcion(
 Widget _comoLoEnvuelveElHub(Widget dentro) =>
     Scaffold(body: SingleChildScrollView(child: dentro));
 
-List<PantallaMedible> pantallasDeLaApp() => [  // **Las pantallas de la sesión presencial (022), con SUS llamadas puestas.**
+List<PantallaMedible> pantallasDeLaApp() => [
+  // **Las pantallas de la sesión presencial (022), con SUS llamadas puestas.**
   //
   // La 021 reportó la cobertura de sus dos pantallas NO MEDIDA porque este banco
   // no les suministraba sus llamadas: sin ellas, una pantalla que se construye
@@ -811,6 +815,74 @@ List<PantallaMedible> pantallasDeLaApp() => [  // **Las pantallas de la sesión 
       asignaciones: RepositorioAsignacionesMemoria(),
       macrociclos: RepositorioMacrociclosMemoria(),
     ),
+  ),
+  // **Al FINAL de la lista a propósito** (029). La guarda anti-vacía de
+  // `area_pulsable_test.dart` mide `pantallasDeLaApp().first`, así que meter
+  // delante una pantalla sin nada pulsable —el aviso es texto y nada más— la
+  // hacía fallar. No era un defecto de la pantalla ni de la guarda: es que la
+  // guarda depende del ORDEN de esta lista, y eso queda anotado en
+  // research.md como F16.
+  // **Las pantallas de la 029, con SUS llamadas puestas.**
+  //
+  // El banco mide una pantalla nueva **solo si se le suministran sus
+  // llamadas**: la 022 lo arregló y encontró DOS defectos reales, y la 028 le
+  // dio SEIS pantallas y encontró TRES más. Es historial, no promesa.
+  //
+  // Su ventana de 800×600 **no construye lo que queda bajo el pliegue**, y lo
+  // que no alcance se reporta NO MEDIDO con su razón.
+  PantallaMedible(
+    'aviso de mi cita — sin nada pendiente',
+    () => _comoLoEnvuelveElHub(const AvisoDeMiCita(
+      tieneCita: false,
+      horaConPagoEnCamino: null,
+      horaQueSePerdio: null,
+    )),
+  ),
+  PantallaMedible(
+    'aviso de mi cita — el pago va en camino',
+    () => _comoLoEnvuelveElHub(const AvisoDeMiCita(
+      tieneCita: false,
+      horaConPagoEnCamino: 'h-uno',
+      horaQueSePerdio: null,
+    )),
+  ),
+  // **La más larga de las cuatro, y por eso la que más interesa**: es el texto
+  // que le dice que su dinero se quedó sin hora, y Flutter recorta en silencio.
+  PantallaMedible(
+    'aviso de mi cita — la hora se perdió',
+    () => _comoLoEnvuelveElHub(const AvisoDeMiCita(
+      tieneCita: false,
+      horaConPagoEnCamino: null,
+      horaQueSePerdio: 'h-uno',
+    )),
+  ),
+  PantallaMedible(
+    'devoluciones pendientes — ninguna',
+    () => _comoLoEnvuelveElHub(const DevolucionesPendientes(peticiones: [])),
+  ),
+  // Dos peticiones, no una: **dos hijos con la misma clave tiran la pantalla
+  // entera** con «Duplicate keys found», y con una sola eso no se ve.
+  PantallaMedible(
+    'devoluciones pendientes — dos por resolver',
+    () => _comoLoEnvuelveElHub(DevolucionesPendientes(
+      peticiones: [
+        PeticionDeDevolucion(
+          id: 'p-uno',
+          nadadorId: 'ficha-ana',
+          referencia: 'ficha-ana|cita|h-uno|1766750400000',
+          horaQueNoAlcanzo: 'h-uno',
+          pedidaEn: _hoy,
+        ),
+        PeticionDeDevolucion(
+          id: 'p-dos',
+          nadadorId: 'ficha-camila',
+          referencia: 'ficha-camila|cita|h-dos|1766754000000',
+          horaQueNoAlcanzo: 'h-dos',
+          pedidaEn: _hoy,
+        ),
+      ],
+      alMarcarResuelta: (_) {},
+    )),
   ),
 ];
 

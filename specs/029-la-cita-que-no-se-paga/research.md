@@ -422,3 +422,40 @@ is written from a belief about where code lives, and that belief is the thing
 most worth measuring.
 
 **Dart: 4334 passing, 1 skipped**, up from 4323.
+
+---
+
+## F16 — The bench found three things, and only one of them was a screen defect
+
+The screen bench earned its place again. Giving it the five new screens
+surfaced, in order:
+
+1. **A real defect in the refunds list.** The sentence explaining that refunds
+   happen in the gateway was **inside the per-request loop**, repeated once per
+   refund owed. Besides being noise, two identical `const Text` widgets **are
+   the same widget**, so the bench's own measurement broke on it. One symptom,
+   two problems. The sentence now appears once, above the list.
+
+2. **A limit in the instrument, twice.** Both `el_estado_de_las_pantallas` and
+   `tamano_de_letra` did `tester.element(find.byWidget(texto))`, and `byWidget`
+   matches by identity — so **any screen with two buttons that say the same
+   thing** (a list, in other words) failed with «Bad state: Too many elements».
+   That is not a defect in the screen; it is the instrument unable to measure
+   it. Both now walk **elements**, which also carry the context the inherited
+   style needs, so it is more direct as well. This is 022's precedent: fixing
+   the instrument is how it earns its keep.
+
+3. **A guard coupled to list order, which is worth naming even though nothing
+   broke in the end.** `area_pulsable_test.dart` measures
+   `pantallasDeLaApp().first`, so inserting a text-only screen at the top of the
+   list made it fail — the notice legitimately has nothing tappable. The new
+   screens were moved to the end, with the reason written in the file, and that
+   guard was left alone. **But a guarantee that depends on where a line is
+   inserted is not a guarantee**: the next feature that adds a screen at the top
+   will meet this again. Not fixed here because it is outside this feature and
+   changing someone else's guard to suit mine is how guards get loosened.
+
+**Bench count: 35 → 40.** The lock was updated with the reason, as 028 did for
+its six.
+
+**Dart: 4424 passing, 1 skipped.**

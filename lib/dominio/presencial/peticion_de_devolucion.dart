@@ -16,7 +16,7 @@ class PeticionDeDevolucion {
     required this.id,
     required this.nadadorId,
     required this.referencia,
-    required this.horaQueSePerdio,
+    required this.horaQueNoAlcanzo,
     required this.pedidaEn,
     this.resueltaEn,
   });
@@ -31,7 +31,14 @@ class PeticionDeDevolucion {
   final String referencia;
 
   /// La hora que el pago no alcanzó. No hay cita: no llegó a existir.
-  final String horaQueSePerdio;
+  ///
+  /// **Se llamaba `horaQueSePerdio` y se renombró al medir.** El recorrido de
+  /// fuente que cuenta los lectores del aviso de `EstadoNadador` lo contaba
+  /// como un lector suyo, porque era **el mismo nombre para dos cosas
+  /// distintas**: allí es lo que ella ve, aquí es el dato de un registro que él
+  /// resuelve. Un contador que casa por nombre no puede distinguirlas, y
+  /// aflojarlo para que pudiera habría dejado de vigilar lo que importa.
+  final String horaQueNoAlcanzo;
 
   final DateTime pedidaEn;
 

@@ -1123,7 +1123,7 @@ export async function crearLaCitaPagada(
         // encontrarlo (FR-015c). **Ningún destino de ninguna clase** (FR-015e,
         // FR-017a): la devolución va al mismo método que pagó, por la pasarela.
         referencia: datos.referencia,
-        horaQueSePerdio: datos.horaId,
+        horaQueNoAlcanzo: datos.horaId,
         pedidaEn: datos.ahora,
         // Ausente es lo que la mantiene delante de él (SC-005b).
         resueltaEn: null,
